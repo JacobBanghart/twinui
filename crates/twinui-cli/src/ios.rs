@@ -78,10 +78,26 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
             true
         }
         None => {
-            let _ = std::fs::remove_dir_all(out.join("Sources/Assets.xcassets"));
+            let _ = std::fs::remove_dir_all(&icon_set);
             false
         }
     };
+    // The screens' Image assets, as image sets named after them.
+    let catalog = out.join("Sources/Assets.xcassets");
+    let assets: Vec<_> = project.screens.iter().flat_map(|s| s.assets()).collect();
+    for asset in &assets {
+        let path = project.dir.join("assets").join(&asset.file);
+        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let set = catalog.join(format!("{}.imageset", asset.resource));
+        write(&set.join(&asset.file), bytes)?;
+        write(&set.join("Contents.json"), format!(
+            "{{\n  \"images\" : [\n    {{\n      \"filename\" : \"{}\",\n      \"idiom\" : \"universal\"\n    }}\n  ],\n  \"info\" : {{\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }}\n}}\n",
+            asset.file
+        ))?;
+    }
+    if has_icon || !assets.is_empty() {
+        write(&catalog.join("Contents.json"), "{\n  \"info\" : {\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }\n}\n")?;
+    }
     let icon_setting = if has_icon { "        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n" } else { "" };
 
     let entitlements: Vec<&String> = project.capabilities.iter().flat_map(|c| &c.meta.ios_entitlements).collect();
