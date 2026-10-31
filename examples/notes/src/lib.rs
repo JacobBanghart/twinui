@@ -97,29 +97,31 @@ twinui::screen! {
     }
 
     view {
-        Column(spacing: 12, padding: 16) {
-            Text("Notes", style: title)
-            Row(spacing: 8) {
-                TextField(draft, placeholder: "New note", on_submit: add)
-                Button("Add", action: add)
+        // One scrolling list: everything above the notes is its header, so nothing is cut
+        // off in landscape.
+        List(notes, padding: 16) |note, index| {
+            header(spacing: 12) {
+                Text("Notes", style: title)
+                Row(spacing: 8) {
+                    TextField(draft, placeholder: "New note", on_submit: add)
+                    Button("Add", action: add)
+                }
+                Canvas(shader: "shaders/orbits.wgsl", uniforms: orbit_uniforms, height: 140,
+                       label: "Orbit visualization", value: summary)
+                Toggle("Pause orbits", bind: paused)
+                Row(spacing: 0) {
+                    Button("Remind in 10 s", action: remind, style: plain)
+                    Button("Focus 1 min", action: focus, style: plain)
+                    Button("Stop", action: stop_focus, style: plain)
+                    Button("Call", action: call, style: plain)
+                }
+                Row(spacing: 8) {
+                    Text(status_line, style: caption)
+                    Button("Clear", action: clear, style: destructive)
+                }
             }
-            Canvas(shader: "shaders/orbits.wgsl", uniforms: orbit_uniforms, height: 140,
-                   label: "Orbit visualization", value: summary)
-            Toggle("Pause orbits", bind: paused)
-            Row(spacing: 0) {
-                Button("Remind in 10 s", action: remind, style: plain)
-                Button("Focus 1 min", action: focus, style: plain)
-                Button("Stop", action: stop_focus, style: plain)
-                Button("Call", action: call, style: plain)
-            }
-            Row(spacing: 8) {
-                Text(status_line, style: caption)
-                Button("Clear", action: clear, style: destructive)
-            }
-            List(notes) |note, index| {
-                Text(note)
-                Button("✕", action: remove(index), style: plain, label: "Delete note")
-            }
+            Text(note)
+            Button("✕", action: remove(index), style: plain, label: "Delete note")
         }
     }
 }
