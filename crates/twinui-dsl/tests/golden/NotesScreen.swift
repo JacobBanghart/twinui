@@ -25,36 +25,47 @@ final class NotesStore {
         paused = model.paused()
         summary = model.summary()
         statusLine = model.statusLine()
-        model.observe(observer: NotesObserverRelay { [weak self] in self?.refresh() })
+        model.observe(observer: NotesObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
-    func refresh() {
+    func refresh(_ names: [String]) {
         canvas0Gate.open()
-        let draft = model.draft()
-        if draft != self.draft { self.draft = draft }
-        let notes = model.notes()
-        if notes != self.notes { self.notes = notes }
-        let paused = model.paused()
-        if paused != self.paused { self.paused = paused }
-        let summary = model.summary()
-        if summary != self.summary { self.summary = summary }
-        let statusLine = model.statusLine()
-        if statusLine != self.statusLine { self.statusLine = statusLine }
+        for name in names {
+            switch name {
+            case "draft":
+                let draft = model.draft()
+                if draft != self.draft { self.draft = draft }
+            case "notes":
+                let notes = model.notes()
+                if notes != self.notes { self.notes = notes }
+            case "paused":
+                let paused = model.paused()
+                if paused != self.paused { self.paused = paused }
+            case "summary":
+                let summary = model.summary()
+                if summary != self.summary { self.summary = summary }
+            case "status_line":
+                let statusLine = model.statusLine()
+                if statusLine != self.statusLine { self.statusLine = statusLine }
+            default:
+                break
+            }
+        }
     }
 }
 
 private final class NotesObserverRelay: NotesObserver, @unchecked Sendable {
-    private let onChange: @MainActor () -> Void
+    private let onChange: @MainActor ([String]) -> Void
 
-    init(_ onChange: @escaping @MainActor () -> Void) {
+    init(_ onChange: @escaping @MainActor ([String]) -> Void) {
         self.onChange = onChange
     }
 
-    func changed() {
+    func changed(names: [String]) {
         if Thread.isMainThread {
-            MainActor.assumeIsolated { onChange() }
+            MainActor.assumeIsolated { onChange(names) }
         } else {
-            Task { @MainActor in self.onChange() }
+            Task { @MainActor in self.onChange(names) }
         }
     }
 }

@@ -80,12 +80,16 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         model.observe(this)
     }
 
-    override fun changed() {
-        draft = model.draft()
-        notes = model.notes()
-        paused = model.paused()
-        summary = model.summary()
-        statusLine = model.statusLine()
+    override fun changed(names: List<String>) {
+        for (name in names) {
+            when (name) {
+                "draft" -> draft = model.draft()
+                "notes" -> notes = model.notes()
+                "paused" -> paused = model.paused()
+                "summary" -> summary = model.summary()
+                "status_line" -> statusLine = model.statusLine()
+            }
+        }
         canvas0Gate.open()
     }
 

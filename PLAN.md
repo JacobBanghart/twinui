@@ -56,11 +56,15 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   draw (reconfigured) keeps the loop going until it's drawn. iOS side (CADisplayLink paused,
   gate unpauses) is written but not compiled.
 
-- [ ] **3. Fine-grained change notification.**
+- [x] **3. Fine-grained change notification.**
   `changed(names: Vec<String>)`: the model compares each exported value (fields and getters)
   before and after an action, and names only those that changed. The stores re-read only those.
   *Done when* a Rust test shows typing a character reports only `draft`, and an add reports
   `draft`, `notes` and the getters that changed; goldens updated.
+  Done 2026-10-31: a generated `<Name>Snapshot` of every shown value is taken before and after
+  each action; the observer gets the names that differ (possibly none: canvas gates still open,
+  since a canvas may read unshown state). `changes_name_only_what_changed` in
+  examples/notes/tests/model.rs. Checked on the emulator: typing, add, pause.
 
 - [ ] **4. Tap-to-open, used.**
   Notes shows "Opened from reminder" when launched or resumed from its reminder. That needs an
