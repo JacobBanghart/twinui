@@ -1,0 +1,36 @@
+# The SwiftUI app around the Notes screen. Not checked into git: Generated/ and the
+# .xcodeproj. On the Mac: ./build-rust.sh && xcodegen generate && open TwinuiNotes.xcodeproj
+name: TwinuiNotes
+options:
+  bundleIdPrefix: dev.twinui
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  TwinuiNotes:
+    type: application
+    platform: iOS
+    sources:
+      - path: NotesApp.swift
+      # UniFFI's Swift bindings and twinui-gen's screens, written by build-rust.sh.
+      - path: Generated/Swift
+    preBuildScripts:
+      - name: Build the Rust crate and generate Swift
+        basedOnDependencyAnalysis: false
+        script: |
+          export PATH="$HOME/.local/bin:$PATH"
+          cd "$SRCROOT/../../.." && mise exec -- "$SRCROOT/build-rust.sh"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.twinui.notes
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # The build phase runs cargo, which reads and writes outside the project.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # The Rust static library and its C module (UniFFI's header and module map).
+        SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/Generated/include']
+        OTHER_LDFLAGS: ['-lnotes_core', '-framework', 'Metal', '-framework', 'QuartzCore']
+        LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '$(SRCROOT)/../../../target/aarch64-apple-ios/release']
+        LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '$(SRCROOT)/../../../target/aarch64-apple-ios-sim/release']

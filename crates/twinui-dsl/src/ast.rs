@@ -1,0 +1,132 @@
+//! The raw syntax of `screen! { struct … impl … view { … } }`, before any checking.
+
+use proc_macro2::Span;
+use syn::parse::{Parse, ParseStream};
+use syn::{Ident, ItemImpl, ItemStruct, LitStr, Token, braced, parenthesized, token};
+
+syn::custom_keyword!(view);
+
+pub struct RawScreen {
+    pub item_struct: ItemStruct,
+    pub item_impl: Option<ItemImpl>,
+    pub view_keyword: Span,
+    pub root: Node,
+}
+
+/// `Kind(positional, name: value) |binding, binding| { children }`; every part after the kind
+/// is optional.
+pub struct Node {
+    pub kind: Ident,
+    pub positional: Vec<Value>,
+    pub named: Vec<(Ident, Value)>,
+    pub bindings: Vec<Ident>,
+    pub children: Vec<Node>,
+}
+
+pub enum Value {
+    Str(LitStr),
+    Number(f64, Span),
+    Ident(Ident),
+    /// `remove(index)`: an action called with names bound in scope.
+    Call(Ident, Vec<Ident>),
+}
+
+impl Value {
+    pub fn span(&self) -> Span {
+        match self {
+            Value::Str(lit) => lit.span(),
+            Value::Number(_, span) => *span,
+            Value::Ident(ident) | Value::Call(ident, _) => ident.span(),
+        }
+    }
+}
+
+impl Parse for RawScreen {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let item_struct: ItemStruct = input.parse()?;
+        let item_impl = if input.peek(Token![impl]) { Some(input.parse()?) } else { None };
+        let keyword: view = input.parse()?;
+        let content;
+        braced!(content in input);
+        let root: Node = content.parse()?;
+        if !content.is_empty() {
+            return Err(content.error("a view has one root element; wrap siblings in a Column or Row"));
+        }
+        if !input.is_empty() {
+            return Err(input.error("unexpected tokens after the view"));
+        }
+        Ok(RawScreen { item_struct, item_impl, view_keyword: keyword.span, root })
+    }
+}
+
+impl Parse for Node {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let kind: Ident = input.parse()?;
+        let mut positional = Vec::new();
+        let mut named = Vec::new();
+        if input.peek(token::Paren) {
+            let args;
+            parenthesized!(args in input);
+            while !args.is_empty() {
+                if args.peek(syn::Ident) && args.peek2(Token![:]) && !args.peek2(Token![::]) {
+                    let name: Ident = args.parse()?;
+                    args.parse::<Token![:]>()?;
+                    named.push((name, args.parse()?));
+                } else if named.is_empty() {
+                    positional.push(args.parse()?);
+                } else {
+                    return Err(args.error("positional arguments come before named ones"));
+                }
+                if !args.is_empty() {
+                    args.parse::<Token![,]>()?;
+                }
+            }
+        }
+        let mut bindings = Vec::new();
+        if input.peek(Token![|]) {
+            input.parse::<Token![|]>()?;
+            loop {
+                bindings.push(input.parse()?);
+                if input.peek(Token![,]) {
+                    input.parse::<Token![,]>()?;
+                } else {
+                    break;
+                }
+            }
+            input.parse::<Token![|]>()?;
+        }
+        let mut children = Vec::new();
+        if input.peek(token::Brace) {
+            let body;
+            braced!(body in input);
+            while !body.is_empty() {
+                children.push(body.parse()?);
+            }
+        }
+        Ok(Node { kind, positional, named, bindings, children })
+    }
+}
+
+impl Parse for Value {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        if input.peek(LitStr) {
+            return Ok(Value::Str(input.parse()?));
+        }
+        if input.peek(syn::LitInt) {
+            let lit: syn::LitInt = input.parse()?;
+            return Ok(Value::Number(lit.base10_parse()?, lit.span()));
+        }
+        if input.peek(syn::LitFloat) {
+            let lit: syn::LitFloat = input.parse()?;
+            return Ok(Value::Number(lit.base10_parse()?, lit.span()));
+        }
+        let ident: Ident = input.parse()?;
+        if input.peek(token::Paren) {
+            let args;
+            parenthesized!(args in input);
+            let names = args.parse_terminated(Ident::parse, Token![,])?;
+            return Ok(Value::Call(ident, names.into_iter().collect()));
+        }
+        Ok(Value::Ident(ident))
+    }
+}

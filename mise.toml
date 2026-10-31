@@ -1,0 +1,7 @@
+[tools]
+# Rust with the Android (device, emulator) and iOS (device, simulator) targets.
+rust = { version = "1.99.0", targets = "aarch64-linux-android,x86_64-linux-android,aarch64-apple-ios,aarch64-apple-ios-sim" }
+# The example's Gradle build (examples/notes/android).
+java = "temurin-17.0.20+101"
+android-sdk = "23.0"
+"cargo:cargo-ndk" = "4.1.2"

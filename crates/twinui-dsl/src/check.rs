@@ -1,0 +1,837 @@
+//! Checks a parsed screen against its own struct and impl and resolves every name the view
+//! uses, so the emitters only ever see a valid tree. Every problem is reported, each at the
+//! span that caused it, and all of them at once.
+
+use std::path::Path;
+
+use proc_macro2::Span;
+use syn::{FnArg, Ident, ImplItem, ItemImpl, ItemStruct, LitStr, ReturnType, Type};
+
+use crate::ast::{Node, RawScreen, Value};
+
+/// The types a view can bind to. Each maps to one Swift and one Kotlin type.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ValueType {
+    String,
+    Bool,
+    Int,
+    Double,
+    StringList,
+}
+
+impl ValueType {
+    fn rust_name(self) -> &'static str {
+        match self {
+            ValueType::String => "String",
+            ValueType::Bool => "bool",
+            ValueType::Int => "i32",
+            ValueType::Double => "f64",
+            ValueType::StringList => "Vec<String>",
+        }
+    }
+}
+
+pub struct Screen {
+    pub name: Ident,
+    pub item_struct: ItemStruct,
+    pub item_impl: Option<ItemImpl>,
+    /// Fields the view uses, in the order they are declared.
+    pub fields: Vec<Field>,
+    /// `&self` methods the view shows, in the order they are declared.
+    pub getters: Vec<Getter>,
+    /// `&mut self` methods the view calls, in the order they are declared.
+    pub actions: Vec<Action>,
+    pub canvases: Vec<Canvas>,
+    pub root: Element,
+}
+
+pub struct Field {
+    pub name: Ident,
+    pub ty: ValueType,
+    /// Bound by an input (TextField, Toggle), so it gets a setter.
+    pub writable: bool,
+}
+
+pub struct Getter {
+    pub name: Ident,
+    pub ty: ValueType,
+}
+
+pub struct Action {
+    pub name: Ident,
+    /// Called from a List row with the row's index.
+    pub with_index: bool,
+}
+
+pub struct Canvas {
+    pub index: usize,
+    /// The WGSL file, relative to the crate's manifest directory.
+    pub shader: LitStr,
+    /// `&self -> [f32; 4]`: read on every frame, passed to the shader as `twin.user`.
+    pub uniforms: Ident,
+}
+
+pub enum Binding {
+    Field(Ident),
+    Getter(Ident),
+    /// A List row's item.
+    Item(Ident),
+}
+
+pub enum TextSource {
+    Literal(String),
+    Bound(Binding),
+}
+
+pub enum ActionRef {
+    Plain(Ident),
+    /// `remove(index)`: called with the enclosing List row's index, bound as `index`.
+    WithIndex(Ident, Ident),
+}
+
+#[derive(Clone, Copy)]
+pub enum TextStyle {
+    Title,
+    Headline,
+    Body,
+    Caption,
+}
+
+#[derive(Clone, Copy)]
+pub enum ButtonStyle {
+    Prominent,
+    Plain,
+    Destructive,
+}
+
+pub enum Element {
+    Column { spacing: f64, padding: f64, children: Vec<Element> },
+    Row { spacing: f64, children: Vec<Element> },
+    Text { source: TextSource, style: TextStyle },
+    TextField { field: Ident, placeholder: String, on_submit: Option<ActionRef> },
+    Button { title: String, action: ActionRef, style: ButtonStyle, label: Option<String> },
+    Toggle { title: String, field: Ident },
+    List { field: Ident, item: Ident, index: Option<Ident>, children: Vec<Element> },
+    Canvas { index: usize, height: f64, label: String, value: Option<Binding> },
+    Spacer,
+}
+
+/// Names the generated model object already uses.
+const RESERVED: &[&str] = &["new", "observe"];
+
+pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> {
+    let mut checker = Checker {
+        fields: Vec::new(),
+        methods: Vec::new(),
+        errors: Vec::new(),
+        used_fields: Vec::new(),
+        used_getters: Vec::new(),
+        used_actions: Vec::new(),
+        canvases: Vec::new(),
+        scopes: Vec::new(),
+        shader_root,
+    };
+    checker.read_struct(&raw.item_struct);
+    if let Some(item_impl) = &raw.item_impl {
+        checker.read_impl(item_impl, &raw.item_struct.ident);
+    }
+    let root = checker.element(&raw.root);
+    checker.check_exported_names(raw.view_keyword);
+
+    if let Some(first) = checker.errors.first().cloned() {
+        let mut all = first;
+        for error in checker.errors.into_iter().skip(1) {
+            all.combine(error);
+        }
+        return Err(all);
+    }
+
+    // Declaration order, so the generated code doesn't depend on the view's layout order.
+    let fields = checker
+        .fields
+        .iter()
+        .filter_map(|(name, _)| {
+            let uses: Vec<_> = checker.used_fields.iter().filter(|u| u.0 == *name).collect();
+            let first = uses.first()?;
+            Some(Field { name: name.clone(), ty: first.1, writable: uses.iter().any(|u| u.2) })
+        })
+        .collect();
+    let getters = checker
+        .methods
+        .iter()
+        .filter_map(|m| match m.kind {
+            MethodKind::Getter(ty) if checker.used_getters.contains(&m.name) => {
+                Some(Getter { name: m.name.clone(), ty })
+            }
+            _ => None,
+        })
+        .collect();
+    let actions = checker
+        .methods
+        .iter()
+        .filter_map(|m| match m.kind {
+            MethodKind::Action { with_index } if checker.used_actions.contains(&m.name) => {
+                Some(Action { name: m.name.clone(), with_index })
+            }
+            _ => None,
+        })
+        .collect();
+
+    Ok(Screen {
+        name: raw.item_struct.ident.clone(),
+        item_struct: raw.item_struct,
+        item_impl: raw.item_impl,
+        fields,
+        getters,
+        actions,
+        canvases: checker.canvases,
+        root,
+    })
+}
+
+struct Method {
+    name: Ident,
+    kind: MethodKind,
+}
+
+#[derive(Clone)]
+enum MethodKind {
+    Action { with_index: bool },
+    Getter(ValueType),
+    Uniforms,
+    /// Not callable from a view; the string says why, for the error message.
+    Other(&'static str),
+}
+
+struct Scope {
+    item: Ident,
+    index: Option<Ident>,
+}
+
+struct Checker<'a> {
+    fields: Vec<(Ident, Option<ValueType>)>,
+    methods: Vec<Method>,
+    errors: Vec<syn::Error>,
+    /// (field, type, written by an input)
+    used_fields: Vec<(Ident, ValueType, bool)>,
+    used_getters: Vec<Ident>,
+    used_actions: Vec<Ident>,
+    canvases: Vec<Canvas>,
+    scopes: Vec<Scope>,
+    shader_root: Option<&'a Path>,
+}
+
+impl Checker<'_> {
+    fn error(&mut self, span: Span, message: impl std::fmt::Display) {
+        self.errors.push(syn::Error::new(span, message));
+    }
+
+    fn read_struct(&mut self, item: &ItemStruct) {
+        if !item.generics.params.is_empty() {
+            self.error(item.generics.span(), "a screen's state struct can't be generic");
+        }
+        match &item.fields {
+            syn::Fields::Named(named) => {
+                for field in &named.named {
+                    let name = field.ident.clone().expect("named field");
+                    self.fields.push((name, value_type(&field.ty)));
+                }
+            }
+            _ => self.error(item.ident.span(), "a screen's state struct needs named fields"),
+        }
+    }
+
+    fn read_impl(&mut self, item: &ItemImpl, name: &Ident) {
+        let self_name = match &*item.self_ty {
+            Type::Path(path) => path.path.get_ident().cloned(),
+            _ => None,
+        };
+        if self_name.as_ref() != Some(name) || item.trait_.is_some() {
+            self.error(item.impl_token.span, format!("expected `impl {name} {{ … }}` with the screen's methods"));
+            return;
+        }
+        for impl_item in &item.items {
+            if let ImplItem::Fn(method) = impl_item {
+                self.methods.push(Method { name: method.sig.ident.clone(), kind: classify(&method.sig) });
+            }
+        }
+    }
+
+    fn method(&self, name: &Ident) -> Option<MethodKind> {
+        self.methods.iter().find(|m| m.name == *name).map(|m| m.kind.clone())
+    }
+
+    fn field(&self, name: &Ident) -> Option<Option<ValueType>> {
+        self.fields.iter().find(|(f, _)| f == name).map(|(_, ty)| *ty)
+    }
+
+    /// A field bound by name: `want` is the type the element needs.
+    fn bind_field(&mut self, name: &Ident, want: ValueType, writable: bool, element: &str) -> bool {
+        match self.field(name) {
+            Some(Some(ty)) if ty == want => {
+                self.used_fields.push((name.clone(), ty, writable));
+                true
+            }
+            Some(ty) => {
+                let actual = ty.map_or("a type views can't bind", ValueType::rust_name);
+                self.error(name.span(), format!("{element} binds a {} field, but `{name}` is {actual}", want.rust_name()));
+                false
+            }
+            None => {
+                let candidates = self.names_of_type(want);
+                self.error(name.span(), format!("no field `{name}` on the screen's struct{}", hint(&candidates)));
+                false
+            }
+        }
+    }
+
+    fn names_of_type(&self, want: ValueType) -> Vec<String> {
+        self.fields.iter().filter(|(_, ty)| *ty == Some(want)).map(|(f, _)| f.to_string()).collect()
+    }
+
+    /// A string shown by Text or a Canvas's accessibility value: a List item, a String field,
+    /// or a `&self -> String` method.
+    fn string_binding(&mut self, name: &Ident) -> Option<Binding> {
+        if self.scopes.iter().rev().any(|s| s.item == *name) {
+            return Some(Binding::Item(name.clone()));
+        }
+        if self.scopes.iter().any(|s| s.index.as_ref() == Some(name)) {
+            self.error(name.span(), format!("`{name}` is a row index; show a String instead"));
+            return None;
+        }
+        if self.field(name).is_some() {
+            return self.bind_field(name, ValueType::String, false, "this").then(|| Binding::Field(name.clone()));
+        }
+        match self.method(name) {
+            Some(MethodKind::Getter(ValueType::String)) => {
+                self.used_getters.push(name.clone());
+                Some(Binding::Getter(name.clone()))
+            }
+            Some(kind) => {
+                let why = match kind {
+                    MethodKind::Other(why) => why,
+                    _ => "it doesn't return a String",
+                };
+                self.error(name.span(), format!("`{name}` can't be shown: {why}; use `fn {name}(&self) -> String`"));
+                None
+            }
+            None => {
+                let mut candidates = self.names_of_type(ValueType::String);
+                candidates.extend(
+                    self.methods
+                        .iter()
+                        .filter(|m| matches!(m.kind, MethodKind::Getter(ValueType::String)))
+                        .map(|m| m.name.to_string()),
+                );
+                candidates.extend(self.scopes.iter().map(|s| s.item.to_string()));
+                self.error(name.span(), format!("no String field, method or list item named `{name}`{}", hint(&candidates)));
+                None
+            }
+        }
+    }
+
+    fn action(&mut self, value: &Value) -> Option<ActionRef> {
+        let (name, args) = match value {
+            Value::Ident(name) => (name, &[][..]),
+            Value::Call(name, args) => (name, &args[..]),
+            other => {
+                self.error(other.span(), "expected an action: the name of a `fn …(&mut self)` method");
+                return None;
+            }
+        };
+        let kind = match self.method(name) {
+            Some(kind) => kind,
+            None => {
+                let candidates: Vec<_> = self
+                    .methods
+                    .iter()
+                    .filter(|m| matches!(m.kind, MethodKind::Action { .. }))
+                    .map(|m| m.name.to_string())
+                    .collect();
+                self.error(name.span(), format!("no method `{name}` in the screen's impl{}", hint(&candidates)));
+                return None;
+            }
+        };
+        match (kind, args) {
+            (MethodKind::Action { with_index: false }, []) => {
+                self.used_actions.push(name.clone());
+                Some(ActionRef::Plain(name.clone()))
+            }
+            (MethodKind::Action { with_index: true }, [arg]) => {
+                if self.scopes.iter().any(|s| s.index.as_ref() == Some(arg)) {
+                    self.used_actions.push(name.clone());
+                    Some(ActionRef::WithIndex(name.clone(), arg.clone()))
+                } else {
+                    self.error(arg.span(), format!("`{arg}` isn't a List row index; bind one with `List(items) |item, {arg}| {{ … }}`"));
+                    None
+                }
+            }
+            (MethodKind::Action { with_index: true }, _) => {
+                self.error(name.span(), format!("`{name}` takes a row index: call it as `{name}(index)` inside a List row"));
+                None
+            }
+            (MethodKind::Action { with_index: false }, _) => {
+                self.error(name.span(), format!("`{name}` takes no arguments"));
+                None
+            }
+            (MethodKind::Other(why), _) => {
+                self.error(name.span(), format!("`{name}` can't be an action: {why}"));
+                None
+            }
+            (_, _) => {
+                self.error(name.span(), format!("`{name}` can't be an action: actions take `&mut self` (and optionally `index: u32`) and return nothing"));
+                None
+            }
+        }
+    }
+
+    fn element(&mut self, node: &Node) -> Element {
+        let mut args = Args::new(node);
+        let kind = node.kind.to_string();
+        let element = match kind.as_str() {
+            "Column" => {
+                let spacing = args.number(self, "spacing").unwrap_or(8.0);
+                let padding = args.number(self, "padding").unwrap_or(0.0);
+                let children = self.children(node);
+                Element::Column { spacing, padding, children }
+            }
+            "Row" => {
+                let spacing = args.number(self, "spacing").unwrap_or(8.0);
+                let children = self.children(node);
+                Element::Row { spacing, children }
+            }
+            "Text" => {
+                let source = match args.positional(self, "the text") {
+                    Some(Value::Str(lit)) => TextSource::Literal(lit.value()),
+                    Some(Value::Ident(name)) => match self.string_binding(&name) {
+                        Some(binding) => TextSource::Bound(binding),
+                        None => TextSource::Literal(String::new()),
+                    },
+                    Some(other) => {
+                        self.error(other.span(), "Text shows a string literal or a String binding");
+                        TextSource::Literal(String::new())
+                    }
+                    None => TextSource::Literal(String::new()),
+                };
+                let style = match args.keyword(self, "style", &["title", "headline", "body", "caption"]).as_deref() {
+                    Some("title") => TextStyle::Title,
+                    Some("headline") => TextStyle::Headline,
+                    Some("caption") => TextStyle::Caption,
+                    _ => TextStyle::Body,
+                };
+                self.no_children(node);
+                Element::Text { source, style }
+            }
+            "TextField" => {
+                let field = args.ident(self, "the String field it edits");
+                if let Some(field) = &field {
+                    self.bind_field(field, ValueType::String, true, "TextField");
+                }
+                let placeholder = args.string(self, "placeholder").unwrap_or_default();
+                let on_submit = args.named("on_submit").and_then(|v| self.action(&v));
+                self.no_children(node);
+                Element::TextField { field: field.unwrap_or_else(|| node.kind.clone()), placeholder, on_submit }
+            }
+            "Button" => {
+                let title = args.positional_string(self, "the button's title").unwrap_or_default();
+                let action = match args.named("action") {
+                    Some(value) => self.action(&value),
+                    None => {
+                        self.error(node.kind.span(), "Button needs `action: method`");
+                        None
+                    }
+                };
+                let style = match args.keyword(self, "style", &["prominent", "plain", "destructive"]).as_deref() {
+                    Some("plain") => ButtonStyle::Plain,
+                    Some("destructive") => ButtonStyle::Destructive,
+                    _ => ButtonStyle::Prominent,
+                };
+                let label = args.string(self, "label");
+                self.no_children(node);
+                Element::Button {
+                    title,
+                    action: action.unwrap_or_else(|| ActionRef::Plain(node.kind.clone())),
+                    style,
+                    label,
+                }
+            }
+            "Toggle" => {
+                let title = args.positional_string(self, "the toggle's title").unwrap_or_default();
+                let field = match args.named("bind") {
+                    Some(Value::Ident(field)) => {
+                        self.bind_field(&field, ValueType::Bool, true, "Toggle");
+                        field
+                    }
+                    Some(other) => {
+                        self.error(other.span(), "`bind:` takes a bool field");
+                        node.kind.clone()
+                    }
+                    None => {
+                        self.error(node.kind.span(), "Toggle needs `bind: bool_field`");
+                        node.kind.clone()
+                    }
+                };
+                self.no_children(node);
+                Element::Toggle { title, field }
+            }
+            "List" => {
+                let field = args.ident(self, "the Vec<String> field it lists");
+                if let Some(field) = &field {
+                    self.bind_field(field, ValueType::StringList, false, "List");
+                }
+                let (item, index) = match &node.bindings[..] {
+                    [item] => (item.clone(), None),
+                    [item, index] => (item.clone(), Some(index.clone())),
+                    _ => {
+                        self.error(node.kind.span(), "List names its row: `List(items) |item| { … }` or `|item, index|`");
+                        (node.kind.clone(), None)
+                    }
+                };
+                self.scopes.push(Scope { item: item.clone(), index: index.clone() });
+                let children = self.children(node);
+                self.scopes.pop();
+                if children.is_empty() {
+                    self.error(node.kind.span(), "a List needs a row: `{ Text(item) }`");
+                }
+                Element::List { field: field.unwrap_or_else(|| node.kind.clone()), item, index, children }
+            }
+            "Canvas" => {
+                let index = self.canvases.len();
+                let shader = match args.named("shader") {
+                    Some(Value::Str(lit)) => Some(lit),
+                    Some(other) => {
+                        self.error(other.span(), "`shader:` takes a path to a .wgsl file");
+                        None
+                    }
+                    None => {
+                        self.error(node.kind.span(), "Canvas needs `shader: \"path.wgsl\"`");
+                        None
+                    }
+                };
+                if let Some(shader) = &shader {
+                    self.check_shader(shader);
+                }
+                let uniforms = match args.named("uniforms") {
+                    Some(Value::Ident(name)) => match self.method(&name) {
+                        Some(MethodKind::Uniforms) => Some(name),
+                        Some(_) => {
+                            self.error(name.span(), format!("`{name}` must be `fn {name}(&self) -> [f32; 4]`"));
+                            None
+                        }
+                        None => {
+                            self.error(name.span(), format!("no method `{name}` in the screen's impl"));
+                            None
+                        }
+                    },
+                    Some(other) => {
+                        self.error(other.span(), "`uniforms:` takes a `&self -> [f32; 4]` method");
+                        None
+                    }
+                    None => {
+                        self.error(node.kind.span(), "Canvas needs `uniforms: method` (`fn …(&self) -> [f32; 4]`)");
+                        None
+                    }
+                };
+                let height = args.number(self, "height").unwrap_or(200.0);
+                // A canvas is a picture to a screen reader: without a label it's invisible.
+                let label = args.string(self, "label");
+                if label.is_none() {
+                    self.error(node.kind.span(), "Canvas needs `label: \"…\"`: it's what VoiceOver and TalkBack read");
+                }
+                let value = match args.named("value") {
+                    Some(Value::Ident(name)) => self.string_binding(&name),
+                    Some(other) => {
+                        self.error(other.span(), "`value:` takes a String binding");
+                        None
+                    }
+                    None => None,
+                };
+                self.no_children(node);
+                if let (Some(shader), Some(uniforms)) = (shader, uniforms) {
+                    self.canvases.push(Canvas { index, shader, uniforms });
+                }
+                Element::Canvas { index, height, label: label.unwrap_or_default(), value }
+            }
+            "Spacer" => {
+                self.no_children(node);
+                Element::Spacer
+            }
+            _ => {
+                self.error(
+                    node.kind.span(),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Text, TextField, Button, Toggle, List, Canvas, Spacer"),
+                );
+                Element::Spacer
+            }
+        };
+        if !node.bindings.is_empty() && kind != "List" {
+            self.error(node.kind.span(), format!("only a List binds names; {kind} doesn't"));
+        }
+        args.finish(self, &kind);
+        element
+    }
+
+    fn children(&mut self, node: &Node) -> Vec<Element> {
+        node.children.iter().map(|child| self.element(child)).collect()
+    }
+
+    fn no_children(&mut self, node: &Node) {
+        if let Some(child) = node.children.first() {
+            self.error(child.kind.span(), format!("{} has no children", node.kind));
+        }
+    }
+
+    fn check_shader(&mut self, shader: &LitStr) {
+        let Some(root) = self.shader_root else { return };
+        let path = root.join(shader.value());
+        let source = match std::fs::read_to_string(&path) {
+            Ok(source) => source,
+            Err(error) => {
+                self.error(shader.span(), format!("can't read {}: {error}", path.display()));
+                return;
+            }
+        };
+        if let Err(message) = validate_shader(&source) {
+            self.error(shader.span(), format!("{}: {message}", shader.value()));
+        }
+    }
+
+    /// The names the generated model object exports must not collide.
+    fn check_exported_names(&mut self, span: Span) {
+        let mut exported: Vec<String> = RESERVED.iter().map(|s| s.to_string()).collect();
+        let mut collisions = Vec::new();
+        let mut add = |name: String, exported: &mut Vec<String>| {
+            if exported.contains(&name) {
+                collisions.push(name);
+            } else {
+                exported.push(name);
+            }
+        };
+        for (name, _) in &self.fields {
+            let uses: Vec<_> = self.used_fields.iter().filter(|u| u.0 == *name).collect();
+            if !uses.is_empty() {
+                add(name.to_string(), &mut exported);
+                if uses.iter().any(|u| u.2) {
+                    add(format!("set_{name}"), &mut exported);
+                }
+            }
+        }
+        let mut methods: Vec<String> = self.used_getters.iter().chain(&self.used_actions).map(|m| m.to_string()).collect();
+        methods.dedup();
+        for name in methods {
+            add(name, &mut exported);
+        }
+        for canvas in 0..self.canvases.len() {
+            add(format!("canvas_{canvas}"), &mut exported);
+        }
+        for name in collisions {
+            self.error(span, format!("the generated model would have two `{name}` methods; rename the field or method"));
+        }
+    }
+}
+
+/// Parses and validates a Canvas shader, with the prelude in front, the way the runtime will
+/// compile it on the device.
+pub fn validate_shader(source: &str) -> Result<(), String> {
+    let full = format!("{}{}", crate::SHADER_PRELUDE, source);
+    let module = naga::front::wgsl::parse_str(&full).map_err(|e| e.emit_to_string(&full))?;
+    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
+        .validate(&module)
+        .map_err(|e| e.emit_to_string(&full))?;
+    let has_fragment = module
+        .entry_points
+        .iter()
+        .any(|ep| ep.name == "fs_main" && ep.stage == naga::ShaderStage::Fragment);
+    if !has_fragment {
+        return Err("needs `@fragment fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32>`".into());
+    }
+    Ok(())
+}
+
+/// The arguments of one element, taken one by one; whatever is left over is an error.
+struct Args<'n> {
+    span: Span,
+    positional: std::vec::IntoIter<&'n Value>,
+    named: Vec<(&'n Ident, &'n Value)>,
+}
+
+impl<'n> Args<'n> {
+    fn new(node: &'n Node) -> Self {
+        Args {
+            span: node.kind.span(),
+            positional: node.positional.iter().collect::<Vec<_>>().into_iter(),
+            named: node.named.iter().map(|(n, v)| (n, v)).collect(),
+        }
+    }
+
+    fn positional(&mut self, checker: &mut Checker, what: &str) -> Option<Value> {
+        let value = self.positional.next().map(clone_value);
+        if value.is_none() {
+            checker.error(self.span, format!("expected {what} as the first argument"));
+        }
+        value
+    }
+
+    fn positional_string(&mut self, checker: &mut Checker, what: &str) -> Option<String> {
+        match self.positional(checker, what)? {
+            Value::Str(lit) => Some(lit.value()),
+            other => {
+                checker.error(other.span(), format!("expected {what} as a string literal"));
+                None
+            }
+        }
+    }
+
+    fn ident(&mut self, checker: &mut Checker, what: &str) -> Option<Ident> {
+        match self.positional(checker, what)? {
+            Value::Ident(ident) => Some(ident),
+            other => {
+                checker.error(other.span(), format!("expected {what}"));
+                None
+            }
+        }
+    }
+
+    fn named(&mut self, name: &str) -> Option<Value> {
+        let at = self.named.iter().position(|(n, _)| *n == name)?;
+        Some(clone_value(self.named.remove(at).1))
+    }
+
+    fn number(&mut self, checker: &mut Checker, name: &str) -> Option<f64> {
+        match self.named(name)? {
+            Value::Number(n, _) => Some(n),
+            other => {
+                checker.error(other.span(), format!("`{name}:` takes a number"));
+                None
+            }
+        }
+    }
+
+    fn string(&mut self, checker: &mut Checker, name: &str) -> Option<String> {
+        match self.named(name)? {
+            Value::Str(lit) => Some(lit.value()),
+            other => {
+                checker.error(other.span(), format!("`{name}:` takes a string literal"));
+                None
+            }
+        }
+    }
+
+    fn keyword(&mut self, checker: &mut Checker, name: &str, allowed: &[&str]) -> Option<String> {
+        match self.named(name)? {
+            Value::Ident(ident) if allowed.iter().any(|a| ident == a) => Some(ident.to_string()),
+            other => {
+                checker.error(other.span(), format!("`{name}:` is one of: {}", allowed.join(", ")));
+                None
+            }
+        }
+    }
+
+    fn finish(self, checker: &mut Checker, kind: &str) {
+        for extra in self.positional {
+            checker.error(extra.span(), format!("{kind} takes no more positional arguments"));
+        }
+        for (name, _) in self.named {
+            checker.error(name.span(), format!("{kind} has no argument `{name}`"));
+        }
+    }
+}
+
+fn clone_value(value: &Value) -> Value {
+    match value {
+        Value::Str(lit) => Value::Str(lit.clone()),
+        Value::Number(n, span) => Value::Number(*n, *span),
+        Value::Ident(ident) => Value::Ident(ident.clone()),
+        Value::Call(ident, args) => Value::Call(ident.clone(), args.clone()),
+    }
+}
+
+fn hint(candidates: &[String]) -> String {
+    if candidates.is_empty() { String::new() } else { format!(" (available: {})", candidates.join(", ")) }
+}
+
+pub(crate) fn value_type(ty: &Type) -> Option<ValueType> {
+    let Type::Path(path) = ty else { return None };
+    if path.qself.is_some() {
+        return None;
+    }
+    let segment = path.path.segments.last()?;
+    match segment.ident.to_string().as_str() {
+        "String" => Some(ValueType::String),
+        "bool" => Some(ValueType::Bool),
+        "i32" => Some(ValueType::Int),
+        "f64" => Some(ValueType::Double),
+        "Vec" => {
+            let syn::PathArguments::AngleBracketed(args) = &segment.arguments else { return None };
+            match args.args.first()? {
+                syn::GenericArgument::Type(inner) if value_type(inner) == Some(ValueType::String) => {
+                    Some(ValueType::StringList)
+                }
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn is_f32x4(ty: &Type) -> bool {
+    let Type::Array(array) = ty else { return false };
+    let elem_is_f32 = matches!(&*array.elem, Type::Path(p) if p.path.is_ident("f32"));
+    let len_is_4 = matches!(&array.len, syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Int(n), .. }) if n.base10_digits() == "4");
+    elem_is_f32 && len_is_4
+}
+
+fn is_u32(ty: &Type) -> bool {
+    matches!(ty, Type::Path(p) if p.path.is_ident("u32"))
+}
+
+fn classify(sig: &syn::Signature) -> MethodKind {
+    if !sig.generics.params.is_empty() || sig.asyncness.is_some() {
+        return MethodKind::Other("it's generic or async");
+    }
+    let Some(receiver) = sig.receiver() else {
+        return MethodKind::Other("it has no `self`");
+    };
+    if receiver.reference.is_none() {
+        return MethodKind::Other("it takes `self` by value");
+    }
+    let args: Vec<&Type> = sig
+        .inputs
+        .iter()
+        .filter_map(|arg| match arg {
+            FnArg::Typed(typed) => Some(&*typed.ty),
+            FnArg::Receiver(_) => None,
+        })
+        .collect();
+    let returns = match &sig.output {
+        ReturnType::Default => None,
+        ReturnType::Type(_, ty) => Some(&**ty),
+    };
+    if receiver.mutability.is_some() {
+        return match (&args[..], returns) {
+            ([], None) => MethodKind::Action { with_index: false },
+            ([arg], None) if is_u32(arg) => MethodKind::Action { with_index: true },
+            (_, Some(_)) => MethodKind::Other("actions return nothing"),
+            _ => MethodKind::Other("actions take no arguments, or one `index: u32`"),
+        };
+    }
+    match (&args[..], returns) {
+        ([], Some(ty)) if is_f32x4(ty) => MethodKind::Uniforms,
+        ([], Some(ty)) => match value_type(ty) {
+            Some(value) => MethodKind::Getter(value),
+            None => MethodKind::Other("its return type isn't one views can show"),
+        },
+        ([], None) => MethodKind::Other("it returns nothing and takes `&self`, so it can't change anything"),
+        _ => MethodKind::Other("methods a view reads take no arguments"),
+    }
+}
+
+trait SpanOf {
+    fn span(&self) -> Span;
+}
+
+impl SpanOf for syn::Generics {
+    fn span(&self) -> Span {
+        self.lt_token.map_or_else(Span::call_site, |t| t.span)
+    }
+}

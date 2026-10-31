@@ -1,0 +1,61 @@
+//! The SwiftUI and Compose generated for the Notes example, held to golden files.
+//! `TWINUI_BLESS=1 cargo test -p twinui-dsl` rewrites them after an intended change.
+
+use std::path::{Path, PathBuf};
+
+use syn::visit::Visit;
+
+fn notes_screen() -> twinui_dsl::Screen {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/notes/core");
+    let source = std::fs::read_to_string(root.join("src/lib.rs")).unwrap();
+    let file = syn::parse_file(&source).unwrap();
+    struct Find(Option<proc_macro2::TokenStream>);
+    impl<'a> Visit<'a> for Find {
+        fn visit_item_macro(&mut self, item: &'a syn::ItemMacro) {
+            if item.mac.path.segments.last().is_some_and(|s| s.ident == "screen") {
+                self.0 = Some(item.mac.tokens.clone());
+            }
+        }
+    }
+    let mut find = Find(None);
+    find.visit_file(&file);
+    // With the manifest directory, so the shader is validated as the proc macro does.
+    twinui_dsl::parse_screen(find.0.expect("a screen! in the example"), Some(&root)).unwrap()
+}
+
+fn golden(name: &str, actual: &str) {
+    let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden").join(name);
+    if std::env::var_os("TWINUI_BLESS").is_some() {
+        std::fs::write(&path, actual).unwrap();
+        return;
+    }
+    let expected = std::fs::read_to_string(&path).unwrap_or_default();
+    assert!(expected == actual, "{name} differs from the golden file; rerun with TWINUI_BLESS=1 if intended\n\n{actual}");
+}
+
+#[test]
+fn notes_swiftui() {
+    golden("NotesScreen.swift", &twinui_dsl::swift::emit(&notes_screen()));
+}
+
+#[test]
+fn notes_compose() {
+    let options = twinui_dsl::KotlinOptions {
+        package: "dev.twinui.notes".into(),
+        bindings_package: "dev.twinui.notes.core".into(),
+        library: "notes_core".into(),
+    };
+    golden("NotesScreen.kt", &twinui_dsl::kotlin::emit(&notes_screen(), &options));
+}
+
+#[test]
+fn notes_model_exports_only_what_the_view_uses() {
+    let screen = notes_screen();
+    let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.writable)).collect();
+    assert_eq!(fields, [("draft".into(), true), ("notes".into(), false), ("paused".into(), true)]);
+    let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
+    assert_eq!(getters, ["summary"]);
+    let actions: Vec<_> = screen.actions.iter().map(|a| (a.name.to_string(), a.with_index)).collect();
+    assert_eq!(actions, [("add".into(), false), ("remove".into(), true), ("clear".into(), false)]);
+    assert_eq!(screen.canvases.len(), 1);
+}

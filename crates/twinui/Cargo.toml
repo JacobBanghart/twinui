@@ -1,0 +1,17 @@
+[package]
+name = "twinui"
+description = "Rust state, native SwiftUI/Compose UI, and wgpu canvases in between"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+twinui-macros.workspace = true
+log = "0.4"
+pollster = "0.4"
+raw-window-handle = "0.6"
+# Metal on Apple, Vulkan with a GLES fallback on Android, and both for host builds and tests.
+wgpu = { workspace = true, default-features = false, features = ["std", "parking_lot", "wgsl", "metal", "vulkan", "gles"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.15"

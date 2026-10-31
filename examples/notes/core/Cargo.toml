@@ -1,0 +1,16 @@
+[package]
+name = "notes-core"
+description = "The Notes example: one screen! shipped as SwiftUI and Compose"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "notes_core"
+# lib: tests and the host library uniffi-bindgen reads; cdylib: Android; staticlib: iOS.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui.workspace = true
+uniffi.workspace = true

@@ -1,0 +1,88 @@
+//! What a mistake in a screen! says at compile time. Each case is a whole screen with one
+//! error; the message must name the problem.
+
+use quote::quote;
+
+fn errors(tokens: proc_macro2::TokenStream) -> String {
+    match twinui_dsl::parse_screen(tokens, None) {
+        Ok(_) => panic!("expected an error"),
+        Err(error) => error.into_iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"),
+    }
+}
+
+#[test]
+fn unknown_field() {
+    let message = errors(quote! {
+        struct S { draft: String }
+        view { TextField(drfat) }
+    });
+    assert!(message.contains("no field `drfat`") && message.contains("available: draft"), "{message}");
+}
+
+#[test]
+fn wrong_field_type() {
+    let message = errors(quote! {
+        struct S { count: i32 }
+        view { TextField(count) }
+    });
+    assert!(message.contains("TextField binds a String field, but `count` is i32"), "{message}");
+}
+
+#[test]
+fn action_must_mutate() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        impl S { fn look(&self) -> String { String::new() } }
+        view { Button("Go", action: look) }
+    });
+    assert!(message.contains("`look` can't be an action"), "{message}");
+}
+
+#[test]
+fn indexed_action_outside_a_list() {
+    let message = errors(quote! {
+        struct S { items: Vec<String> }
+        impl S { fn remove(&mut self, index: u32) {} }
+        view { Button("Remove", action: remove) }
+    });
+    assert!(message.contains("takes a row index"), "{message}");
+}
+
+#[test]
+fn canvas_needs_an_accessibility_label() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        impl S { fn u(&self) -> [f32; 4] { [0.0; 4] } }
+        view { Canvas(shader: "a.wgsl", uniforms: u) }
+    });
+    assert!(message.contains("Canvas needs `label:"), "{message}");
+}
+
+#[test]
+fn unknown_element_and_argument_are_both_reported() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Column(gap: 4) { Image("x") } }
+    });
+    assert!(message.contains("Column has no argument `gap`"), "{message}");
+    assert!(message.contains("unknown element `Image`"), "{message}");
+}
+
+#[test]
+fn generated_names_must_not_collide() {
+    let message = errors(quote! {
+        struct S { draft: String }
+        impl S { fn set_draft(&mut self) {} }
+        view { Column { TextField(draft) Button("x", action: set_draft) } }
+    });
+    assert!(message.contains("two `set_draft` methods"), "{message}");
+}
+
+#[test]
+fn shader_errors_are_compile_errors() {
+    assert!(twinui_dsl::validate_shader("@fragment fn fs_main(@builtin(position) p: vec4<f32>) -> @location(0) vec4<f32> { return twin.user; }").is_ok());
+    let missing = twinui_dsl::validate_shader("fn helper() {}").unwrap_err();
+    assert!(missing.contains("fs_main"), "{missing}");
+    let typo = twinui_dsl::validate_shader("@fragment fn fs_main() -> @location(0) vec4<f32> { return twin.usr; }").unwrap_err();
+    assert!(typo.contains("usr"), "{typo}");
+}

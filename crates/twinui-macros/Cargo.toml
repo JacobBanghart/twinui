@@ -1,0 +1,12 @@
+[package]
+name = "twinui-macros"
+description = "The screen! proc macro"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+twinui-dsl.workspace = true
