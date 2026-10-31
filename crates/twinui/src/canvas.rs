@@ -29,6 +29,8 @@ struct Gpu {
     uniforms: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     started: Option<f64>,
+    /// What the last frame drew with; None until the first frame, and after a resize.
+    drawn: Option<[f32; 4]>,
     /// Set once a backend works; the surface is dropped first, then this.
     #[cfg(target_os = "android")]
     window: Option<crate::android::OwnedWindow>,
@@ -112,15 +114,22 @@ impl ShaderCanvas {
             gpu.config.width = width.max(1);
             gpu.config.height = height.max(1);
             gpu.surface.configure(&gpu.context.device, &gpu.config);
+            gpu.drawn = None;
         }
     }
 
     /// Draws one frame. `time` is the host's frame clock in seconds; the shader sees the
     /// seconds since attaching, so f32 keeps its precision.
-    pub fn render(&self, time: f64, user: [f32; 4]) {
-        if let Some(gpu) = self.lock().as_mut() {
-            gpu.render(time, user);
+    /// Without `animate`, only when there's something new to show: the first frame, a new
+    /// size, other uniforms. Returns whether the host should keep asking for frames.
+    pub fn render(&self, time: f64, user: [f32; 4], animate: bool) -> bool {
+        let mut lock = self.lock();
+        let Some(gpu) = lock.as_mut() else { return false };
+        if (animate || gpu.drawn != Some(user)) && gpu.render(time, user) {
+            gpu.drawn = Some(user);
         }
+        // A frame that couldn't be drawn (the surface was reconfigured) is retried next frame.
+        animate || gpu.drawn != Some(user)
     }
 
     pub fn detach(&self) {
@@ -295,20 +304,22 @@ impl Gpu {
             uniforms,
             bind_group,
             started: None,
+            drawn: None,
             #[cfg(target_os = "android")]
             window: None,
         })
     }
 
-    fn render(&mut self, time: f64, user: [f32; 4]) {
+    /// Whether a frame was presented (not when the surface had to be reconfigured first).
+    fn render(&mut self, time: f64, user: [f32; 4]) -> bool {
         let started = *self.started.get_or_insert(time);
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame) | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 self.surface.configure(&self.context.device, &self.config);
-                return;
+                return false;
             }
-            _ => return,
+            _ => return false,
         };
         let values = [
             self.config.width as f32,
@@ -345,5 +356,6 @@ impl Gpu {
         }
         self.context.queue.submit([encoder.finish()]);
         self.context.queue.present(frame);
+        true
     }
 }

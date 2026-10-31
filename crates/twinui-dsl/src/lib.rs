@@ -26,7 +26,7 @@ use std::path::Path;
 
 use proc_macro2::TokenStream;
 
-pub use check::{Screen, validate_shader};
+pub use check::{Animate, Screen, validate_shader};
 pub use kotlin::KotlinOptions;
 
 /// Prepended to every Canvas shader: the uniforms and the full-canvas vertex shader.

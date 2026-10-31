@@ -39,11 +39,11 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   *Done when* Notes in landscape on the emulator scrolls to every element; goldens and error
   tests cover it.
   Done 2026-10-31: a header's elements get a Column parent (weights inside a lazy item have
-  no bounded height; Spacer there does nothing). The canvas in the header detaches and
-  re-attaches as it scrolls off and back, cleanly. After rotation the focused field brings the
+  no bounded height; Spacer there does nothing). Scrolling the canvas out of view didn't
+  detach it (Compose kept the header item composed); rotation detaches and re-attaches it. After rotation the focused field brings the
   keyboard back up (Compose keeps focus): expected, not a bug.
 
-- [ ] **2. Canvases render on demand.**
+- [x] **2. Canvases render on demand.**
   `Canvas(animate: <bool binding>)`: Rust draws when `animate` is true, the uniforms or the size
   changed, or it's the first frame. `render` returns whether more frames are wanted. The
   native loop stops asking for frames when nothing animates (Compose frame loop suspended;
@@ -51,6 +51,10 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   there are notes and it isn't paused.
   *Done when* the paused Notes app's CPU on the emulator is near idle (it was ~86% of a core),
   and unpausing resumes the orbits.
+  Done 2026-10-31: app CPU over 5 s on the emulator: no notes ~0%, orbiting ~91% (software
+  GPU), paused ~3% (incl. the tap and one redraw), unpaused ~84%. A frame the surface couldn't
+  draw (reconfigured) keeps the loop going until it's drawn. iOS side (CADisplayLink paused,
+  gate unpauses) is written but not compiled.
 
 - [ ] **3. Fine-grained change notification.**
   `changed(names: Vec<String>)`: the model compares each exported value (fields and getters)

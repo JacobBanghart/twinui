@@ -118,3 +118,13 @@ fn the_header_cant_see_the_row_item() {
     });
     assert!(message.contains("no String field, method or list item named `item`"), "{message}");
 }
+
+#[test]
+fn canvas_animate_takes_a_bool() {
+    let message = errors(quote! {
+        struct S { count: i32 }
+        impl S { fn u(&self) -> [f32; 4] { [0.0; 4] } }
+        view { Canvas(shader: "a.wgsl", uniforms: u, animate: count, label: "x") }
+    });
+    assert!(message.contains("`animate:` takes a bool field or `fn count(&self) -> bool`"), "{message}");
+}

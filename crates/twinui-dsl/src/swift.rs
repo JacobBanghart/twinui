@@ -37,6 +37,7 @@ pub fn emit(screen: &Screen) -> String {
         code.line(format!("let model: {model}"));
         for canvas in &screen.canvases {
             code.line(format!("let canvas{0}: {name}Canvas{0}", canvas.index));
+            code.line(format!("let canvas{0}Gate = TwinFrameGate()", canvas.index));
         }
         for (value, ty) in &values {
             code.line(format!("private(set) var {}: {}", camel(value), swift_type(*ty)));
@@ -54,6 +55,9 @@ pub fn emit(screen: &Screen) -> String {
         });
         code.line("");
         code.block("func refresh()", "", |code| {
+            for canvas in &screen.canvases {
+                code.line(format!("canvas{}Gate.open()", canvas.index));
+            }
             for (value, _) in &values {
                 let value = camel(value);
                 // Only assign what changed: SwiftUI would otherwise redraw (and a TextField
@@ -270,7 +274,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             code.indent(|code| code.line(".listStyle(.plain)"));
         }
         Element::Canvas { index, height, label, value } => {
-            code.line(format!("TwinCanvas(target: store.canvas{index})"));
+            code.line(format!("TwinCanvas(target: store.canvas{index}, gate: store.canvas{index}Gate)"));
             code.indent(|code| {
                 code.line(format!(".frame(height: {})", num(*height)));
                 code.line(".clipShape(RoundedRectangle(cornerRadius: 12))");

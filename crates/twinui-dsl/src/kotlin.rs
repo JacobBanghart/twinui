@@ -61,6 +61,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.text.input.ImeAction",
     "androidx.compose.ui.unit.dp",
     "dev.twinui.runtime.TwinCanvas",
+    "dev.twinui.runtime.TwinFrameGate",
     "dev.twinui.runtime.TwinNative",
     "dev.twinui.runtime.TwinSurfaceTarget",
 ];
@@ -104,6 +105,8 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
                     code.line("override fun detach() = canvas.detach()");
                 });
             });
+            code.line(format!("/** Wakes canvas {} when the state changes, if it stopped drawing. */", canvas.index));
+            code.line(format!("internal val canvas{}Gate = TwinFrameGate()", canvas.index));
             code.line("");
         }
         for (value, ty) in &values {
@@ -119,6 +122,9 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
         code.block("override fun changed()", "", |code| {
             for (value, _) in &values {
                 code.line(format!("{0} = model.{0}()", camel(value)));
+            }
+            for canvas in &screen.canvases {
+                code.line(format!("canvas{}Gate.open()", canvas.index));
             }
         });
         code.line("");
@@ -354,6 +360,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             code.line("TwinCanvas(");
             code.indent(|code| {
                 code.line(format!("target = store.canvas{index},"));
+                code.line(format!("gate = store.canvas{index}Gate,"));
                 code.line(format!(
                     "modifier = {}.height({}.dp).clip(RoundedCornerShape(12.dp)).semantics {{",
                     base(parent, "fillMaxWidth()"),

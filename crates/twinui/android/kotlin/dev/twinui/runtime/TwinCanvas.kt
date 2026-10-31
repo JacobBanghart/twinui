@@ -11,12 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.channels.Channel
 
 /** What a generated canvas object does; [TwinCanvas] drives it. */
 interface TwinSurfaceTarget {
     fun attachAndroid(window: ULong, width: UInt, height: UInt): Boolean
     fun resize(width: UInt, height: UInt)
-    fun render(time: Double)
+    /** Draws if there's something new; returns whether to keep asking for frames. */
+    fun render(time: Double): Boolean
     fun detach()
 }
 
@@ -45,24 +47,46 @@ object TwinNative {
  * never reach TalkBack, so the canvas's label and value live on the Box.
  */
 @Composable
-fun TwinCanvas(target: TwinSurfaceTarget, modifier: Modifier = Modifier) {
+fun TwinCanvas(target: TwinSurfaceTarget, gate: TwinFrameGate, modifier: Modifier = Modifier) {
     Box(modifier) {
-        TwinSurface(target, Modifier.fillMaxSize().clearAndSetSemantics {})
+        TwinSurface(target, gate, Modifier.fillMaxSize().clearAndSetSemantics {})
+    }
+}
+
+/**
+ * Wakes a canvas that stopped asking for frames because nothing it shows was changing. The
+ * generated store opens it on every state change; a resize opens it too.
+ */
+class TwinFrameGate {
+    private val signal = Channel<Unit>(Channel.CONFLATED)
+
+    fun open() {
+        signal.trySend(Unit)
+    }
+
+    internal suspend fun await() {
+        signal.receive()
     }
 }
 
 @Composable
-private fun TwinSurface(target: TwinSurfaceTarget, modifier: Modifier) {
+private fun TwinSurface(target: TwinSurfaceTarget, gate: TwinFrameGate, modifier: Modifier) {
     AndroidEmbeddedExternalSurface(modifier = modifier) {
         onSurface { surface, width, height ->
             val window = TwinNative.windowFromSurface(surface)
             if (window == 0L || !target.attachAndroid(window.toULong(), width.toUInt(), height.toUInt())) {
                 return@onSurface
             }
-            surface.onChanged { newWidth, newHeight -> target.resize(newWidth.toUInt(), newHeight.toUInt()) }
+            surface.onChanged { newWidth, newHeight ->
+                target.resize(newWidth.toUInt(), newHeight.toUInt())
+                gate.open()
+            }
             surface.onDestroyed { target.detach() }
+            // A frame per display refresh while Rust asks for more; otherwise no frames (and no
+            // CPU) until the gate opens.
             while (true) {
-                withFrameNanos { nanos -> target.render(nanos / 1e9) }
+                val more = withFrameNanos { nanos -> target.render(nanos / 1e9) }
+                if (!more) gate.await()
             }
         }
     }
