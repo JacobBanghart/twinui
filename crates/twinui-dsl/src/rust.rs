@@ -18,6 +18,34 @@ pub fn emit(screen: &Screen) -> TokenStream {
 
     let derive_default = if derives_default(item_struct) { quote!() } else { quote!(#[derive(Default)]) };
 
+    // Every value the native stores show, taken before and after an action, so they're told
+    // exactly which changed.
+    let snapshot = format_ident!("{}Snapshot", name);
+    let snapshot_fields = screen.fields.iter().map(|f| (f.name.clone(), f.ty)).chain(screen.getters.iter().map(|g| (g.name.clone(), g.ty)));
+    let snapshot_decls = snapshot_fields.clone().map(|(field, ty)| {
+        let ty = rust_type(ty);
+        quote!(#field: #ty,)
+    });
+    let snapshot_takes = screen
+        .fields
+        .iter()
+        .map(|f| {
+            let field = &f.name;
+            quote!(#field: ::std::clone::Clone::clone(&state.#field),)
+        })
+        .chain(screen.getters.iter().map(|g| {
+            let getter = &g.name;
+            quote!(#getter: state.#getter(),)
+        }));
+    let snapshot_diffs = snapshot_fields.map(|(field, _)| {
+        let label = field.to_string();
+        quote! {
+            if self.#field != before.#field {
+                changed.push(::std::string::String::from(#label));
+            }
+        }
+    });
+
     let field_methods = screen.fields.iter().map(|field| {
         let field_name = &field.name;
         let ty = rust_type(field.ty);
@@ -155,7 +183,28 @@ pub fn emit(screen: &Screen) -> TokenStream {
         /// stores implement it and re-read what they show.
         #[::uniffi::export(with_foreign)]
         pub trait #observer: Send + Sync {
-            fn changed(&self);
+            /// `names`: the values that changed (fields and methods the view shows, by their
+            /// Rust names). Empty when only unshown state changed; a canvas may still need it.
+            fn changed(&self, names: ::std::vec::Vec<::std::string::String>);
+        }
+
+        #[allow(dead_code)]
+        struct #snapshot {
+            #(#snapshot_decls)*
+        }
+
+        impl #snapshot {
+            #[allow(unused_variables)]
+            fn take(state: &#name) -> Self {
+                Self { #(#snapshot_takes)* }
+            }
+
+            #[allow(unused_mut)]
+            fn changed_since(&self, before: &Self) -> ::std::vec::Vec<::std::string::String> {
+                let mut changed = ::std::vec::Vec::new();
+                #(#snapshot_diffs)*
+                changed
+            }
         }
 
         /// The screen's state, owned by Rust and shared with the native UI.
@@ -172,11 +221,16 @@ pub fn emit(screen: &Screen) -> TokenStream {
             }
 
             fn write(&self, f: impl FnOnce(&mut #name)) {
-                f(&mut self.state.lock().unwrap_or_else(#private::PoisonError::into_inner));
+                let changed = {
+                    let mut state = self.state.lock().unwrap_or_else(#private::PoisonError::into_inner);
+                    let before = #snapshot::take(&state);
+                    f(&mut state);
+                    #snapshot::take(&state).changed_since(&before)
+                };
                 // Outside the state lock: observers read the state back.
                 let observers = self.observers.lock().unwrap_or_else(#private::PoisonError::into_inner).clone();
                 for observer in observers {
-                    observer.changed();
+                    observer.changed(changed.clone());
                 }
             }
 

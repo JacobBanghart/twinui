@@ -60,7 +60,8 @@ examples/notes/src/lib.rs ── screen! { struct, impl, view }
 ```
 
 Rust owns the state. The native store mirrors it: an input calls the setter, Rust mutates and
-notifies, and the store re-reads, all synchronously on the UI thread, so a TextField keeps its
+names the shown values that changed, and the store re-reads just those, all synchronously on
+the UI thread, so a TextField keeps its
 IME composition. Because the state lives in Rust and not in an Activity or a View, it
 survives Android's Activity recreation (rotation) unchanged.
 
@@ -197,5 +198,4 @@ Not yet:
 - **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
 - `twinui run ios`; release builds and signing; app icons.
 - Tap-to-open is plumbed (`take_opened`) but not exercised by the example.
-- Every change re-reads every value.
 - Bindings: String, bool, i32, f64, `Vec<String>`; no navigation, records or images yet.

@@ -51,36 +51,47 @@ pub fn emit(screen: &Screen) -> String {
             for (value, _) in &values {
                 code.line(format!("{0} = model.{0}()", camel(value)));
             }
-            code.line(format!("model.observe(observer: {name}ObserverRelay {{ [weak self] in self?.refresh() }})"));
+            code.line(format!("model.observe(observer: {name}ObserverRelay {{ [weak self] names in self?.refresh(names) }})"));
         });
         code.line("");
-        code.block("func refresh()", "", |code| {
+        code.block("func refresh(_ names: [String])", "", |code| {
             for canvas in &screen.canvases {
                 code.line(format!("canvas{}Gate.open()", canvas.index));
             }
-            for (value, _) in &values {
-                let value = camel(value);
-                // Only assign what changed: SwiftUI would otherwise redraw (and a TextField
-                // would lose its composition) on every keystroke's round trip through Rust.
-                code.line(format!("let {value} = model.{value}()"));
-                code.line(format!("if {value} != self.{value} {{ self.{value} = {value} }}"));
+            if !values.is_empty() {
+                code.block("for name in names", "", |code| {
+                    code.line("switch name {");
+                    for (value, _) in &values {
+                        let swift = camel(value);
+                        code.line(format!("case {}:", swift_str(value)));
+                        code.indent(|code| {
+                            // Only assign what changed: a TextField would otherwise redraw on
+                            // every keystroke's round trip through Rust.
+                            code.line(format!("let {swift} = model.{swift}()"));
+                            code.line(format!("if {swift} != self.{swift} {{ self.{swift} = {swift} }}"));
+                        });
+                    }
+                    code.line("default:");
+                    code.indent(|code| code.line("break"));
+                    code.line("}");
+                });
             }
         });
     });
     code.line("");
     code.block(format!("private final class {name}ObserverRelay: {name}Observer, @unchecked Sendable"), "", |code| {
-        code.line("private let onChange: @MainActor () -> Void");
+        code.line("private let onChange: @MainActor ([String]) -> Void");
         code.line("");
-        code.block("init(_ onChange: @escaping @MainActor () -> Void)", "", |code| {
+        code.block("init(_ onChange: @escaping @MainActor ([String]) -> Void)", "", |code| {
             code.line("self.onChange = onChange");
         });
         code.line("");
-        code.block("func changed()", "", |code| {
+        code.block("func changed(names: [String])", "", |code| {
             code.block("if Thread.isMainThread", "", |code| {
-                code.line("MainActor.assumeIsolated { onChange() }");
+                code.line("MainActor.assumeIsolated { onChange(names) }");
             });
             code.block(" else", "", |code| {
-                code.line("Task { @MainActor in self.onChange() }");
+                code.line("Task { @MainActor in self.onChange(names) }");
             });
         });
     });
