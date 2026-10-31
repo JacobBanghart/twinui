@@ -200,4 +200,4 @@ Not yet:
 
 - **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
 - `twinui run ios`; release builds and signing; app icons.
-- No navigation or images yet.
+- No images yet; navigation has no route parameters (the opening screen fills in the next).

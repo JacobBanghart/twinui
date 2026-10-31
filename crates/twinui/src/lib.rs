@@ -8,12 +8,15 @@
 
 pub use twinui_macros::screen;
 
+uniffi::setup_scaffolding!();
+
 #[cfg(all(feature = "canvas", target_os = "android"))]
 mod android;
 #[cfg(feature = "canvas")]
 pub mod canvas;
+pub mod navigation;
 
 #[doc(hidden)]
 pub mod __private {
-    pub use std::sync::{Arc, Mutex, PoisonError};
+    pub use std::sync::{Arc, Mutex, OnceLock, PoisonError, TryLockError};
 }

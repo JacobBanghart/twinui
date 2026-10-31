@@ -13,6 +13,8 @@ canvas = ["dep:wgpu", "dep:pollster", "dep:raw-window-handle", "dep:android_logg
 [dependencies]
 twinui-macros.workspace = true
 log = "0.4"
+# Navigation is shared with the native hosts (TwinNavHost, TwinNavRoot).
+uniffi.workspace = true
 pollster = { version = "0.4", optional = true }
 raw-window-handle = { version = "0.6", optional = true }
 wgpu = { workspace = true, optional = true, default-features = false, features = ["std", "parking_lot", "wgsl", "metal", "vulkan", "gles"] }

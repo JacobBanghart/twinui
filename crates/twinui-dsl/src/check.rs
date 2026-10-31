@@ -158,6 +158,8 @@ pub enum Element {
         padding: f64,
         header: Vec<Element>,
         header_spacing: f64,
+        /// Tapping a row calls this action with the row's index.
+        on_select: Option<Ident>,
         children: Vec<Element>,
     },
     Canvas { index: usize, height: f64, label: String, value: Option<Binding> },
@@ -636,6 +638,23 @@ impl Checker<'_> {
                 }
                 let field = args.ident(self, "the Vec field it lists");
                 let padding = args.number(self, "padding").unwrap_or(0.0);
+                let on_select = match args.named("on_select") {
+                    Some(Value::Ident(name)) => match self.method(&name) {
+                        Some(MethodKind::Action { with_index: true }) => {
+                            self.used_actions.push(name.clone());
+                            Some(name)
+                        }
+                        _ => {
+                            self.error(name.span(), format!("`on_select:` calls `fn {name}(&mut self, index: u32)` with the tapped row"));
+                            None
+                        }
+                    },
+                    Some(other) => {
+                        self.error(other.span(), "`on_select:` takes the name of a `fn …(&mut self, index: u32)` action");
+                        None
+                    }
+                    None => None,
+                };
                 let mut record = None;
                 if let Some(field) = &field {
                     match self.field(field) {
@@ -696,6 +715,7 @@ impl Checker<'_> {
                     padding,
                     header,
                     header_spacing,
+                    on_select,
                     children,
                 }
             }
