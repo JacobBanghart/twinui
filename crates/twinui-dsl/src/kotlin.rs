@@ -42,6 +42,7 @@ fn row_parents(children: &[Element]) -> Vec<Parent> {
 }
 
 const IMPORTS: &[&str] = &[
+    "androidx.compose.foundation.clickable",
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Row",
@@ -160,7 +161,7 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
         code.line("");
         code.block("companion object", "", |code| {
             code.line("/** One store for the process: the state lives in Rust, so it outlives activities. */");
-            code.line(format!("val shared: {store} by lazy {{ {store}({model}()) }}"));
+            code.line(format!("val shared: {store} by lazy {{ {store}({model}.shared()) }}"));
         });
     });
     code.line("");
@@ -365,12 +366,15 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
-        Element::List { field, item, index, padding, header, header_spacing, children } => {
+        Element::List { field, item, index, padding, header, header_spacing, on_select, children } => {
             let modifier = match parent {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
                 _ => base(parent, "fillMaxSize()"),
             };
-            let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
+            let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), |i| i.to_string());
+            let select = on_select.as_ref().map(|action| {
+                format!(".clickable {{ store.model.{}({index}.toUInt()) }}", camel(&action.to_string()))
+            });
             let padding = if *padding > 0.0 { format!(", contentPadding = PaddingValues({}.dp)", num(*padding)) } else { String::new() };
             code.block(format!("LazyColumn(modifier = {modifier}{padding})"), "", |code| {
                 if !header.is_empty() {
@@ -391,7 +395,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.lambda(format!("itemsIndexed(store.{}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
                     code.line("Row(");
                     code.indent(|code| {
-                        code.line("modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),");
+                        code.line(format!("modifier = Modifier.fillMaxWidth(){}.padding(vertical = 4.dp),", select.clone().unwrap_or_default()));
                         code.line("horizontalArrangement = Arrangement.spacedBy(8.dp),");
                         code.line("verticalAlignment = Alignment.CenterVertically,");
                     });

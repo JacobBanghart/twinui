@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use notes::{NotesModel, NotesObserver};
+use notes::{NoteDetailModel, NotesModel, NotesObserver};
 
 fn texts(model: &NotesModel) -> Vec<String> {
     model.notes().into_iter().map(|n| n.text).collect()
@@ -190,4 +190,27 @@ mod capabilities {
         model.appeared();
         assert_eq!(model.status_line(), "Dialing support", "a tap is taken once");
     }
+}
+
+#[test]
+fn opening_a_note_and_deleting_it_from_its_screen() {
+    // The app's own models: the detail screen updates the list's.
+    let notes = NotesModel::shared();
+    notes.clear();
+    for text in ["First", "Second"] {
+        notes.set_draft(text.into());
+        notes.add();
+    }
+    twinui::navigation::navigation_start("Notes".into());
+
+    notes.open(1);
+    assert_eq!(twinui::navigation::stack(), ["Notes", "NoteDetail"]);
+    let detail = NoteDetailModel::shared();
+    assert_eq!(detail.text(), "Second");
+    assert!(detail.added().ends_with(" UTC"));
+
+    detail.delete();
+    assert_eq!(texts(&notes), ["First"]);
+    assert_eq!(twinui::navigation::stack(), ["Notes"], "back on the list");
+    assert!(!twinui::navigation::back(), "the root stays");
 }
