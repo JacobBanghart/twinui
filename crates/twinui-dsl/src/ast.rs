@@ -8,6 +8,8 @@ syn::custom_keyword!(view);
 
 pub struct RawScreen {
     pub item_struct: ItemStruct,
+    /// Structs after the state: records a List can show (`Vec<Note>`).
+    pub records: Vec<ItemStruct>,
     pub item_impl: Option<ItemImpl>,
     pub view_keyword: Span,
     /// `view(on_appear: method) { … }`
@@ -31,6 +33,8 @@ pub enum Value {
     Ident(Ident),
     /// `remove(index)`: an action called with names bound in scope.
     Call(Ident, Vec<Ident>),
+    /// `note.text`: a field of a List row's record.
+    Path(Ident, Ident),
 }
 
 impl Value {
@@ -38,7 +42,7 @@ impl Value {
         match self {
             Value::Str(lit) => lit.span(),
             Value::Number(_, span) => *span,
-            Value::Ident(ident) | Value::Call(ident, _) => ident.span(),
+            Value::Ident(ident) | Value::Call(ident, _) | Value::Path(ident, _) => ident.span(),
         }
     }
 }
@@ -46,6 +50,10 @@ impl Value {
 impl Parse for RawScreen {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let item_struct: ItemStruct = input.parse()?;
+        let mut records = Vec::new();
+        while !input.peek(Token![impl]) && !input.peek(view) && !input.is_empty() {
+            records.push(input.parse()?);
+        }
         let item_impl = if input.peek(Token![impl]) { Some(input.parse()?) } else { None };
         let keyword: view = input.parse()?;
         let mut view_args = Vec::new();
@@ -70,7 +78,7 @@ impl Parse for RawScreen {
         if !input.is_empty() {
             return Err(input.error("unexpected tokens after the view"));
         }
-        Ok(RawScreen { item_struct, item_impl, view_keyword: keyword.span, view_args, root })
+        Ok(RawScreen { item_struct, records, item_impl, view_keyword: keyword.span, view_args, root })
     }
 }
 
@@ -136,6 +144,10 @@ impl Parse for Value {
             return Ok(Value::Number(lit.base10_parse()?, lit.span()));
         }
         let ident: Ident = input.parse()?;
+        if input.peek(Token![.]) {
+            input.parse::<Token![.]>()?;
+            return Ok(Value::Path(ident, input.parse()?));
+        }
         if input.peek(token::Paren) {
             let args;
             parenthesized!(args in input);

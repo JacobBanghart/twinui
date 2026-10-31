@@ -80,12 +80,19 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   pending store was emptied, but nothing was posted or logged. A clean repro (revoke, schedule
   during the dialog, allow) posts on time. If it recurs, log in Alerts.post.
 
-- [ ] **5. More types.**
+- [x] **5. More types.**
   `Option<String>` (Text shows nothing for None), numbers shown in Text (`i32`, `f64`, via
   `format`), and records: `#[twinui::record]` structs as List items (`Vec<Item>`, with
   `item.field` in rows), exported as UniFFI records.
   *Done when* Notes keeps each note as a record (text and created time) with the time shown in
   each row; goldens and error tests cover it.
+  Done 2026-10-31: records are structs declared in the screen! after the state struct (the
+  macro and the CLI both see them; no separate attribute). Their fields: String,
+  Option<String>, bool, i32, f64. Missing Clone/PartialEq/Debug derives are added, plus
+  uniffi::Record. Rows bind `note.text`. Text shows Option as "" when None, numbers via
+  toString / String(). Layout rule added: in a row the first Text/TextField fills, the rest
+  keep their natural width. Notes' time is UTC ("HH:MM UTC"): local time needs a time-zone
+  source, a capability for later.
 
 - [ ] **6. Navigation.**
   Several screens, and a route table in `app!` or twinui.toml. Actions navigate

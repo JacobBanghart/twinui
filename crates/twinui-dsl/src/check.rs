@@ -13,20 +13,35 @@ use crate::ast::{Node, RawScreen, Value};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ValueType {
     String,
+    /// `Option<String>`: shown as nothing when None.
+    OptString,
     Bool,
     Int,
     Double,
     StringList,
+    /// `Vec<R>` of the screen's record `R` (an index into [`Screen::records`]).
+    RecordList(usize),
 }
 
 impl ValueType {
+    /// Text and a canvas's value can show it.
+    pub fn is_shown(self) -> bool {
+        matches!(self, ValueType::String | ValueType::OptString | ValueType::Int | ValueType::Double)
+    }
+
+    fn is_list(self) -> bool {
+        matches!(self, ValueType::StringList | ValueType::RecordList(_))
+    }
+
     fn rust_name(self) -> &'static str {
         match self {
             ValueType::String => "String",
+            ValueType::OptString => "Option<String>",
             ValueType::Bool => "bool",
             ValueType::Int => "i32",
             ValueType::Double => "f64",
             ValueType::StringList => "Vec<String>",
+            ValueType::RecordList(_) => "a Vec of records",
         }
     }
 }
@@ -34,6 +49,8 @@ impl ValueType {
 pub struct Screen {
     pub name: Ident,
     pub item_struct: ItemStruct,
+    /// Records a List shows, declared after the state struct.
+    pub records: Vec<Record>,
     pub item_impl: Option<ItemImpl>,
     /// Fields the view uses, in the order they are declared.
     pub fields: Vec<Field>,
@@ -45,6 +62,12 @@ pub struct Screen {
     /// An action run when the screen shows and whenever the app comes back to the front.
     pub on_appear: Option<Ident>,
     pub root: Element,
+}
+
+pub struct Record {
+    pub name: Ident,
+    pub item: ItemStruct,
+    pub fields: Vec<(Ident, ValueType)>,
 }
 
 pub struct Field {
@@ -82,11 +105,14 @@ pub enum Animate {
     Method(Ident),
 }
 
+/// Something shown as text, with its type (the emitters turn numbers and options into text).
 pub enum Binding {
-    Field(Ident),
-    Getter(Ident),
-    /// A List row's item.
+    Field(Ident, ValueType),
+    Getter(Ident, ValueType),
+    /// A List row's String item.
     Item(Ident),
+    /// `note.text`: a field of a List row's record.
+    ItemField(Ident, Ident, ValueType),
 }
 
 pub enum TextSource {
@@ -143,6 +169,7 @@ const RESERVED: &[&str] = &["new", "observe"];
 
 pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> {
     let mut checker = Checker {
+        records: Vec::new(),
         fields: Vec::new(),
         methods: Vec::new(),
         errors: Vec::new(),
@@ -154,6 +181,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         scrolls: 0,
         shader_root,
     };
+    checker.read_records(&raw.records);
     checker.read_struct(&raw.item_struct);
     if let Some(item_impl) = &raw.item_impl {
         checker.read_impl(item_impl, &raw.item_struct.ident);
@@ -217,6 +245,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
     Ok(Screen {
         name: raw.item_struct.ident.clone(),
         item_struct: raw.item_struct,
+        records: checker.records,
         item_impl: raw.item_impl,
         fields,
         getters,
@@ -244,9 +273,12 @@ enum MethodKind {
 struct Scope {
     item: Ident,
     index: Option<Ident>,
+    /// The record the item is, or None for a String item.
+    record: Option<usize>,
 }
 
 struct Checker<'a> {
+    records: Vec<Record>,
     fields: Vec<(Ident, Option<ValueType>)>,
     methods: Vec<Method>,
     errors: Vec<syn::Error>,
@@ -266,6 +298,33 @@ impl Checker<'_> {
         self.errors.push(syn::Error::new(span, message));
     }
 
+    fn read_records(&mut self, items: &[ItemStruct]) {
+        let names: Vec<Ident> = items.iter().map(|r| r.ident.clone()).collect();
+        for item in items {
+            if !item.generics.params.is_empty() {
+                self.error(item.generics.span(), "a record can't be generic");
+            }
+            let mut fields = Vec::new();
+            match &item.fields {
+                syn::Fields::Named(named) => {
+                    for field in &named.named {
+                        let name = field.ident.clone().expect("named field");
+                        match value_type(&field.ty, &names) {
+                            Some(ty) if ty.is_shown() || ty == ValueType::Bool => fields.push((name, ty)),
+                            _ => self.error(field.ty_span(), "a record's fields are String, Option<String>, bool, i32 or f64"),
+                        }
+                    }
+                }
+                _ => self.error(item.ident.span(), "a record needs named fields"),
+            }
+            self.records.push(Record { name: item.ident.clone(), item: item.clone(), fields });
+        }
+    }
+
+    fn record_names(&self) -> Vec<Ident> {
+        self.records.iter().map(|r| r.name.clone()).collect()
+    }
+
     fn read_struct(&mut self, item: &ItemStruct) {
         if !item.generics.params.is_empty() {
             self.error(item.generics.span(), "a screen's state struct can't be generic");
@@ -274,7 +333,8 @@ impl Checker<'_> {
             syn::Fields::Named(named) => {
                 for field in &named.named {
                     let name = field.ident.clone().expect("named field");
-                    self.fields.push((name, value_type(&field.ty)));
+                    let ty = value_type(&field.ty, &self.record_names());
+                    self.fields.push((name, ty));
                 }
             }
             _ => self.error(item.ident.span(), "a screen's state struct needs named fields"),
@@ -292,7 +352,8 @@ impl Checker<'_> {
         }
         for impl_item in &item.items {
             if let ImplItem::Fn(method) = impl_item {
-                self.methods.push(Method { name: method.sig.ident.clone(), kind: classify(&method.sig) });
+                let kind = classify(&method.sig, &self.record_names());
+                self.methods.push(Method { name: method.sig.ident.clone(), kind });
             }
         }
     }
@@ -329,42 +390,92 @@ impl Checker<'_> {
         self.fields.iter().filter(|(_, ty)| *ty == Some(want)).map(|(f, _)| f.to_string()).collect()
     }
 
-    /// A string shown by Text or a Canvas's accessibility value: a List item, a String field,
-    /// or a `&self -> String` method.
-    fn string_binding(&mut self, name: &Ident) -> Option<Binding> {
-        if self.scopes.iter().rev().any(|s| s.item == *name) {
+    /// What Text or a Canvas's value shows: a field or `&self` method of a shown type
+    /// (String, Option<String>, i32, f64), a List row's String item, or a field of its record.
+    fn text_binding(&mut self, value: &Value) -> Option<Binding> {
+        let name = match value {
+            Value::Ident(name) => name,
+            Value::Path(item, field) => return self.item_field(item, field),
+            other => {
+                self.error(other.span(), "expected a string literal or something to show");
+                return None;
+            }
+        };
+        if let Some(scope) = self.scopes.iter().rev().find(|s| s.item == *name) {
+            if let Some(record) = scope.record {
+                let fields: Vec<String> = self.records[record].fields.iter().map(|(f, _)| format!("{name}.{f}")).collect();
+                self.error(name.span(), format!("`{name}` is a {}: show one of its fields{}", self.records[record].name, hint(&fields)));
+                return None;
+            }
             return Some(Binding::Item(name.clone()));
         }
         if self.scopes.iter().any(|s| s.index.as_ref() == Some(name)) {
             self.error(name.span(), format!("`{name}` is a row index; show a String instead"));
             return None;
         }
-        if self.field(name).is_some() {
-            return self.bind_field(name, ValueType::String, false, "this").then(|| Binding::Field(name.clone()));
+        if let Some(ty) = self.field(name) {
+            return match ty {
+                Some(ty) if ty.is_shown() => {
+                    self.used_fields.push((name.clone(), ty, false));
+                    Some(Binding::Field(name.clone(), ty))
+                }
+                _ => {
+                    let actual = ty.map_or("a type views can't bind", ValueType::rust_name);
+                    self.error(name.span(), format!("`{name}` is {actual}; Text shows a String, Option<String>, i32 or f64"));
+                    None
+                }
+            };
         }
         match self.method(name) {
-            Some(MethodKind::Getter(ValueType::String)) => {
+            Some(MethodKind::Getter(ty)) if ty.is_shown() => {
                 self.used_getters.push(name.clone());
-                Some(Binding::Getter(name.clone()))
+                Some(Binding::Getter(name.clone(), ty))
             }
             Some(kind) => {
                 let why = match kind {
                     MethodKind::Other(why) => why,
-                    _ => "it doesn't return a String",
+                    _ => "it doesn't return a String, Option<String>, i32 or f64",
                 };
                 self.error(name.span(), format!("`{name}` can't be shown: {why}; use `fn {name}(&self) -> String`"));
                 None
             }
             None => {
-                let mut candidates = self.names_of_type(ValueType::String);
+                let mut candidates: Vec<String> =
+                    self.fields.iter().filter(|(_, ty)| ty.is_some_and(ValueType::is_shown)).map(|(f, _)| f.to_string()).collect();
                 candidates.extend(
                     self.methods
                         .iter()
-                        .filter(|m| matches!(m.kind, MethodKind::Getter(ValueType::String)))
+                        .filter(|m| matches!(m.kind, MethodKind::Getter(ty) if ty.is_shown()))
                         .map(|m| m.name.to_string()),
                 );
                 candidates.extend(self.scopes.iter().map(|s| s.item.to_string()));
-                self.error(name.span(), format!("no String field, method or list item named `{name}`{}", hint(&candidates)));
+                self.error(name.span(), format!("no field, method or list item named `{name}` to show{}", hint(&candidates)));
+                None
+            }
+        }
+    }
+
+    /// `note.text` in a List row whose items are records.
+    fn item_field(&mut self, item: &Ident, field: &Ident) -> Option<Binding> {
+        let Some(scope) = self.scopes.iter().rev().find(|s| s.item == *item) else {
+            self.error(item.span(), format!("`{item}` isn't a List row's item"));
+            return None;
+        };
+        let Some(record) = scope.record else {
+            self.error(field.span(), format!("`{item}` is a String; it has no fields"));
+            return None;
+        };
+        let record = &self.records[record];
+        match record.fields.iter().find(|(f, _)| f == field) {
+            Some((_, ty)) if ty.is_shown() => Some(Binding::ItemField(item.clone(), field.clone(), *ty)),
+            Some(_) => {
+                self.error(field.span(), format!("`{item}.{field}` is a bool; Text shows a String, Option<String>, i32 or f64"));
+                None
+            }
+            None => {
+                let fields: Vec<String> = record.fields.iter().map(|(f, _)| f.to_string()).collect();
+                let message = format!("{} has no field `{field}`{}", record.name, hint(&fields));
+                self.error(field.span(), message);
                 None
             }
         }
@@ -451,14 +562,10 @@ impl Checker<'_> {
             "Text" => {
                 let source = match args.positional(self, "the text") {
                     Some(Value::Str(lit)) => TextSource::Literal(lit.value()),
-                    Some(Value::Ident(name)) => match self.string_binding(&name) {
+                    Some(value) => match self.text_binding(&value) {
                         Some(binding) => TextSource::Bound(binding),
                         None => TextSource::Literal(String::new()),
                     },
-                    Some(other) => {
-                        self.error(other.span(), "Text shows a string literal or a String binding");
-                        TextSource::Literal(String::new())
-                    }
                     None => TextSource::Literal(String::new()),
                 };
                 let style = match args.keyword(self, "style", &["title", "headline", "body", "caption"]).as_deref() {
@@ -527,10 +634,25 @@ impl Checker<'_> {
                     // Compose can't nest a lazy list in a scroll going the same way.
                     self.error(node.kind.span(), "a List can't be inside a Scroll: it scrolls itself; put what's above it in its `header { … }`");
                 }
-                let field = args.ident(self, "the Vec<String> field it lists");
+                let field = args.ident(self, "the Vec field it lists");
                 let padding = args.number(self, "padding").unwrap_or(0.0);
+                let mut record = None;
                 if let Some(field) = &field {
-                    self.bind_field(field, ValueType::StringList, false, "List");
+                    match self.field(field) {
+                        Some(Some(ty)) if ty.is_list() => {
+                            self.used_fields.push((field.clone(), ty, false));
+                            if let ValueType::RecordList(r) = ty {
+                                record = Some(r);
+                            }
+                        }
+                        Some(ty) => {
+                            let actual = ty.map_or("a type views can't bind", ValueType::rust_name);
+                            self.error(field.span(), format!("List lists a Vec<String> or a Vec of a record declared in the screen, but `{field}` is {actual}"));
+                        }
+                        None => {
+                            self.error(field.span(), format!("no field `{field}` on the screen's struct"));
+                        }
+                    }
                 }
                 let (item, index) = match &node.bindings[..] {
                     [item] => (item.clone(), None),
@@ -559,7 +681,7 @@ impl Checker<'_> {
                     }
                     [_, extra, ..] => self.error(extra.kind.span(), "a List has one `header { … }`"),
                 }
-                self.scopes.push(Scope { item: item.clone(), index: index.clone() });
+                self.scopes.push(Scope { item: item.clone(), index: index.clone(), record });
                 self.scrolls += 1;
                 let children: Vec<Element> = row_nodes.iter().map(|c| self.element(c)).collect();
                 self.scrolls -= 1;
@@ -636,11 +758,11 @@ impl Checker<'_> {
                     self.error(node.kind.span(), "Canvas needs `label: \"…\"`: it's what VoiceOver and TalkBack read");
                 }
                 let value = match args.named("value") {
-                    Some(Value::Ident(name)) => self.string_binding(&name),
-                    Some(other) => {
-                        self.error(other.span(), "`value:` takes a String binding");
+                    Some(Value::Str(lit)) => {
+                        self.error(lit.span(), "`value:` is what changes; a fixed text belongs in `label:`");
                         None
                     }
+                    Some(value) => self.text_binding(&value),
                     None => None,
                 };
                 self.no_children(node);
@@ -840,6 +962,7 @@ fn clone_value(value: &Value) -> Value {
         Value::Number(n, span) => Value::Number(*n, *span),
         Value::Ident(ident) => Value::Ident(ident.clone()),
         Value::Call(ident, args) => Value::Call(ident.clone(), args.clone()),
+        Value::Path(item, field) => Value::Path(item.clone(), field.clone()),
     }
 }
 
@@ -847,7 +970,7 @@ fn hint(candidates: &[String]) -> String {
     if candidates.is_empty() { String::new() } else { format!(" (available: {})", candidates.join(", ")) }
 }
 
-pub(crate) fn value_type(ty: &Type) -> Option<ValueType> {
+pub(crate) fn value_type(ty: &Type, records: &[Ident]) -> Option<ValueType> {
     let Type::Path(path) = ty else { return None };
     if path.qself.is_some() {
         return None;
@@ -855,14 +978,27 @@ pub(crate) fn value_type(ty: &Type) -> Option<ValueType> {
     let segment = path.path.segments.last()?;
     match segment.ident.to_string().as_str() {
         "String" => Some(ValueType::String),
+        "Option" => {
+            let syn::PathArguments::AngleBracketed(args) = &segment.arguments else { return None };
+            match args.args.first()? {
+                syn::GenericArgument::Type(inner) if value_type(inner, records) == Some(ValueType::String) => {
+                    Some(ValueType::OptString)
+                }
+                _ => None,
+            }
+        }
         "bool" => Some(ValueType::Bool),
         "i32" => Some(ValueType::Int),
         "f64" => Some(ValueType::Double),
         "Vec" => {
             let syn::PathArguments::AngleBracketed(args) = &segment.arguments else { return None };
             match args.args.first()? {
-                syn::GenericArgument::Type(inner) if value_type(inner) == Some(ValueType::String) => {
+                syn::GenericArgument::Type(inner) if value_type(inner, records) == Some(ValueType::String) => {
                     Some(ValueType::StringList)
+                }
+                syn::GenericArgument::Type(Type::Path(inner)) => {
+                    let name = inner.path.get_ident()?;
+                    records.iter().position(|r| r == name).map(ValueType::RecordList)
                 }
                 _ => None,
             }
@@ -882,7 +1018,7 @@ fn is_u32(ty: &Type) -> bool {
     matches!(ty, Type::Path(p) if p.path.is_ident("u32"))
 }
 
-fn classify(sig: &syn::Signature) -> MethodKind {
+fn classify(sig: &syn::Signature, records: &[Ident]) -> MethodKind {
     if !sig.generics.params.is_empty() || sig.asyncness.is_some() {
         return MethodKind::Other("it's generic or async");
     }
@@ -914,12 +1050,22 @@ fn classify(sig: &syn::Signature) -> MethodKind {
     }
     match (&args[..], returns) {
         ([], Some(ty)) if is_f32x4(ty) => MethodKind::Uniforms,
-        ([], Some(ty)) => match value_type(ty) {
+        ([], Some(ty)) => match value_type(ty, records) {
             Some(value) => MethodKind::Getter(value),
             None => MethodKind::Other("its return type isn't one views can show"),
         },
         ([], None) => MethodKind::Other("it returns nothing and takes `&self`, so it can't change anything"),
         _ => MethodKind::Other("methods a view reads take no arguments"),
+    }
+}
+
+trait FieldSpan {
+    fn ty_span(&self) -> Span;
+}
+
+impl FieldSpan for syn::Field {
+    fn ty_span(&self) -> Span {
+        syn::spanned::Spanned::span(&self.ty)
     }
 }
 

@@ -18,12 +18,30 @@ pub fn emit(screen: &Screen) -> TokenStream {
 
     let derive_default = if derives_default(item_struct) { quote!() } else { quote!(#[derive(Default)]) };
 
+    // Records: UniFFI records (Kotlin data classes, Swift structs); compared and cloned for
+    // change notification.
+    let records = screen.records.iter().map(|record| {
+        let item = &record.item;
+        let missing: Vec<TokenStream> = ["Clone", "PartialEq", "Debug"]
+            .iter()
+            .filter(|d| !derives(item, d))
+            .map(|d| {
+                let d = format_ident!("{}", d);
+                quote!(#d)
+            })
+            .collect();
+        quote! {
+            #[derive(::uniffi::Record, #(#missing),*)]
+            #item
+        }
+    });
+
     // Every value the native stores show, taken before and after an action, so they're told
     // exactly which changed.
     let snapshot = format_ident!("{}Snapshot", name);
     let snapshot_fields = screen.fields.iter().map(|f| (f.name.clone(), f.ty)).chain(screen.getters.iter().map(|g| (g.name.clone(), g.ty)));
     let snapshot_decls = snapshot_fields.clone().map(|(field, ty)| {
-        let ty = rust_type(ty);
+        let ty = rust_type(ty, screen);
         quote!(#field: #ty,)
     });
     let snapshot_takes = screen
@@ -48,7 +66,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
 
     let field_methods = screen.fields.iter().map(|field| {
         let field_name = &field.name;
-        let ty = rust_type(field.ty);
+        let ty = rust_type(field.ty, screen);
         let setter = format_ident!("set_{}", field_name);
         let set = field.writable.then(|| {
             quote! {
@@ -66,7 +84,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
     });
     let getter_methods = screen.getters.iter().map(|getter| {
         let getter_name = &getter.name;
-        let ty = rust_type(getter.ty);
+        let ty = rust_type(getter.ty, screen);
         quote! {
             pub fn #getter_name(&self) -> #ty {
                 self.read(|state| state.#getter_name())
@@ -177,6 +195,8 @@ pub fn emit(screen: &Screen) -> TokenStream {
         #derive_default
         #item_struct
 
+        #(#records)*
+
         #item_impl
 
         /// Told after every change to the screen's state; the generated SwiftUI and Compose
@@ -266,9 +286,14 @@ pub fn emit(screen: &Screen) -> TokenStream {
     }
 }
 
-fn rust_type(ty: ValueType) -> TokenStream {
+fn rust_type(ty: ValueType, screen: &Screen) -> TokenStream {
     match ty {
         ValueType::String => quote!(::std::string::String),
+        ValueType::OptString => quote!(::std::option::Option<::std::string::String>),
+        ValueType::RecordList(record) => {
+            let name = &screen.records[record].name;
+            quote!(::std::vec::Vec<#name>)
+        }
         ValueType::Bool => quote!(bool),
         ValueType::Int => quote!(i32),
         ValueType::Double => quote!(f64),
@@ -277,8 +302,12 @@ fn rust_type(ty: ValueType) -> TokenStream {
 }
 
 fn derives_default(item: &syn::ItemStruct) -> bool {
+    derives(item, "Default")
+}
+
+fn derives(item: &syn::ItemStruct, name: &str) -> bool {
     item.attrs.iter().any(|attr| {
-        attr.path().is_ident("derive") && attr.meta.to_token_stream_string().split(|c: char| !c.is_alphanumeric()).any(|w| w == "Default")
+        attr.path().is_ident("derive") && attr.meta.to_token_stream_string().split(|c: char| !c.is_alphanumeric()).any(|w| w == name)
     })
 }
 
