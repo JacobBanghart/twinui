@@ -30,7 +30,7 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   Notes: the Mac is `user@mac.local`, a laptop that sleeps (see nijii memories for the
   remote workflow: rsync the repo, `zsh -lic` for mise).
 
-- [ ] **1. Scrolling: Scroll container, and List headers.**
+- [x] **1. Scrolling: Scroll container, and List headers.**
   `Scroll { … }` (ScrollView / Column.verticalScroll) for screens without a list. For screens
   with one, a `header { … }` block in List scrolls with the rows (SwiftUI List section /
   LazyColumn `item {}`), so nothing is cut off. The checker rejects a List inside a Scroll
@@ -38,6 +38,10 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   its list into the list's header.
   *Done when* Notes in landscape on the emulator scrolls to every element; goldens and error
   tests cover it.
+  Done 2026-10-31: a header's elements get a Column parent (weights inside a lazy item have
+  no bounded height; Spacer there does nothing). The canvas in the header detaches and
+  re-attaches as it scrolls off and back, cleanly. After rotation the focused field brings the
+  keyboard back up (Compose keeps focus): expected, not a bug.
 
 - [ ] **2. Canvases render on demand.**
   `Canvas(animate: <bool binding>)`: Rust draws when `animate` is true, the uniforms or the size

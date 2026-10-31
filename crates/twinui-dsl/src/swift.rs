@@ -217,9 +217,46 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         Element::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", swift_str(title), setter(field)));
         }
-        Element::List { field, item, index, children } => {
+        Element::Scroll { spacing, padding, children } => {
+            code.block("ScrollView", "", |code| {
+                code.block(format!("VStack(alignment: .leading, spacing: {})", num(*spacing)), "", |code| {
+                    for child in children {
+                        self::element(code, child, Parent::Column);
+                    }
+                });
+                code.indent(|code| {
+                    if *padding > 0.0 {
+                        code.line(format!(".padding({})", num(*padding)));
+                    }
+                    code.line(".frame(maxWidth: .infinity, alignment: .leading)");
+                });
+            });
+        }
+        Element::List { field, item, index, padding, header, header_spacing, children } => {
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
+            let insets = |code: &mut Code, top: f64, bottom: f64| {
+                if *padding > 0.0 {
+                    code.line(format!(
+                        ".listRowInsets(EdgeInsets(top: {}, leading: {p}, bottom: {}, trailing: {p}))",
+                        num(top),
+                        num(bottom),
+                        p = num(*padding)
+                    ));
+                }
+            };
             code.block("List", "", |code| {
+                if !header.is_empty() {
+                    // The header is the list's first row, so it scrolls with the others.
+                    code.block(format!("VStack(alignment: .leading, spacing: {})", num(*header_spacing)), "", |code| {
+                        for child in header {
+                            self::element(code, child, Parent::Column);
+                        }
+                    });
+                    code.indent(|code| {
+                        code.line(".listRowSeparator(.hidden)");
+                        insets(code, *padding, 8.0);
+                    });
+                }
                 let source = format!("store.{}", camel(&field.to_string()));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.offset) {{ {index}, {item} in"), "", |code| {
                     code.block("HStack(spacing: 8)", "", |code| {
@@ -227,6 +264,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                             self::element(code, child, Parent::Row);
                         }
                     });
+                    code.indent(|code| insets(code, 4.0, 4.0));
                 });
             });
             code.indent(|code| code.line(".listStyle(.plain)"));

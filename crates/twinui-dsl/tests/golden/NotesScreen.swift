@@ -63,71 +63,72 @@ struct NotesScreen: View {
     var store: NotesStore = .shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Notes")
-                .font(.title.bold())
-            HStack(spacing: 8) {
-                TextField("New note", text: Binding(get: { store.draft }, set: { store.model.setDraft(value: $0) }))
-                    .textFieldStyle(.roundedBorder)
-                    .submitLabel(.done)
-                    .onSubmit { store.model.add() }
-                Button("Add") {
-                    store.model.add()
-                }
-                    .buttonStyle(.borderedProminent)
-            }
-            TwinCanvas(target: store.canvas0)
-                .frame(height: 140)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .accessibilityElement()
-                .accessibilityLabel("Orbit visualization")
-                .accessibilityValue(store.summary)
-                .accessibilityAddTraits(.updatesFrequently)
-            Toggle("Pause orbits", isOn: Binding(get: { store.paused }, set: { store.model.setPaused(value: $0) }))
-            HStack(spacing: 0) {
-                Button("Remind in 10 s") {
-                    store.model.remind()
-                }
-                    .buttonStyle(.borderless)
-                Button("Focus 1 min") {
-                    store.model.focus()
-                }
-                    .buttonStyle(.borderless)
-                Button("Stop") {
-                    store.model.stopFocus()
-                }
-                    .buttonStyle(.borderless)
-                Button("Call") {
-                    store.model.call()
-                }
-                    .buttonStyle(.borderless)
-            }
-            HStack(spacing: 8) {
-                Text(store.statusLine)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Clear", role: .destructive) {
-                    store.model.clear()
-                }
-                    .buttonStyle(.borderless)
-            }
-            List {
-                ForEach(Array(store.notes.enumerated()), id: \.offset) { index, note in
-                    HStack(spacing: 8) {
-                        Text(note)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Button("✕") {
-                            store.model.remove(index: UInt32(index))
-                        }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel("Delete note")
+        List {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Notes")
+                    .font(.title.bold())
+                HStack(spacing: 8) {
+                    TextField("New note", text: Binding(get: { store.draft }, set: { store.model.setDraft(value: $0) }))
+                        .textFieldStyle(.roundedBorder)
+                        .submitLabel(.done)
+                        .onSubmit { store.model.add() }
+                    Button("Add") {
+                        store.model.add()
                     }
+                        .buttonStyle(.borderedProminent)
+                }
+                TwinCanvas(target: store.canvas0)
+                    .frame(height: 140)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .accessibilityElement()
+                    .accessibilityLabel("Orbit visualization")
+                    .accessibilityValue(store.summary)
+                    .accessibilityAddTraits(.updatesFrequently)
+                Toggle("Pause orbits", isOn: Binding(get: { store.paused }, set: { store.model.setPaused(value: $0) }))
+                HStack(spacing: 0) {
+                    Button("Remind in 10 s") {
+                        store.model.remind()
+                    }
+                        .buttonStyle(.borderless)
+                    Button("Focus 1 min") {
+                        store.model.focus()
+                    }
+                        .buttonStyle(.borderless)
+                    Button("Stop") {
+                        store.model.stopFocus()
+                    }
+                        .buttonStyle(.borderless)
+                    Button("Call") {
+                        store.model.call()
+                    }
+                        .buttonStyle(.borderless)
+                }
+                HStack(spacing: 8) {
+                    Text(store.statusLine)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Clear", role: .destructive) {
+                        store.model.clear()
+                    }
+                        .buttonStyle(.borderless)
                 }
             }
-                .listStyle(.plain)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
+            ForEach(Array(store.notes.enumerated()), id: \.offset) { index, note in
+                HStack(spacing: 8) {
+                    Text(note)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("✕") {
+                        store.model.remove(index: UInt32(index))
+                    }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Delete note")
+                }
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+            }
         }
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .listStyle(.plain)
     }
 }

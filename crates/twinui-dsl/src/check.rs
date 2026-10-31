@@ -111,7 +111,18 @@ pub enum Element {
     TextField { field: Ident, placeholder: String, on_submit: Option<ActionRef> },
     Button { title: String, action: ActionRef, style: ButtonStyle, label: Option<String> },
     Toggle { title: String, field: Ident },
-    List { field: Ident, item: Ident, index: Option<Ident>, children: Vec<Element> },
+    /// A vertically scrolling column.
+    Scroll { spacing: f64, padding: f64, children: Vec<Element> },
+    /// Rows for each item; the header scrolls with them, laid out as a column.
+    List {
+        field: Ident,
+        item: Ident,
+        index: Option<Ident>,
+        padding: f64,
+        header: Vec<Element>,
+        header_spacing: f64,
+        children: Vec<Element>,
+    },
     Canvas { index: usize, height: f64, label: String, value: Option<Binding> },
     Spacer,
 }
@@ -129,6 +140,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         used_actions: Vec::new(),
         canvases: Vec::new(),
         scopes: Vec::new(),
+        scrolls: 0,
         shader_root,
     };
     checker.read_struct(&raw.item_struct);
@@ -218,6 +230,8 @@ struct Checker<'a> {
     used_actions: Vec<Ident>,
     canvases: Vec<Canvas>,
     scopes: Vec<Scope>,
+    /// How many Scrolls the element being checked is in.
+    scrolls: usize,
     shader_root: Option<&'a Path>,
 }
 
@@ -395,6 +409,14 @@ impl Checker<'_> {
                 let children = self.children(node);
                 Element::Column { spacing, padding, children }
             }
+            "Scroll" => {
+                let spacing = args.number(self, "spacing").unwrap_or(8.0);
+                let padding = args.number(self, "padding").unwrap_or(0.0);
+                self.scrolls += 1;
+                let children = self.children(node);
+                self.scrolls -= 1;
+                Element::Scroll { spacing, padding, children }
+            }
             "Row" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let children = self.children(node);
@@ -475,7 +497,12 @@ impl Checker<'_> {
                 Element::Toggle { title, field }
             }
             "List" => {
+                if self.scrolls > 0 {
+                    // Compose can't nest a lazy list in a scroll going the same way.
+                    self.error(node.kind.span(), "a List can't be inside a Scroll: it scrolls itself; put what's above it in its `header { … }`");
+                }
                 let field = args.ident(self, "the Vec<String> field it lists");
+                let padding = args.number(self, "padding").unwrap_or(0.0);
                 if let Some(field) = &field {
                     self.bind_field(field, ValueType::StringList, false, "List");
                 }
@@ -487,13 +514,42 @@ impl Checker<'_> {
                         (node.kind.clone(), None)
                     }
                 };
+                // `header { … }` first: it scrolls with the rows, outside their scope.
+                let (header_nodes, row_nodes): (Vec<&Node>, Vec<&Node>) = node.children.iter().partition(|c| c.kind == "header");
+                let mut header = Vec::new();
+                let mut header_spacing = 12.0;
+                match &header_nodes[..] {
+                    [] => {}
+                    [h] => {
+                        if !std::ptr::eq(*h, &node.children[0]) {
+                            self.error(h.kind.span(), "a List's `header { … }` comes before its row");
+                        }
+                        let mut header_args = Args::new(h);
+                        header_spacing = header_args.number(self, "spacing").unwrap_or(12.0);
+                        header_args.finish(self, "header");
+                        self.scrolls += 1;
+                        header = h.children.iter().map(|c| self.element(c)).collect();
+                        self.scrolls -= 1;
+                    }
+                    [_, extra, ..] => self.error(extra.kind.span(), "a List has one `header { … }`"),
+                }
                 self.scopes.push(Scope { item: item.clone(), index: index.clone() });
-                let children = self.children(node);
+                self.scrolls += 1;
+                let children: Vec<Element> = row_nodes.iter().map(|c| self.element(c)).collect();
+                self.scrolls -= 1;
                 self.scopes.pop();
                 if children.is_empty() {
                     self.error(node.kind.span(), "a List needs a row: `{ Text(item) }`");
                 }
-                Element::List { field: field.unwrap_or_else(|| node.kind.clone()), item, index, children }
+                Element::List {
+                    field: field.unwrap_or_else(|| node.kind.clone()),
+                    item,
+                    index,
+                    padding,
+                    header,
+                    header_spacing,
+                    children,
+                }
             }
             "Canvas" => {
                 let index = self.canvases.len();
@@ -559,7 +615,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Text, TextField, Button, Toggle, List, Canvas, Spacer"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Scroll, Text, TextField, Button, Toggle, List, Canvas, Spacer"),
                 );
                 Element::Spacer
             }

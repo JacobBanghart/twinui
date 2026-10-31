@@ -30,11 +30,14 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.fillMaxWidth",
     "androidx.compose.foundation.layout.height",
     "androidx.compose.foundation.layout.padding",
+    "androidx.compose.foundation.layout.PaddingValues",
     "androidx.compose.foundation.lazy.LazyColumn",
     "androidx.compose.foundation.lazy.itemsIndexed",
     "androidx.compose.foundation.selection.toggleable",
     "androidx.compose.foundation.shape.RoundedCornerShape",
+    "androidx.compose.foundation.rememberScrollState",
     "androidx.compose.foundation.text.KeyboardActions",
+    "androidx.compose.foundation.verticalScroll",
     "androidx.compose.foundation.text.KeyboardOptions",
     "androidx.compose.material3.Button",
     "androidx.compose.material3.ButtonDefaults",
@@ -289,13 +292,49 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.line(format!("Switch(checked = {value}, onCheckedChange = null)"));
             });
         }
-        Element::List { field, item, index, children } => {
+        Element::Scroll { spacing, padding, children } => {
+            let mut modifier = match parent {
+                Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
+                _ => base(parent, "fillMaxSize()"),
+            };
+            modifier.push_str(".verticalScroll(rememberScrollState())");
+            if *padding > 0.0 {
+                modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
+            }
+            code.line("Column(");
+            code.indent(|code| {
+                code.line(format!("modifier = {modifier},"));
+                code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+            });
+            code.block(")", "", |code| {
+                for child in children {
+                    self::element(code, child, Parent::Column);
+                }
+            });
+        }
+        Element::List { field, item, index, padding, header, header_spacing, children } => {
             let modifier = match parent {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
-                _ => base(parent, "fillMaxWidth()"),
+                _ => base(parent, "fillMaxSize()"),
             };
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
-            code.block(format!("LazyColumn(modifier = {modifier})"), "", |code| {
+            let padding = if *padding > 0.0 { format!(", contentPadding = PaddingValues({}.dp)", num(*padding)) } else { String::new() };
+            code.block(format!("LazyColumn(modifier = {modifier}{padding})"), "", |code| {
+                if !header.is_empty() {
+                    // The header is the list's first item, so it scrolls with the rows.
+                    code.block("item", "", |code| {
+                        code.line("Column(");
+                        code.indent(|code| {
+                            code.line("modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),");
+                            code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*header_spacing)));
+                        });
+                        code.block(")", "", |code| {
+                            for child in header {
+                                self::element(code, child, Parent::Column);
+                            }
+                        });
+                    });
+                }
                 code.lambda(format!("itemsIndexed(store.{}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
                     code.line("Row(");
                     code.indent(|code| {
