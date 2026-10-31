@@ -85,6 +85,11 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let canvas_objects = screen.canvases.iter().map(|canvas| {
         let ty = format_ident!("{}Canvas{}", name, canvas.index);
         let uniforms = &canvas.uniforms;
+        let animate = match &canvas.animate {
+            None => quote!(true),
+            Some(crate::check::Animate::Field(field)) => quote!(state.#field),
+            Some(crate::check::Animate::Method(method)) => quote!(state.#method()),
+        };
         let shader_path = &canvas.shader;
         let label = format!("{name} canvas {}", canvas.index);
         quote! {
@@ -123,9 +128,14 @@ pub fn emit(screen: &Screen) -> TokenStream {
                     self.canvas.resize(width, height);
                 }
 
-                pub fn render(&self, time: f64) {
-                    let user = self.state.lock().unwrap_or_else(#private::PoisonError::into_inner).#uniforms();
-                    self.canvas.render(time, user);
+                /// Draws a frame if anything changed or it animates; returns whether to keep
+                /// asking for frames (false: wait until the screen's state changes).
+                pub fn render(&self, time: f64) -> bool {
+                    let (user, animate) = {
+                        let state = self.state.lock().unwrap_or_else(#private::PoisonError::into_inner);
+                        (state.#uniforms(), #animate)
+                    };
+                    self.canvas.render(time, user, animate)
                 }
 
                 pub fn detach(&self) {

@@ -94,7 +94,7 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Button` | `"title"`; `action: f` or `f(index)`; `style: prominent\|plain\|destructive`; `label` | `Button` | `Button` / `TextButton` |
 | `Toggle` | `"title"`; `bind: bool_field` | `Toggle` | toggleable `Row` + `Switch` |
 | `List` | `Vec<String>` field; `\|item, index\|`; `padding`; an optional `header(spacing) { … }` that scrolls with the rows; a row | `List` + `ForEach` | `LazyColumn` |
-| `Canvas` | `shader`, `uniforms`, `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
+| `Canvas` | `shader`, `uniforms`, `animate` (bool field/method: draw every frame only while true; otherwise once per change), `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
 | `Spacer` | | `Spacer` | `Spacer` |
 
 A binding is a field, a `&self -> String` method, or a List item. Actions are
@@ -197,5 +197,5 @@ Not yet:
 - **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
 - `twinui run ios`; release builds and signing; app icons.
 - Tap-to-open is plumbed (`take_opened`) but not exercised by the example.
-- Canvases render every frame; every change re-reads every value.
+- Every change re-reads every value.
 - Bindings: String, bool, i32, f64, `Vec<String>`; no navigation, records or images yet.

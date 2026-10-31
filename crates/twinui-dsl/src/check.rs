@@ -69,6 +69,15 @@ pub struct Canvas {
     pub shader: LitStr,
     /// `&self -> [f32; 4]`: read on every frame, passed to the shader as `twin.user`.
     pub uniforms: Ident,
+    /// Whether it draws every frame. Without it, always; with it, only while it's true, and
+    /// otherwise once whenever the uniforms or the size change.
+    pub animate: Option<Animate>,
+}
+
+/// A bool the canvas reads each frame, in Rust: not exported.
+pub enum Animate {
+    Field(Ident),
+    Method(Ident),
 }
 
 pub enum Binding {
@@ -588,6 +597,21 @@ impl Checker<'_> {
                         None
                     }
                 };
+                let animate = match args.named("animate") {
+                    Some(Value::Ident(name)) => match (self.field(&name), self.method(&name)) {
+                        (Some(Some(ValueType::Bool)), _) => Some(Animate::Field(name)),
+                        (_, Some(MethodKind::Getter(ValueType::Bool))) => Some(Animate::Method(name)),
+                        _ => {
+                            self.error(name.span(), format!("`animate:` takes a bool field or `fn {name}(&self) -> bool`"));
+                            None
+                        }
+                    },
+                    Some(other) => {
+                        self.error(other.span(), "`animate:` takes a bool field or method");
+                        None
+                    }
+                    None => None,
+                };
                 let height = args.number(self, "height").unwrap_or(200.0);
                 // A canvas is a picture to a screen reader: without a label it's invisible.
                 let label = args.string(self, "label");
@@ -604,7 +628,7 @@ impl Checker<'_> {
                 };
                 self.no_children(node);
                 if let (Some(shader), Some(uniforms)) = (shader, uniforms) {
-                    self.canvases.push(Canvas { index, shader, uniforms });
+                    self.canvases.push(Canvas { index, shader, uniforms, animate });
                 }
                 Element::Canvas { index, height, label: label.unwrap_or_default(), value }
             }
