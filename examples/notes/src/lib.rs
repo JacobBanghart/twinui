@@ -90,6 +90,12 @@ twinui::screen! {
             self.status = if opened { "Dialing support" } else { "No dialer on this phone" }.into();
         }
 
+        /// The orbits move only while there are notes and they aren't paused; otherwise the
+        /// canvas draws once per change and the GPU rests.
+        fn orbiting(&self) -> bool {
+            !self.paused && !self.notes.is_empty()
+        }
+
         /// The canvas shader's `twin.user`: how many orbits, and whether they're paused.
         pub fn orbit_uniforms(&self) -> [f32; 4] {
             [self.notes.len() as f32, if self.paused { 1.0 } else { 0.0 }, 0.0, 0.0]
@@ -106,8 +112,8 @@ twinui::screen! {
                     TextField(draft, placeholder: "New note", on_submit: add)
                     Button("Add", action: add)
                 }
-                Canvas(shader: "shaders/orbits.wgsl", uniforms: orbit_uniforms, height: 140,
-                       label: "Orbit visualization", value: summary)
+                Canvas(shader: "shaders/orbits.wgsl", uniforms: orbit_uniforms, animate: orbiting,
+                       height: 140, label: "Orbit visualization", value: summary)
                 Toggle("Pause orbits", bind: paused)
                 Row(spacing: 0) {
                     Button("Remind in 10 s", action: remind, style: plain)

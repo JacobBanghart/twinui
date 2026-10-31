@@ -10,6 +10,7 @@ final class NotesStore {
 
     let model: NotesModel
     let canvas0: NotesCanvas0
+    let canvas0Gate = TwinFrameGate()
     private(set) var draft: String
     private(set) var notes: [String]
     private(set) var paused: Bool
@@ -28,6 +29,7 @@ final class NotesStore {
     }
 
     func refresh() {
+        canvas0Gate.open()
         let draft = model.draft()
         if draft != self.draft { self.draft = draft }
         let notes = model.notes()
@@ -77,7 +79,7 @@ struct NotesScreen: View {
                     }
                         .buttonStyle(.borderedProminent)
                 }
-                TwinCanvas(target: store.canvas0)
+                TwinCanvas(target: store.canvas0, gate: store.canvas0Gate)
                     .frame(height: 140)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement()

@@ -9,7 +9,8 @@ import UIKit
 protocol TwinSurfaceTarget: AnyObject {
     func attachApple(layer: UInt64, width: UInt32, height: UInt32) -> Bool
     func resize(width: UInt32, height: UInt32)
-    func render(time: Double)
+    /// Draws if there's something new; returns whether to keep asking for frames.
+    func render(time: Double) -> Bool
     func detach()
 }
 
@@ -17,15 +18,26 @@ protocol TwinSurfaceTarget: AnyObject {
 /// in a window.
 struct TwinCanvas: UIViewRepresentable {
     let target: TwinSurfaceTarget
+    let gate: TwinFrameGate
 
     func makeUIView(context: Context) -> TwinMetalView {
-        TwinMetalView(target: target)
+        TwinMetalView(target: target, gate: gate)
     }
 
     func updateUIView(_ view: TwinMetalView, context: Context) {}
 
     static func dismantleUIView(_ view: TwinMetalView, coordinator: ()) {
         view.stop()
+    }
+}
+
+/// Wakes a canvas that paused its display link because nothing it shows was changing. The
+/// generated store opens it on every state change.
+final class TwinFrameGate {
+    fileprivate var onOpen: (() -> Void)?
+
+    func open() {
+        onOpen?()
     }
 }
 
@@ -37,10 +49,11 @@ final class TwinMetalView: UIView {
     private var attached = false
     private var pixels: (UInt32, UInt32) = (0, 0)
 
-    init(target: TwinSurfaceTarget) {
+    init(target: TwinSurfaceTarget, gate: TwinFrameGate) {
         self.target = target
         super.init(frame: .zero)
         isOpaque = true
+        gate.onOpen = { [weak self] in self?.link?.isPaused = false }
     }
 
     @available(*, unavailable)
@@ -65,6 +78,7 @@ final class TwinMetalView: UIView {
         pixels = size
         if attached {
             target.resize(width: size.0, height: size.1)
+            link?.isPaused = false
         } else {
             start()
         }
@@ -97,6 +111,9 @@ final class TwinMetalView: UIView {
     }
 
     @objc private func step(_ link: CADisplayLink) {
-        target.render(time: link.timestamp)
+        // While Rust asks for more frames; otherwise paused until the gate opens.
+        if !target.render(time: link.timestamp) {
+            link.isPaused = true
+        }
     }
 }

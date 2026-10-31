@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.twinui.runtime.TwinCanvas
+import dev.twinui.runtime.TwinFrameGate
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinSurfaceTarget
 import dev.twinui.notes.core.NotesModel
@@ -61,6 +62,8 @@ class NotesStore(val model: NotesModel) : NotesObserver {
             override fun detach() = canvas.detach()
         }
     }
+    /** Wakes canvas 0 when the state changes, if it stopped drawing. */
+    internal val canvas0Gate = TwinFrameGate()
 
     var draft: String by mutableStateOf(model.draft())
         private set
@@ -83,6 +86,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         paused = model.paused()
         summary = model.summary()
         statusLine = model.statusLine()
+        canvas0Gate.open()
     }
 
     companion object {
@@ -125,6 +129,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                 }
                 TwinCanvas(
                     target = store.canvas0,
+                    gate = store.canvas0Gate,
                     modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(12.dp)).semantics {
                         contentDescription = "Orbit visualization"
                         stateDescription = store.summary
