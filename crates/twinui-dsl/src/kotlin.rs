@@ -42,7 +42,12 @@ fn row_parents(children: &[Element]) -> Vec<Parent> {
 }
 
 const IMPORTS: &[&str] = &[
+    "androidx.compose.foundation.Image",
     "androidx.compose.foundation.clickable",
+    "androidx.compose.foundation.layout.size",
+    "androidx.compose.foundation.shape.CircleShape",
+    "androidx.compose.ui.layout.ContentScale",
+    "androidx.compose.ui.res.painterResource",
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Row",
@@ -424,6 +429,22 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     }
                 });
                 code.line("},");
+            });
+            code.line(")");
+        }
+        Element::Image { asset, label, size, shape } => {
+            let clip = match shape {
+                crate::check::Shape::Square => String::new(),
+                crate::check::Shape::Rounded => ".clip(RoundedCornerShape(12.dp))".into(),
+                crate::check::Shape::Circle => ".clip(CircleShape)".into(),
+            };
+            code.line("Image(");
+            code.indent(|code| {
+                // The app's R: the screens are in the app's package.
+                code.line(format!("painter = painterResource(R.drawable.{}),", asset.resource));
+                code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), |l| kotlin_str(l))));
+                code.line(format!("modifier = Modifier.size({}.dp){clip},", num(*size)));
+                code.line("contentScale = ContentScale.Crop,");
             });
             code.line(")");
         }

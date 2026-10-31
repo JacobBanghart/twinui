@@ -132,6 +132,13 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   `Image(source: …)`: a bundled asset (from the crate's `assets/`), a file path, or a URL, with
   the content mode and an accessibility label required (or `decorative`).
   *Done when* Notes shows its icon in the header with a label, on Android.
+  Progress 2026-10-31 (run cut short at 89% usage): committed the DSL and CLI part:
+  `Image(asset: "file.png", label: … | decorative: true, size, shape: square|rounded|circle)`,
+  assets checked at compile time (exists, png/jpg/webp), bundled by the CLI as drawable
+  `twin_asset_<stem>` / image set of the same name; Notes' header shows its icon. Tests and
+  goldens pass. Left: build and check it on the emulator (header icon visible, TalkBack label
+  "Notes icon"), then tick. File-path and URL sources are not started (later, separate item
+  if wanted).
 
 ## Questions for the owner
 

@@ -143,6 +143,11 @@ impl Parse for Value {
             let lit: syn::LitFloat = input.parse()?;
             return Ok(Value::Number(lit.base10_parse()?, lit.span()));
         }
+        // `true` / `false` (decorative: true) read as names.
+        if input.peek(syn::LitBool) {
+            let lit: syn::LitBool = input.parse()?;
+            return Ok(Value::Ident(Ident::new(if lit.value { "true" } else { "false" }, lit.span)));
+        }
         let ident: Ident = input.parse()?;
         if input.peek(Token![.]) {
             input.parse::<Token![.]>()?;

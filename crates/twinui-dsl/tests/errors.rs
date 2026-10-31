@@ -62,10 +62,10 @@ fn canvas_needs_an_accessibility_label() {
 fn unknown_element_and_argument_are_both_reported() {
     let message = errors(quote! {
         struct S { n: i32 }
-        view { Column(gap: 4) { Image("x") } }
+        view { Column(gap: 4) { Video("x") } }
     });
     assert!(message.contains("Column has no argument `gap`"), "{message}");
-    assert!(message.contains("unknown element `Image`"), "{message}");
+    assert!(message.contains("unknown element `Video`"), "{message}");
 }
 
 #[test]
@@ -154,4 +154,14 @@ fn record_fields_are_simple() {
         view { Text("x") }
     });
     assert!(message.contains("a record's fields are String, Option<String>, bool, i32 or f64"), "{message}");
+}
+
+#[test]
+fn images_need_a_label_or_decorative() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Column { Image(asset: "a.png") Image(asset: "b.gif", decorative: true) } }
+    });
+    assert!(message.contains("Image needs `label:"), "{message}");
+    assert!(message.contains("an asset is a .png, .jpg or .webp"), "{message}");
 }
