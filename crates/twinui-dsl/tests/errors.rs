@@ -116,7 +116,7 @@ fn the_header_cant_see_the_row_item() {
         struct S { items: Vec<String> }
         view { List(items) |item| { header { Text(item) } Text(item) } }
     });
-    assert!(message.contains("no String field, method or list item named `item`"), "{message}");
+    assert!(message.contains("no field, method or list item named `item` to show"), "{message}");
 }
 
 #[test]
@@ -127,4 +127,31 @@ fn canvas_animate_takes_a_bool() {
         view { Canvas(shader: "a.wgsl", uniforms: u, animate: count, label: "x") }
     });
     assert!(message.contains("`animate:` takes a bool field or `fn count(&self) -> bool`"), "{message}");
+}
+
+#[test]
+fn record_rows_show_fields() {
+    let message = errors(quote! {
+        struct S { notes: Vec<Note> }
+        struct Note { text: String, done: bool }
+        view { List(notes) |note| { Text(note) } }
+    });
+    assert!(message.contains("`note` is a Note: show one of its fields") && message.contains("note.text"), "{message}");
+    let message = errors(quote! {
+        struct S { notes: Vec<Note> }
+        struct Note { text: String, done: bool }
+        view { List(notes) |note| { Text(note.title) Text(note.done) } }
+    });
+    assert!(message.contains("Note has no field `title` (available: text, done)"), "{message}");
+    assert!(message.contains("`note.done` is a bool"), "{message}");
+}
+
+#[test]
+fn record_fields_are_simple() {
+    let message = errors(quote! {
+        struct S { notes: Vec<Note> }
+        struct Note { tags: Vec<String> }
+        view { Text("x") }
+    });
+    assert!(message.contains("a record's fields are String, Option<String>, bool, i32 or f64"), "{message}");
 }

@@ -48,6 +48,7 @@ import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinSurfaceTarget
 import dev.twinui.notes.core.NotesModel
 import dev.twinui.notes.core.NotesObserver
+import dev.twinui.notes.core.Note
 
 /** The Notes screen's state for Compose. Rust owns it ([NotesModel]); this re-reads it on every change. */
 class NotesStore(val model: NotesModel) : NotesObserver {
@@ -68,11 +69,13 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 
     var draft: String by mutableStateOf(model.draft())
         private set
-    var notes: List<String> by mutableStateOf(model.notes())
+    var notes: List<Note> by mutableStateOf(model.notes())
         private set
     var paused: Boolean by mutableStateOf(model.paused())
         private set
     var summary: String by mutableStateOf(model.summary())
+        private set
+    var latest: String? by mutableStateOf(model.latest())
         private set
     var statusLine: String by mutableStateOf(model.statusLine())
         private set
@@ -88,6 +91,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
                 "notes" -> notes = model.notes()
                 "paused" -> paused = model.paused()
                 "summary" -> summary = model.summary()
+                "latest" -> latest = model.latest()
                 "status_line" -> statusLine = model.statusLine()
             }
         }
@@ -195,6 +199,10 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         Text("Clear")
                     }
                 }
+                Text(
+                    text = (store.latest ?: ""),
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
         }
         itemsIndexed(store.notes) { index, note ->
@@ -204,9 +212,14 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = note,
+                    text = note.text,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = note.added,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(
                     onClick = { store.model.remove(index.toUInt()) },

@@ -12,9 +12,10 @@ final class NotesStore {
     let canvas0: NotesCanvas0
     let canvas0Gate = TwinFrameGate()
     private(set) var draft: String
-    private(set) var notes: [String]
+    private(set) var notes: [Note]
     private(set) var paused: Bool
     private(set) var summary: String
+    private(set) var latest: String?
     private(set) var statusLine: String
 
     init(model: NotesModel = NotesModel()) {
@@ -24,6 +25,7 @@ final class NotesStore {
         notes = model.notes()
         paused = model.paused()
         summary = model.summary()
+        latest = model.latest()
         statusLine = model.statusLine()
         model.observe(observer: NotesObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -44,6 +46,9 @@ final class NotesStore {
             case "summary":
                 let summary = model.summary()
                 if summary != self.summary { self.summary = summary }
+            case "latest":
+                let latest = model.latest()
+                if latest != self.latest { self.latest = latest }
             case "status_line":
                 let statusLine = model.statusLine()
                 if statusLine != self.statusLine { self.statusLine = statusLine }
@@ -127,13 +132,18 @@ struct NotesScreen: View {
                     }
                         .buttonStyle(.borderless)
                 }
+                Text(store.latest ?? "")
+                    .font(.headline)
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
             ForEach(Array(store.notes.enumerated()), id: \.offset) { index, note in
                 HStack(spacing: 8) {
-                    Text(note)
+                    Text(note.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(note.added)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     Button("✕") {
                         store.model.remove(index: UInt32(index))
                     }
