@@ -1,0 +1,14 @@
+# The app as the platforms see it. Everything else (the Android and iOS projects, manifests,
+# entry points, bindings, UI code) is generated from this and the crate: twinui run android.
+
+[app]
+id = "dev.twinui.notes"
+name = "twinui Notes"
+version = "0.1.0"
+build = 1
+# The screen! the app opens on.
+root = "Notes"
+
+[notifications]
+# Android shows this to reviewers for the ongoing notification's foreground service.
+ongoing-reason = "Focus timer: while a focus session the user started runs, the service shows its countdown on the lock screen and notifies them when it ends. It runs only until the session ends or the user stops it."

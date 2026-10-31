@@ -1,0 +1,19 @@
+[package]
+name = "notes"
+description = "The Notes example: an app written only in Rust, shipped as SwiftUI and Compose"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "notes"
+# lib: tests and the host build the bindings come from; cdylib: Android; staticlib: iOS.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui = { workspace = true, features = ["canvas"] }
+# Capabilities: depending on one is all it takes; twinui puts its native side in the app.
+twinui-links.workspace = true
+twinui-notifications.workspace = true
+uniffi.workspace = true

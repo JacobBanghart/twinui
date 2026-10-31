@@ -1,0 +1,21 @@
+[package]
+name = "twinui-notifications"
+description = "Local notifications, scheduled alerts and an ongoing countdown, from Rust"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "notifications"
+android-namespace = "dev.twinui.notifications"
+android-install = "dev.twinui.notifications.TwinNotifications.install"
+# Android requires a reason for the ongoing countdown's foreground service (specialUse); the
+# app writes it in twinui.toml as [notifications] ongoing-reason.
+android-placeholders = { twinuiOngoingReason = "ongoing-reason" }
+ios-install = "TwinNotifications.install"
+ios-frameworks = ["UserNotifications"]
+ios-entitlements = ["com.apple.developer.usernotifications.time-sensitive"]

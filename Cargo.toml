@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "examples/notes/core"]
+members = ["crates/*", "examples/notes"]
 
 [workspace.package]
 edition = "2024"
@@ -11,6 +11,8 @@ license = "MIT OR Apache-2.0"
 twinui = { path = "crates/twinui" }
 twinui-dsl = { path = "crates/twinui-dsl" }
 twinui-macros = { path = "crates/twinui-macros" }
+twinui-links = { path = "crates/twinui-links" }
+twinui-notifications = { path = "crates/twinui-notifications" }
 naga = { version = "30.0.1", features = ["wgsl-in"] }
 proc-macro2 = "1"
 quote = "1"

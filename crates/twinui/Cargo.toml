@@ -19,3 +19,11 @@ wgpu = { workspace = true, optional = true, default-features = false, features =
 
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = { version = "0.15", optional = true }
+
+# How the twinui CLI builds this crate's native side into an app: the runtime every screen and
+# capability uses (android/, ios/).
+[package.metadata.twinui]
+name = "twinui"
+android-namespace = "dev.twinui.runtime"
+android-compose = true
+android-install = "dev.twinui.runtime.TwinRuntime.install"

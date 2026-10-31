@@ -1,0 +1,16 @@
+[package]
+name = "twinui-links"
+description = "Open URLs, dial numbers and start texts with the platform's own apps"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "links"
+android-namespace = "dev.twinui.links"
+android-install = "dev.twinui.links.TwinLinks.install"
+ios-install = "TwinLinks.install"

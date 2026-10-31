@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use syn::visit::Visit;
 
 fn notes_screen() -> twinui_dsl::Screen {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/notes/core");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/notes");
     let source = std::fs::read_to_string(root.join("src/lib.rs")).unwrap();
     let file = syn::parse_file(&source).unwrap();
     struct Find(Option<proc_macro2::TokenStream>);
@@ -54,8 +54,9 @@ fn notes_model_exports_only_what_the_view_uses() {
     let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.writable)).collect();
     assert_eq!(fields, [("draft".into(), true), ("notes".into(), false), ("paused".into(), true)]);
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
-    assert_eq!(getters, ["summary"]);
+    assert_eq!(getters, ["summary", "status_line"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| (a.name.to_string(), a.with_index)).collect();
-    assert_eq!(actions, [("add".into(), false), ("remove".into(), true), ("clear".into(), false)]);
+    let expected = [("add", false), ("remove", true), ("clear", false), ("remind", false), ("focus", false), ("stop_focus", false), ("call", false)];
+    assert_eq!(actions, expected.map(|(n, i)| (n.to_string(), i)));
     assert_eq!(screen.canvases.len(), 1);
 }

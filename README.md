@@ -5,7 +5,8 @@ Write a mobile screen once in Rust (its state, its actions and its layout) and s
 wants custom GPU drawing. The widgets are the platform's own, so text input, accessibility,
 scroll physics and the design language come from the OS instead of being re-implemented.
 
-A prototype: one example screen, a small widget set.
+A prototype: one example app, a small widget set, two capabilities. The app crate holds only
+Rust and a `twinui.toml`; the Android and iOS projects are generated.
 
 ```rust
 twinui::screen! {
@@ -39,7 +40,7 @@ twinui::screen! {
 ## How it works
 
 ```
-examples/notes/core/src/lib.rs ── screen! { struct, impl, view }
+examples/notes/src/lib.rs ── screen! { struct, impl, view }
         │
         ├─ cargo build ── twinui-macros (proc macro, compile time)
         │      checks names, types, actions and the WGSL shader (naga), then expands to:
@@ -49,13 +50,13 @@ examples/notes/core/src/lib.rs ── screen! { struct, impl, view }
         │        every change
         │      • NotesCanvas0: a UniFFI object wrapping twinui::canvas::ShaderCanvas (wgpu)
         │
-        ├─ uniffi-bindgen ── Kotlin (JNA) and Swift bindings for those objects
-        │
-        └─ twinui-gen ── the same checker, then:
+        └─ twinui (the CLI) ── UniFFI's Kotlin (JNA) and Swift bindings for every crate, then
+               the same checker, then:
                • NotesScreen.kt: a NotesStore (Compose snapshot state) + @Composable NotesScreen
                • NotesScreen.swift: an @Observable NotesStore + SwiftUI NotesScreen
-               • TwinRuntime.kt / .swift: TwinCanvas (TextureView / CAMetalLayer view) that
-                 hands its native surface to Rust and drives a frame per display refresh
+               • the app around them: entry points, manifest/entitlements, each capability's
+                 adapter, and the twinui runtime (TwinCanvas: a TextureView / CAMetalLayer view
+                 that hands its native surface to Rust and draws a frame per display refresh)
 ```
 
 Rust owns the state. The native store mirrors it: an input calls the setter, Rust mutates and
@@ -64,7 +65,7 @@ IME composition. Because the state lives in Rust and not in an Activity or a Vie
 survives Android's Activity recreation (rotation) unchanged.
 
 The parser and checker live in one crate (`twinui-dsl`), used by both the proc macro and
-`twinui-gen`, so the Rust, Swift and Kotlin always come from the same checked tree.
+the CLI, so the Rust, Swift and Kotlin always come from the same checked tree.
 
 ### Compile-time checks
 
@@ -102,51 +103,98 @@ Canvas shaders get a prelude (`crates/twinui-dsl/src/prelude.wgsl`) with
 `twin.resolution`, `twin.time` and `twin.user` (the `uniforms` method's `[f32; 4]`, read every
 frame), and supply `fs_main`.
 
+## The app holds only Rust
+
+```
+examples/notes/
+  Cargo.toml     depends on twinui, twinui-links, twinui-notifications
+  twinui.toml    id, name, version, root screen, and settings capabilities ask for
+  src/lib.rs     screen! { state, logic, view }
+  shaders/       the canvas shader
+  tests/         the model and its platform calls, against fake adapters
+```
+
+```sh
+twinui run android --app examples/notes      # build, install and start on a device/emulator
+twinui build android | generate android
+twinui generate ios                          # anywhere; twinui build ios needs a Mac
+```
+
+Everything native is generated under `target/twinui/<app>/`:
+
+- **Android**: a Gradle project. `:bindings` holds UniFFI's Kotlin. There's one module per
+  capability crate, with its adapter and manifest; Android's manifest merger combines their
+  permissions, services and receivers. `:app` holds the generated screens, `TwinApplication`
+  (loads the library and installs each capability) and `MainActivity`.
+- **iOS**: an XcodeGen project with the bindings, the screens, each capability's Swift, a
+  generated `App`, the entitlements the capabilities need, and one module map for the C modules.
+
+## Capabilities
+
+A capability is an ordinary crate with a Rust API, a Kotlin and a Swift adapter, and a
+`[package.metadata.twinui]` section. Depending on it is all an app does:
+
+```rust
+twinui_notifications::schedule(Alert { id: 1, channel: "reminders".into(), title: …, body: …,
+                                      at_ms: now_ms() + 10_000, time_sensitive: true });
+twinui_links::dial("+1 555 0100");
+```
+
+The adapter implements a UniFFI foreign trait (`NotificationsPlatform`, `LinksPlatform`) and
+installs it at startup; the Rust API calls through it. Tests install fakes and assert what the app
+asked the phone to do (`examples/notes/tests/model.rs`).
+
+```toml
+[package.metadata.twinui]
+name = "notifications"                      # its section in the app's twinui.toml
+android-namespace = "dev.twinui.notifications"
+android-install = "dev.twinui.notifications.TwinNotifications.install"
+android-placeholders = { twinuiOngoingReason = "ongoing-reason" }   # manifest ← twinui.toml
+ios-install = "TwinNotifications.install"
+ios-frameworks = ["UserNotifications"]
+ios-entitlements = ["com.apple.developer.usernotifications.time-sensitive"]
+```
+
+Native sources live in the crate's `android/` (`AndroidManifest.xml`, `kotlin/`, `res/`) and
+`ios/` directories. A setting a capability needs that the app didn't give is a build error naming
+the key.
+
+| Crate | What |
+|---|---|
+| `twinui` | `screen!`; the runtime: current activity and intents, theme, GPU canvas (`canvas` feature) |
+| `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks |
+| `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + inexact alarm backstop, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); tap-to-open |
+
 ## Layout
 
 | Path | What |
 |---|---|
 | `crates/twinui-dsl` | parser, checker, Rust/Swift/Kotlin emitters; golden and error tests |
 | `crates/twinui-macros` | the `screen!` proc macro |
-| `crates/twinui` | runtime: `ShaderCanvas` (wgpu: Vulkan → GLES on Android, Metal on iOS) and the Android JNI surface hook |
-| `crates/twinui-gen` | CLI that writes the SwiftUI/Compose; `runtime/` holds the native runtime files |
-| `crates/uniffi-bindgen` | UniFFI's bindings generator |
-| `examples/notes/core` | the Notes screen (Rust) and its tests |
-| `examples/notes/android` | Gradle app; builds the crate with cargo-ndk and generates the Kotlin |
-| `examples/notes/ios` | XcodeGen app; `build-rust.sh` builds the staticlib and generates the Swift |
+| `crates/twinui` | runtime (Rust + `android/` + `ios/`) |
+| `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
+| `crates/twinui-links`, `crates/twinui-notifications` | capabilities |
+| `examples/notes` | the example app |
 
-## Running
+## Status (2026-10-31)
 
-Tools come from `mise.toml` (Rust with the mobile targets, Java 17, Android SDK, cargo-ndk).
+Verified on an Android 16 (API 36) emulator, built and run only through `twinui run android`:
+- the screen, canvas, accessibility tree and rotation, as before
+- the notification permission prompt
+- a reminder delivered on time
+- the ongoing countdown as a foreground service, switching to its ended text
+- killing the process: the service is restarted and the pending reminder still arrives on time
+- a reboot: the countdown resumes, and a reminder due while the phone was off is posted
+- Stop
+- Call opening the dialer with the number
 
-```sh
-mise exec -- cargo test --workspace     # DSL goldens, compile-error cases, model behaviour
-TWINUI_BLESS=1 mise exec -- cargo test -p twinui-dsl   # accept an intended codegen change
-
-cd examples/notes/android
-mise exec -- ./gradlew :app:assembleDebug -Ptwinui.abis=x86_64   # emulator-only; default adds arm64-v8a
-
-cd examples/notes/ios            # on a Mac
-./build-rust.sh && xcodegen generate && open TwinuiNotes.xcodeproj
-```
-
-## Status (2026-10-30)
-
-Verified on an Android 16 (API 36) emulator: the generated Compose screen runs; typing, adding,
-deleting, Clear and Pause all go through Rust; the wgpu canvas renders over Vulkan, clipped to
-rounded corners; the TalkBack tree has the canvas label, the row "Delete note" labels and the
-switch state; state survives rotation, and the canvas detaches and re-attaches cleanly; nothing
-renders in the background.
+The merged manifest has every permission, service and receiver from the capability crates, and
+the foreground-service reason comes from twinui.toml.
 
 Not yet:
 
-- **iOS is unbuilt.** The Swift is generated and checked against UniFFI's generated API, but has
-  not been compiled: the Mac was offline.
-- The root Column doesn't scroll: in landscape the list gets no space.
-- Canvases render every frame, even when paused and unchanged; they should render on demand.
-- A change re-reads every bound value; per-field notifications would scale better.
-- A canvas is one accessibility node (label + value); interactive canvases would need
-  AccessKit-style virtual nodes.
-- Bindings are String, bool, i32, f64, `Vec<String>` only; no records, navigation, images or
-  platform APIs (keychain etc.) yet.
-- Debug builds only: release needs R8 keep rules for JNA.
+- **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
+- `twinui run ios`; release builds and signing; app icons.
+- Tap-to-open is plumbed (`take_opened`) but not exercised by the example.
+- The root Column doesn't scroll; canvases render every frame; every change re-reads every value.
+- Bindings: String, bool, i32, f64, `Vec<String>`; no navigation, records or images yet.

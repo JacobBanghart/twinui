@@ -14,6 +14,7 @@ final class NotesStore {
     private(set) var notes: [String]
     private(set) var paused: Bool
     private(set) var summary: String
+    private(set) var statusLine: String
 
     init(model: NotesModel = NotesModel()) {
         self.model = model
@@ -22,6 +23,7 @@ final class NotesStore {
         notes = model.notes()
         paused = model.paused()
         summary = model.summary()
+        statusLine = model.statusLine()
         model.observe(observer: NotesObserverRelay { [weak self] in self?.refresh() })
     }
 
@@ -34,6 +36,8 @@ final class NotesStore {
         if paused != self.paused { self.paused = paused }
         let summary = model.summary()
         if summary != self.summary { self.summary = summary }
+        let statusLine = model.statusLine()
+        if statusLine != self.statusLine { self.statusLine = statusLine }
     }
 }
 
@@ -73,15 +77,33 @@ struct NotesScreen: View {
                     .buttonStyle(.borderedProminent)
             }
             TwinCanvas(target: store.canvas0)
-                .frame(height: 200)
+                .frame(height: 140)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .accessibilityElement()
                 .accessibilityLabel("Orbit visualization")
                 .accessibilityValue(store.summary)
                 .accessibilityAddTraits(.updatesFrequently)
             Toggle("Pause orbits", isOn: Binding(get: { store.paused }, set: { store.model.setPaused(value: $0) }))
+            HStack(spacing: 0) {
+                Button("Remind in 10 s") {
+                    store.model.remind()
+                }
+                    .buttonStyle(.borderless)
+                Button("Focus 1 min") {
+                    store.model.focus()
+                }
+                    .buttonStyle(.borderless)
+                Button("Stop") {
+                    store.model.stopFocus()
+                }
+                    .buttonStyle(.borderless)
+                Button("Call") {
+                    store.model.call()
+                }
+                    .buttonStyle(.borderless)
+            }
             HStack(spacing: 8) {
-                Text(store.summary)
+                Text(store.statusLine)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)

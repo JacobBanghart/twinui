@@ -1,0 +1,185 @@
+//! The iOS app: an XcodeGen project generated under target/twinui/<app>/ios, never edited by
+//! hand.
+//!
+//! - Sources/Bindings: UniFFI's Swift for every crate in the library; include/ has their C
+//!   headers and one module map.
+//! - Sources/<capability>: each capability's adapter, from the crate's ios/ directory.
+//! - Sources/Screens and Sources/App.swift: the generated screens and app.
+//!
+//! Generating works anywhere; building needs macOS, Xcode and XcodeGen.
+
+use std::path::{Path, PathBuf};
+
+use camino::Utf8PathBuf;
+
+use crate::project::Project;
+use crate::util::{mirror, run, write, xml};
+
+const DEPLOYMENT_TARGET: &str = "17.0";
+const TARGETS: [&str; 2] = ["aarch64-apple-ios", "aarch64-apple-ios-sim"];
+
+pub fn generate(project: &Project) -> Result<PathBuf, String> {
+    let out = project.out_dir("ios");
+    let app = &project.config.app;
+    let product = product_name(&project.package);
+
+    run(&project.dir, "cargo", &["build", "-p", &project.package, "--lib"])?;
+    bindings(project, &out)?;
+
+    for capability in &project.capabilities {
+        mirror(&capability.dir.join("ios"), &out.join("Sources").join(&capability.package))?;
+    }
+    let screens = out.join("Sources/Screens");
+    let mut files = Vec::new();
+    for screen in &project.screens {
+        let file = screens.join(format!("{}Screen.swift", screen.name));
+        write(&file, twinui_dsl::swift::emit(screen))?;
+        files.push(file);
+    }
+    let mut existing = Vec::new();
+    if screens.is_dir() {
+        crate::util::files(&screens, &mut existing).map_err(|e| format!("{}: {e}", screens.display()))?;
+    }
+    for stale in existing.iter().filter(|f| !files.contains(f)) {
+        let _ = std::fs::remove_file(stale);
+    }
+
+    let installs: String = project
+        .capabilities
+        .iter()
+        .filter_map(|c| c.meta.ios_install.as_ref())
+        .map(|install| format!("        {install}()\n"))
+        .collect();
+    write(&out.join("Sources/App.swift"), format!(
+        "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n{installs}    }}\n\n    var body: some Scene {{\n        WindowGroup {{\n            {root}Screen()\n        }}\n    }}\n}}\n",
+        root = app.root,
+    ))?;
+
+    let entitlements: Vec<&String> = project.capabilities.iter().flat_map(|c| &c.meta.ios_entitlements).collect();
+    if !entitlements.is_empty() {
+        let keys: String = entitlements.iter().map(|k| format!("    <key>{}</key>\n    <true/>\n", xml(k))).collect();
+        write(&out.join(format!("{product}.entitlements")), format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- {} -->\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+             <plist version=\"1.0\">\n<dict>\n{keys}</dict>\n</plist>\n",
+            HEADER.trim_start_matches("// ").trim()
+        ))?;
+    }
+
+    let mut frameworks = vec!["Metal".to_string(), "QuartzCore".to_string()];
+    for framework in project.capabilities.iter().flat_map(|c| &c.meta.ios_frameworks) {
+        if !frameworks.contains(framework) {
+            frameworks.push(framework.clone());
+        }
+    }
+    let ldflags: Vec<String> = std::iter::once(format!("'-l{}'", project.lib))
+        .chain(frameworks.iter().flat_map(|f| ["'-framework'".to_string(), format!("'{f}'")]))
+        .collect();
+    let target_dir = project.target_dir.display();
+    let entitlements_setting = if entitlements.is_empty() {
+        String::new()
+    } else {
+        format!("        CODE_SIGN_ENTITLEMENTS: {product}.entitlements\n")
+    };
+    write(&out.join("project.yml"), format!(
+        "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n\
+         targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n    settings:\n      base:\n        \
+         PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
+         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{entitlements_setting}        \
+         SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
+         LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
+         LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n",
+        id = app.id,
+        version = app.version,
+        build = app.build,
+        name = app.name.replace('"', "\\\""),
+        ldflags = ldflags.join(", "),
+        device = TARGETS[0],
+        simulator = TARGETS[1],
+    ))?;
+    eprintln!("twinui: iOS project in {}", out.display());
+    Ok(out)
+}
+
+/// The static libraries for device and simulator, the project, and a simulator build.
+pub fn build(project: &Project) -> Result<PathBuf, String> {
+    if !cfg!(target_os = "macos") {
+        return Err("building for iOS needs macOS (twinui generate ios works anywhere)".into());
+    }
+    let out = generate(project)?;
+    for target in TARGETS {
+        run(&project.dir, "cargo", &["rustc", "-p", &project.package, "--lib", "--release", "--target", target, "--crate-type", "staticlib"])?;
+    }
+    run(&out, "xcodegen", &["generate"])?;
+    let product = product_name(&project.package);
+    run(&out, "xcodebuild", &["-project", &format!("{product}.xcodeproj"), "-scheme", &product, "-sdk", "iphonesimulator", "-configuration", "Debug", "build"])?;
+    Ok(out)
+}
+
+/// UniFFI's Swift for every crate, and one module map for all their C modules.
+fn bindings(project: &Project, out: &Path) -> Result<(), String> {
+    let generated = project.out_dir("bindings-swift");
+    let _ = std::fs::remove_dir_all(&generated);
+    uniffi::generate(uniffi::GenerateOptions {
+        languages: vec![uniffi::TargetLanguage::Swift],
+        source: utf8(&project.host_library())?,
+        out_dir: utf8(&generated)?,
+        config_override: None,
+        format: false,
+        crate_filter: None,
+        metadata_no_deps: false,
+    })
+    .map_err(|e| format!("uniffi bindings: {e:#}"))?;
+
+    let mut files = Vec::new();
+    crate::util::files(&generated, &mut files).map_err(|e| format!("{}: {e}", generated.display()))?;
+    files.sort();
+    let swift = out.join("Sources/Bindings");
+    let include = out.join("include");
+    let mut wanted_swift = Vec::new();
+    let mut module_map = String::new();
+    for file in &files {
+        let name = file.file_name().unwrap().to_string_lossy().into_owned();
+        let content = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+        match file.extension().and_then(|e| e.to_str()) {
+            Some("swift") => {
+                write(&swift.join(&name), &content)?;
+                wanted_swift.push(swift.join(&name));
+            }
+            Some("h") => write(&include.join(&name), &content)?,
+            // Clang reads one module.modulemap per directory; each crate declares its own module.
+            Some("modulemap") => {
+                module_map.push_str(String::from_utf8_lossy(&content).trim_end());
+                module_map.push_str("\n\n");
+            }
+            _ => {}
+        }
+    }
+    write(&include.join("module.modulemap"), module_map)?;
+    let mut existing = Vec::new();
+    if swift.is_dir() {
+        crate::util::files(&swift, &mut existing).map_err(|e| format!("{}: {e}", swift.display()))?;
+    }
+    for stale in existing.iter().filter(|f| !wanted_swift.contains(f)) {
+        let _ = std::fs::remove_file(stale);
+    }
+    Ok(())
+}
+
+/// `notes` → `Notes`: the Xcode target and scheme.
+fn product_name(package: &str) -> String {
+    package
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            chars.next().map(|c| c.to_ascii_uppercase().to_string() + chars.as_str()).unwrap_or_default()
+        })
+        .collect()
+}
+
+const HEADER: &str = "# Generated by twinui from twinui.toml and the app's crates. Do not edit.\n";
+const SWIFT_HEADER: &str = "// Generated by twinui from twinui.toml and the app's crates. Do not edit.\n";
+
+fn utf8(path: &Path) -> Result<Utf8PathBuf, String> {
+    Utf8PathBuf::from_path_buf(path.to_path_buf()).map_err(|p| format!("{}: not UTF-8", p.display()))
+}
