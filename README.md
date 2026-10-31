@@ -113,7 +113,8 @@ frame), and supply `fs_main`.
 ```
 examples/notes/
   Cargo.toml     depends on twinui, twinui-links, twinui-notifications
-  twinui.toml    id, name, version, root screen, and settings capabilities ask for
+  twinui.toml    id, name, version, root screen, icon background, and settings capabilities ask for
+  assets/        icon.png: 1024 px, opaque
   src/lib.rs     screen! { state, logic, view }
   shaders/       the canvas shader
   tests/         the model and its platform calls, against fake adapters
@@ -122,6 +123,7 @@ examples/notes/
 ```sh
 twinui run android --app examples/notes      # build, install and start on a device/emulator
 twinui build android | generate android
+twinui build android --release               # R8-shrunk APK + AAB; signed with TWINUI_KEYSTORE…
 twinui generate ios                          # anywhere; twinui build ios needs a Mac
 ```
 
@@ -199,5 +201,5 @@ the foreground-service reason comes from twinui.toml.
 Not yet:
 
 - **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
-- `twinui run ios`; release builds and signing; app icons.
+- `twinui run ios`; iOS archives and signing (Android release builds, signing and icons are in).
 - No images yet; navigation has no route parameters (the opening screen fills in the next).

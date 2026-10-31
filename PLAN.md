@@ -111,12 +111,20 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   PredictiveBackHandler). No route parameters: the opening screen fills in the next one's
   state.
 
-- [ ] **7. Release builds, signing, icons.**
+- [x] **7. Release builds, signing, icons.** (Android; iOS archives wait for the Mac, item 0)
   `twinui build android --release`: R8 with the keep rules JNA and UniFFI need, signing from
   environment variables named in twinui.toml, an AAB too. An app icon from `assets/icon.png`:
   Android adaptive icon and iOS AppIcon set. The same for iOS archives, when the Mac is there.
   *Done when* a release APK of Notes installs and runs on the emulator, and its size is
   recorded in README.
+  Done 2026-10-31 (Android): `--release` builds an R8-shrunk APK and an AAB; keep rules for JNA,
+  uniffi.** and native methods are generated; the release APK runs (add, open, back) with no
+  crash. Signing: TWINUI_KEYSTORE / TWINUI_KEYSTORE_PASSWORD / TWINUI_KEY_ALIAS /
+  TWINUI_KEY_PASSWORD, else the debug key with a warning (fixed names; twinui.toml-named
+  variables weren't needed yet). Icon: assets/icon.png → adaptive icon inset 16.7% on
+  `icon-background` (twinui.toml), and an iOS AppIcon set (not built). Workspace release
+  profile: thin LTO, stripped. Sizes (Notes, with the wgpu canvas): APK 14.2 MB for arm64 +
+  x86_64, AAB 8.6 MB; libnotes.so 5.9 MB arm64; classes.dex 2.4 MB.
 
 - [ ] **8. Images.**
   `Image(source: …)`: a bundled asset (from the crate's `assets/`), a file path, or a URL, with

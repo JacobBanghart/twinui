@@ -10,6 +10,9 @@
 //!   --app <dir>           the app crate (default: the current directory)
 //!   --abis <a,b>          Android ABIs (default: arm64-v8a,x86_64)
 //!   --serial <serial>     the adb device to run on
+//!   --release             Android: an R8-shrunk APK and an AAB, signed with the key in
+//!                         TWINUI_KEYSTORE / _PASSWORD, TWINUI_KEY_ALIAS / _PASSWORD (debug key
+//!                         without them)
 
 mod android;
 mod ios;
@@ -19,7 +22,7 @@ mod util;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>]";
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]";
 
 fn main() -> ExitCode {
     match run() {
@@ -37,7 +40,12 @@ fn run() -> Result<(), String> {
     let mut app = PathBuf::from(".");
     let mut abis = vec!["arm64-v8a".to_string(), "x86_64".to_string()];
     let mut serial = None;
+    let mut release = false;
     while let Some(flag) = args.next() {
+        if flag == "--release" {
+            release = true;
+            continue;
+        }
         let value = args.next().ok_or_else(|| format!("{flag} needs a value\n{USAGE}"))?;
         match flag.as_str() {
             "--app" => app = PathBuf::from(value),
@@ -50,7 +58,7 @@ fn run() -> Result<(), String> {
     let project = project::Project::load(&app)?;
     // UniFFI's bindings generator reads crate configuration through cargo metadata, from here.
     std::env::set_current_dir(&project.dir).map_err(|e| format!("{}: {e}", project.dir.display()))?;
-    let android = android::Options { abis };
+    let android = android::Options { abis, release };
     match (command.as_str(), platform.as_str()) {
         ("generate", "android") => android::generate(&project, &android).map(drop),
         ("build", "android") => android::build(&project, &android).map(|apk| eprintln!("twinui: {}", apk.display())),
