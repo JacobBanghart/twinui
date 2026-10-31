@@ -19,3 +19,8 @@ quote = "1"
 syn = { version = "2", features = ["full", "extra-traits", "visit"] }
 uniffi = "0.32.2"
 wgpu = "30.0.1"
+
+# The libraries apps ship: link-time optimized across crates, without symbols.
+[profile.release]
+lto = "thin"
+strip = "symbols"

@@ -66,6 +66,24 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         root = app.root,
     ))?;
 
+    // The icon: one 1024 px image; Xcode makes the sizes.
+    let icon_set = out.join("Sources/Assets.xcassets/AppIcon.appiconset");
+    let has_icon = match project.icon() {
+        Some(path) => {
+            let png = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            write(&icon_set.join("icon.png"), png)?;
+            write(&icon_set.join("Contents.json"), "{\n  \"images\" : [\n    {\n      \"filename\" : \"icon.png\",\n      \"idiom\" : \"universal\",\n      \
+                \"platform\" : \"ios\",\n      \"size\" : \"1024x1024\"\n    }\n  ],\n  \"info\" : {\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }\n}\n")?;
+            write(&out.join("Sources/Assets.xcassets/Contents.json"), "{\n  \"info\" : {\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }\n}\n")?;
+            true
+        }
+        None => {
+            let _ = std::fs::remove_dir_all(out.join("Sources/Assets.xcassets"));
+            false
+        }
+    };
+    let icon_setting = if has_icon { "        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n" } else { "" };
+
     let entitlements: Vec<&String> = project.capabilities.iter().flat_map(|c| &c.meta.ios_entitlements).collect();
     if !entitlements.is_empty() {
         let keys: String = entitlements.iter().map(|k| format!("    <key>{}</key>\n    <true/>\n", xml(k))).collect();
@@ -95,7 +113,7 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n\
          targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
-         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{entitlements_setting}        \
+         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n",

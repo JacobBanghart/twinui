@@ -38,6 +38,13 @@ pub struct AppConfig {
     pub root: String,
     #[serde(default = "default_min_sdk")]
     pub min_sdk: u32,
+    /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB").
+    #[serde(default = "default_icon_background")]
+    pub icon_background: String,
+}
+
+fn default_icon_background() -> String {
+    "#FFFFFF".into()
 }
 
 fn default_min_sdk() -> u32 {
@@ -167,6 +174,11 @@ impl Project {
     /// Where the generated native projects go: target/twinui/<app>/<platform>.
     pub fn out_dir(&self, platform: &str) -> PathBuf {
         self.target_dir.join("twinui").join(&self.package).join(platform)
+    }
+
+    /// The app's icon (assets/icon.png in the crate): square, 1024 px, no transparency.
+    pub fn icon(&self) -> Option<PathBuf> {
+        Some(self.dir.join("assets/icon.png")).filter(|p| p.is_file())
     }
 
     /// The host build of the app's library, which the bindings are generated from.
