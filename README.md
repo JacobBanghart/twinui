@@ -96,6 +96,7 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Toggle` | `"title"`; `bind: bool_field` | `Toggle` | toggleable `Row` + `Switch` |
 | `List` | `Vec<String>` field; `\|item, index\|`; `padding`; an optional `header(spacing) { … }` that scrolls with the rows; a row | `List` + `ForEach` | `LazyColumn` |
 | `Canvas` | `shader`, `uniforms`, `animate` (bool field/method: draw every frame only while true; otherwise once per change), `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
+| `Image` | `asset: "file.png"` (from the crate's `assets/`), `label` or `decorative: true`, `size`, `shape: square\|rounded\|circle` | `Image` (asset catalog) | `Image` + `painterResource` |
 | `Spacer` | | `Spacer` | `Spacer` |
 
 A binding is a field, a `&self` method, a List item, or a field of a List item's record
@@ -202,4 +203,5 @@ Not yet:
 
 - **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
 - `twinui run ios`; iOS archives and signing (Android release builds, signing and icons are in).
-- No images yet; navigation has no route parameters (the opening screen fills in the next).
+- Images are bundled assets only (no file paths or URLs yet); navigation has no route
+  parameters (the opening screen fills in the next).
