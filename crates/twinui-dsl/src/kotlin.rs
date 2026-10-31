@@ -118,10 +118,16 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.line("model.observe(this)");
         });
         code.line("");
-        // Snapshot state skips writes of an equal value, so nothing redraws that didn't change.
-        code.block("override fun changed()", "", |code| {
-            for (value, _) in &values {
-                code.line(format!("{0} = model.{0}()", camel(value)));
+        // Only what changed is read back, and only what reads it recomposes.
+        code.block("override fun changed(names: List<String>)", "", |code| {
+            if !values.is_empty() {
+                code.block("for (name in names)", "", |code| {
+                    code.block("when (name)", "", |code| {
+                        for (value, _) in &values {
+                            code.line(format!("{} -> {} = model.{}()", kotlin_str(value), camel(value), camel(value)));
+                        }
+                    });
+                });
             }
             for canvas in &screen.canvases {
                 code.line(format!("canvas{}Gate.open()", canvas.index));

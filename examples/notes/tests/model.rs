@@ -10,9 +10,40 @@ use notes::{NotesModel, NotesObserver};
 struct Counter(AtomicUsize);
 
 impl NotesObserver for Counter {
-    fn changed(&self) {
+    fn changed(&self, _names: Vec<String>) {
         self.0.fetch_add(1, Ordering::SeqCst);
     }
+}
+
+/// What each change reported, as the native stores receive it.
+#[derive(Default)]
+struct Changes(std::sync::Mutex<Vec<Vec<String>>>);
+
+impl NotesObserver for Changes {
+    fn changed(&self, names: Vec<String>) {
+        self.0.lock().unwrap().push(names);
+    }
+}
+
+#[test]
+fn changes_name_only_what_changed() {
+    let model = NotesModel::new();
+    let changes = Arc::new(Changes::default());
+    model.observe(changes.clone());
+
+    model.set_draft("M".into());
+    model.set_draft("Mi".into());
+    // Typing: only the field, nothing derived from it.
+    model.set_draft("Mi".into());
+    model.add();
+    model.set_paused(true);
+
+    let reported = changes.0.lock().unwrap().clone();
+    assert_eq!(reported[0], ["draft"]);
+    assert_eq!(reported[1], ["draft"]);
+    assert!(reported[2].is_empty(), "the same text again changes nothing");
+    assert_eq!(reported[3], ["draft", "notes", "summary", "status_line"]);
+    assert_eq!(reported[4], ["paused"]);
 }
 
 #[test]
