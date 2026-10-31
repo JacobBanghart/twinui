@@ -1,0 +1,147 @@
+//! The Notes model driven the way the generated SwiftUI and Compose drive it: through the
+//! exported methods, with an observer standing in for the native store.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use notes::{NotesModel, NotesObserver};
+
+#[derive(Default)]
+struct Counter(AtomicUsize);
+
+impl NotesObserver for Counter {
+    fn changed(&self) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+#[test]
+fn typing_and_adding_a_note() {
+    let model = NotesModel::new();
+    let counter = Arc::new(Counter::default());
+    model.observe(counter.clone());
+
+    model.set_draft("  buy milk ".into());
+    assert_eq!(model.draft(), "  buy milk ");
+    model.add();
+    assert_eq!(model.notes(), ["buy milk"]);
+    assert_eq!(model.draft(), "", "adding clears the field");
+    assert_eq!(model.summary(), "1 note in orbit");
+    assert_eq!(counter.0.load(Ordering::SeqCst), 2, "one change per call");
+}
+
+#[test]
+fn blank_drafts_add_nothing() {
+    let model = NotesModel::new();
+    model.set_draft("   ".into());
+    model.add();
+    assert!(model.notes().is_empty());
+    assert_eq!(model.summary(), "No notes in orbit");
+}
+
+#[test]
+fn removing_by_row_index_and_clearing() {
+    let model = NotesModel::new();
+    for note in ["a", "b", "c"] {
+        model.set_draft(note.into());
+        model.add();
+    }
+    model.remove(1);
+    assert_eq!(model.notes(), ["a", "c"]);
+    model.remove(9);
+    assert_eq!(model.notes(), ["a", "c"], "a stale index is ignored");
+    assert_eq!(model.summary(), "2 notes in orbit");
+    model.clear();
+    assert!(model.notes().is_empty());
+}
+
+#[test]
+fn the_canvas_sees_the_state() {
+    let model = NotesModel::new();
+    model.set_draft("x".into());
+    model.add();
+    model.set_paused(true);
+    assert!(model.paused());
+    // What the shader gets as twin.user on the next frame.
+    assert_eq!(model.with_state(|s| s.orbit_uniforms()), [1.0, 1.0, 0.0, 0.0]);
+    // Off the target platforms, attaching fails cleanly instead of touching a bad pointer.
+    assert!(!model.canvas_0().attach_android(0, 10, 10));
+}
+
+mod capabilities {
+    //! The buttons that reach the platform, with fakes standing in for the native adapters:
+    //! what the app asks the phone to do is plain Rust and can be asserted.
+
+    use std::sync::{Arc, Mutex};
+
+    use notes::NotesModel;
+    use twinui_links::LinksPlatform;
+    use twinui_notifications::{Alert, Channel, NotificationsPlatform, Ongoing};
+
+    #[derive(Default)]
+    struct Phone {
+        alerts: Mutex<Vec<Alert>>,
+        channels: Mutex<Vec<String>>,
+        ongoing: Mutex<Option<Ongoing>>,
+        opened: Mutex<Vec<String>>,
+    }
+
+    impl NotificationsPlatform for Phone {
+        fn enabled(&self) -> bool {
+            true
+        }
+        fn request_permission(&self) {}
+        fn create_channel(&self, channel: Channel) {
+            self.channels.lock().unwrap().push(channel.id);
+        }
+        fn schedule(&self, alert: Alert) {
+            self.alerts.lock().unwrap().push(alert);
+        }
+        fn cancel(&self, _id: u32) {}
+        fn cancel_all(&self) {}
+        fn show_ongoing(&self, ongoing: Ongoing) -> bool {
+            *self.ongoing.lock().unwrap() = Some(ongoing);
+            true
+        }
+        fn hide_ongoing(&self) {
+            *self.ongoing.lock().unwrap() = None;
+        }
+    }
+
+    impl LinksPlatform for Phone {
+        fn open(&self, url: String) -> bool {
+            self.opened.lock().unwrap().push(url);
+            true
+        }
+    }
+
+    #[test]
+    fn reminder_focus_and_call() {
+        let phone = Arc::new(Phone::default());
+        twinui_notifications::install_notifications_platform(phone.clone());
+        twinui_links::install_links_platform(phone.clone());
+        let model = NotesModel::new();
+        model.set_draft("Water the plants".into());
+        model.add();
+
+        let before = twinui_notifications::now_ms();
+        model.remind();
+        let alerts = phone.alerts.lock().unwrap().clone();
+        assert_eq!(alerts.len(), 1);
+        assert_eq!((alerts[0].channel.as_str(), alerts[0].body.as_str()), ("reminders", "Water the plants"));
+        assert!((before + 10_000..before + 11_000).contains(&alerts[0].at_ms), "due in 10 s");
+        assert_eq!(*phone.channels.lock().unwrap(), ["reminders"], "the channel exists before the alert");
+        assert_eq!(model.status_line(), "Reminder in 10 seconds");
+
+        model.focus();
+        let ongoing = phone.ongoing.lock().unwrap().clone().expect("an ongoing countdown");
+        assert_eq!(ongoing.body, "1 note in orbit to work through");
+        assert!(ongoing.ends_at_ms.unwrap() >= before + 60_000);
+        model.stop_focus();
+        assert!(phone.ongoing.lock().unwrap().is_none());
+
+        model.call();
+        assert_eq!(*phone.opened.lock().unwrap(), ["tel:+15550100"]);
+        assert_eq!(model.status_line(), "Dialing support");
+    }
+}

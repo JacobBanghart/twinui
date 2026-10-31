@@ -1,0 +1,63 @@
+//! twinui: builds an app written in Rust into an Android and an iOS app. The app crate holds
+//! only Rust and a twinui.toml; the native projects are generated under
+//! target/twinui/<app>/, from its screens and the capability crates it depends on.
+//!
+//!   twinui generate android|ios   write the native project
+//!   twinui build android|ios      …and build it (iOS: on a Mac)
+//!   twinui run android            …and install and start it on a device or emulator
+//!
+//! Options:
+//!   --app <dir>           the app crate (default: the current directory)
+//!   --abis <a,b>          Android ABIs (default: arm64-v8a,x86_64)
+//!   --serial <serial>     the adb device to run on
+
+mod android;
+mod ios;
+mod project;
+mod util;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>]";
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("twinui: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result<(), String> {
+    let mut args = std::env::args().skip(1);
+    let (Some(command), Some(platform)) = (args.next(), args.next()) else { return Err(USAGE.into()) };
+    let mut app = PathBuf::from(".");
+    let mut abis = vec!["arm64-v8a".to_string(), "x86_64".to_string()];
+    let mut serial = None;
+    while let Some(flag) = args.next() {
+        let value = args.next().ok_or_else(|| format!("{flag} needs a value\n{USAGE}"))?;
+        match flag.as_str() {
+            "--app" => app = PathBuf::from(value),
+            "--abis" => abis = value.split(',').map(str::to_owned).collect(),
+            "--serial" => serial = Some(value),
+            _ => return Err(format!("unknown option {flag}\n{USAGE}")),
+        }
+    }
+
+    let project = project::Project::load(&app)?;
+    // UniFFI's bindings generator reads crate configuration through cargo metadata, from here.
+    std::env::set_current_dir(&project.dir).map_err(|e| format!("{}: {e}", project.dir.display()))?;
+    let android = android::Options { abis };
+    match (command.as_str(), platform.as_str()) {
+        ("generate", "android") => android::generate(&project, &android).map(drop),
+        ("build", "android") => android::build(&project, &android).map(|apk| eprintln!("twinui: {}", apk.display())),
+        ("run", "android") => android::run_app(&project, &android, serial.as_deref()),
+        ("generate", "ios") => ios::generate(&project).map(drop),
+        ("build", "ios") => ios::build(&project).map(drop),
+        ("run", "ios") => Err("twinui run ios isn't there yet: twinui build ios, then run from Xcode".into()),
+        _ => Err(USAGE.into()),
+    }
+}

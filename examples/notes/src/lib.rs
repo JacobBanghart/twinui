@@ -1,0 +1,125 @@
+//! The Notes example: an app written only in Rust. Its state, behaviour and layout are here,
+//! its name and id in twinui.toml; `twinui run android` generates and runs the rest.
+
+use twinui_notifications::{Alert, Channel, Importance, Ongoing};
+
+uniffi::setup_scaffolding!();
+
+const REMINDER: u32 = 1;
+const FOCUS_MS: i64 = 60_000;
+
+twinui::screen! {
+    /// Notes you type, and a GPU canvas where each one orbits.
+    pub struct Notes {
+        draft: String,
+        notes: Vec<String>,
+        paused: bool,
+        /// What the last reminder, focus or call button did.
+        status: String,
+    }
+
+    impl Notes {
+        fn add(&mut self) {
+            let note = self.draft.trim().to_owned();
+            if !note.is_empty() {
+                self.notes.push(note);
+            }
+            self.draft.clear();
+        }
+
+        fn remove(&mut self, index: u32) {
+            if (index as usize) < self.notes.len() {
+                self.notes.remove(index as usize);
+            }
+        }
+
+        fn clear(&mut self) {
+            self.notes.clear();
+        }
+
+        fn summary(&self) -> String {
+            match self.notes.len() {
+                0 => "No notes in orbit".to_owned(),
+                1 => "1 note in orbit".to_owned(),
+                n => format!("{n} notes in orbit"),
+            }
+        }
+
+        /// The status if a button set one, otherwise the summary.
+        fn status_line(&self) -> String {
+            if self.status.is_empty() { self.summary() } else { self.status.clone() }
+        }
+
+        /// A notification in 10 seconds with the newest note, also with the app closed.
+        fn remind(&mut self) {
+            twinui_notifications::request_permission();
+            twinui_notifications::channel(Channel::new("reminders", "Reminders", Importance::High));
+            twinui_notifications::schedule(Alert {
+                id: REMINDER,
+                channel: "reminders".into(),
+                title: "Notes reminder".into(),
+                body: self.notes.last().cloned().unwrap_or_else(|| "Nothing noted yet".into()),
+                at_ms: twinui_notifications::now_ms() + 10_000,
+                time_sensitive: true,
+            });
+            self.status = "Reminder in 10 seconds".into();
+        }
+
+        /// A minute's countdown in an ongoing notification (Android).
+        fn focus(&mut self) {
+            twinui_notifications::request_permission();
+            twinui_notifications::channel(Channel::new("focus", "Focus timer", Importance::Low));
+            let shown = twinui_notifications::show_ongoing(Ongoing {
+                channel: "focus".into(),
+                title: "Focusing".into(),
+                body: format!("{} to work through", self.summary().to_lowercase()),
+                ends_at_ms: Some(twinui_notifications::now_ms() + FOCUS_MS),
+                ended_title: "Focus session done".into(),
+                ended_body: "Time for a break.".into(),
+            });
+            self.status = if shown { "Focusing for a minute" } else { "No focus timer on this phone" }.into();
+        }
+
+        fn stop_focus(&mut self) {
+            twinui_notifications::hide_ongoing();
+            self.status = "Focus stopped".into();
+        }
+
+        fn call(&mut self) {
+            let opened = twinui_links::dial("+1 555 0100");
+            self.status = if opened { "Dialing support" } else { "No dialer on this phone" }.into();
+        }
+
+        /// The canvas shader's `twin.user`: how many orbits, and whether they're paused.
+        pub fn orbit_uniforms(&self) -> [f32; 4] {
+            [self.notes.len() as f32, if self.paused { 1.0 } else { 0.0 }, 0.0, 0.0]
+        }
+    }
+
+    view {
+        Column(spacing: 12, padding: 16) {
+            Text("Notes", style: title)
+            Row(spacing: 8) {
+                TextField(draft, placeholder: "New note", on_submit: add)
+                Button("Add", action: add)
+            }
+            Canvas(shader: "shaders/orbits.wgsl", uniforms: orbit_uniforms, height: 140,
+                   label: "Orbit visualization", value: summary)
+            Toggle("Pause orbits", bind: paused)
+            Row(spacing: 0) {
+                Button("Remind in 10 s", action: remind, style: plain)
+                Button("Focus 1 min", action: focus, style: plain)
+                Button("Stop", action: stop_focus, style: plain)
+                Button("Call", action: call, style: plain)
+            }
+            Row(spacing: 8) {
+                Text(status_line, style: caption)
+                Button("Clear", action: clear, style: destructive)
+            }
+            List(notes) |note, index| {
+                Text(note)
+                Button("✕", action: remove(index), style: plain, label: "Delete note")
+            }
+        }
+    }
+}

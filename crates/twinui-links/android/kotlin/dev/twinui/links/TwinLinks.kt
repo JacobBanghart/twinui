@@ -1,0 +1,48 @@
+package dev.twinui.links
+
+import android.app.Application
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
+import dev.twinui.runtime.TwinRuntime
+import uniffi.twinui_links.LinksPlatform
+import uniffi.twinui_links.installLinksPlatform
+
+/** twinui-links on Android: each URL becomes the intent Android expects for it. */
+object TwinLinks {
+    fun install(application: Application) {
+        installLinksPlatform(Adapter)
+    }
+
+    private object Adapter : LinksPlatform {
+        override fun open(url: String): Boolean {
+            val uri = Uri.parse(url)
+            val intent = when (uri.scheme) {
+                // The dialer with the number in: placing the call needs no permission.
+                "tel" -> Intent(Intent.ACTION_DIAL, uri)
+                // Android takes the body as an extra on smsto:, not in the URI.
+                "sms" -> {
+                    val (number, query) = uri.schemeSpecificPart.split("?", limit = 2).let { it[0] to it.getOrNull(1) }
+                    Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).apply {
+                        query?.removePrefix("body=")?.let { putExtra("sms_body", it) }
+                    }
+                }
+                "mailto" -> Intent(Intent.ACTION_SENDTO, uri)
+                else -> Intent(Intent.ACTION_VIEW, uri)
+            }
+            return try {
+                val activity = TwinRuntime.activity
+                if (activity != null) {
+                    activity.startActivity(intent)
+                } else {
+                    TwinRuntime.application.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                true
+            } catch (e: ActivityNotFoundException) {
+                Log.w("twinui", "Nothing opens $url", e)
+                false
+            }
+        }
+    }
+}

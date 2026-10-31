@@ -1,0 +1,80 @@
+package dev.twinui.runtime
+
+import android.app.Activity
+import android.app.Application
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import java.lang.ref.WeakReference
+
+/**
+ * What capabilities share in the app's process: the application, the activity in front (to
+ * start activities and ask for permissions from), and the intents the app is opened with.
+ * The generated application class installs it before any capability.
+ */
+object TwinRuntime {
+    lateinit var application: Application
+        private set
+
+    private var front: WeakReference<Activity>? = null
+    private val intentListeners = mutableListOf<(Intent) -> Unit>()
+
+    /** The activity on screen, if any. */
+    val activity: Activity? get() = front?.get()
+
+    fun install(application: Application) {
+        this.application = application
+        application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, state: Bundle?) {
+                front = WeakReference(activity)
+                // Only a fresh start: a recreated activity (rotation) has seen its intent already.
+                if (state == null) activity.intent?.let(::deliver)
+            }
+
+            override fun onActivityResumed(activity: Activity) {
+                front = WeakReference(activity)
+            }
+
+            override fun onActivityDestroyed(activity: Activity) {
+                if (front?.get() === activity) front = null
+            }
+
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
+        })
+    }
+
+    /** Tells [listener] about every intent the app is opened with (a tapped notification, a link). */
+    fun onIntent(listener: (Intent) -> Unit) {
+        intentListeners += listener
+    }
+
+    /** The generated activity forwards onNewIntent here. */
+    fun deliver(intent: Intent) {
+        intentListeners.forEach { it(intent) }
+    }
+}
+
+/** Material 3 with the wallpaper's colors where the phone has them (Android 12+). */
+@Composable
+fun TwinTheme(content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    val colors = when {
+        Build.VERSION.SDK_INT >= 31 && dark -> dynamicDarkColorScheme(context)
+        Build.VERSION.SDK_INT >= 31 -> dynamicLightColorScheme(context)
+        dark -> darkColorScheme()
+        else -> lightColorScheme()
+    }
+    MaterialTheme(colorScheme = colors, content = content)
+}

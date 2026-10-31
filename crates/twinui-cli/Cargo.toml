@@ -1,0 +1,20 @@
+[package]
+name = "twinui-cli"
+description = "twinui: builds an app written in Rust into an Android and an iOS app"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "twinui"
+path = "src/main.rs"
+
+[dependencies]
+twinui-dsl.workspace = true
+camino = "1"
+proc-macro2.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+syn.workspace = true
+toml = "0.9"
+uniffi = { workspace = true, features = ["bindgen"] }

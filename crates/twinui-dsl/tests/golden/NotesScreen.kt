@@ -67,6 +67,8 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         private set
     var summary: String by mutableStateOf(model.summary())
         private set
+    var statusLine: String by mutableStateOf(model.statusLine())
+        private set
 
     init {
         model.observe(this)
@@ -77,6 +79,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         notes = model.notes()
         paused = model.paused()
         summary = model.summary()
+        statusLine = model.statusLine()
     }
 
     companion object {
@@ -117,7 +120,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
         }
         TwinCanvas(
             target = store.canvas0,
-            modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)).semantics {
+            modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(12.dp)).semantics {
                 contentDescription = "Orbit visualization"
                 stateDescription = store.summary
             },
@@ -131,11 +134,37 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = { store.model.remind() },
+            ) {
+                Text("Remind in 10 s")
+            }
+            TextButton(
+                onClick = { store.model.focus() },
+            ) {
+                Text("Focus 1 min")
+            }
+            TextButton(
+                onClick = { store.model.stopFocus() },
+            ) {
+                Text("Stop")
+            }
+            TextButton(
+                onClick = { store.model.call() },
+            ) {
+                Text("Call")
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = store.summary,
+                text = store.statusLine,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
