@@ -1,0 +1,91 @@
+# twinui plan
+
+The state of record for closing the gaps in README.md's Status. Work top to bottom; tick an item
+only when its "done when" holds and is committed. The scheduled auto-resume job reads this file.
+
+## Rules for every run (including unattended ones)
+
+- Start with `claude-usage`; if it exits 2 (5-hour ≥ 90% or 7-day ≥ 85%), stop.
+- Before starting an item, check whether the Mac is reachable
+  (`ssh -o ConnectTimeout=5 -o BatchMode=yes user@mac.local true`). If it is, do item 0 first.
+- One item at a time: build, test (`mise exec -- cargo test --workspace`), verify on the emulator
+  where the item says so, update README.md's Status, tick the item here, commit (local only;
+  never push).
+- Goldens change only when the change is intended: `TWINUI_BLESS=1`, and say why in the commit.
+- Devbox load: one emulator at most (`-gpu guest`, port 5580, low priority), and check
+  MemAvailable before booting it. Always stop it at the end of the run
+  (`adb -s emulator-5580 emu kill`). See the memory file devbox-parallel-load-budget.
+- A real product decision (one with several reasonable answers that changes the app author's
+  experience) goes under "Questions for the owner" below, not into code. Then move on to the
+  next item.
+- Record what you learn in the item's notes, so the next run doesn't redo it.
+
+## Items
+
+- [ ] **0. iOS builds and runs** (needs the Mac).
+  `twinui build ios` on the Mac builds Notes for the simulator, and the app runs: screen,
+  canvas, VoiceOver labels, reminder, links. Add `twinui run ios` (simctl boot, install,
+  launch). Fix what the first compile finds in the generated Swift and the adapters.
+  *Done when* Notes runs in the iOS simulator through `twinui run ios`, with a screenshot.
+  Notes: the Mac is `user@mac.local`, a laptop that sleeps (see nijii memories for the
+  remote workflow: rsync the repo, `zsh -lic` for mise).
+
+- [ ] **1. Scrolling: Scroll container, and List headers.**
+  `Scroll { … }` (ScrollView / Column.verticalScroll) for screens without a list. For screens
+  with one, a `header { … }` block in List scrolls with the rows (SwiftUI List section /
+  LazyColumn `item {}`), so nothing is cut off. The checker rejects a List inside a Scroll
+  (Compose forbids nested lazy scrolling in the same direction). Notes moves everything above
+  its list into the list's header.
+  *Done when* Notes in landscape on the emulator scrolls to every element; goldens and error
+  tests cover it.
+
+- [ ] **2. Canvases render on demand.**
+  `Canvas(animate: <bool binding>)`: Rust draws when `animate` is true, the uniforms or the size
+  changed, or it's the first frame. `render` returns whether more frames are wanted. The
+  native loop stops asking for frames when nothing animates (Compose frame loop suspended;
+  CADisplayLink paused) and resumes when the store sees a change. Notes animates only while
+  there are notes and it isn't paused.
+  *Done when* the paused Notes app's CPU on the emulator is near idle (it was ~86% of a core),
+  and unpausing resumes the orbits.
+
+- [ ] **3. Fine-grained change notification.**
+  `changed(names: Vec<String>)`: the model compares each exported value (fields and getters)
+  before and after an action, and names only those that changed. The stores re-read only those.
+  *Done when* a Rust test shows typing a character reports only `draft`, and an add reports
+  `draft`, `notes` and the getters that changed; goldens updated.
+
+- [ ] **4. Tap-to-open, used.**
+  Notes shows "Opened from reminder" when launched or resumed from its reminder. That needs an
+  appear/foreground hook in the DSL (`view(on_appear: method)`) that runs when the screen shows
+  and when the app comes back to the front.
+  *Done when* tapping the reminder in the emulator's shade opens Notes showing it.
+
+- [ ] **5. More types.**
+  `Option<String>` (Text shows nothing for None), numbers shown in Text (`i32`, `f64`, via
+  `format`), and records: `#[twinui::record]` structs as List items (`Vec<Item>`, with
+  `item.field` in rows), exported as UniFFI records.
+  *Done when* Notes keeps each note as a record (text and created time) with the time shown in
+  each row; goldens and error tests cover it.
+
+- [ ] **6. Navigation.**
+  Several screens, and a route table in `app!` or twinui.toml. Actions navigate
+  (`twinui::navigate(Route::X)` / `back()`). SwiftUI NavigationStack, Compose NavHost, with the
+  system back gesture and the predictive back. State per screen stays in Rust.
+  *Done when* Notes has a note-detail screen opened from a row, back works by gesture and
+  button on Android, and the route state survives rotation.
+
+- [ ] **7. Release builds, signing, icons.**
+  `twinui build android --release`: R8 with the keep rules JNA and UniFFI need, signing from
+  environment variables named in twinui.toml, an AAB too. An app icon from `assets/icon.png`:
+  Android adaptive icon and iOS AppIcon set. The same for iOS archives, when the Mac is there.
+  *Done when* a release APK of Notes installs and runs on the emulator, and its size is
+  recorded in README.
+
+- [ ] **8. Images.**
+  `Image(source: …)`: a bundled asset (from the crate's `assets/`), a file path, or a URL, with
+  the content mode and an accessibility label required (or `decorative`).
+  *Done when* Notes shows its icon in the header with a label, on Android.
+
+## Questions for the owner
+
+(none yet)
