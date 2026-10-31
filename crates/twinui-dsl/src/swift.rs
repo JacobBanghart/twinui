@@ -102,9 +102,20 @@ pub fn emit(screen: &Screen) -> String {
     code.line("");
     code.block(format!("struct {name}Screen: View"), "", |code| {
         code.line(format!("var store: {store} = .shared"));
+        if screen.on_appear.is_some() {
+            code.line("@Environment(\\.scenePhase) private var scenePhase");
+        }
         code.line("");
         code.block("var body: some View", "", |code| {
             element(code, &screen.root, Parent::Root);
+            if let Some(action) = &screen.on_appear {
+                let call = format!("store.model.{}()", camel(&action.to_string()));
+                // When the screen shows, and every time the app comes back to the front.
+                code.indent(|code| {
+                    code.line(format!(".onAppear {{ {call} }}"));
+                    code.line(format!(".onChange(of: scenePhase) {{ _, phase in if phase == .active {{ {call} }} }}"));
+                });
+            }
         });
     });
     fix_else(code.finish())

@@ -19,7 +19,7 @@ twinui::screen! {
         pub fn orbit_uniforms(&self) -> [f32; 4] { … }
     }
 
-    view {
+    view(on_appear: appeared) {
         Column(spacing: 12, padding: 16) {
             Row(spacing: 8) {
                 TextField(draft, placeholder: "New note", on_submit: add)
@@ -197,5 +197,4 @@ Not yet:
 
 - **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
 - `twinui run ios`; release builds and signing; app icons.
-- Tap-to-open is plumbed (`take_opened`) but not exercised by the example.
 - Bindings: String, bool, i32, f64, `Vec<String>`; no navigation, records or images yet.

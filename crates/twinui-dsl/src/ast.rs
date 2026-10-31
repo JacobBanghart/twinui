@@ -10,6 +10,8 @@ pub struct RawScreen {
     pub item_struct: ItemStruct,
     pub item_impl: Option<ItemImpl>,
     pub view_keyword: Span,
+    /// `view(on_appear: method) { … }`
+    pub view_args: Vec<(Ident, Value)>,
     pub root: Node,
 }
 
@@ -46,6 +48,19 @@ impl Parse for RawScreen {
         let item_struct: ItemStruct = input.parse()?;
         let item_impl = if input.peek(Token![impl]) { Some(input.parse()?) } else { None };
         let keyword: view = input.parse()?;
+        let mut view_args = Vec::new();
+        if input.peek(token::Paren) {
+            let args;
+            parenthesized!(args in input);
+            while !args.is_empty() {
+                let name: Ident = args.parse()?;
+                args.parse::<Token![:]>()?;
+                view_args.push((name, args.parse()?));
+                if !args.is_empty() {
+                    args.parse::<Token![,]>()?;
+                }
+            }
+        }
         let content;
         braced!(content in input);
         let root: Node = content.parse()?;
@@ -55,7 +70,7 @@ impl Parse for RawScreen {
         if !input.is_empty() {
             return Err(input.error("unexpected tokens after the view"));
         }
-        Ok(RawScreen { item_struct, item_impl, view_keyword: keyword.span, root })
+        Ok(RawScreen { item_struct, item_impl, view_keyword: keyword.span, view_args, root })
     }
 }
 

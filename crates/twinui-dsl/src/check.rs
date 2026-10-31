@@ -42,6 +42,8 @@ pub struct Screen {
     /// `&mut self` methods the view calls, in the order they are declared.
     pub actions: Vec<Action>,
     pub canvases: Vec<Canvas>,
+    /// An action run when the screen shows and whenever the app comes back to the front.
+    pub on_appear: Option<Ident>,
     pub root: Element,
 }
 
@@ -156,6 +158,20 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
     if let Some(item_impl) = &raw.item_impl {
         checker.read_impl(item_impl, &raw.item_struct.ident);
     }
+    let mut on_appear = None;
+    for (name, value) in &raw.view_args {
+        if name == "on_appear" {
+            match checker.action(value) {
+                Some(ActionRef::Plain(action)) => on_appear = Some(action),
+                Some(ActionRef::WithIndex(action, _)) => {
+                    checker.error(action.span(), "`on_appear:` takes an action without an index")
+                }
+                None => {}
+            }
+        } else {
+            checker.error(name.span(), format!("view has no argument `{name}` (it takes on_appear)"));
+        }
+    }
     let root = checker.element(&raw.root);
     checker.check_exported_names(raw.view_keyword);
 
@@ -206,6 +222,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         getters,
         actions,
         canvases: checker.canvases,
+        on_appear,
         root,
     })
 }

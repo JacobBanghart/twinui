@@ -66,11 +66,19 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   since a canvas may read unshown state). `changes_name_only_what_changed` in
   examples/notes/tests/model.rs. Checked on the emulator: typing, add, pause.
 
-- [ ] **4. Tap-to-open, used.**
+- [x] **4. Tap-to-open, used.**
   Notes shows "Opened from reminder" when launched or resumed from its reminder. That needs an
   appear/foreground hook in the DSL (`view(on_appear: method)`) that runs when the screen shows
   and when the app comes back to the front.
   *Done when* tapping the reminder in the emulator's shade opens Notes showing it.
+  Done 2026-10-31: `view(on_appear: action)`; Compose runs it in LifecycleResumeEffect (first
+  composition and every resume; the app module depends on lifecycle-runtime-compose), SwiftUI
+  on appear and when scenePhase becomes active (may run twice at launch: keep it idempotent).
+  Verified from the background (onNewIntent). Not verified: a cold start from the tap.
+  Open issue, not reproduced: once, a reminder scheduled after the first permission dialog was
+  dismissed with Home (then a second dialog allowed) never showed; the alarm fired and the
+  pending store was emptied, but nothing was posted or logged. A clean repro (revoke, schedule
+  during the dialog, allow) posts on time. If it recurs, log in Alerts.post.
 
 - [ ] **5. More types.**
   `Option<String>` (Text shows nothing for None), numbers shown in Text (`i32`, `f64`, via

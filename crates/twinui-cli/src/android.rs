@@ -19,6 +19,7 @@ const KOTLIN: &str = "2.4.20";
 const COMPOSE_BOM: &str = "2026.09.00";
 const ACTIVITY_COMPOSE: &str = "1.13.0";
 const CORE_KTX: &str = "1.18.0";
+const LIFECYCLE: &str = "2.9.4";
 const JNA: &str = "5.17.0";
 const COMPILE_SDK: u32 = 37;
 const TARGET_SDK: u32 = 36;
@@ -224,6 +225,8 @@ fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), St
         .collect();
     deps.extend(compose_dependencies());
     deps.push(format!("implementation(\"androidx.activity:activity-compose:{ACTIVITY_COMPOSE}\")"));
+    // LifecycleResumeEffect: screens' on_appear.
+    deps.push(format!("implementation(\"androidx.lifecycle:lifecycle-runtime-compose:{LIFECYCLE}\")"));
     let abis: Vec<String> = options.abis.iter().map(|a| kotlin_str(a)).collect();
     write(&dir.join("build.gradle.kts"), format!(
         "{HEADER}\nplugins {{\n    id(\"com.android.application\")\n    id(\"org.jetbrains.kotlin.plugin.compose\")\n}}\n\n\
