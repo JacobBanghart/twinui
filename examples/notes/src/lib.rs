@@ -45,6 +45,13 @@ twinui::screen! {
             }
         }
 
+        /// When Notes shows or comes back to the front: was it opened by tapping the reminder?
+        fn appeared(&mut self) {
+            if twinui_notifications::take_opened() == Some(REMINDER) {
+                self.status = "Opened from the reminder".into();
+            }
+        }
+
         /// The status if a button set one, otherwise the summary.
         fn status_line(&self) -> String {
             if self.status.is_empty() { self.summary() } else { self.status.clone() }
@@ -102,7 +109,7 @@ twinui::screen! {
         }
     }
 
-    view {
+    view(on_appear: appeared) {
         // One scrolling list: everything above the notes is its header, so nothing is cut
         // off in landscape.
         List(notes, padding: 16) |note, index| {

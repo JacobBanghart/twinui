@@ -60,6 +60,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.semantics.stateDescription",
     "androidx.compose.ui.text.input.ImeAction",
     "androidx.compose.ui.unit.dp",
+    "androidx.lifecycle.compose.LifecycleResumeEffect",
     "dev.twinui.runtime.TwinCanvas",
     "dev.twinui.runtime.TwinFrameGate",
     "dev.twinui.runtime.TwinNative",
@@ -142,6 +143,13 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
     code.line("");
     code.line("@Composable");
     code.block(format!("fun {name}Screen(modifier: Modifier = Modifier, store: {store} = {store}.shared)"), "", |code| {
+        if let Some(action) = &screen.on_appear {
+            // On first composition and every time the app comes back to the front.
+            code.block("LifecycleResumeEffect(store)", "", |code| {
+                code.line(format!("store.model.{}()", camel(&action.to_string())));
+                code.line("onPauseOrDispose {}");
+            });
+        }
         element(code, &screen.root, Parent::Root);
     });
     code.finish()
