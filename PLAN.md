@@ -6,6 +6,8 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
 ## Rules for every run (including unattended ones)
 
 - Start with `claude-usage`; if it exits 2 (5-hour ≥ 90% or 7-day ≥ 85%), stop.
+- If `git status` shows uncommitted changes, a run was cut off (usage limit): read the diff,
+  finish or discard it, and only then go on.
 - Before starting an item, check whether the Mac is reachable
   (`ssh -o ConnectTimeout=5 -o BatchMode=yes jacob@10.1.0.17 true`). If it is, do item 0 first.
 - One item at a time: build, test (`mise exec -- cargo test --workspace`), verify on the emulator
