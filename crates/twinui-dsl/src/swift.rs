@@ -347,6 +347,23 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.line(".accessibilityAddTraits(.updatesFrequently)");
             });
         }
+        Element::Image { asset, label, size, shape } => {
+            code.line(format!("Image({})", swift_str(&asset.resource)));
+            code.indent(|code| {
+                code.line(".resizable()");
+                code.line(".scaledToFill()");
+                code.line(format!(".frame(width: {0}, height: {0})", num(*size)));
+                match shape {
+                    crate::check::Shape::Square => code.line(".clipped()"),
+                    crate::check::Shape::Rounded => code.line(".clipShape(RoundedRectangle(cornerRadius: 12))"),
+                    crate::check::Shape::Circle => code.line(".clipShape(Circle())"),
+                }
+                match label {
+                    Some(label) => code.line(format!(".accessibilityLabel({})", swift_str(label))),
+                    None => code.line(".accessibilityHidden(true)"),
+                }
+            });
+        }
         Element::Spacer => code.line("Spacer()"),
     }
 }

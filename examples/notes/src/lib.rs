@@ -137,7 +137,10 @@ twinui::screen! {
         // off in landscape.
         List(notes, padding: 16, on_select: open) |note, index| {
             header(spacing: 12) {
-                Text("Notes", style: title)
+                Row(spacing: 12) {
+                    Image(asset: "icon.png", label: "Notes icon", size: 40, shape: rounded)
+                    Text("Notes", style: title)
+                }
                 Row(spacing: 8) {
                     TextField(draft, placeholder: "New note", on_submit: add)
                     Button("Add", action: add)

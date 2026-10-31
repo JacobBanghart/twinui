@@ -84,8 +84,17 @@ struct NotesScreen: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Notes")
-                    .font(.title.bold())
+                HStack(spacing: 12) {
+                    Image("twin_asset_icon")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 40, height: 40)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityLabel("Notes icon")
+                    Text("Notes")
+                        .font(.title.bold())
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 HStack(spacing: 8) {
                     TextField("New note", text: Binding(get: { store.draft }, set: { store.model.setDraft(value: $0) }))
                         .textFieldStyle(.roundedBorder)

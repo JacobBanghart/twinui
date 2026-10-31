@@ -164,6 +164,42 @@ pub enum Element {
     },
     Canvas { index: usize, height: f64, label: String, value: Option<Binding> },
     Spacer,
+    /// A picture from the app crate's assets/ directory.
+    Image { asset: Asset, label: Option<String>, size: f64, shape: Shape },
+}
+
+/// A file in the app crate's assets/, bundled into both apps under `resource`.
+#[derive(Clone)]
+pub struct Asset {
+    pub file: String,
+    /// `twin_asset_<stem>`: an Android drawable and an iOS image set.
+    pub resource: String,
+}
+
+#[derive(Clone, Copy)]
+pub enum Shape {
+    Square,
+    Rounded,
+    Circle,
+}
+
+impl Screen {
+    /// Every asset the screen shows, once each.
+    pub fn assets(&self) -> Vec<Asset> {
+        fn walk(element: &Element, out: &mut Vec<Asset>) {
+            match element {
+                Element::Image { asset, .. } if !out.iter().any(|a| a.resource == asset.resource) => out.push(asset.clone()),
+                Element::Column { children, .. } | Element::Row { children, .. } | Element::Scroll { children, .. } => {
+                    children.iter().for_each(|c| walk(c, out))
+                }
+                Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| walk(c, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        walk(&self.root, &mut out);
+        out
+    }
 }
 
 /// Names the generated model object already uses.
@@ -791,6 +827,46 @@ impl Checker<'_> {
                 }
                 Element::Canvas { index, height, label: label.unwrap_or_default(), value }
             }
+            "Image" => {
+                let asset = match args.named("asset") {
+                    Some(Value::Str(lit)) => {
+                        let file = lit.value();
+                        let stem = file.rsplit_once('.').map_or(file.as_str(), |(stem, _)| stem);
+                        let resource = format!(
+                            "twin_asset_{}",
+                            stem.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect::<String>()
+                        );
+                        let supported = ["png", "jpg", "jpeg", "webp"].iter().any(|e| file.to_ascii_lowercase().ends_with(&format!(".{e}")));
+                        if !supported {
+                            self.error(lit.span(), "an asset is a .png, .jpg or .webp in the crate's assets/");
+                        } else if let Some(root) = self.shader_root {
+                            let path = root.join("assets").join(&file);
+                            if !path.is_file() {
+                                self.error(lit.span(), format!("no {}", path.display()));
+                            }
+                        }
+                        Asset { file, resource }
+                    }
+                    _ => {
+                        self.error(node.kind.span(), "Image needs `asset: \"file.png\"` (from the crate's assets/)");
+                        Asset { file: String::new(), resource: String::new() }
+                    }
+                };
+                // A picture says something to a screen reader, or is marked as decoration.
+                let decorative = matches!(args.named("decorative"), Some(Value::Ident(i)) if i == "true");
+                let label = args.string(self, "label");
+                if label.is_none() && !decorative {
+                    self.error(node.kind.span(), "Image needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
+                }
+                let size = args.number(self, "size").unwrap_or(48.0);
+                let shape = match args.keyword(self, "shape", &["square", "rounded", "circle"]).as_deref() {
+                    Some("rounded") => Shape::Rounded,
+                    Some("circle") => Shape::Circle,
+                    _ => Shape::Square,
+                };
+                self.no_children(node);
+                Element::Image { asset, label, size, shape }
+            }
             "Spacer" => {
                 self.no_children(node);
                 Element::Spacer
@@ -798,7 +874,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Scroll, Text, TextField, Button, Toggle, List, Canvas, Spacer"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Scroll, Text, TextField, Button, Toggle, List, Canvas, Image, Spacer"),
                 );
                 Element::Spacer
             }
