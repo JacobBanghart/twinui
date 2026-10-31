@@ -87,12 +87,13 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | Element | Arguments | SwiftUI | Compose |
 |---|---|---|---|
 | `Column` | `spacing`, `padding` | `VStack` | `Column` |
+| `Scroll` | `spacing`, `padding` | `ScrollView` + `VStack` | `Column` + `verticalScroll` |
 | `Row` | `spacing` | `HStack` | `Row` |
 | `Text` | `"literal"` or a String binding; `style: title\|headline\|body\|caption` | `Text` | `Text` |
 | `TextField` | String field; `placeholder`, `on_submit: action` | `TextField` | `OutlinedTextField` |
 | `Button` | `"title"`; `action: f` or `f(index)`; `style: prominent\|plain\|destructive`; `label` | `Button` | `Button` / `TextButton` |
 | `Toggle` | `"title"`; `bind: bool_field` | `Toggle` | toggleable `Row` + `Switch` |
-| `List` | `Vec<String>` field; `\|item, index\|`; a row | `List` + `ForEach` | `LazyColumn` |
+| `List` | `Vec<String>` field; `\|item, index\|`; `padding`; an optional `header(spacing) { … }` that scrolls with the rows; a row | `List` + `ForEach` | `LazyColumn` |
 | `Canvas` | `shader`, `uniforms`, `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
 | `Spacer` | | `Spacer` | `Spacer` |
 
@@ -196,5 +197,5 @@ Not yet:
 - **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
 - `twinui run ios`; release builds and signing; app icons.
 - Tap-to-open is plumbed (`take_opened`) but not exercised by the example.
-- The root Column doesn't scroll; canvases render every frame; every change re-reads every value.
+- Canvases render every frame; every change re-reads every value.
 - Bindings: String, bool, i32, f64, `Vec<String>`; no navigation, records or images yet.

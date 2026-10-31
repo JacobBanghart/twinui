@@ -86,3 +86,35 @@ fn shader_errors_are_compile_errors() {
     let typo = twinui_dsl::validate_shader("@fragment fn fs_main() -> @location(0) vec4<f32> { return twin.usr; }").unwrap_err();
     assert!(typo.contains("usr"), "{typo}");
 }
+
+#[test]
+fn a_list_cant_scroll_inside_a_scroll() {
+    let message = errors(quote! {
+        struct S { items: Vec<String> }
+        view { Scroll { Text("Above") List(items) |item| { Text(item) } } }
+    });
+    assert!(message.contains("a List can't be inside a Scroll"), "{message}");
+}
+
+#[test]
+fn list_headers_come_first_and_once() {
+    let message = errors(quote! {
+        struct S { items: Vec<String> }
+        view { List(items) |item| { Text(item) header { Text("Top") } } }
+    });
+    assert!(message.contains("`header { … }` comes before its row"), "{message}");
+    let message = errors(quote! {
+        struct S { items: Vec<String>, other: Vec<String> }
+        view { List(items) |item| { header { List(other) |o| { Text(o) } } Text(item) } }
+    });
+    assert!(message.contains("a List can't be inside a Scroll"), "{message}");
+}
+
+#[test]
+fn the_header_cant_see_the_row_item() {
+    let message = errors(quote! {
+        struct S { items: Vec<String> }
+        view { List(items) |item| { header { Text(item) } Text(item) } }
+    });
+    assert!(message.contains("no String field, method or list item named `item`"), "{message}");
+}

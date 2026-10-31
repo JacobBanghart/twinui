@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -90,109 +93,111 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 
 @Composable
 fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.shared) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = "Notes",
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = store.draft,
-                onValueChange = { store.model.setDraft(it) },
-                placeholder = { Text("New note") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { store.model.add() }),
-                modifier = Modifier.weight(1f),
-            )
-            Button(
-                onClick = { store.model.add() },
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Add")
-            }
-        }
-        TwinCanvas(
-            target = store.canvas0,
-            modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(12.dp)).semantics {
-                contentDescription = "Orbit visualization"
-                stateDescription = store.summary
-            },
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().toggleable(value = store.paused, role = Role.Switch, onValueChange = { store.model.setPaused(it) }),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Pause orbits", modifier = Modifier.weight(1f))
-            Switch(checked = store.paused, onCheckedChange = null)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                onClick = { store.model.remind() },
-            ) {
-                Text("Remind in 10 s")
-            }
-            TextButton(
-                onClick = { store.model.focus() },
-            ) {
-                Text("Focus 1 min")
-            }
-            TextButton(
-                onClick = { store.model.stopFocus() },
-            ) {
-                Text("Stop")
-            }
-            TextButton(
-                onClick = { store.model.call() },
-            ) {
-                Text("Call")
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = store.statusLine,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                onClick = { store.model.clear() },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text("Clear")
-            }
-        }
-        LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            itemsIndexed(store.notes) { index, note ->
+                Text(
+                    text = "Notes",
+                    style = MaterialTheme.typography.headlineMedium,
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = store.draft,
+                        onValueChange = { store.model.setDraft(it) },
+                        placeholder = { Text("New note") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { store.model.add() }),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(
+                        onClick = { store.model.add() },
+                    ) {
+                        Text("Add")
+                    }
+                }
+                TwinCanvas(
+                    target = store.canvas0,
+                    modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(12.dp)).semantics {
+                        contentDescription = "Orbit visualization"
+                        stateDescription = store.summary
+                    },
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().toggleable(value = store.paused, role = Role.Switch, onValueChange = { store.model.setPaused(it) }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Pause orbits", modifier = Modifier.weight(1f))
+                    Switch(checked = store.paused, onCheckedChange = null)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = { store.model.remind() },
+                    ) {
+                        Text("Remind in 10 s")
+                    }
+                    TextButton(
+                        onClick = { store.model.focus() },
+                    ) {
+                        Text("Focus 1 min")
+                    }
+                    TextButton(
+                        onClick = { store.model.stopFocus() },
+                    ) {
+                        Text("Stop")
+                    }
+                    TextButton(
+                        onClick = { store.model.call() },
+                    ) {
+                        Text("Call")
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = note,
-                        style = MaterialTheme.typography.bodyLarge,
+                        text = store.statusLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
-                        onClick = { store.model.remove(index.toUInt()) },
+                        onClick = { store.model.clear() },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     ) {
-                        Text("✕", modifier = Modifier.clearAndSetSemantics { contentDescription = "Delete note" })
+                        Text("Clear")
                     }
+                }
+            }
+        }
+        itemsIndexed(store.notes) { index, note ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = { store.model.remove(index.toUInt()) },
+                ) {
+                    Text("✕", modifier = Modifier.clearAndSetSemantics { contentDescription = "Delete note" })
                 }
             }
         }
