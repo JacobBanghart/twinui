@@ -176,19 +176,37 @@ fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), St
         id = app.id,
         lib = kotlin_str(&project.lib),
     ))?;
+    // Every screen is a route; the host shows the top of the Rust navigation stack.
+    let routes: String = project
+        .screens
+        .iter()
+        .map(|screen| format!("            {} -> {}Screen(modifier)\n", kotlin_str(&screen.name.to_string()), screen.name))
+        .collect();
+    let host = source.join("TwinNavHost.kt");
+    write(&host, format!(
+        "{HEADER}package {id}\n\nimport androidx.activity.compose.BackHandler\nimport androidx.compose.animation.AnimatedContent\n\
+         import androidx.compose.material3.Text\nimport androidx.compose.runtime.Composable\nimport androidx.compose.ui.Modifier\n\
+         import dev.twinui.runtime.TwinNavigation\nimport uniffi.twinui.navigationBack\n\n\
+         /** The screen on top of the Rust navigation stack; the system back gesture pops it. */\n@Composable\n\
+         fun TwinNavHost(modifier: Modifier = Modifier) {{\n    val stack = TwinNavigation.stack\n    BackHandler(enabled = stack.size > 1) {{ navigationBack() }}\n    \
+         AnimatedContent(targetState = stack.lastOrNull() ?: {root}, label = \"twinui navigation\") {{ route ->\n        when (route) {{\n{routes}            \
+         else -> Text(\"No screen named $route\")\n        }}\n    }}\n}}\n",
+        id = app.id,
+        root = kotlin_str(&app.root),
+    ))?;
     let activity = source.join("MainActivity.kt");
     write(&activity, format!(
         "{HEADER}package {id}\n\nimport android.content.Intent\nimport android.os.Bundle\nimport androidx.activity.ComponentActivity\n\
          import androidx.activity.compose.setContent\nimport androidx.activity.enableEdgeToEdge\nimport androidx.compose.foundation.layout.fillMaxSize\n\
          import androidx.compose.foundation.layout.safeDrawingPadding\nimport androidx.compose.material3.Surface\nimport androidx.compose.ui.Modifier\n\
-         import dev.twinui.runtime.TwinRuntime\nimport dev.twinui.runtime.TwinTheme\n\n\
+         import dev.twinui.runtime.TwinNavigation\nimport dev.twinui.runtime.TwinRuntime\nimport dev.twinui.runtime.TwinTheme\n\n\
          class MainActivity : ComponentActivity() {{\n    override fun onCreate(savedInstanceState: Bundle?) {{\n        enableEdgeToEdge()\n        super.onCreate(savedInstanceState)\n        \
-         setContent {{\n            TwinTheme {{\n                Surface(Modifier.fillMaxSize()) {{\n                    {root}Screen(Modifier.safeDrawingPadding())\n                }}\n            }}\n        }}\n    }}\n\n    \
+         TwinNavigation.start({root})\n        setContent {{\n            TwinTheme {{\n                Surface(Modifier.fillMaxSize()) {{\n                    TwinNavHost(Modifier.safeDrawingPadding())\n                }}\n            }}\n        }}\n    }}\n\n    \
          override fun onNewIntent(intent: Intent) {{\n        super.onNewIntent(intent)\n        setIntent(intent)\n        TwinRuntime.deliver(intent)\n    }}\n}}\n",
         id = app.id,
-        root = app.root,
+        root = kotlin_str(&app.root),
     ))?;
-    generated.extend([application, activity]);
+    generated.extend([application, activity, host]);
     // Screens that were removed since the last build.
     let mut existing = Vec::new();
     if source.is_dir() {

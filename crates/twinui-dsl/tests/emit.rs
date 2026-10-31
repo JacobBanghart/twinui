@@ -12,7 +12,8 @@ fn notes_screen() -> twinui_dsl::Screen {
     struct Find(Option<proc_macro2::TokenStream>);
     impl<'a> Visit<'a> for Find {
         fn visit_item_macro(&mut self, item: &'a syn::ItemMacro) {
-            if item.mac.path.segments.last().is_some_and(|s| s.ident == "screen") {
+            // The first: Notes (the file also has NoteDetail).
+            if self.0.is_none() && item.mac.path.segments.last().is_some_and(|s| s.ident == "screen") {
                 self.0 = Some(item.mac.tokens.clone());
             }
         }
@@ -56,7 +57,7 @@ fn notes_model_exports_only_what_the_view_uses() {
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
     assert_eq!(getters, ["summary", "latest", "status_line"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| (a.name.to_string(), a.with_index)).collect();
-    let expected = [("add", false), ("remove", true), ("clear", false), ("appeared", false), ("remind", false), ("focus", false), ("stop_focus", false), ("call", false)];
+    let expected = [("add", false), ("remove", true), ("open", true), ("clear", false), ("appeared", false), ("remind", false), ("focus", false), ("stop_focus", false), ("call", false)];
     assert_eq!(actions, expected.map(|(n, i)| (n.to_string(), i)));
     assert_eq!(screen.canvases.len(), 1);
 }

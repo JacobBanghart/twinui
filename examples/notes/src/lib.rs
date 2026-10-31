@@ -40,6 +40,17 @@ twinui::screen! {
             }
         }
 
+        /// A row tapped: its note on a screen of its own.
+        fn open(&mut self, index: u32) {
+            let Some(note) = self.notes.get(index as usize).cloned() else { return };
+            NoteDetailModel::shared().update(|detail| {
+                detail.index = index;
+                detail.text = note.text;
+                detail.added = note.added;
+            });
+            twinui::navigation::push(NoteDetail::ROUTE);
+        }
+
         fn clear(&mut self) {
             self.notes.clear();
         }
@@ -124,7 +135,7 @@ twinui::screen! {
     view(on_appear: appeared) {
         // One scrolling list: everything above the notes is its header, so nothing is cut
         // off in landscape.
-        List(notes, padding: 16) |note, index| {
+        List(notes, padding: 16, on_select: open) |note, index| {
             header(spacing: 12) {
                 Text("Notes", style: title)
                 Row(spacing: 8) {
@@ -157,4 +168,36 @@ twinui::screen! {
 fn utc_time(ms: i64) -> String {
     let minutes = ms / 60_000;
     format!("{:02}:{:02} UTC", (minutes / 60) % 24, minutes % 60)
+}
+
+twinui::screen! {
+    /// One note, opened from the list. Notes fills it in before showing it.
+    pub struct NoteDetail {
+        index: u32,
+        text: String,
+        added: String,
+    }
+
+    impl NoteDetail {
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+
+        /// Deletes the note from the list, and goes back to it.
+        fn delete(&mut self) {
+            let index = self.index;
+            NotesModel::shared().update(|notes| notes.remove(index));
+            twinui::navigation::back();
+        }
+    }
+
+    view {
+        Column(spacing: 16, padding: 16) {
+            Button("‹ Notes", action: back, style: plain)
+            Text(text, style: title)
+            Text(added, style: caption)
+            Button("Delete note", action: delete, style: destructive)
+            Spacer()
+        }
+    }
 }

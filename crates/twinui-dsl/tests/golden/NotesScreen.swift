@@ -18,7 +18,7 @@ final class NotesStore {
     private(set) var latest: String?
     private(set) var statusLine: String
 
-    init(model: NotesModel = NotesModel()) {
+    init(model: NotesModel = NotesModel.shared()) {
         self.model = model
         canvas0 = model.canvas0()
         draft = model.draft()
@@ -151,6 +151,9 @@ struct NotesScreen: View {
                         .accessibilityLabel("Delete note")
                 }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .contentShape(Rectangle())
+                    .onTapGesture { store.model.open(index: UInt32(index)) }
+                    .accessibilityAddTraits(.isButton)
             }
         }
             .listStyle(.plain)

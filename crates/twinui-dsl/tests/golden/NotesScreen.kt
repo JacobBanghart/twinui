@@ -3,6 +3,7 @@
 
 package dev.twinui.notes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -100,7 +101,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 
     companion object {
         /** One store for the process: the state lives in Rust, so it outlives activities. */
-        val shared: NotesStore by lazy { NotesStore(NotesModel()) }
+        val shared: NotesStore by lazy { NotesStore(NotesModel.shared()) }
     }
 }
 
@@ -207,7 +208,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
         }
         itemsIndexed(store.notes) { index, note ->
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().clickable { store.model.open(index.toUInt()) }.padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

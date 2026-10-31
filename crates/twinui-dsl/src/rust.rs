@@ -14,6 +14,9 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let item_impl = &screen.item_impl;
     let model = format_ident!("{}Model", name);
     let observer = format_ident!("{}Observer", name);
+    let shared = format_ident!("__TWINUI_SHARED_{}", name.to_string().to_uppercase());
+    let route_name = name.to_string();
+    let reentry = format!("{name}Model::update called while one of {name}'s own actions runs; change `self` there instead");
     let private = quote!(::twinui::__private);
 
     let derive_default = if derives_default(item_struct) { quote!() } else { quote!(#[derive(Default)]) };
@@ -258,10 +261,36 @@ pub fn emit(screen: &Screen) -> TokenStream {
             pub fn with_state<R>(&self, f: impl FnOnce(&#name) -> R) -> R {
                 self.read(f)
             }
+
+            /// Changes the state from outside the screen's own actions (another screen's
+            /// action, background work); the screen updates as after an action.
+            pub fn update(&self, f: impl FnOnce(&mut #name)) {
+                // From one of its own actions the state is locked already: say so, rather than
+                // deadlock.
+                if let ::std::result::Result::Err(#private::TryLockError::WouldBlock) = self.state.try_lock() {
+                    panic!(#reentry);
+                }
+                self.write(f);
+            }
         }
+
+        static #shared: #private::OnceLock<#private::Arc<#model>> = #private::OnceLock::new(); 
+        impl #name {
+            /// This screen's route: `twinui::navigation::push(…::ROUTE)`.
+            pub const ROUTE: &'static str = #route_name;
+        }
+
 
         #[::uniffi::export]
         impl #model {
+            /// The process's one model for this screen: what the native screen shows, and what
+            /// other screens' actions update.
+            #[uniffi::constructor]
+            pub fn shared() -> #private::Arc<Self> {
+                #private::Arc::clone(#shared.get_or_init(Self::new))
+            }
+
+            /// A model of its own (tests); the app's screens use [`Self::shared`].
             #[uniffi::constructor]
             pub fn new() -> #private::Arc<Self> {
                 let state = #private::Arc::new(#private::Mutex::new(<#name as ::std::default::Default>::default()));

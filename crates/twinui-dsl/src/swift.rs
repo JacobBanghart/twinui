@@ -63,7 +63,7 @@ pub fn emit(screen: &Screen) -> String {
             code.line(format!("private(set) var {}: {}", camel(value), swift_type(*ty, screen)));
         }
         code.line("");
-        code.block(format!("init(model: {model} = {model}())"), "", |code| {
+        code.block(format!("init(model: {model} = {model}.shared())"), "", |code| {
             code.line("self.model = model");
             for canvas in &screen.canvases {
                 code.line(format!("canvas{0} = model.canvas{0}()", canvas.index));
@@ -287,8 +287,8 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 });
             });
         }
-        Element::List { field, item, index, padding, header, header_spacing, children } => {
-            let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
+        Element::List { field, item, index, padding, header, header_spacing, on_select, children } => {
+            let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), |i| i.to_string());
             let insets = |code: &mut Code, top: f64, bottom: f64| {
                 if *padding > 0.0 {
                     code.line(format!(
@@ -319,7 +319,15 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                             self::element(code, child, parent);
                         }
                     });
-                    code.indent(|code| insets(code, 4.0, 4.0));
+                    code.indent(|code| {
+                        insets(code, 4.0, 4.0);
+                        if let Some(action) = on_select {
+                            // The whole row; its own buttons (borderless) still get their taps.
+                            code.line(".contentShape(Rectangle())");
+                            code.line(format!(".onTapGesture {{ store.model.{}(index: UInt32({index})) }}", camel(&action.to_string())));
+                            code.line(".accessibilityAddTraits(.isButton)");
+                        }
+                    });
                 });
             });
             code.indent(|code| code.line(".listStyle(.plain)"));

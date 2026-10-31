@@ -94,12 +94,22 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   keep their natural width. Notes' time is UTC ("HH:MM UTC"): local time needs a time-zone
   source, a capability for later.
 
-- [ ] **6. Navigation.**
+- [x] **6. Navigation.**
   Several screens, and a route table in `app!` or twinui.toml. Actions navigate
   (`twinui::navigate(Route::X)` / `back()`). SwiftUI NavigationStack, Compose NavHost, with the
   system back gesture and the predictive back. State per screen stays in Rust.
   *Done when* Notes has a note-detail screen opened from a row, back works by gesture and
   button on Android, and the route state survives rotation.
+  Done 2026-10-31: the stack is in Rust (twinui::navigation: push/back/stack, exported to the
+  hosts; twinui now uses UniFFI itself). Every screen is a route named after it
+  (`Screen::ROUTE`). Models are process singletons (`Model::shared()`, which the stores use);
+  `Model::shared().update(…)` changes another screen's state and panics with a message if
+  called from that screen's own action (it would deadlock). `List(on_select: action)` makes
+  rows tappable. Android: generated TwinNavHost (AnimatedContent + BackHandler). iOS:
+  generated TwinNavRoot, a NavigationStack bound to the stack (swipe back pops it in Rust);
+  not compiled. Predictive back's preview animation isn't wired (BackHandler, not
+  PredictiveBackHandler). No route parameters: the opening screen fills in the next one's
+  state.
 
 - [ ] **7. Release builds, signing, icons.**
   `twinui build android --release`: R8 with the keep rules JNA and UniFFI need, signing from
