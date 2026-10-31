@@ -5,13 +5,17 @@ edition.workspace = true
 version.workspace = true
 license.workspace = true
 
+[features]
+# GPU canvases (the Canvas element): wgpu, with Metal on Apple and Vulkan/GLES on Android.
+# Off by default: it's the one heavy dependency, and screens without a Canvas don't need it.
+canvas = ["dep:wgpu", "dep:pollster", "dep:raw-window-handle", "dep:android_logger"]
+
 [dependencies]
 twinui-macros.workspace = true
 log = "0.4"
-pollster = "0.4"
-raw-window-handle = "0.6"
-# Metal on Apple, Vulkan with a GLES fallback on Android, and both for host builds and tests.
-wgpu = { workspace = true, default-features = false, features = ["std", "parking_lot", "wgsl", "metal", "vulkan", "gles"] }
+pollster = { version = "0.4", optional = true }
+raw-window-handle = { version = "0.6", optional = true }
+wgpu = { workspace = true, optional = true, default-features = false, features = ["std", "parking_lot", "wgsl", "metal", "vulkan", "gles"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-android_logger = "0.15"
+android_logger = { version = "0.15", optional = true }

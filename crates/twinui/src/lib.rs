@@ -8,8 +8,9 @@
 
 pub use twinui_macros::screen;
 
-#[cfg(target_os = "android")]
+#[cfg(all(feature = "canvas", target_os = "android"))]
 mod android;
+#[cfg(feature = "canvas")]
 pub mod canvas;
 
 #[doc(hidden)]

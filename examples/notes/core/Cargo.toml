@@ -12,5 +12,5 @@ name = "notes_core"
 crate-type = ["lib", "cdylib", "staticlib"]
 
 [dependencies]
-twinui.workspace = true
+twinui = { workspace = true, features = ["canvas"] }
 uniffi.workspace = true
