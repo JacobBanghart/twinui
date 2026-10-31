@@ -8,7 +8,27 @@ use crate::text::{Code, camel, num, swift_str};
 enum Parent {
     Root,
     Column,
+    /// In a row, filling what's left: the row's first Text or TextField.
     Row,
+    /// In a row, at its natural width: every other Text and TextField.
+    RowRigid,
+}
+
+/// Each child's parent in a row: the first Text or TextField fills it, the rest keep their
+/// natural width (a caption next to a title shouldn't take half the row).
+fn row_parents(children: &[Element]) -> Vec<Parent> {
+    let mut filled = false;
+    children
+        .iter()
+        .map(|child| match child {
+            Element::Text { .. } | Element::TextField { .. } if filled => Parent::RowRigid,
+            Element::Text { .. } | Element::TextField { .. } => {
+                filled = true;
+                Parent::Row
+            }
+            _ => Parent::Row,
+        })
+        .collect()
 }
 
 pub fn emit(screen: &Screen) -> String {
@@ -40,7 +60,7 @@ pub fn emit(screen: &Screen) -> String {
             code.line(format!("let canvas{0}Gate = TwinFrameGate()", canvas.index));
         }
         for (value, ty) in &values {
-            code.line(format!("private(set) var {}: {}", camel(value), swift_type(*ty)));
+            code.line(format!("private(set) var {}: {}", camel(value), swift_type(*ty, screen)));
         }
         code.line("");
         code.block(format!("init(model: {model} = {model}())"), "", |code| {
@@ -137,20 +157,29 @@ fn fix_else(source: String) -> String {
     out
 }
 
-fn swift_type(ty: ValueType) -> &'static str {
+fn swift_type(ty: ValueType, screen: &Screen) -> String {
     match ty {
-        ValueType::String => "String",
-        ValueType::Bool => "Bool",
-        ValueType::Int => "Int32",
-        ValueType::Double => "Double",
-        ValueType::StringList => "[String]",
+        ValueType::String => "String".into(),
+        ValueType::OptString => "String?".into(),
+        ValueType::Bool => "Bool".into(),
+        ValueType::Int => "Int32".into(),
+        ValueType::Double => "Double".into(),
+        ValueType::StringList => "[String]".into(),
+        ValueType::RecordList(record) => format!("[{}]", screen.records[record].name),
     }
 }
 
+/// The text a binding shows: numbers as their digits, a missing string as nothing.
 fn binding(binding: &Binding) -> String {
-    match binding {
-        Binding::Field(name) | Binding::Getter(name) => format!("store.{}", camel(&name.to_string())),
-        Binding::Item(name) => name.to_string(),
+    let (expr, ty) = match binding {
+        Binding::Field(name, ty) | Binding::Getter(name, ty) => (format!("store.{}", camel(&name.to_string())), *ty),
+        Binding::Item(name) => (name.to_string(), ValueType::String),
+        Binding::ItemField(item, field, ty) => (format!("{item}.{}", camel(&field.to_string())), *ty),
+    };
+    match ty {
+        ValueType::OptString => format!("{expr} ?? \"\""),
+        ValueType::Int | ValueType::Double => format!("String({expr})"),
+        _ => expr,
     }
 }
 
@@ -190,8 +219,8 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         }
         Element::Row { spacing, children } => {
             code.block(format!("HStack(spacing: {})", num(*spacing)), "", |code| {
-                for child in children {
-                    self::element(code, child, Parent::Row);
+                for (child, parent) in children.iter().zip(row_parents(children)) {
+                    self::element(code, child, parent);
                 }
             });
         }
@@ -286,8 +315,8 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 let source = format!("store.{}", camel(&field.to_string()));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.offset) {{ {index}, {item} in"), "", |code| {
                     code.block("HStack(spacing: 8)", "", |code| {
-                        for child in children {
-                            self::element(code, child, Parent::Row);
+                        for (child, parent) in children.iter().zip(row_parents(children)) {
+                            self::element(code, child, parent);
                         }
                     });
                     code.indent(|code| insets(code, 4.0, 4.0));

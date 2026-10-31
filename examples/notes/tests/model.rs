@@ -6,6 +6,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use notes::{NotesModel, NotesObserver};
 
+fn texts(model: &NotesModel) -> Vec<String> {
+    model.notes().into_iter().map(|n| n.text).collect()
+}
+
 #[derive(Default)]
 struct Counter(AtomicUsize);
 
@@ -42,7 +46,7 @@ fn changes_name_only_what_changed() {
     assert_eq!(reported[0], ["draft"]);
     assert_eq!(reported[1], ["draft"]);
     assert!(reported[2].is_empty(), "the same text again changes nothing");
-    assert_eq!(reported[3], ["draft", "notes", "summary", "status_line"]);
+    assert_eq!(reported[3], ["draft", "notes", "summary", "latest", "status_line"]);
     assert_eq!(reported[4], ["paused"]);
 }
 
@@ -52,12 +56,15 @@ fn typing_and_adding_a_note() {
     let counter = Arc::new(Counter::default());
     model.observe(counter.clone());
 
+    assert_eq!(model.latest(), None);
     model.set_draft("  buy milk ".into());
     assert_eq!(model.draft(), "  buy milk ");
     model.add();
-    assert_eq!(model.notes(), ["buy milk"]);
+    assert_eq!(texts(&model), ["buy milk"]);
+    assert!(model.notes()[0].added.ends_with(" UTC"), "{}", model.notes()[0].added);
     assert_eq!(model.draft(), "", "adding clears the field");
     assert_eq!(model.summary(), "1 note in orbit");
+    assert_eq!(model.latest().as_deref(), Some("Latest: buy milk"));
     assert_eq!(counter.0.load(Ordering::SeqCst), 2, "one change per call");
 }
 
@@ -78,9 +85,9 @@ fn removing_by_row_index_and_clearing() {
         model.add();
     }
     model.remove(1);
-    assert_eq!(model.notes(), ["a", "c"]);
+    assert_eq!(texts(&model), ["a", "c"]);
     model.remove(9);
-    assert_eq!(model.notes(), ["a", "c"], "a stale index is ignored");
+    assert_eq!(texts(&model), ["a", "c"], "a stale index is ignored");
     assert_eq!(model.summary(), "2 notes in orbit");
     model.clear();
     assert!(model.notes().is_empty());

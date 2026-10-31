@@ -54,9 +54,36 @@ fn notes_model_exports_only_what_the_view_uses() {
     let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.writable)).collect();
     assert_eq!(fields, [("draft".into(), true), ("notes".into(), false), ("paused".into(), true)]);
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
-    assert_eq!(getters, ["summary", "status_line"]);
+    assert_eq!(getters, ["summary", "latest", "status_line"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| (a.name.to_string(), a.with_index)).collect();
     let expected = [("add", false), ("remove", true), ("clear", false), ("appeared", false), ("remind", false), ("focus", false), ("stop_focus", false), ("call", false)];
     assert_eq!(actions, expected.map(|(n, i)| (n.to_string(), i)));
     assert_eq!(screen.canvases.len(), 1);
+}
+
+#[test]
+fn options_and_numbers_show_as_text() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { nickname: Option<String>, count: i32, ratio: f64, rows: Vec<Row> }
+            struct Row { label: String, hint: Option<String>, score: i32 }
+            view {
+                Column {
+                    Text(nickname) Text(count) Text(ratio)
+                    List(rows) |row| { Text(row.label) Text(row.hint) Text(row.score) }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    for expected in ["text = (store.nickname ?: \"\")", "text = store.count.toString()", "text = store.ratio.toString()", "text = row.label", "text = (row.hint ?: \"\")", "text = row.score.toString()", "import b.Row", "var rows: List<Row>"] {
+        assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
+    }
+    let swift = twinui_dsl::swift::emit(&screen);
+    for expected in ["Text(store.nickname ?? \"\")", "Text(String(store.count))", "Text(row.label)", "Text(row.hint ?? \"\")", "Text(String(row.score))", "private(set) var rows: [Row]"] {
+        assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
+    }
 }

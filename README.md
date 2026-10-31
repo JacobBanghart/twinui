@@ -98,7 +98,10 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Canvas` | `shader`, `uniforms`, `animate` (bool field/method: draw every frame only while true; otherwise once per change), `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
 | `Spacer` | | `Spacer` | `Spacer` |
 
-A binding is a field, a `&self -> String` method, or a List item. Actions are
+A binding is a field, a `&self` method, a List item, or a field of a List item's record
+(`note.text`). Text shows String, `Option<String>` (None as nothing), i32 and f64. Records are
+structs declared in the `screen!` after the state struct; their fields are String,
+`Option<String>`, bool, i32 or f64. In a Row, the first Text or TextField fills the space. Actions are
 `fn(&mut self)` or `fn(&mut self, index: u32)`.
 
 Canvas shaders get a prelude (`crates/twinui-dsl/src/prelude.wgsl`) with
@@ -197,4 +200,4 @@ Not yet:
 
 - **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
 - `twinui run ios`; release builds and signing; app icons.
-- Bindings: String, bool, i32, f64, `Vec<String>`; no navigation, records or images yet.
+- No navigation or images yet.

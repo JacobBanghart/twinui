@@ -12,17 +12,24 @@ twinui::screen! {
     /// Notes you type, and a GPU canvas where each one orbits.
     pub struct Notes {
         draft: String,
-        notes: Vec<String>,
+        notes: Vec<Note>,
         paused: bool,
         /// What the last reminder, focus or call button did.
         status: String,
     }
 
+    /// One note: what was typed, and when.
+    pub struct Note {
+        pub text: String,
+        /// The time it was added, in UTC ("09:41 UTC").
+        pub added: String,
+    }
+
     impl Notes {
         fn add(&mut self) {
-            let note = self.draft.trim().to_owned();
-            if !note.is_empty() {
-                self.notes.push(note);
+            let text = self.draft.trim().to_owned();
+            if !text.is_empty() {
+                self.notes.push(Note { text, added: utc_time(twinui_notifications::now_ms()) });
             }
             self.draft.clear();
         }
@@ -52,6 +59,11 @@ twinui::screen! {
             }
         }
 
+        /// The newest note, if there is one.
+        fn latest(&self) -> Option<String> {
+            self.notes.last().map(|n| format!("Latest: {}", n.text))
+        }
+
         /// The status if a button set one, otherwise the summary.
         fn status_line(&self) -> String {
             if self.status.is_empty() { self.summary() } else { self.status.clone() }
@@ -65,7 +77,7 @@ twinui::screen! {
                 id: REMINDER,
                 channel: "reminders".into(),
                 title: "Notes reminder".into(),
-                body: self.notes.last().cloned().unwrap_or_else(|| "Nothing noted yet".into()),
+                body: self.notes.last().map_or_else(|| "Nothing noted yet".into(), |n| n.text.clone()),
                 at_ms: twinui_notifications::now_ms() + 10_000,
                 time_sensitive: true,
             });
@@ -132,9 +144,17 @@ twinui::screen! {
                     Text(status_line, style: caption)
                     Button("Clear", action: clear, style: destructive)
                 }
+                Text(latest, style: headline)
             }
-            Text(note)
+            Text(note.text)
+            Text(note.added, style: caption)
             Button("✕", action: remove(index), style: plain, label: "Delete note")
         }
     }
+}
+
+/// "HH:MM UTC" for a time in ms since the Unix epoch.
+fn utc_time(ms: i64) -> String {
+    let minutes = ms / 60_000;
+    format!("{:02}:{:02} UTC", (minutes / 60) % 24, minutes % 60)
 }

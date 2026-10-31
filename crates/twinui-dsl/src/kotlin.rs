@@ -18,7 +18,27 @@ pub struct KotlinOptions {
 enum Parent {
     Root,
     Column,
+    /// In a row, filling what's left: the row's first Text or TextField.
     Row,
+    /// In a row, at its natural width: every other Text and TextField.
+    RowRigid,
+}
+
+/// Each child's parent in a row: the first Text or TextField fills it, the rest keep their
+/// natural width (a caption next to a title shouldn't take half the row).
+fn row_parents(children: &[Element]) -> Vec<Parent> {
+    let mut filled = false;
+    children
+        .iter()
+        .map(|child| match child {
+            Element::Text { .. } | Element::TextField { .. } if filled => Parent::RowRigid,
+            Element::Text { .. } | Element::TextField { .. } => {
+                filled = true;
+                Parent::Row
+            }
+            _ => Parent::Row,
+        })
+        .collect()
 }
 
 const IMPORTS: &[&str] = &[
@@ -82,6 +102,9 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
     }
     code.line(format!("import {}.{model}", options.bindings_package));
     code.line(format!("import {}.{name}Observer", options.bindings_package));
+    for record in &screen.records {
+        code.line(format!("import {}.{}", options.bindings_package, record.name));
+    }
     code.line("");
 
     let values: Vec<(String, ValueType)> = screen
@@ -111,7 +134,7 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.line("");
         }
         for (value, ty) in &values {
-            code.line(format!("var {0}: {1} by mutableStateOf(model.{0}())", camel(value), kotlin_type(*ty)));
+            code.line(format!("var {0}: {1} by mutableStateOf(model.{0}())", camel(value), kotlin_type(*ty, screen)));
             code.indent(|code| code.line("private set"));
         }
         code.line("");
@@ -155,20 +178,29 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
     code.finish()
 }
 
-fn kotlin_type(ty: ValueType) -> &'static str {
+fn kotlin_type(ty: ValueType, screen: &Screen) -> String {
     match ty {
-        ValueType::String => "String",
-        ValueType::Bool => "Boolean",
-        ValueType::Int => "Int",
-        ValueType::Double => "Double",
-        ValueType::StringList => "List<String>",
+        ValueType::String => "String".into(),
+        ValueType::OptString => "String?".into(),
+        ValueType::Bool => "Boolean".into(),
+        ValueType::Int => "Int".into(),
+        ValueType::Double => "Double".into(),
+        ValueType::StringList => "List<String>".into(),
+        ValueType::RecordList(record) => format!("List<{}>", screen.records[record].name),
     }
 }
 
+/// The text a binding shows: numbers as their digits, a missing string as nothing.
 fn binding(binding: &Binding) -> String {
-    match binding {
-        Binding::Field(name) | Binding::Getter(name) => format!("store.{}", camel(&name.to_string())),
-        Binding::Item(name) => name.to_string(),
+    let (expr, ty) = match binding {
+        Binding::Field(name, ty) | Binding::Getter(name, ty) => (format!("store.{}", camel(&name.to_string())), *ty),
+        Binding::Item(name) => (name.to_string(), ValueType::String),
+        Binding::ItemField(item, field, ty) => (format!("{item}.{}", camel(&field.to_string())), *ty),
+    };
+    match ty {
+        ValueType::OptString => format!("({expr} ?: \"\")"),
+        ValueType::Int | ValueType::Double => format!("{expr}.toString()"),
+        _ => expr,
     }
 }
 
@@ -189,6 +221,7 @@ fn base(parent: Parent, fill: &str) -> String {
     match parent {
         Parent::Root => format!("modifier.{fill}"),
         Parent::Row => "Modifier.weight(1f)".to_string(),
+        Parent::RowRigid => "Modifier".to_string(),
         Parent::Column => format!("Modifier.{fill}"),
     }
 }
@@ -222,8 +255,8 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.line("verticalAlignment = Alignment.CenterVertically,");
             });
             code.block(")", "", |code| {
-                for child in children {
-                    self::element(code, child, Parent::Row);
+                for (child, parent) in children.iter().zip(row_parents(children)) {
+                    self::element(code, child, parent);
                 }
             });
         }
@@ -363,8 +396,8 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                         code.line("verticalAlignment = Alignment.CenterVertically,");
                     });
                     code.block(")", "", |code| {
-                        for child in children {
-                            self::element(code, child, Parent::Row);
+                        for (child, parent) in children.iter().zip(row_parents(children)) {
+                            self::element(code, child, parent);
                         }
                     });
                 });
