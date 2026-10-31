@@ -8,6 +8,8 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
 - Start with `claude-usage`; if it exits 2 (5-hour ≥ 90% or 7-day ≥ 85%), stop.
 - If `git status` shows uncommitted changes, a run was cut off (usage limit): read the diff,
   finish or discard it, and only then go on.
+- If the only unticked items need the Mac and it isn't reachable, reply in one line (usage,
+  Mac unreachable) and stop: nothing else to do.
 - Before starting an item, check whether the Mac is reachable
   (`ssh -o ConnectTimeout=5 -o BatchMode=yes jacob@10.1.0.17 true`). If it is, do item 0 first.
 - One item at a time: build, test (`mise exec -- cargo test --workspace`), verify on the emulator
@@ -128,7 +130,7 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   profile: thin LTO, stripped. Sizes (Notes, with the wgpu canvas): APK 14.2 MB for arm64 +
   x86_64, AAB 8.6 MB; libnotes.so 5.9 MB arm64; classes.dex 2.4 MB.
 
-- [ ] **8. Images.**
+- [x] **8. Images.** (bundled assets; file-path and URL sources not done)
   `Image(source: …)`: a bundled asset (from the crate's `assets/`), a file path, or a URL, with
   the content mode and an accessibility label required (or `decorative`).
   *Done when* Notes shows its icon in the header with a label, on Android.
@@ -136,8 +138,8 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   `Image(asset: "file.png", label: … | decorative: true, size, shape: square|rounded|circle)`,
   assets checked at compile time (exists, png/jpg/webp), bundled by the CLI as drawable
   `twin_asset_<stem>` / image set of the same name; Notes' header shows its icon. Tests and
-  goldens pass. Left: build and check it on the emulator (header icon visible, TalkBack label
-  "Notes icon"), then tick. File-path and URL sources are not started (later, separate item
+  goldens pass. Checked on the emulator 2026-10-31 15:36: the header icon shows (rounded, 40 dp)
+  and TalkBack reads "Notes icon"; the APK carries drawable twin_asset_icon. File-path and URL sources are not started (later, separate item
   if wanted).
 
 ## Questions for the owner
