@@ -11,17 +11,23 @@
     {
       "name": "John Smith",
       "phone": "5551234567",
-      "relationship": "Son"
+      "relationship": "Son",
+      "role": "primary_caregiver",
+      "notify_on_emergency": 1
     },
     {
       "name": "Rosa Diaz",
       "phone": "+15559876543",
-      "relationship": "Neighbor"
+      "relationship": "Neighbor",
+      "role": "neighbor",
+      "notify_on_emergency": 1
     },
     {
       "name": "Dr. Patel",
       "phone": "(555) 010-2030",
-      "relationship": "Doctor"
+      "relationship": "Doctor",
+      "role": "other",
+      "notify_on_emergency": 0
     }
   ],
   "destinations": [
@@ -37,5 +43,8 @@
       "category": "home",
       "risk_level": "medium"
     }
-  ]
+  ],
+  "settings": {
+    "device_id": "ff696b28-110c-47be-8f14-fd3cc6bc3c12"
+  }
 }

@@ -34,6 +34,10 @@ pub struct TextToken {
     pub size: f64,
     pub line: Option<f64>,
     pub weight: Option<Weight>,
+    /// Extra space between letters, in points.
+    pub tracking: Option<f64>,
+    /// Android: the font's extra padding above and below (TextView's default; Compose's is off).
+    pub font_padding: bool,
 }
 
 impl Theme {
@@ -73,7 +77,7 @@ impl Theme {
                         theme.colors.insert(key.clone(), (parse(light)?, parse(dark)?));
                     }
                     "text" => {
-                        let t = value.as_table().ok_or_else(|| format!("{}: text.{key} is {{ size, line, weight }}", path.display()))?;
+                        let t = value.as_table().ok_or_else(|| format!("{}: text.{key} is {{ size, line, weight, tracking, font_padding }}", path.display()))?;
                         let size = number("text", key, t.get("size").ok_or_else(|| format!("{}: text.{key} needs size", path.display()))?)?;
                         let line = t.get("line").map(|v| number("text", key, v)).transpose()?;
                         let weight = match t.get("weight").and_then(|v| v.as_str()) {
@@ -84,7 +88,9 @@ impl Theme {
                             Some("bold") => Some(Weight::Bold),
                             Some(other) => return Err(format!("{}: text.{key}.weight \"{other}\" isn't regular, medium, semibold or bold", path.display())),
                         };
-                        theme.text.insert(key.clone(), TextToken { size, line, weight });
+                        let tracking = t.get("tracking").map(|v| number("text", key, v)).transpose()?;
+                        let font_padding = t.get("font_padding").and_then(|v| v.as_bool()).unwrap_or(false);
+                        theme.text.insert(key.clone(), TextToken { size, line, weight, tracking, font_padding });
                     }
                     other => return Err(format!("{}: unknown section [{other}] (spacing, radius, colors, text)", path.display())),
                 }
@@ -143,6 +149,7 @@ pub fn emit_kotlin(theme: &Theme, package: &str) -> String {
         "androidx.compose.foundation.isSystemInDarkTheme",
         "androidx.compose.runtime.Composable",
         "androidx.compose.ui.graphics.Color",
+        "androidx.compose.ui.text.PlatformTextStyle",
         "androidx.compose.ui.text.TextStyle",
         "androidx.compose.ui.text.style.LineHeightStyle",
         "androidx.compose.ui.text.font.FontWeight",
@@ -170,6 +177,12 @@ pub fn emit_kotlin(theme: &Theme, package: &str) -> String {
             if let Some(weight) = token.weight {
                 args.push(format!("fontWeight = FontWeight.{}", kotlin_weight(weight)));
             }
+            if let Some(tracking) = token.tracking {
+                args.push(format!("letterSpacing = {}.sp", crate::text::num(tracking)));
+            }
+            if token.font_padding {
+                args.push("platformStyle = PlatformTextStyle(includeFontPadding = true)".into());
+            }
             code.line(format!("val {} = TextStyle({})", camel(name), args.join(", ")));
         }
     });
@@ -192,6 +205,8 @@ pub fn emit_swift(theme: &Theme) -> String {
         for (name, token) in &theme.text {
             let weight = token.weight.map_or(String::new(), |w| format!(", weight: .{}", swift_weight(w)));
             code.line(format!("static let {} = Font.system(size: {}{weight})", camel(name), crate::text::num(token.size)));
+            // A Font can't carry letter spacing; Text applies it with .tracking.
+            code.line(format!("static let {}Tracking: CGFloat = {}", camel(name), crate::text::num(token.tracking.unwrap_or(0.0))));
         }
     });
     code.finish()

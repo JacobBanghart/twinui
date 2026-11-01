@@ -21,18 +21,25 @@ ADB="$ANDROID_HOME/platform-tools/adb"
 NIJII="${NIJII:-$HOME/github/nijii-app}"
 STATES="${STATES:-$(cd "$(dirname "$0")/.." && pwd)/examples/nijii-home/ui-states}"
 
-tap_id() { # tap the center of the node with this resource-id
-  local at
+find_id() { # the center of the node with this resource-id, if it's on screen
   "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
-  at="$("$ADB" shell cat /sdcard/ui.xml | python3 -Ic '
+  "$ADB" shell cat /sdcard/ui.xml | python3 -Ic '
 import re, sys, xml.etree.ElementTree as ET
 for n in ET.fromstring(sys.stdin.read()).iter("node"):
     if n.get("resource-id") == sys.argv[1]:
         l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         print((l + r) // 2, (t + b) // 2)
         break
-' "$1")"
-  [ -n "$at" ] || { echo "ui-diff-capture: no node with id $1" >&2; return 1; }
+' "$1"
+}
+tap_id() { # tap the node with this resource-id, scrolling down to it if it's below the fold
+  local at tries=0
+  until at="$(find_id "$1")"; [ -n "$at" ]; do
+    tries=$((tries + 1))
+    [ "$tries" -le 6 ] || { echo "ui-diff-capture: no node with id $1" >&2; return 1; }
+    "$ADB" shell input swipe 540 1700 540 900 300
+    sleep 1
+  done
   "$ADB" shell input tap $at
   sleep 1
 }

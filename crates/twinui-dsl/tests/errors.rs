@@ -207,6 +207,19 @@ fn tokens_come_from_theme_toml() {
     let kotlin = twinui_dsl::theme::emit_kotlin(&twinui_dsl::theme::Theme::load(&dir).unwrap(), "p");
     assert!(kotlin.contains("val ink: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF112233) else Color(0xFF112233)"), "{kotlin}");
     assert!(kotlin.contains("val label = TextStyle(fontSize = 12.sp)"), "{kotlin}");
+    // A component parameter named like a token would replace the token too.
+    let message = match twinui_dsl::parse_screen(
+        quote! {
+            struct S { n: i32 }
+            component Tag(label) { Text(label, style: label) }
+            view { Column { Tag(label: "x") } }
+        },
+        Some(&dir),
+    ) {
+        Ok(_) => panic!("expected errors"),
+        Err(e) => e.into_iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"),
+    };
+    assert!(message.contains("parameter `label` is also theme.toml's text style `label`"), "{message}");
     std::fs::remove_dir_all(&dir).ok();
 }
 
