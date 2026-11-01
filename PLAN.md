@@ -303,6 +303,44 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   SQLite and images). Sheddable: opt-level "s" + fat LTO + 1 codegen unit cuts the Rust library
   18% (an app's workspace choice); JNA only with a JNI backend for UniFFI.
 
+- [ ] **16. The whole nijii app in twinui: foundation.**
+  The owner's goal (2026-11-01): port all of nijii's rust-port app (~/github/nijii-rust, a
+  worktree of nijii-app's `rust-port` branch: `core/` is the Rust core, `android/` 6.2k lines of
+  Kotlin and `ios/` 5.3k of Swift on it) to twinui: `examples/nijii`, app id
+  com.backtosafety.app, the same test IDs, on `nijii-core` (a path dependency, called from
+  Rust directly, no FFI of its own), with no Kotlin or Swift in the app crate. Then compare it
+  with the rust-port Android app (same core, hand-written UI) and run nijii's own Maestro flows
+  against it unchanged.
+  Foundation: the platform facts an app needs from Rust (`twinui::platform`: the app's data
+  dir, the locale, the system's dark mode); components shared by every screen in a crate (a
+  `src/components.rs` the macro and CLI read, like theme.toml); translations in views
+  (`t("ns:key")`, resolved by a function the app provides); the Store opened at nijii's path
+  (files/SQLite/nijii.db, so ui-diff-seed works unchanged); Home, Settings and Contacts moved
+  from examples/nijii-home onto the real store.
+  *Done when* examples/nijii builds, opens nijii's database, and Home/Settings/Contacts match
+  the hand-written app as nijii-home did, with ui-diff comparing against the rust-port app.
+
+- [ ] **17. nijii onboarding** (welcome, name, photo, appearance, contact, complete): text input
+  with the keyboard, choice chips, the photo picker (a capability), the first-run route.
+  *Done when* nijii's onboarding states and maestro/flows/onboarding.yaml pass against it.
+
+- [ ] **18. nijii contacts, complete**: the add/edit form, delete with a confirming alert (alerts:
+  a twinui feature), reorder by dragging, import from the address book (a capability), call
+  (twinui-links). *Done when* flows/contacts.yaml, contacts-import.yaml pass.
+
+- [ ] **19. nijii emergency**: the emergency screen and checklist, the per-second countdown (a
+  timer hook), the sweep fill, the leave modal, expiry and outcomes, alerts while away
+  (twinui-notifications, nijii-core's AlertScheduler), home's active state.
+  *Done when* the emergency states and flows (countdown, resume, catchup, outcomes) pass.
+
+- [ ] **20. nijii readout, profile, places**: the 911 script, the profile form (dates, photo),
+  destinations (list, form, categories, reorder). *Done when* their states and flows pass.
+
+- [ ] **21. nijii, all of it**: every state in all modes and datasets against the rust-port app
+  (ui-diff), every Maestro flow, analytics through the core's sink (a PostHog capability or a
+  documented gap), release size against rust-port's, and lines of code: the twinui app vs
+  rust-port's Kotlin + Swift. *Done when* that's in docs/comparisons/nijii/report.md.
+
 ## Questions for the owner
 
 (none yet)
