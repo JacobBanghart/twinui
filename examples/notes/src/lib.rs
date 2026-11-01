@@ -40,6 +40,17 @@ twinui::screen! {
             }
         }
 
+        fn has_notes(&self) -> bool {
+            !self.notes.is_empty()
+        }
+
+        /// The newest note's card tapped: that note's screen.
+        fn open_latest(&mut self) {
+            if let Some(last) = self.notes.len().checked_sub(1) {
+                self.open(last as u32);
+            }
+        }
+
         /// A row tapped: its note on a screen of its own.
         fn open(&mut self, index: u32) {
             let Some(note) = self.notes.get(index as usize).cloned() else { return };
@@ -72,7 +83,7 @@ twinui::screen! {
 
         /// The newest note, if there is one.
         fn latest(&self) -> Option<String> {
-            self.notes.last().map(|n| format!("Latest: {}", n.text))
+            self.notes.last().map(|n| n.text.clone())
         }
 
         /// The status if a button set one, otherwise the summary.
@@ -142,8 +153,8 @@ twinui::screen! {
                     Text("Notes", style: title)
                 }
                 Row(spacing: 8) {
-                    TextField(draft, placeholder: "New note", on_submit: add)
-                    Button("Add", action: add)
+                    TextField(draft, placeholder: "New note", on_submit: add, id: "notes-draft")
+                    Button("Add", action: add, id: "notes-add")
                 }
                 Canvas(shader: "shaders/orbits.wgsl", uniforms: orbit_uniforms, animate: orbiting,
                        height: 140, label: "Orbit visualization", value: summary)
@@ -155,10 +166,15 @@ twinui::screen! {
                     Button("Call", action: call, style: plain)
                 }
                 Row(spacing: 8) {
-                    Text(status_line, style: caption)
-                    Button("Clear", action: clear, style: destructive)
+                    Text(status_line, style: caption, upper: true, id: "notes-status")
+                    Button("Clear", action: clear, style: destructive, id: "notes-clear")
                 }
-                Text(latest, style: headline)
+                if has_notes {
+                    Card(action: open_latest, id: "notes-latest") {
+                        Text("Newest note", style: caption, weight: semibold, upper: true)
+                        Text(latest, style: headline, lines: 1)
+                    }
+                }
             }
             Text(note.text)
             Text(note.added, style: caption)

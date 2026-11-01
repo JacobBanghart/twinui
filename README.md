@@ -90,7 +90,9 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Column` | `spacing`, `padding` | `VStack` | `Column` |
 | `Scroll` | `spacing`, `padding` | `ScrollView` + `VStack` | `Column` + `verticalScroll` |
 | `Row` | `spacing` | `HStack` | `Row` |
-| `Text` | `"literal"` or a String binding; `style: title\|headline\|body\|caption` | `Text` | `Text` |
+| `Text` | `"literal"` or a binding; `style: title\|headline\|body\|caption`, `weight`, `upper: true`, `lines` | `Text` | `Text` |
+| `Card` | `padding`, `spacing`, `radius`, `action` (tappable, read as one element) | `VStack` + rounded border | `Column` + border, `clickable` |
+| `if c { } else { }` | a bool field or `&self -> bool` method, `!` to negate | `if` | `if` |
 | `TextField` | String field; `placeholder`, `on_submit: action` | `TextField` | `OutlinedTextField` |
 | `Button` | `"title"`; `action: f` or `f(index)`; `style: prominent\|plain\|destructive`; `label` | `Button` | `Button` / `TextButton` |
 | `Toggle` | `"title"`; `bind: bool_field` | `Toggle` | toggleable `Row` + `Switch` |
@@ -98,6 +100,9 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Canvas` | `shader`, `uniforms`, `animate` (bool field/method: draw every frame only while true; otherwise once per change), `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
 | `Image` | `asset: "file.png"` (from the crate's `assets/`), `label` or `decorative: true`, `size`, `shape: square\|rounded\|circle` | `Image` (asset catalog) | `Image` + `painterResource` |
 | `Spacer` | | `Spacer` | `Spacer` |
+
+Any element takes `id: "…"`: a Compose testTag (a resource-id for uiautomator and Maestro) and
+an iOS accessibilityIdentifier.
 
 A binding is a field, a `&self` method, a List item, or a field of a List item's record
 (`note.text`). Text shows String, `Option<String>` (None as nothing), i32 and f64. Records are

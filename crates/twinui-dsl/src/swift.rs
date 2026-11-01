@@ -20,7 +20,7 @@ fn row_parents(children: &[Element]) -> Vec<Parent> {
     let mut filled = false;
     children
         .iter()
-        .map(|child| match child {
+        .map(|child| match child.untagged() {
             Element::Text { .. } | Element::TextField { .. } if filled => Parent::RowRigid,
             Element::Text { .. } | Element::TextField { .. } => {
                 filled = true;
@@ -201,6 +201,41 @@ fn setter(field: &syn::Ident) -> String {
 
 fn element(code: &mut Code, element: &Element, parent: Parent) {
     match element {
+        Element::If { condition, negated, then, otherwise } => {
+            let not = if *negated { "!" } else { "" };
+            code.line(format!("if {not}store.{} {{", camel(&condition.to_string())));
+            code.indent(|code| then.iter().for_each(|c| self::element(code, c, parent)));
+            if !otherwise.is_empty() {
+                code.line("} else {");
+                code.indent(|code| otherwise.iter().for_each(|c| self::element(code, c, parent)));
+            }
+            code.line("}");
+        }
+        Element::Tagged { id, inner } => {
+            self::element(code, inner, parent);
+            code.indent(|code| code.line(format!(".accessibilityIdentifier({})", swift_str(id))));
+        }
+        Element::Card { spacing, padding, radius, action: on_tap, children } => {
+            let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
+            code.block(format!("VStack(alignment: .leading, spacing: {})", num(*spacing)), "", |code| {
+                for child in children {
+                    self::element(code, child, Parent::Column);
+                }
+            });
+            code.indent(|code| {
+                code.line(format!(".padding({})", num(*padding)));
+                code.line(".frame(maxWidth: .infinity, alignment: .leading)");
+                code.line(format!(".background({shape}.fill(Color(.secondarySystemBackground)))"));
+                code.line(format!(".overlay({shape}.strokeBorder(Color(.separator), lineWidth: 1))"));
+                if let Some(on_tap) = on_tap {
+                    // Tappable as a whole, and one element for VoiceOver.
+                    code.line(format!(".contentShape({shape})"));
+                    code.line(format!(".onTapGesture {{ {} }}", action(on_tap)));
+                    code.line(".accessibilityElement(children: .combine)");
+                    code.line(".accessibilityAddTraits(.isButton)");
+                }
+            });
+        }
         Element::Column { spacing, padding, children } => {
             code.block(format!("VStack(alignment: .leading, spacing: {})", num(*spacing)), "", |code| {
                 for child in children {
@@ -224,7 +259,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
-        Element::Text { source, style } => {
+        Element::Text { source, style, options } => {
             match source {
                 TextSource::Literal(text) => code.line(format!("Text({})", swift_str(text))),
                 TextSource::Bound(bound) => code.line(format!("Text({})", binding(bound))),
@@ -238,6 +273,21 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                         code.line(".font(.caption)");
                         code.line(".foregroundStyle(.secondary)");
                     }
+                }
+                if let Some(weight) = options.weight {
+                    let weight = match weight {
+                        crate::check::Weight::Regular => "regular",
+                        crate::check::Weight::Medium => "medium",
+                        crate::check::Weight::Semibold => "semibold",
+                        crate::check::Weight::Bold => "bold",
+                    };
+                    code.line(format!(".fontWeight(.{weight})"));
+                }
+                if options.upper {
+                    code.line(".textCase(.uppercase)");
+                }
+                if let Some(lines) = options.lines {
+                    code.line(format!(".lineLimit({lines})"));
                 }
                 if parent == Parent::Row {
                     code.line(".frame(maxWidth: .infinity, alignment: .leading)");

@@ -4,6 +4,11 @@
 package dev.twinui.notes
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -79,6 +84,8 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         private set
     var paused: Boolean by mutableStateOf(model.paused())
         private set
+    var hasNotes: Boolean by mutableStateOf(model.hasNotes())
+        private set
     var summary: String by mutableStateOf(model.summary())
         private set
     var latest: String? by mutableStateOf(model.latest())
@@ -96,6 +103,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
                 "draft" -> draft = model.draft()
                 "notes" -> notes = model.notes()
                 "paused" -> paused = model.paused()
+                "has_notes" -> hasNotes = model.hasNotes()
                 "summary" -> summary = model.summary()
                 "latest" -> latest = model.latest()
                 "status_line" -> statusLine = model.statusLine()
@@ -151,10 +159,11 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { store.model.add() }),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).testTag("notes-draft"),
                     )
                     Button(
                         onClick = { store.model.add() },
+                        modifier = Modifier.testTag("notes-add"),
                     ) {
                         Text("Add")
                     }
@@ -206,22 +215,38 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = store.statusLine,
+                        text = store.statusLine.uppercase(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).testTag("notes-status"),
                     )
                     TextButton(
                         onClick = { store.model.clear() },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.testTag("notes-clear"),
                     ) {
                         Text("Clear")
                     }
                 }
-                Text(
-                    text = (store.latest ?: ""),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                if (store.hasNotes) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().testTag("notes-latest").clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openLatest() }.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "NEWEST NOTE",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = (store.latest ?: ""),
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
         itemsIndexed(store.notes) { index, note ->

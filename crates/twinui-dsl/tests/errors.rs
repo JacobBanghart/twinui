@@ -165,3 +165,14 @@ fn images_need_a_label_or_decorative() {
     assert!(message.contains("Image needs `label:"), "{message}");
     assert!(message.contains("an asset is a .png, .jpg or .webp"), "{message}");
 }
+
+#[test]
+fn conditions_are_bools() {
+    let message = errors(quote! {
+        struct S { count: i32, shown: bool }
+        view { Column { if count { Text("x") } if !shown { Text("y") } else { Text("z", upper: yes) } } }
+    });
+    assert!(message.contains("`if` takes a bool field or `fn count(&self) -> bool`"), "{message}");
+    assert!(message.contains("`upper:` is true or false"), "{message}");
+    assert!(!message.contains("shown"), "a negated bool field is fine: {message}");
+}

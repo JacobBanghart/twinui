@@ -46,7 +46,7 @@ fn changes_name_only_what_changed() {
     assert_eq!(reported[0], ["draft"]);
     assert_eq!(reported[1], ["draft"]);
     assert!(reported[2].is_empty(), "the same text again changes nothing");
-    assert_eq!(reported[3], ["draft", "notes", "summary", "latest", "status_line"]);
+    assert_eq!(reported[3], ["draft", "notes", "has_notes", "summary", "latest", "status_line"]);
     assert_eq!(reported[4], ["paused"]);
 }
 
@@ -64,7 +64,7 @@ fn typing_and_adding_a_note() {
     assert!(model.notes()[0].added.ends_with(" UTC"), "{}", model.notes()[0].added);
     assert_eq!(model.draft(), "", "adding clears the field");
     assert_eq!(model.summary(), "1 note in orbit");
-    assert_eq!(model.latest().as_deref(), Some("Latest: buy milk"));
+    assert_eq!(model.latest().as_deref(), Some("buy milk"));
     assert_eq!(counter.0.load(Ordering::SeqCst), 2, "one change per call");
 }
 

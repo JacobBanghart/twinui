@@ -208,10 +208,11 @@ fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), St
     write(&activity, format!(
         "{HEADER}package {id}\n\nimport android.content.Intent\nimport android.os.Bundle\nimport androidx.activity.ComponentActivity\n\
          import androidx.activity.compose.setContent\nimport androidx.activity.enableEdgeToEdge\nimport androidx.compose.foundation.layout.fillMaxSize\n\
-         import androidx.compose.foundation.layout.safeDrawingPadding\nimport androidx.compose.material3.Surface\nimport androidx.compose.ui.Modifier\n\
+         import androidx.compose.foundation.layout.safeDrawingPadding\nimport androidx.compose.material3.Surface\nimport androidx.compose.ui.ExperimentalComposeUiApi\nimport androidx.compose.ui.Modifier\n\
+         import androidx.compose.ui.semantics.semantics\nimport androidx.compose.ui.semantics.testTagsAsResourceId\n\
          import dev.twinui.runtime.TwinNavigation\nimport dev.twinui.runtime.TwinRuntime\nimport dev.twinui.runtime.TwinTheme\n\n\
-         class MainActivity : ComponentActivity() {{\n    override fun onCreate(savedInstanceState: Bundle?) {{\n        enableEdgeToEdge()\n        super.onCreate(savedInstanceState)\n        \
-         TwinNavigation.start({root})\n        setContent {{\n            TwinTheme {{\n                Surface(Modifier.fillMaxSize()) {{\n                    TwinNavHost(Modifier.safeDrawingPadding())\n                }}\n            }}\n        }}\n    }}\n\n    \
+         // Test tags (screen! `id:`) as resource ids, so uiautomator and Maestro find them.\n@OptIn(ExperimentalComposeUiApi::class)\nclass MainActivity : ComponentActivity() {{\n    override fun onCreate(savedInstanceState: Bundle?) {{\n        enableEdgeToEdge()\n        super.onCreate(savedInstanceState)\n        \
+         TwinNavigation.start({root})\n        setContent {{\n            TwinTheme {{\n                Surface(Modifier.fillMaxSize().semantics {{ testTagsAsResourceId = true }}) {{\n                    TwinNavHost(Modifier.safeDrawingPadding())\n                }}\n            }}\n        }}\n    }}\n\n    \
          override fun onNewIntent(intent: Intent) {{\n        super.onNewIntent(intent)\n        setIntent(intent)\n        TwinRuntime.deliver(intent)\n    }}\n}}\n",
         id = app.id,
         root = kotlin_str(&app.root),
