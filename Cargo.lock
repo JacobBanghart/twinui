@@ -647,6 +647,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nijii-home"
+version = "0.1.0"
+dependencies = [
+ "twinui",
+ "uniffi",
+]
+
+[[package]]
 name = "nom"
 version = "7.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

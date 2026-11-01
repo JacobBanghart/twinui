@@ -281,11 +281,11 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, padding, radius, action: on_tap, background, border, shadow, children } => {
+        Element::Card { spacing, padding, radius, action: on_tap, background, border, shadow, rigid, children } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
-            let mut modifier = base(parent, "fillMaxWidth()");
+            let mut modifier = if *rigid { "Modifier".to_string() } else { base(parent, "fillMaxWidth()") };
             modifier.push_str(tag);
             if let Some(shadow) = shadow {
                 modifier.push_str(&format!(".shadow({}.dp, {shape})", num(*shadow)));
