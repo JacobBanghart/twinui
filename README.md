@@ -102,6 +102,7 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `List` | `Vec<String>` field; `\|item, index\|`; `padding`; an optional `header(spacing) { … }` that scrolls with the rows; a row | `List` + `ForEach` | `LazyColumn` |
 | `Canvas` | `shader`, `uniforms`, `animate` (bool field/method: draw every frame only while true; otherwise once per change), `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
 | `Image` | `asset: "file.png"` (from the crate's `assets/`), `label` or `decorative: true`, `size`, `shape: square\|rounded\|circle` | `Image` (asset catalog) | `Image` + `painterResource` |
+| `Divider` | `color`; a hairline rule (down a Row) | `Divider` | `HorizontalDivider` / `VerticalDivider` |
 | `Spacer` | `size` (a fixed gap, number or spacing token); without it, takes the free space | `Spacer` / clear frame | `Spacer` |
 
 A screen can declare `component Name(param, …) { … }` pieces between its impl and its view; a

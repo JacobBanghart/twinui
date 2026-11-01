@@ -6,7 +6,10 @@
 #   scripts/ui-diff base <ref> [state…]   examples/nijii-home at a git ref vs the working tree
 #                                         (the before/after for a PR: `scripts/ui-diff base main`)
 #
-# States default to `home`; modes to light, dark and large-text (MODES limits them).
+# States default to `home` (others: examples/nijii-home/ui-states, test IDs tapped from Home);
+# modes to light, dark and large-text (MODES limits them); data to every dataset in
+# examples/nijii-home/datasets, from empty to unreasonable (DATASETS limits them), put into
+# both apps by scripts/ui-diff-seed. Files are <mode>/<state>@<dataset>.*
 # Output: target/ui-diff/<name>/ (OUT overrides; e.g. docs/comparisons/… to commit it).
 #
 # The reference side is cached by commit (nijii's HEAD, or the ref's SHA) under
@@ -24,10 +27,13 @@ CACHE="${CACHE:-$HOME/.cache/twinui-ui-diff}"
 log="$root/target/ui-diff/log.txt"; mkdir -p "$(dirname "$log")"; : >"$log"
 quiet() { "$@" >>"$log" 2>&1 || { echo "ui-diff: failed: $* (see $log)" >&2; tail -20 "$log" >&2; exit 1; }; }
 
+datadir="$root/examples/nijii-home/datasets"
+datasets="${DATASETS:-$(cd "$datadir" && ls *.json | sed 's/\.json$//' | tr '\n' ' ')}"
+datahash="$(cat "$datadir"/*.json "$root"/examples/nijii-home/ui-states/* 2>/dev/null | sha1sum | cut -c1-8)"
 case "$kind" in
-  nijii) ref_label=hand-written; key="nijii-$(git -C "$NIJII" rev-parse --short HEAD)" ;;
+  nijii) ref_label=hand-written; key="nijii-$(git -C "$NIJII" rev-parse --short HEAD)-$datahash" ;;
   base) base="${1:?ui-diff base <ref>}"; shift; ref_label="$base"
-        sha="$(git -C "$root" rev-parse --short "$base")"; key="twinui-$sha" ;;
+        sha="$(git -C "$root" rev-parse --short "$base")"; key="twinui-$sha-$datahash" ;;
   *) echo "ui-diff: nijii or base" >&2; exit 2 ;;
 esac
 states=("${@:-home}")
@@ -49,8 +55,18 @@ fi
 cleanup() { [ -z "$booted_here" ] || "$ADB" emu kill >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
-missing() { # the states (in every mode) not yet in a capture dir
-  local dir="$1" m s; for m in $modes; do for s in "${states[@]}"; do [ -f "$dir/$m/$s.xml" ] || { echo "$s"; return; }; done; done
+missing() { # the first state (in any mode, any dataset) not yet in a capture dir
+  local dir="$1" m s d
+  for m in $modes; do for s in "${states[@]}"; do for d in $datasets; do
+    [ -f "$dir/$m/$s@$d.xml" ] || { echo "$s@$d"; return; }
+  done; done; done
+}
+capture_all() { # capture_all <side: nijii|twinui> <app id> <out dir>: every dataset, state, mode
+  local d
+  for d in $datasets; do
+    quiet "$here/ui-diff-seed" "$1" "$datadir/$d.json"
+    quiet env APP="$2" MODES="$modes" SUFFIX="@$d" "$here/ui-diff-capture" "$3" "${states[@]}"
+  done
 }
 
 # -- the reference side, once per commit --------------------------------------------------------
@@ -66,13 +82,13 @@ if [ -n "$(missing "$refdir")" ]; then
       # The read-only AVD image may carry a differently signed build of the same app.
       "$ADB" uninstall com.backtosafety.app >/dev/null 2>&1 || true
       quiet "$ADB" install "$apk"
-      quiet bash -c "cd '$NIJII' && KEEP_XML=1 MODES='$modes' mise exec -- maestro/capture.sh '$refdir' ${states[*]}"
+      capture_all nijii com.backtosafety.app "$refdir"
       ;;
     base)
       tree="$CACHE/worktrees/$sha"
       [ -d "$tree" ] || quiet git -C "$root" worktree add --detach "$tree" "$sha"
       quiet bash -c "cd '$tree' && mise exec -- cargo run -q -p twinui-cli -- run android --app examples/nijii-home --abis x86_64 --serial $ANDROID_SERIAL"
-      quiet env MODES="$modes" "$here/ui-diff-capture" "$refdir" "${states[@]}"
+      capture_all twinui dev.twinui.nijiihome "$refdir"
       ;;
   esac
 fi
@@ -81,12 +97,14 @@ fi
 # -- the working tree ---------------------------------------------------------------------------
 now="$root/target/ui-diff/now"; rm -rf "$now"
 quiet bash -c "cd '$root' && mise exec -- cargo run -q -p twinui-cli -- run android --app examples/nijii-home --abis x86_64 --serial $ANDROID_SERIAL"
-quiet env MODES="$modes" "$here/ui-diff-capture" "$now" "${states[@]}"
+capture_all twinui dev.twinui.nijiihome "$now"
 [ -z "$(missing "$now")" ] || { echo "ui-diff: the twinui capture failed (see $log)" >&2; exit 1; }
 
 # Just the requested modes and states from the cache.
 before="$root/target/ui-diff/before"; rm -rf "$before"
-for m in $modes; do mkdir -p "$before/$m"; for s in "${states[@]}"; do cp "$refdir/$m/$s".{png,xml,layout.json} "$before/$m/"; done; done
+for m in $modes; do mkdir -p "$before/$m"; for s in "${states[@]}"; do for d in $datasets; do
+  cp "$refdir/$m/$s@$d".{png,xml,layout.json} "$before/$m/"
+done; done; done
 rm -rf "$name"
 python3 -I "$here/ui-diff-report" "$before" "$now" "$name" "$ref_label" twinui
 echo "ui-diff: $name/report.md"

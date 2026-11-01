@@ -206,6 +206,8 @@ pub enum Element {
     Spacer,
     /// A fixed gap: its height in a column, its width in a row.
     Gap(f64),
+    /// A hairline rule across a column (down a row); the platform's color without `color:`.
+    Divider { color: Option<String> },
     /// A picture from the app crate's assets/ directory.
     Image { asset: Asset, label: Option<String>, size: f64, shape: Shape },
 }
@@ -1124,6 +1126,11 @@ impl Checker<'_> {
                 self.no_children(node);
                 Element::Image { asset, label, size, shape }
             }
+            "Divider" => {
+                let color = args.color(self, "color");
+                self.no_children(node);
+                Element::Divider { color }
+            }
             "Spacer" => {
                 let size = args.number(self, "size");
                 self.no_children(node);
@@ -1135,7 +1142,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer, Divider"),
                 );
                 Element::Spacer
             }
