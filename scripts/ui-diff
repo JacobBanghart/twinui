@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# One command for a visual diff, on the Android emulator. Prints the summary table and where the
+# report is; the images and per-ID tables are in the report.
+#
+#   scripts/ui-diff nijii [state ...]     nijii's hand-written Compose app vs examples/nijii-home
+#   scripts/ui-diff base <ref> [state…]   examples/nijii-home at a git ref vs the working tree
+#                                         (the before/after for a PR: `scripts/ui-diff base main`)
+#
+# States default to `home`; modes to light, dark and large-text (MODES limits them).
+# Output: target/ui-diff/<name>/ (OUT overrides; e.g. docs/comparisons/… to commit it).
+#
+# The reference side is cached by commit (nijii's HEAD, or the ref's SHA) under
+# ~/.cache/twinui-ui-diff, so it is captured once. The emulator (AVD $AVD on port 5580) is
+# booted if none is running, and stopped at the end only if this script booted it.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"; root="$(dirname "$here")"
+kind="${1:?usage: ui-diff nijii|base <ref> [state ...]}"; shift
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
+export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
+ADB="$ANDROID_HOME/platform-tools/adb"
+AVD="${AVD:-nijii-pixel7}"
+NIJII="${NIJII:-$HOME/github/nijii-app}"
+CACHE="${CACHE:-$HOME/.cache/twinui-ui-diff}"
+log="$root/target/ui-diff/log.txt"; mkdir -p "$(dirname "$log")"; : >"$log"
+quiet() { "$@" >>"$log" 2>&1 || { echo "ui-diff: failed: $* (see $log)" >&2; tail -20 "$log" >&2; exit 1; }; }
+
+case "$kind" in
+  nijii) ref_label=hand-written; key="nijii-$(git -C "$NIJII" rev-parse --short HEAD)" ;;
+  base) base="${1:?ui-diff base <ref>}"; shift; ref_label="$base"
+        sha="$(git -C "$root" rev-parse --short "$base")"; key="twinui-$sha" ;;
+  *) echo "ui-diff: nijii or base" >&2; exit 2 ;;
+esac
+states=("${@:-home}")
+modes="${MODES:-light dark large-text}"
+name="${OUT:-$root/target/ui-diff/$kind}"
+refdir="$CACHE/$AVD/$key"
+
+# -- the emulator ------------------------------------------------------------------------------
+booted_here=""
+if ! "$ADB" get-state >/dev/null 2>&1; then
+  avail=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
+  [ "$avail" -ge 8 ] || { echo "ui-diff: only ${avail} GB available; not booting an emulator" >&2; exit 1; }
+  nohup nice -n 10 ionice -c2 -n7 "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "${ANDROID_SERIAL#emulator-}" \
+    -read-only -no-window -no-audio -no-boot-anim -gpu guest -no-snapshot -no-metrics >"$root/target/ui-diff/emulator.log" 2>&1 &
+  booted_here=1
+  timeout 400 "$ADB" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+  echo "ui-diff: booted $AVD"
+fi
+cleanup() { [ -z "$booted_here" ] || "$ADB" emu kill >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+
+missing() { # the states (in every mode) not yet in a capture dir
+  local dir="$1" m s; for m in $modes; do for s in "${states[@]}"; do [ -f "$dir/$m/$s.xml" ] || { echo "$s"; return; }; done; done
+}
+
+# -- the reference side, once per commit --------------------------------------------------------
+if [ -n "$(missing "$refdir")" ]; then
+  echo "ui-diff: capturing the reference ($key)"
+  case "$kind" in
+    nijii)
+      apk="$CACHE/$key.apk"
+      if [ ! -f "$apk" ]; then
+        quiet bash -c "cd '$NIJII' && mise exec -- maestro/build-android.sh"
+        mkdir -p "$CACHE"; cp "$NIJII/kmp/androidApp/build/outputs/apk/release/androidApp-release.apk" "$apk"
+      fi
+      # The read-only AVD image may carry a differently signed build of the same app.
+      "$ADB" uninstall com.backtosafety.app >/dev/null 2>&1 || true
+      quiet "$ADB" install "$apk"
+      quiet bash -c "cd '$NIJII' && KEEP_XML=1 MODES='$modes' mise exec -- maestro/capture.sh '$refdir' ${states[*]}"
+      ;;
+    base)
+      tree="$CACHE/worktrees/$sha"
+      [ -d "$tree" ] || quiet git -C "$root" worktree add --detach "$tree" "$sha"
+      quiet bash -c "cd '$tree' && mise exec -- cargo run -q -p twinui-cli -- run android --app examples/nijii-home --abis x86_64 --serial $ANDROID_SERIAL"
+      quiet env MODES="$modes" "$here/ui-diff-capture" "$refdir" "${states[@]}"
+      ;;
+  esac
+fi
+[ -z "$(missing "$refdir")" ] || { echo "ui-diff: the reference capture failed (see $log)" >&2; exit 1; }
+
+# -- the working tree ---------------------------------------------------------------------------
+now="$root/target/ui-diff/now"; rm -rf "$now"
+quiet bash -c "cd '$root' && mise exec -- cargo run -q -p twinui-cli -- run android --app examples/nijii-home --abis x86_64 --serial $ANDROID_SERIAL"
+quiet env MODES="$modes" "$here/ui-diff-capture" "$now" "${states[@]}"
+[ -z "$(missing "$now")" ] || { echo "ui-diff: the twinui capture failed (see $log)" >&2; exit 1; }
+
+# Just the requested modes and states from the cache.
+before="$root/target/ui-diff/before"; rm -rf "$before"
+for m in $modes; do mkdir -p "$before/$m"; for s in "${states[@]}"; do cp "$refdir/$m/$s".{png,xml,layout.json} "$before/$m/"; done; done
+rm -rf "$name"
+python3 -I "$here/ui-diff-report" "$before" "$now" "$name" "$ref_label" twinui
+echo "ui-diff: $name/report.md"

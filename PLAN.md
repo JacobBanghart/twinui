@@ -216,6 +216,43 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   maestro/states/home.yaml does) to diff its accessibility tree against the generated one;
   then tick.
 
+- [x] **12. Validate nijii Home more widely, against the hand-written Compose app.**
+  The reference is nijii's `kmp/androidApp` (built by nijii's `maestro/build-android.sh`,
+  captured by its `maestro/capture.sh`), not the RN golden: both sides are Compose. Close the
+  two gaps the light capture showed: letter spacing (Text `tracking:` and in theme text styles)
+  and overlays (a `Stack(align:)`, for the profile's pencil badge). Then capture light, dark and
+  large-text on both, and diff layout, pixels and the accessibility tree.
+  *Done when* docs/comparisons/nijii-home/ has all three modes with each remaining difference
+  classified.
+  Notes: the emulator image has the RN-signed nijii installed; `adb uninstall
+  com.backtosafety.app` first (the AVD is read-only, so it comes back next boot). The light
+  run (2026-10-31): layout within 1.1 dp; pixels 3.3% (hand-written vs twinui), mostly text
+  rendering the hand-written app tunes to RN (AppTheme.kt rnTextStyle, RnModifiers.kt).
+  Done 2026-10-31: Text `tracking:`, `Stack(align:)` (ZStack / Box), Card `border_width:`; the
+  badge and letter spacing are in. `scripts/ui-diff nijii|base <ref> [states]` is the one
+  command for these comparisons (README "Visual diffs"); the reference is cached per commit.
+  Light 3.2% / dark 2.6% / large text 10.9%, all classified in the report: large text differs
+  because the hand-written app copies RN's per-value non-linear line heights, while Compose
+  keeps them proportional (em gives the same as sp). A scheduled run killed the emulator under
+  an interactive session: the task now skips while ~/github/twinui/.interactive is < 3 h old.
+
+- [ ] **13. More nijii screens.**
+  Port nijii screens that need nothing twinui lacks (start with settings, contacts-list,
+  readout) as screens in examples/nijii-home, and compare each with the hand-written app's
+  capture of the same state (maestro/states/<state>.yaml) in all three modes.
+  *Done when* each is in the report with differences classified, and generator bugs found are
+  fixed.
+
+- [ ] **14. Device sizes.**
+  The same comparisons on a small phone, a tablet and a foldable (new AVDs; one emulator at a
+  time), as well as the Pixel 7.
+  *Done when* the report has each size, and twinui and the hand-written app agree on each.
+
+- [ ] **15. Build size.**
+  twinui's nijii APK/AAB vs the hand-written app's release build, both R8-shrunk, broken down
+  (native libs, dex, resources), and what twinui could shed.
+  *Done when* the numbers and the breakdown are in the report.
+
 ## Questions for the owner
 
 (none yet)
