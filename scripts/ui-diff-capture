@@ -54,25 +54,31 @@ set_mode() {
   esac >/dev/null
 }
 
+capture_state() { # capture_state <mode> <state>: launch, tap to the state, save it
+  local mode="$1" state="$2" shot="$out/$1/$2${SUFFIX:-}"
+  # A fresh process per state, so each starts from the sample data.
+  "$ADB" shell am force-stop "$APP" || return 1
+  "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null || return 1
+  sleep 2
+  if [ -f "$STATES/$state" ]; then
+    while read -r id; do [ -z "$id" ] || tap_id "$id" || return 1; done <"$STATES/$state"
+    sleep 1
+  fi
+  "$ADB" exec-out screencap -p >"$shot.png" || return 1
+  "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null || return 1
+  "$ADB" pull /sdcard/ui.xml "$shot.xml" >/dev/null || return 1
+  python3 -I "$NIJII/maestro/extract_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json" || return 1
+  echo "== $mode / $state${SUFFIX:-}"
+}
+
 for mode in ${MODES:-light dark large-text}; do
   set_mode "$mode"
   "$NIJII/maestro/prepare-android.sh" >/dev/null
   mkdir -p "$out/$mode"
   for state in "${states[@]}"; do
-    # A fresh process per state, so each starts from the sample data.
-    "$ADB" shell am force-stop "$APP"
-    "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null
-    sleep 2
-    if [ -f "$STATES/$state" ]; then
-      while read -r id; do [ -z "$id" ] || tap_id "$id"; done <"$STATES/$state"
-      sleep 1
-    fi
-    shot="$out/$mode/$state${SUFFIX:-}"
-    "$ADB" exec-out screencap -p >"$shot.png"
-    "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
-    "$ADB" pull /sdcard/ui.xml "$shot.xml" >/dev/null
-    python3 -I "$NIJII/maestro/extract_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json"
-    echo "== $mode / $state${SUFFIX:-}"
+    # A busy emulator occasionally drops a step (a dump, a launch): try a state twice.
+    capture_state "$mode" "$state" || { echo "ui-diff-capture: retrying $mode / $state" >&2; sleep 3; capture_state "$mode" "$state"; } \
+      || { echo "ui-diff-capture: $mode / $state${SUFFIX:-} failed twice" >&2; exit 1; }
   done
 done
 set_mode light
