@@ -233,7 +233,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             self::element(code, inner, parent);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({})", swift_str(id))));
         }
-        Element::Card { spacing, padding, radius, action: on_tap, background, border, shadow, children } => {
+        Element::Card { spacing, padding, radius, action: on_tap, background, border, shadow, rigid, children } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
@@ -244,7 +244,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             });
             code.indent(|code| {
                 code.line(format!(".padding({})", num(*padding)));
-                code.line(".frame(maxWidth: .infinity, alignment: .leading)");
+                if !*rigid {
+                    code.line(".frame(maxWidth: .infinity, alignment: .leading)");
+                }
                 code.line(format!(".background({shape}.fill({fill}))"));
                 code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: 1))"));
                 if let Some(shadow) = shadow {

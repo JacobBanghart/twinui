@@ -266,3 +266,17 @@ fn component_arguments_are_checked() {
     assert!(message.contains("no field, method or list item named `missing`"), "errors inside point at the argument: {message}");
     assert!(message.contains("component Loop uses itself"), "{message}");
 }
+
+#[test]
+fn a_method_used_twice_is_exported_once() {
+    // Not adjacent in use order: title, other, title.
+    let screen = twinui_dsl::parse_screen(
+        quote! {
+            struct S { on: bool }
+            impl S { fn title(&self) -> String { String::new() } fn other(&self) -> String { String::new() } }
+            view { Column { if on { Text(title) Text(other) } else { Text(title) } } }
+        },
+        None,
+    );
+    assert!(screen.is_ok(), "no false collision");
+}

@@ -153,7 +153,7 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   before, "Pause orbits" and the buttons weren't on screen at all. The baseline APK is
   /tmp/twinui-compare/baseline-6725dc9.apk (rebuild from 6725dc9 if gone).
 
-- [ ] **10. Styling, for nijii's screens.**
+- [x] **10. Styling, for nijii's screens.**
   What docs/sketches/nijii_home.rs needs and the DSL lacks: design tokens (colors, spacing,
   type scale) from a file in the app crate; Card (background, border, radius, shadow) and
   Pressable (a tappable container read as one element with a combined label); test IDs
@@ -185,8 +185,17 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   (values, actions incl. `f(index)`, conditions, `for` lists, path items), so errors point at
   the call site; components may use components (not themselves); `id:` wraps the expansion.
   Screen-local only: sharing components across screens needs the macro to see other files
-  (later, if wanted). Left: the Home sketch as a real screen (examples/nijii-home, with local
-  stand-ins for nijii's types and nijii's design tokens in its theme.toml).
+  (later, if wanted).
+  Part 5, done 2026-11-01: examples/nijii-home is nijii's Home as a real screen! with nijii's
+  tokens (theme.toml from spec/design-tokens.json) and a local sample() standing in for its
+  store. It renders on the emulator (docs/comparisons/nijii-home/twinui-home.png) with every
+  Maestro test ID (home-profile, home-start-emergency, home-contacts, home-places,
+  home-readout, home-settings). Building it found a bug, fixed: a method used twice (a
+  component in both branches of an `if`) was reported as a name collision. Added Card
+  `rigid: true` (natural size in a Row). Known gaps, marked "gap:" in its src/lib.rs: a
+  per-second tick, the emergency button's sweep fill, a background behind Text (emoji
+  circle), the photo and its badge, navigation targets; also no screen background token (the
+  screen shows Material's surface, nijii's is white).
 
 - [ ] **11. nijii Home: generated vs hand-written.**
   A scratch app crate on nijii's rust-port core (branch rust-port, `core/`) with the Home

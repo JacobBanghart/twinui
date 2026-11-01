@@ -1,0 +1,15 @@
+[package]
+name = "nijii-home"
+description = "nijii's Home screen as a twinui screen!, for comparing against the hand-written one"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "nijii_home"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui.workspace = true
+uniffi.workspace = true
