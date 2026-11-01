@@ -306,6 +306,8 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
     };
     let mut checker = Checker {
         theme,
+        components: raw.components.clone(),
+        expanding: Vec::new(),
         records: Vec::new(),
         fields: Vec::new(),
         methods: Vec::new(),
@@ -417,6 +419,9 @@ struct Scope {
 
 struct Checker<'a> {
     theme: crate::theme::Theme,
+    components: Vec<crate::ast::Component>,
+    /// The components being expanded, innermost last (to catch a component using itself).
+    expanding: Vec<String>,
     records: Vec<Record>,
     fields: Vec<(Ident, Option<ValueType>)>,
     methods: Vec<Method>,
@@ -676,8 +681,11 @@ impl Checker<'_> {
     }
 
     fn element(&mut self, node: &Node) -> Element {
-        let mut args = Args::new(node);
         let kind = node.kind.to_string();
+        if let Some(component) = self.components.iter().find(|c| c.name == kind).cloned() {
+            return self.expand(node, &component);
+        }
+        let mut args = Args::new(node);
         // Any element can carry a test ID, for UI tests (Maestro, Espresso, XCUITest).
         let id = args.string(self, "id");
         let element = match kind.as_str() {
@@ -1073,6 +1081,49 @@ impl Checker<'_> {
             self.error(node.kind.span(), format!("only a List binds names; {kind} doesn't"));
         }
         args.finish(self, &kind);
+        match id {
+            Some(id) => Element::Tagged { id, inner: Box::new(element) },
+            None => element,
+        }
+    }
+
+    /// A component used: its body with the parameters replaced by the arguments, checked as if
+    /// written there (an `id:` wraps the whole of it).
+    fn expand(&mut self, node: &Node, component: &crate::ast::Component) -> Element {
+        let name = component.name.to_string();
+        if self.expanding.contains(&name) {
+            self.error(node.kind.span(), format!("component {name} uses itself"));
+            return Element::Spacer;
+        }
+        let mut id = None;
+        let mut args = Vec::new();
+        for (param, value) in &node.named {
+            if param == "id" {
+                match value {
+                    Value::Str(lit) => id = Some(lit.value()),
+                    other => self.error(other.span(), "`id:` takes a string literal"),
+                }
+            } else if component.params.iter().any(|p| p == param) {
+                args.push((param.to_string(), value.clone()));
+            } else {
+                let params: Vec<String> = component.params.iter().map(|p| p.to_string()).collect();
+                self.error(param.span(), format!("{name} has no parameter `{param}` (it takes {})", params.join(", ")));
+            }
+        }
+        for param in &component.params {
+            if !args.iter().any(|(p, _)| param == p) {
+                self.error(node.kind.span(), format!("{name} needs `{param}:`"));
+            }
+        }
+        if let Some(extra) = node.positional.first() {
+            self.error(extra.span(), format!("{name} takes named arguments (`{}: …`)", component.params.first().map_or("…".to_string(), |p| p.to_string())));
+        }
+        if let Some(child) = node.children.first() {
+            self.error(child.kind.span(), format!("{name} has no children"));
+        }
+        self.expanding.push(name);
+        let element = self.element(&component.body.substitute(&args));
+        self.expanding.pop();
         match id {
             Some(id) => Element::Tagged { id, inner: Box::new(element) },
             None => element,

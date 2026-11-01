@@ -5,12 +5,23 @@ use syn::parse::{Parse, ParseStream};
 use syn::{Ident, ItemImpl, ItemStruct, LitStr, Token, braced, parenthesized, token};
 
 syn::custom_keyword!(view);
+syn::custom_keyword!(component);
+
+/// `component Name(param, …) { node }`: a piece of view, expanded where it's used with the
+/// parameters replaced by the values given there.
+#[derive(Clone)]
+pub struct Component {
+    pub name: Ident,
+    pub params: Vec<Ident>,
+    pub body: Node,
+}
 
 pub struct RawScreen {
     pub item_struct: ItemStruct,
     /// Structs after the state: records a List can show (`Vec<Note>`).
     pub records: Vec<ItemStruct>,
     pub item_impl: Option<ItemImpl>,
+    pub components: Vec<Component>,
     pub view_keyword: Span,
     /// `view(on_appear: method) { … }`
     pub view_args: Vec<(Ident, Value)>,
@@ -19,6 +30,7 @@ pub struct RawScreen {
 
 /// `Kind(positional, name: value) |binding, binding| { children }`; every part after the kind
 /// is optional.
+#[derive(Clone)]
 pub struct Node {
     /// `if` for a conditional (see `condition`).
     pub kind: Ident,
@@ -31,6 +43,7 @@ pub struct Node {
     pub children: Vec<Node>,
 }
 
+#[derive(Clone)]
 pub enum Value {
     Str(LitStr),
     Number(f64, Span),
@@ -55,10 +68,25 @@ impl Parse for RawScreen {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let item_struct: ItemStruct = input.parse()?;
         let mut records = Vec::new();
-        while !input.peek(Token![impl]) && !input.peek(view) && !input.is_empty() {
+        while !input.peek(Token![impl]) && !input.peek(view) && !input.peek(component) && !input.is_empty() {
             records.push(input.parse()?);
         }
         let item_impl = if input.peek(Token![impl]) { Some(input.parse()?) } else { None };
+        let mut components = Vec::new();
+        while input.peek(component) {
+            input.parse::<component>()?;
+            let name: Ident = input.parse()?;
+            let params;
+            parenthesized!(params in input);
+            let params = params.parse_terminated(Ident::parse, Token![,])?.into_iter().collect();
+            let body;
+            braced!(body in input);
+            let root: Node = body.parse()?;
+            if !body.is_empty() {
+                return Err(body.error("a component has one root element; wrap siblings in a Column or Row"));
+            }
+            components.push(Component { name, params, body: root });
+        }
         let keyword: view = input.parse()?;
         let mut view_args = Vec::new();
         if input.peek(token::Paren) {
@@ -82,7 +110,7 @@ impl Parse for RawScreen {
         if !input.is_empty() {
             return Err(input.error("unexpected tokens after the view"));
         }
-        Ok(RawScreen { item_struct, records, item_impl, view_keyword: keyword.span, view_args, root })
+        Ok(RawScreen { item_struct, records, item_impl, components, view_keyword: keyword.span, view_args, root })
     }
 }
 
@@ -214,5 +242,40 @@ impl Parse for Value {
             return Ok(Value::Call(ident, names.into_iter().collect()));
         }
         Ok(Value::Ident(ident))
+    }
+}
+
+impl Node {
+    /// This node with each `params` name (as a value, a condition, a loop's list, or the item
+    /// of a path) replaced by its argument.
+    pub fn substitute(&self, args: &[(String, Value)]) -> Node {
+        let arg = |name: &Ident| args.iter().find(|(p, _)| name == p).map(|(_, v)| v.clone());
+        let value = |v: &Value| -> Value {
+            match v {
+                Value::Ident(name) => arg(name).unwrap_or_else(|| v.clone()),
+                Value::Call(name, call_args) => match arg(name) {
+                    Some(Value::Ident(action)) => Value::Call(action, call_args.clone()),
+                    _ => v.clone(),
+                },
+                Value::Path(item, field) => match arg(item) {
+                    Some(Value::Ident(bound)) => Value::Path(bound, field.clone()),
+                    _ => v.clone(),
+                },
+                other => other.clone(),
+            }
+        };
+        let ident = |name: &Ident| match arg(name) {
+            Some(Value::Ident(replaced)) => replaced,
+            _ => name.clone(),
+        };
+        Node {
+            kind: self.kind.clone(),
+            condition: self.condition.as_ref().map(|(negated, name)| (*negated, ident(name))),
+            else_children: self.else_children.iter().map(|c| c.substitute(args)).collect(),
+            positional: self.positional.iter().map(value).collect(),
+            named: self.named.iter().map(|(n, v)| (n.clone(), value(v))).collect(),
+            bindings: self.bindings.clone(),
+            children: self.children.iter().map(|c| c.substitute(args)).collect(),
+        }
     }
 }
