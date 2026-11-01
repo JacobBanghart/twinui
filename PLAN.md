@@ -319,6 +319,15 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   from examples/nijii-home onto the real store.
   *Done when* examples/nijii builds, opens nijii's database, and Home/Settings/Contacts match
   the hand-written app as nijii-home did, with ui-diff comparing against the rust-port app.
+  Part 1, done 2026-11-01: `twinui::platform` (data_dir, locale, language, dark_mode; the
+  runtime sets them at startup and on configuration changes, Android and iOS), shared
+  components in a crate's `src/components.rs` (`twinui::components! { … }`; the macro and CLI
+  read it like theme.toml; a screen's own component may not reuse a shared name), and
+  translations: `t("ns:key")` wherever a view takes words (Text, Button titles and labels,
+  TextField placeholders, Toggle titles, Icon/Image labels), shown through
+  `twinui::i18n::translate`, whose translator the app installs. Next: examples/nijii on
+  nijii-core (path dep ~/github/nijii-rust/core; note core/.cargo/config.toml trims SQLite only
+  when cargo runs in core/), the store at data_dir/SQLite/nijii.db, nijii's translations.
 
 - [ ] **17. nijii onboarding** (welcome, name, photo, appearance, contact, complete): text input
   with the keyboard, choice chips, the photo picker (a capability), the first-run route.

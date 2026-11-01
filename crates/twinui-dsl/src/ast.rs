@@ -53,6 +53,8 @@ pub enum Value {
     Call(Ident, Vec<Ident>),
     /// `note.text`: a field of a List row's record.
     Path(Ident, Ident),
+    /// `t("home:caringFor")`: words in the user's language, from the app's translator.
+    Translated(LitStr),
 }
 
 impl Value {
@@ -61,6 +63,7 @@ impl Value {
             Value::Str(lit) => lit.span(),
             Value::Number(_, span) => *span,
             Value::Ident(ident) | Value::Call(ident, _) | Value::Path(ident, _) => ident.span(),
+            Value::Translated(lit) => lit.span(),
         }
     }
 }
@@ -73,21 +76,7 @@ impl Parse for RawScreen {
             records.push(input.parse()?);
         }
         let item_impl = if input.peek(Token![impl]) { Some(input.parse()?) } else { None };
-        let mut components = Vec::new();
-        while input.peek(component) {
-            input.parse::<component>()?;
-            let name: Ident = input.parse()?;
-            let params;
-            parenthesized!(params in input);
-            let params = params.parse_terminated(Ident::parse, Token![,])?.into_iter().collect();
-            let body;
-            braced!(body in input);
-            let root: Node = body.parse()?;
-            if !body.is_empty() {
-                return Err(body.error("a component has one root element; wrap siblings in a Column or Row"));
-            }
-            components.push(Component { name, params, body: root });
-        }
+        let components = parse_components(input)?;
         let keyword: view = input.parse()?;
         let mut view_args = Vec::new();
         if input.peek(token::Paren) {
@@ -238,6 +227,17 @@ impl Parse for Value {
             return Ok(Value::Ident(Ident::new(if lit.value { "true" } else { "false" }, lit.span)));
         }
         let ident: Ident = input.parse()?;
+        if ident == "t" && input.peek(token::Paren) {
+            let fork = input.fork();
+            let args;
+            parenthesized!(args in fork);
+            if args.peek(LitStr) {
+                let args;
+                parenthesized!(args in input);
+                let key: LitStr = args.parse()?;
+                return Ok(Value::Translated(key));
+            }
+        }
         if input.peek(Token![.]) {
             input.parse::<Token![.]>()?;
             return Ok(Value::Path(ident, input.parse()?));
@@ -289,4 +289,55 @@ impl Node {
             children: self.children.iter().map(|c| c.substitute(args)).collect(),
         }
     }
+}
+
+/// `component …` definitions, as many as come next.
+fn parse_components(input: ParseStream) -> syn::Result<Vec<Component>> {
+    let mut components = Vec::new();
+    while input.peek(component) {
+        input.parse::<component>()?;
+        let name: Ident = input.parse()?;
+        let params;
+        parenthesized!(params in input);
+        let params = params.parse_terminated(Ident::parse, Token![,])?.into_iter().collect();
+        let body;
+        braced!(body in input);
+        let root: Node = body.parse()?;
+        if !body.is_empty() {
+            return Err(body.error("a component has one root element; wrap siblings in a Column or Row"));
+        }
+        components.push(Component { name, params, body: root });
+    }
+    Ok(components)
+}
+
+/// The body of `twinui::components! { … }`: components every screen in the crate can use.
+pub struct SharedComponents(pub Vec<Component>);
+
+impl Parse for SharedComponents {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let components = parse_components(input)?;
+        if !input.is_empty() {
+            return Err(input.error("components! holds only `component Name(param, …) { … }` definitions"));
+        }
+        Ok(SharedComponents(components))
+    }
+}
+
+/// The components in a crate's `src/components.rs` (a `twinui::components! { … }`), if it has one.
+pub fn shared_components(crate_dir: &std::path::Path) -> syn::Result<Vec<Component>> {
+    let path = crate_dir.join("src/components.rs");
+    let Ok(text) = std::fs::read_to_string(&path) else { return Ok(Vec::new()) };
+    let file = syn::parse_file(&text).map_err(|e| syn::Error::new(proc_macro2::Span::call_site(), format!("{}: {e}", path.display())))?;
+    let mut components = Vec::new();
+    for item in file.items {
+        if let syn::Item::Macro(m) = item {
+            if m.mac.path.segments.last().is_some_and(|s| s.ident == "components") {
+                let shared: SharedComponents = syn::parse2(m.mac.tokens)
+                    .map_err(|e| syn::Error::new(proc_macro2::Span::call_site(), format!("{}: {e}", path.display())))?;
+                components.extend(shared.0);
+            }
+        }
+    }
+    Ok(components)
 }

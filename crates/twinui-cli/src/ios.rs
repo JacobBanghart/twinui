@@ -61,11 +61,13 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         .map(|screen| format!("        case \"{0}\":\n            {0}Screen()\n", screen.name))
         .collect();
     write(&out.join("Sources/App.swift"), format!(
-        "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n{installs}        TwinNavigation.shared.start(root: \"{root}\")\n    }}\n\n    \
+        "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start()\n{installs}        TwinNavigation.shared.start(root: \"{root}\")\n    }}\n\n    \
          var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n        }}\n    }}\n}}\n\n\
-         /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n\n    \
+         /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
+         @Environment(\\.colorScheme) private var colorScheme\n\n    \
          var body: some View {{\n        NavigationStack(path: navigation.path) {{\n            screen(navigation.stack.first ?? \"{root}\")\n                \
-         .navigationDestination(for: String.self) {{ screen($0) }}\n        }}\n    }}\n\n    @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
+         .navigationDestination(for: String.self) {{ screen($0) }}\n        }}\n        \
+         .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n    }}\n\n    @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
          switch route {{\n{routes}        default:\n            Text(\"No screen named \\(route)\")\n        }}\n    }}\n}}\n",
         root = app.root,
     ))?;

@@ -172,6 +172,15 @@ fn swift_type(ty: ValueType, screen: &Screen) -> String {
 }
 
 /// The text a binding shows: numbers as their digits, a missing string as nothing.
+/// Words for people as an expression: a literal, a binding, or the app's translation of a key.
+fn words(source: &TextSource) -> String {
+    match source {
+        TextSource::Literal(text) => swift_str(text),
+        TextSource::Bound(bound) => binding(bound),
+        TextSource::Translated(key) => format!("translate(key: {})", swift_str(key)),
+    }
+}
+
 fn binding(binding: &Binding) -> String {
     let (expr, ty) = match binding {
         Binding::Field(name, ty) | Binding::Getter(name, ty) => (format!("store.{}", camel(&name.to_string())), *ty),
@@ -230,17 +239,14 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     code.line(format!(".foregroundStyle(Tokens.{})", camel(color)));
                 }
                 match label {
-                    Some(label) => code.line(format!(".accessibilityLabel({})", swift_str(label))),
+                    Some(label) => code.line(format!(".accessibilityLabel({})", words(label))),
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
         }
         Element::Tagged { id, inner } => {
             self::element(code, inner, parent);
-            let id = match id {
-                TextSource::Literal(id) => swift_str(id),
-                TextSource::Bound(bound) => binding(bound),
-            };
+            let id = words(id);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
         Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
@@ -327,7 +333,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         Element::Text { source, style, options } => {
             match source {
                 TextSource::Literal(text) => code.line(format!("Text({})", swift_str(text))),
-                TextSource::Bound(bound) => code.line(format!("Text({})", binding(bound))),
+                source => code.line(format!("Text({})", words(source))),
             }
             code.indent(|code| {
                 match style {
@@ -374,7 +380,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             });
         }
         Element::TextField { field, placeholder, on_submit } => {
-            code.line(format!("TextField({}, text: {})", swift_str(placeholder), setter(field)));
+            code.line(format!("TextField({}, text: {})", words(placeholder), setter(field)));
             code.indent(|code| {
                 code.line(".textFieldStyle(.roundedBorder)");
                 if let Some(submit) = on_submit {
@@ -385,7 +391,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         }
         Element::Button { title, action: on_tap, style, label } => {
             let role = if matches!(style, ButtonStyle::Destructive) { ", role: .destructive" } else { "" };
-            code.block(format!("Button({}{role})", swift_str(title)), "", |code| {
+            code.block(format!("Button({}{role})", words(title)), "", |code| {
                 code.line(action(on_tap));
             });
             code.indent(|code| {
@@ -394,12 +400,12 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     ButtonStyle::Plain | ButtonStyle::Destructive => code.line(".buttonStyle(.borderless)"),
                 }
                 if let Some(label) = label {
-                    code.line(format!(".accessibilityLabel({})", swift_str(label)));
+                    code.line(format!(".accessibilityLabel({})", words(label)));
                 }
             });
         }
         Element::Toggle { title, field } => {
-            code.line(format!("Toggle({}, isOn: {})", swift_str(title), setter(field)));
+            code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
         }
         Element::Scroll { spacing, padding, look, children } => {
             let across = if look.center { "center" } else { "leading" };
@@ -492,7 +498,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     crate::check::Shape::Circle => code.line(".clipShape(Circle())"),
                 }
                 match label {
-                    Some(label) => code.line(format!(".accessibilityLabel({})", swift_str(label))),
+                    Some(label) => code.line(format!(".accessibilityLabel({})", words(label))),
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });

@@ -293,3 +293,47 @@ fn a_method_used_twice_is_exported_once() {
     );
     assert!(screen.is_ok(), "no false collision");
 }
+
+#[test]
+fn shared_components_and_translations() {
+    // src/components.rs: components every screen in the crate can use.
+    let dir = std::env::temp_dir().join(format!("twinui-shared-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(
+        dir.join("src/components.rs"),
+        "twinui::components! {\n    component Heading(words) { Text(words, weight: bold) }\n}\n",
+    )
+    .unwrap();
+    let screen = twinui_dsl::parse_screen(
+        quote! {
+            struct S { n: i32 }
+            impl S { fn go(&mut self) {} }
+            view { Column { Heading(words: t("home:title")) Button(t("common:ok"), action: go, label: t("common:okLabel")) } }
+        },
+        Some(&dir),
+    );
+    let screen = match screen {
+        Ok(screen) => screen,
+        Err(e) => panic!("{e}"),
+    };
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    assert!(kotlin.contains("text = translate(\"home:title\"),"), "{kotlin}");
+    assert!(kotlin.contains("translate(\"common:ok\")"), "{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    assert!(swift.contains("Text(translate(key: \"home:title\"))"), "{swift}");
+    // A screen's own component may not reuse a shared one's name.
+    let message = match twinui_dsl::parse_screen(
+        quote! {
+            struct S { n: i32 }
+            component Heading(words) { Text(words) }
+            view { Column { Heading(words: "x") } }
+        },
+        Some(&dir),
+    ) {
+        Ok(_) => panic!("expected an error"),
+        Err(e) => e.to_string(),
+    };
+    assert!(message.contains("component Heading is also in src/components.rs"), "{message}");
+    std::fs::remove_dir_all(&dir).ok();
+}

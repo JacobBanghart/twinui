@@ -198,6 +198,9 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let theme_watch = screen.has_theme.then(|| quote! {
         const _: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/theme.toml"));
     });
+    let components_watch = screen.has_components.then(|| quote! {
+        const _: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/components.rs"));
+    });
     let asset_watch = screen.assets().into_iter().map(|asset| {
         let path = format!("/assets/{}", asset.file);
         quote! { const _: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), #path)); }
@@ -205,6 +208,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
 
     quote! {
         #theme_watch
+        #components_watch
         #(#asset_watch)*
 
         #derive_default
