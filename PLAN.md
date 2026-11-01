@@ -162,6 +162,13 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   reusable pieces; `if`/`for` inside views.
   *Done when* the Home sketch compiles as a real screen! (adjusted to the syntax actually
   built) and renders on the emulator.
+  Part 1, done 2026-10-31: `id:` on any element (Compose testTag, exposed as resource-id via
+  testTagsAsResourceId in the generated activity; iOS accessibilityIdentifier); `Card(padding,
+  spacing, radius, action:)`, bordered and rounded, and with an action tappable and read as one
+  element; Text `weight:`, `upper: true`, `lines:`; `if cond { } else { }` on a bool field or
+  `&self -> bool` method (with `!`). Checked on the emulator: resource ids, uppercase status,
+  the "Newest note" card opening the note. Left: design tokens from a file (colors, spacing,
+  type scale), Card shadow, Icon by name, `component!`, `for` in views; then the Home sketch.
 
 - [ ] **11. nijii Home: generated vs hand-written.**
   A scratch app crate on nijii's rust-port core (branch rust-port, `core/`) with the Home

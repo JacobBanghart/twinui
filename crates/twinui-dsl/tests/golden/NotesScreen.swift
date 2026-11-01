@@ -14,6 +14,7 @@ final class NotesStore {
     private(set) var draft: String
     private(set) var notes: [Note]
     private(set) var paused: Bool
+    private(set) var hasNotes: Bool
     private(set) var summary: String
     private(set) var latest: String?
     private(set) var statusLine: String
@@ -24,6 +25,7 @@ final class NotesStore {
         draft = model.draft()
         notes = model.notes()
         paused = model.paused()
+        hasNotes = model.hasNotes()
         summary = model.summary()
         latest = model.latest()
         statusLine = model.statusLine()
@@ -43,6 +45,9 @@ final class NotesStore {
             case "paused":
                 let paused = model.paused()
                 if paused != self.paused { self.paused = paused }
+            case "has_notes":
+                let hasNotes = model.hasNotes()
+                if hasNotes != self.hasNotes { self.hasNotes = hasNotes }
             case "summary":
                 let summary = model.summary()
                 if summary != self.summary { self.summary = summary }
@@ -100,10 +105,12 @@ struct NotesScreen: View {
                         .textFieldStyle(.roundedBorder)
                         .submitLabel(.done)
                         .onSubmit { store.model.add() }
+                        .accessibilityIdentifier("notes-draft")
                     Button("Add") {
                         store.model.add()
                     }
                         .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("notes-add")
                 }
                 TwinCanvas(target: store.canvas0, gate: store.canvas0Gate)
                     .frame(height: 140)
@@ -135,14 +142,36 @@ struct NotesScreen: View {
                     Text(store.statusLine)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .textCase(.uppercase)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("notes-status")
                     Button("Clear", role: .destructive) {
                         store.model.clear()
                     }
                         .buttonStyle(.borderless)
+                        .accessibilityIdentifier("notes-clear")
                 }
-                Text(store.latest ?? "")
-                    .font(.headline)
+                if store.hasNotes {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Newest note")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fontWeight(.semibold)
+                            .textCase(.uppercase)
+                        Text(store.latest ?? "")
+                            .font(.headline)
+                            .lineLimit(1)
+                    }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        .onTapGesture { store.model.openLatest() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("notes-latest")
+                }
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))

@@ -20,7 +20,11 @@ pub struct RawScreen {
 /// `Kind(positional, name: value) |binding, binding| { children }`; every part after the kind
 /// is optional.
 pub struct Node {
+    /// `if` for a conditional (see `condition`).
     pub kind: Ident,
+    /// `if !name { … } else { … }`: (negated, name).
+    pub condition: Option<(bool, Ident)>,
+    pub else_children: Vec<Node>,
     pub positional: Vec<Value>,
     pub named: Vec<(Ident, Value)>,
     pub bindings: Vec<Ident>,
@@ -82,8 +86,41 @@ impl Parse for RawScreen {
     }
 }
 
+fn nodes(input: ParseStream) -> syn::Result<Vec<Node>> {
+    let body;
+    braced!(body in input);
+    let mut nodes = Vec::new();
+    while !body.is_empty() {
+        nodes.push(body.parse()?);
+    }
+    Ok(nodes)
+}
+
 impl Parse for Node {
     fn parse(input: ParseStream) -> syn::Result<Self> {
+        if input.peek(Token![if]) {
+            let keyword: Token![if] = input.parse()?;
+            let negated = input.peek(Token![!]);
+            if negated {
+                input.parse::<Token![!]>()?;
+            }
+            let name: Ident = input.parse()?;
+            let children = nodes(input)?;
+            let mut else_children = Vec::new();
+            if input.peek(Token![else]) {
+                input.parse::<Token![else]>()?;
+                else_children = nodes(input)?;
+            }
+            return Ok(Node {
+                kind: Ident::new("if", keyword.span),
+                condition: Some((negated, name)),
+                else_children,
+                positional: Vec::new(),
+                named: Vec::new(),
+                bindings: Vec::new(),
+                children,
+            });
+        }
         let kind: Ident = input.parse()?;
         let mut positional = Vec::new();
         let mut named = Vec::new();
@@ -126,7 +163,7 @@ impl Parse for Node {
                 children.push(body.parse()?);
             }
         }
-        Ok(Node { kind, positional, named, bindings, children })
+        Ok(Node { kind, condition: None, else_children: Vec::new(), positional, named, bindings, children })
     }
 }
 

@@ -30,7 +30,7 @@ fn row_parents(children: &[Element]) -> Vec<Parent> {
     let mut filled = false;
     children
         .iter()
-        .map(|child| match child {
+        .map(|child| match child.untagged() {
             Element::Text { .. } | Element::TextField { .. } if filled => Parent::RowRigid,
             Element::Text { .. } | Element::TextField { .. } => {
                 filled = true;
@@ -43,6 +43,11 @@ fn row_parents(children: &[Element]) -> Vec<Parent> {
 
 const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.Image",
+    "androidx.compose.foundation.background",
+    "androidx.compose.foundation.border",
+    "androidx.compose.ui.platform.testTag",
+    "androidx.compose.ui.text.font.FontWeight",
+    "androidx.compose.ui.text.style.TextOverflow",
     "androidx.compose.foundation.clickable",
     "androidx.compose.foundation.layout.size",
     "androidx.compose.foundation.shape.CircleShape",
@@ -234,11 +239,55 @@ fn base(parent: Parent, fill: &str) -> String {
 
 fn element(code: &mut Code, element: &Element, parent: Parent) {
     match element {
+        // The test ID goes into the element's own modifier chain (a wrapping Box would change
+        // its layout in a Row).
+        Element::Tagged { id, inner } => tagged(code, inner, parent, &format!(".testTag({})", kotlin_str(id))),
+        other => tagged(code, other, parent, ""),
+    }
+}
+
+fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
+    match element {
+        Element::Tagged { inner, .. } => tagged(code, inner, parent, tag),
+        Element::If { condition, negated, then, otherwise } => {
+            let not = if *negated { "!" } else { "" };
+            code.line(format!("if ({not}store.{}) {{", camel(&condition.to_string())));
+            code.indent(|code| then.iter().for_each(|c| self::element(code, c, parent)));
+            if !otherwise.is_empty() {
+                code.line("} else {");
+                code.indent(|code| otherwise.iter().for_each(|c| self::element(code, c, parent)));
+            }
+            code.line("}");
+        }
+        Element::Card { spacing, padding, radius, action: on_tap, children } => {
+            let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
+            let mut modifier = base(parent, "fillMaxWidth()");
+            modifier.push_str(tag);
+            modifier.push_str(&format!(
+                ".clip({shape}).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, {shape})"
+            ));
+            if let Some(on_tap) = on_tap {
+                // Clickable merges the card's content: TalkBack reads it as one button.
+                modifier.push_str(&format!(".clickable(role = Role.Button) {{ {} }}", action(on_tap)));
+            }
+            modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
+            code.line("Column(");
+            code.indent(|code| {
+                code.line(format!("modifier = {modifier},"));
+                code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+            });
+            code.block(")", "", |code| {
+                for child in children {
+                    self::element(code, child, Parent::Column);
+                }
+            });
+        }
         Element::Column { spacing, padding, children } => {
             let mut modifier = base(parent, "fillMaxSize()");
             if parent == Parent::Column {
                 modifier = "Modifier.fillMaxWidth()".to_string();
             }
+            modifier.push_str(tag);
             if *padding > 0.0 {
                 modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
             }
@@ -256,7 +305,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         Element::Row { spacing, children } => {
             code.line("Row(");
             code.indent(|code| {
-                code.line(format!("modifier = {},", base(parent, "fillMaxWidth()")));
+                code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
                 code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
                 code.line("verticalAlignment = Alignment.CenterVertically,");
             });
@@ -266,10 +315,12 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
-        Element::Text { source, style } => {
-            let text = match source {
-                TextSource::Literal(text) => kotlin_str(text),
-                TextSource::Bound(bound) => binding(bound),
+        Element::Text { source, style, options } => {
+            let text = match (source, options.upper) {
+                (TextSource::Literal(text), true) => kotlin_str(&text.to_uppercase()),
+                (TextSource::Literal(text), false) => kotlin_str(text),
+                (TextSource::Bound(bound), true) => format!("{}.uppercase()", binding(bound)),
+                (TextSource::Bound(bound), false) => binding(bound),
             };
             code.line("Text(");
             code.indent(|code| {
@@ -283,8 +334,23 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                         code.line("color = MaterialTheme.colorScheme.onSurfaceVariant,");
                     }
                 }
+                if let Some(weight) = options.weight {
+                    let weight = match weight {
+                        crate::check::Weight::Regular => "Normal",
+                        crate::check::Weight::Medium => "Medium",
+                        crate::check::Weight::Semibold => "SemiBold",
+                        crate::check::Weight::Bold => "Bold",
+                    };
+                    code.line(format!("fontWeight = FontWeight.{weight},"));
+                }
+                if let Some(lines) = options.lines {
+                    code.line(format!("maxLines = {lines},"));
+                    code.line("overflow = TextOverflow.Ellipsis,");
+                }
                 if parent == Parent::Row {
-                    code.line("modifier = Modifier.weight(1f),");
+                    code.line(format!("modifier = Modifier.weight(1f){tag},"));
+                } else if !tag.is_empty() {
+                    code.line(format!("modifier = Modifier{tag},"));
                 }
             });
             code.line(")");
@@ -300,7 +366,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     code.line("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),");
                     code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
                 }
-                code.line(format!("modifier = {},", base(parent, "fillMaxWidth()")));
+                code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
             });
             code.line(")");
         }
@@ -317,6 +383,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.line(format!("onClick = {{ {} }},", action(on_tap)));
                 if let Some(colors) = colors {
                     code.line(format!("colors = {colors},"));
+                }
+                if !tag.is_empty() {
+                    code.line(format!("modifier = Modifier{tag},"));
                 }
             });
             code.block(")", "", |code| {
@@ -340,7 +409,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             code.line("Row(");
             code.indent(|code| {
                 code.line(format!(
-                    "modifier = {}.toggleable(value = {value}, role = Role.Switch, onValueChange = {{ store.model.{}(it) }}),",
+                    "modifier = {}{tag}.toggleable(value = {value}, role = Role.Switch, onValueChange = {{ store.model.{}(it) }}),",
                     base(parent, "fillMaxWidth()"),
                     setter(field)
                 ));
@@ -356,6 +425,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
                 _ => base(parent, "fillMaxSize()"),
             };
+            modifier.push_str(tag);
             modifier.push_str(".verticalScroll(rememberScrollState())");
             if *padding > 0.0 {
                 modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
@@ -376,6 +446,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
                 _ => base(parent, "fillMaxSize()"),
             };
+            let modifier = format!("{modifier}{tag}");
             let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), |i| i.to_string());
             let select = on_select.as_ref().map(|action| {
                 format!(".clickable {{ store.model.{}({index}.toUInt()) }}", camel(&action.to_string()))
@@ -418,7 +489,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.line(format!("target = store.canvas{index},"));
                 code.line(format!("gate = store.canvas{index}Gate,"));
                 code.line(format!(
-                    "modifier = {}.height({}.dp).clip(RoundedCornerShape(12.dp)).semantics {{",
+                    "modifier = {}{tag}.height({}.dp).clip(RoundedCornerShape(12.dp)).semantics {{",
                     base(parent, "fillMaxWidth()"),
                     num(*height)
                 ));
@@ -443,14 +514,14 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 // The app's R: the screens are in the app's package.
                 code.line(format!("painter = painterResource(R.drawable.{}),", asset.resource));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), |l| kotlin_str(l))));
-                code.line(format!("modifier = Modifier.size({}.dp){clip},", num(*size)));
+                code.line(format!("modifier = Modifier.size({}.dp){tag}{clip},", num(*size)));
                 code.line("contentScale = ContentScale.Crop,");
             });
             code.line(")");
         }
         Element::Spacer => match parent {
-            Parent::Root => code.line("Spacer(modifier)"),
-            _ => code.line("Spacer(Modifier.weight(1f))"),
+            Parent::Root => code.line(format!("Spacer(modifier{tag})")),
+            _ => code.line(format!("Spacer(Modifier.weight(1f){tag})")),
         },
     }
 }
