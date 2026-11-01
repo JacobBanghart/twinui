@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Screenshots and accessibility trees of the Notes example in fixed states, for ui-compare.
+#
+#   scripts/ui-capture <app.apk> <out-dir> [serial]
+#
+# Installs the APK fresh (no state from earlier runs), then captures:
+#   launch       the empty app
+#   three-notes  after adding Alpha, Beta, Gamma, keyboard down, orbits paused (a still canvas)
+#   landscape    the same, rotated
+# Each state is <state>.png and <state>.txt (text and descriptions TalkBack sees, top to bottom).
+# Taps find their targets by text, so the scenario works across layout changes.
+set -euo pipefail
+apk="$1"; out="$2"; export ANDROID_SERIAL="${3:-emulator-5580}"
+ADB="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}/platform-tools/adb"
+here="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p "$out"
+
+tree() { # the screen's text nodes: "text|description|x,y"
+  "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
+  "$ADB" shell cat /sdcard/ui.xml | python3 -I "$here/ui_tree.py"
+}
+tap() { # tap the first node whose text or description is exactly $1
+  local at; at="$(tree | awk -F'|' -v t="$1" '$1 == t || $2 == t { print $3; exit }')"
+  [ -n "$at" ] || { echo "ui-capture: nothing reads \"$1\"" >&2; return 1; }
+  "$ADB" shell input tap ${at/,/ }
+}
+capture() {
+  sleep 1.5
+  "$ADB" exec-out screencap -p > "$out/$1.png"
+  tree | cut -d'|' -f1,2 > "$out/$1.txt"
+  echo "ui-capture: $1"
+}
+
+"$ADB" shell settings put system accelerometer_rotation 0
+"$ADB" shell settings put system user_rotation 0
+"$ADB" uninstall dev.twinui.notes >/dev/null 2>&1 || true
+"$ADB" install -g "$apk" >/dev/null
+"$ADB" shell am start -W -n dev.twinui.notes/.MainActivity >/dev/null
+sleep 3
+capture launch
+
+for note in Alpha Beta Gamma; do
+  tap "New note"; sleep 0.4
+  "$ADB" shell input text "$note"
+  "$ADB" shell input keyevent KEYCODE_ENTER; sleep 0.6
+done
+"$ADB" shell input keyevent KEYCODE_BACK; sleep 0.8
+tap "Pause orbits"
+capture three-notes
+
+"$ADB" shell settings put system user_rotation 1
+sleep 3
+# The focused field brings the keyboard back after rotating.
+"$ADB" shell dumpsys input_method | grep -q 'mInputShown=true' && "$ADB" shell input keyevent KEYCODE_BACK
+capture landscape
+"$ADB" shell settings put system user_rotation 0
