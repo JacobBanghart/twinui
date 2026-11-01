@@ -341,6 +341,18 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
 - [ ] **17. nijii onboarding** (welcome, name, photo, appearance, contact, complete): text input
   with the keyboard, choice chips, the photo picker (a capability), the first-run route.
   *Done when* nijii's onboarding states and maestro/flows/onboarding.yaml pass against it.
+  Part 1, done 2026-11-01: first-run routing (`start()` resets the stack to Welcome until the
+  store says onboarded; `twinui::navigation::reset`), Welcome (logo asset, features, theme
+  choice saved to the store, Get Started completes the step), datasets/_fresh.json (a first
+  launch; `_` datasets only run when DATASETS names them; the seeder can delete the profile
+  and reset onboarding). Edge to edge refined: a scroll clears the navigation bar only when it's
+  at the bottom of the screen; a footer under it makes the screen pad its bottom instead.
+  Welcome vs rust-port (light): 3.3% pixels, Get Started at the same pixels, same TalkBack tree.
+  Run: `EXAMPLE=examples/nijii NIJII=$HOME/github/nijii-rust DATASETS=_fresh scripts/ui-diff nijii onboarding-welcome`
+  Next (part 2): Name: a styled TextField (nijii's AppInput: input background and border,
+  radius, padding, 18/22 text, words capitalization, a test ID), OnboardingStepHeader (back
+  plus step dots; read onboarding/*.kt and ui/Forms.kt), a disabled primary button until a
+  name is typed, saving the name and completing the step, Get Started pushing Name.
 
 - [ ] **18. nijii contacts, complete**: the add/edit form, delete with a confirming alert (alerts:
   a twinui feature), reorder by dragging, import from the address book (a capability), call

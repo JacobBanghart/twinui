@@ -60,9 +60,15 @@ case "$side" in
     python3 -I - "$work/nijii.db" "$dataset" <<'PY'
 import json, sqlite3, sys
 db, data = sqlite3.connect(sys.argv[1]), json.load(open(sys.argv[2], encoding="utf-8"))
-profile_cols = [r[1] for r in db.execute("PRAGMA table_info(profile)") if r[1] not in ("id", "created_at", "updated_at")]
-values = {c: data["profile"].get(c) for c in profile_cols}
-db.execute(f"UPDATE profile SET {', '.join(f'{c} = ?' for c in profile_cols)}", list(values.values()))
+if data.get("profile") is None:
+    db.execute("DELETE FROM profile")
+else:
+    profile_cols = [r[1] for r in db.execute("PRAGMA table_info(profile)") if r[1] not in ("id", "created_at", "updated_at")]
+    values = {c: data["profile"].get(c) for c in profile_cols}
+    db.execute(f"UPDATE profile SET {', '.join(f'{c} = ?' for c in profile_cols)}", list(values.values()))
+if data.get("onboarded") is False:
+    # A first launch: every step to do again.
+    db.execute("UPDATE onboarding SET completed = 0, skipped = 0, completed_at = NULL")
 for key, value in data.get("settings", {}).items():
     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, value))
 for table in ("contacts", "destinations"):

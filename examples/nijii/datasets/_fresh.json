@@ -1,0 +1,7 @@
+{
+  "$comment": "A first launch: nothing onboarded, no profile or contacts. For the onboarding states only (ui-diff leaves datasets starting with _ out unless DATASETS names them).",
+  "onboarded": false,
+  "profile": null,
+  "contacts": [],
+  "destinations": []
+}

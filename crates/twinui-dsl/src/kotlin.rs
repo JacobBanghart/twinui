@@ -14,6 +14,12 @@ pub struct KotlinOptions {
     pub library: String,
 }
 
+thread_local! {
+    /// While a screen is emitted: whether its scroll is at the bottom of the screen (and so
+    /// clears the navigation bar itself).
+    static SCROLL_CLEARS_BAR: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Parent {
     Root,
@@ -207,9 +213,17 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
         }
         // Edge to edge: the host pads the top and sides. Scrolling content runs on under the
         // navigation bar and pads its end above it; a screen that doesn't scroll pads its bottom.
-        let mut scrolls = false;
-        screen.root.visit(&mut |e| scrolls |= matches!(e, Element::Scroll { .. } | Element::List { .. }));
-        if !scrolls {
+        // A scroll at the bottom of the screen (the root, or the root column's last element)
+        // clears the bar itself; anything else (a footer under the scroll) leaves it to the screen.
+        let bottom_scroll = match screen.root.untagged() {
+            Element::Scroll { .. } | Element::List { .. } => true,
+            Element::Column { children, .. } => {
+                matches!(children.last().map(Element::untagged), Some(Element::Scroll { .. } | Element::List { .. }))
+            }
+            _ => false,
+        };
+        SCROLL_CLEARS_BAR.with(|c| c.set(bottom_scroll));
+        if !bottom_scroll {
             code.line("@Suppress(\"NAME_SHADOWING\")");
             code.line("val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
         }
@@ -551,7 +565,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             modifier.push_str(".verticalScroll(rememberScrollState())");
             // Inside the scroll: the end of the content clears the navigation bar.
-            modifier.push_str(".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
+            if SCROLL_CLEARS_BAR.with(|c| c.get()) {
+                modifier.push_str(".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
+            }
             if *padding > 0.0 {
                 modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
             }
@@ -579,11 +595,15 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             let select = on_select.as_ref().map(|action| {
                 format!(".clickable {{ store.model.{}({index}.toUInt()) }}", camel(&action.to_string()))
             });
-            // The last row clears the navigation bar.
+            // The last row clears the navigation bar (when nothing's below the list).
             let p = num(*padding);
-            let padding = format!(
-                ", contentPadding = PaddingValues(start = {p}.dp, top = {p}.dp, end = {p}.dp, bottom = {p}.dp + WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())"
-            );
+            let padding = if SCROLL_CLEARS_BAR.with(|c| c.get()) {
+                format!(
+                    ", contentPadding = PaddingValues(start = {p}.dp, top = {p}.dp, end = {p}.dp, bottom = {p}.dp + WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())"
+                )
+            } else {
+                format!(", contentPadding = PaddingValues({p}.dp)")
+            };
             code.block(format!("LazyColumn(modifier = {modifier}{padding})"), "", |code| {
                 if !header.is_empty() {
                     // The header is the list's first item, so it scrolls with the rows.
