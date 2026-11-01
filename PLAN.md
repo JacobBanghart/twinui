@@ -142,6 +142,36 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   and TalkBack reads "Notes icon"; the APK carries drawable twin_asset_icon. File-path and URL sources are not started (later, separate item
   if wanted).
 
+- [x] **9. UI-to-UI comparison harness.**
+  `scripts/ui-capture <apk> <dir>` drives a fixed scenario (launch; three notes, orbits paused;
+  landscape) and saves a screenshot plus the accessibility tree per state;
+  `scripts/ui-compare <before> <after> <out>` makes before | after | changed-pixels images, the
+  share of pixels changed (status and nav bars excluded), and a TalkBack diff.
+  Done 2026-10-31: first commit vs HEAD in docs/comparisons/notes-first-vs-head/: launch
+  10.7%, three notes 12.3%, landscape 19.4% changed. Expected changes only (icon, button row,
+  Latest line, row times, shorter canvas shifting everything below). Landscape confirms item 1:
+  before, "Pause orbits" and the buttons weren't on screen at all. The baseline APK is
+  /tmp/twinui-compare/baseline-6725dc9.apk (rebuild from 6725dc9 if gone).
+
+- [ ] **10. Styling, for nijii's screens.**
+  What docs/sketches/nijii_home.rs needs and the DSL lacks: design tokens (colors, spacing,
+  type scale) from a file in the app crate; Card (background, border, radius, shadow) and
+  Pressable (a tappable container read as one element with a combined label); test IDs
+  (Compose testTag / accessibilityIdentifier, so nijii's Maestro flows find elements); text
+  options (weight, letter spacing, uppercase, max lines); Icon by name; `component!` for
+  reusable pieces; `if`/`for` inside views.
+  *Done when* the Home sketch compiles as a real screen! (adjusted to the syntax actually
+  built) and renders on the emulator.
+
+- [ ] **11. nijii Home: generated vs hand-written.**
+  A scratch app crate on nijii's rust-port core (branch rust-port, `core/`) with the Home
+  screen from item 10; the hand-written rust-port Android app built as is. Same data in both
+  (seed a profile, two contacts, an active emergency), screenshots and accessibility trees
+  through a Home scenario (ui-capture generalized: scenario per app), compared with
+  ui-compare. Use nijii's emulator scripts and its load budget.
+  *Done when* docs/comparisons/nijii-home/ has the report, with each difference listed as
+  "twinui can't express it", "generator bug" or "acceptable", and what fixing each would take.
+
 ## Questions for the owner
 
 (none yet)
