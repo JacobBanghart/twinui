@@ -76,6 +76,42 @@ emulator, captures both apps in each mode, diffs pixels, test-ID bounds and the 
   children for TalkBack, which reads the same, but the uiautomator tree still lists the two
   texts, so a Maestro flow matching the combined string wouldn't find it.
 
+## Three screens × four datasets × three modes
+
+`scripts/ui-diff nijii home settings contacts-list`: all 36 pairs in
+[matrix/report.md](matrix/report.md). The datasets (examples/nijii-home/datasets) go into the
+hand-written app's database and twinui's files dir: **empty** (a one-letter name, nothing
+else), **typical**, **extreme** (120-char name, 60 contacts, 2,000-char notes, 90-char
+unbroken words) and **special** (emoji and ZWJ sequences, RTL Arabic, CJK, Greek, combining
+marks, full-width, zero-width, newlines, HTML/SQL-looking text, padded spaces).
+
+| screen | light / dark: worst bounds Δ | pixels changed | large text |
+|---|---|---|---|
+| Home | 1.9 dp | 2.3–8.6% | 26.7 dp, line heights (below) |
+| Settings | 1.2 dp, but for the two listed below | 4.1–5.4% | 47.6 dp, line heights |
+| Contacts | ~1–4 dp per row, but for the two listed below | 2.7–9.6% | line heights |
+
+Neither app breaks on any dataset: no overflow, no clipped text, no crash. Both truncate long
+names and notes with "…" at the same places, keep padded spaces, show the SQL- and HTML-looking
+text literally, cap multi-line notes at two lines, and lay out RTL, CJK and emoji the same.
+
+What's left, all classified:
+
+- **Line heights under large text** (acceptable; twinui is Compose's own behaviour): see the
+  modes section above. It grows with the content, so the longer screens drift further.
+- **Touch targets** (acceptable): twinui keeps Android's 48 dp minimum for small tappable
+  things (the back chevron, the 44 dp call and edit circles), so their test-ID bounds are 48 dp;
+  nijii turns the minimum off to copy RN. Nothing visible moves.
+- **Contacts' name test ID** (acceptable): nijii's fills the row, twinui's is the text's own
+  width, so a Maestro tap on it lands at a different x (still on the card).
+- **Taller fallback fonts** (acceptable): rows in Arabic or with emoji grow by ~1–3 dp
+  differently, so later rows drift by that.
+- **Device ID row** (not a difference): at the bottom edge of the screen, cut off differently.
+- **Settings in dark mode says "light"** (twinui can't express it): Rust doesn't see the
+  system's dark mode.
+- **The paintbrush** is Material extended's Brush now; alerts, the theme choice, dialing,
+  the contact form, import and reordering are gaps in the example (marked "gap:").
+
 ## Differences
 
 | Difference | Kind | What it takes |
