@@ -164,6 +164,11 @@ pub enum Element {
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
     If { condition: Ident, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
+    /// `for item in items { … }`: the children once per item, laid out by the parent (not lazy;
+    /// for long lists use List).
+    For { field: Ident, item: Ident, children: Vec<Element> },
+    /// A symbol by its SF Symbols name; Android shows the mapped Material icon.
+    Icon { name: String, material: &'static str, size: f64, color: Option<String>, label: Option<String> },
     /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
     Tagged { id: String, inner: Box<Element> },
     TextField { field: Ident, placeholder: String, on_submit: Option<ActionRef> },
@@ -244,6 +249,7 @@ impl Screen {
                 | Element::Card { children, .. } => children.iter().for_each(|c| walk(c, out)),
                 Element::Tagged { inner, .. } => walk(inner, out),
                 Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| walk(c, out)),
+                Element::For { children, .. } => children.iter().for_each(|c| walk(c, out)),
                 Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| walk(c, out)),
                 _ => {}
             }
@@ -253,6 +259,40 @@ impl Screen {
         out
     }
 }
+
+/// Icons by SF Symbols name, and the Material icon (core set) Android shows for each.
+pub const ICONS: &[(&str, &str)] = &[
+    ("chevron.right", "AutoMirrored.Filled.KeyboardArrowRight"),
+    ("chevron.left", "AutoMirrored.Filled.KeyboardArrowLeft"),
+    ("chevron.down", "Filled.KeyboardArrowDown"),
+    ("chevron.up", "Filled.KeyboardArrowUp"),
+    ("gearshape", "Filled.Settings"),
+    ("person.fill", "Filled.Person"),
+    ("person.circle", "Filled.AccountCircle"),
+    ("pencil", "Filled.Edit"),
+    ("trash", "Filled.Delete"),
+    ("plus", "Filled.Add"),
+    ("xmark", "Filled.Close"),
+    ("checkmark", "Filled.Check"),
+    ("checkmark.circle.fill", "Filled.CheckCircle"),
+    ("exclamationmark.triangle.fill", "Filled.Warning"),
+    ("info.circle", "Filled.Info"),
+    ("phone.fill", "Filled.Phone"),
+    ("envelope", "Filled.Email"),
+    ("mappin", "Filled.Place"),
+    ("location.fill", "Filled.LocationOn"),
+    ("bell", "Filled.Notifications"),
+    ("house", "Filled.Home"),
+    ("magnifyingglass", "Filled.Search"),
+    ("star.fill", "Filled.Star"),
+    ("heart.fill", "Filled.Favorite"),
+    ("square.and.arrow.up", "Filled.Share"),
+    ("lock.fill", "Filled.Lock"),
+    ("calendar", "Filled.DateRange"),
+    ("arrow.clockwise", "Filled.Refresh"),
+    ("ellipsis", "Filled.MoreVert"),
+    ("line.3.horizontal", "Filled.Menu"),
+];
 
 /// Names the generated model object already uses.
 const RESERVED: &[&str] = &["new", "observe"];
@@ -652,6 +692,47 @@ impl Checker<'_> {
                 let otherwise = node.else_children.iter().map(|c| self.element(c)).collect();
                 Element::If { condition: name, negated, then, otherwise }
             }
+            "for" => {
+                let field = match args.positional.next() {
+                    Some(Value::Ident(field)) => field.clone(),
+                    _ => unreachable!("the parser gives `for` its list"),
+                };
+                let mut record = None;
+                match self.field(&field) {
+                    Some(Some(ty)) if ty.is_list() => {
+                        self.used_fields.push((field.clone(), ty, false));
+                        if let ValueType::RecordList(r) = ty {
+                            record = Some(r);
+                        }
+                    }
+                    _ => self.error(field.span(), format!("`for` goes over a Vec<String> or Vec of records field; `{field}` isn't one")),
+                }
+                let item = node.bindings[0].clone();
+                self.scopes.push(Scope { item: item.clone(), index: None, record });
+                let children = self.children(node);
+                self.scopes.pop();
+                Element::For { field, item, children }
+            }
+            "Icon" => {
+                let name = args.positional_string(self, "the symbol's name").unwrap_or_default();
+                let material = match ICONS.iter().find(|(sf, _)| *sf == name) {
+                    Some((_, material)) => *material,
+                    None => {
+                        let names: Vec<&str> = ICONS.iter().map(|(sf, _)| *sf).collect();
+                        self.error(node.kind.span(), format!("no icon \"{name}\"; twinui has: {}", names.join(", ")));
+                        ""
+                    }
+                };
+                let size = args.number(self, "size").unwrap_or(20.0);
+                let color = args.color(self, "color");
+                let decorative = args.flag(self, "decorative");
+                let label = args.string(self, "label");
+                if label.is_none() && !decorative {
+                    self.error(node.kind.span(), "Icon needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
+                }
+                self.no_children(node);
+                Element::Icon { name, material, size, color, label }
+            }
             "Card" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let padding = args.number(self, "padding").unwrap_or(16.0);
@@ -983,12 +1064,12 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Spacer"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer"),
                 );
                 Element::Spacer
             }
         };
-        if !node.bindings.is_empty() && kind != "List" {
+        if !node.bindings.is_empty() && kind != "List" && kind != "for" {
             self.error(node.kind.span(), format!("only a List binds names; {kind} doesn't"));
         }
         args.finish(self, &kind);

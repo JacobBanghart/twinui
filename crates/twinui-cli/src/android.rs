@@ -333,6 +333,8 @@ fn compose_dependencies() -> Vec<String> {
         "implementation(\"androidx.compose.ui:ui\")".into(),
         "implementation(\"androidx.compose.foundation:foundation\")".into(),
         "implementation(\"androidx.compose.material3:material3\")".into(),
+        // Icon("…"): Material's core icons (frozen at 1.7.8, outside the BOM).
+        "implementation(\"androidx.compose.material:material-icons-core:1.7.8\")".into(),
     ]
 }
 

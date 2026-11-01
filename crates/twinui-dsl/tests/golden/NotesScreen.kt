@@ -4,6 +4,10 @@
 package dev.twinui.notes
 
 import androidx.compose.foundation.Image
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
@@ -234,11 +238,24 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         modifier = Modifier.fillMaxWidth().testTag("notes-latest").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openLatest() }.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            text = "NEWEST NOTE",
-                            style = Tokens.label,
-                            color = Tokens.accent,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "NEWEST NOTE",
+                                style = Tokens.label,
+                                color = Tokens.accent,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = Tokens.accent,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
                         Text(
                             text = (store.latest ?: ""),
                             style = MaterialTheme.typography.titleMedium,
