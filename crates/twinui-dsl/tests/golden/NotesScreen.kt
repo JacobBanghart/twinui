@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
@@ -230,14 +231,13 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                 }
                 if (store.hasNotes) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().testTag("notes-latest").clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openLatest() }.padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("notes-latest").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openLatest() }.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
                             text = "NEWEST NOTE",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold,
+                            style = Tokens.label,
+                            color = Tokens.accent,
                         )
                         Text(
                             text = (store.latest ?: ""),
@@ -263,7 +263,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                 Text(
                     text = note.added,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Tokens.muted,
                 )
                 TextButton(
                     onClick = { store.model.remove(index.toUInt()) },

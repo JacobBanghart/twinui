@@ -46,6 +46,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.background",
     "androidx.compose.foundation.border",
     "androidx.compose.ui.platform.testTag",
+    "androidx.compose.ui.draw.shadow",
     "androidx.compose.ui.text.font.FontWeight",
     "androidx.compose.ui.text.style.TextOverflow",
     "androidx.compose.foundation.clickable",
@@ -259,13 +260,16 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, padding, radius, action: on_tap, children } => {
+        Element::Card { spacing, padding, radius, action: on_tap, background, border, shadow, children } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
+            let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
+            let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
             let mut modifier = base(parent, "fillMaxWidth()");
             modifier.push_str(tag);
-            modifier.push_str(&format!(
-                ".clip({shape}).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, {shape})"
-            ));
+            if let Some(shadow) = shadow {
+                modifier.push_str(&format!(".shadow({}.dp, {shape})", num(*shadow)));
+            }
+            modifier.push_str(&format!(".clip({shape}).background({fill}).border(1.dp, {line}, {shape})"));
             if let Some(on_tap) = on_tap {
                 // Clickable merges the card's content: TalkBack reads it as one button.
                 modifier.push_str(&format!(".clickable(role = Role.Button) {{ {} }}", action(on_tap)));
@@ -331,8 +335,14 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     TextStyle::Body => code.line("style = MaterialTheme.typography.bodyLarge,"),
                     TextStyle::Caption => {
                         code.line("style = MaterialTheme.typography.bodySmall,");
-                        code.line("color = MaterialTheme.colorScheme.onSurfaceVariant,");
+                        if options.color.is_none() {
+                            code.line("color = MaterialTheme.colorScheme.onSurfaceVariant,");
+                        }
                     }
+                    TextStyle::Token(token) => code.line(format!("style = Tokens.{},", camel(token))),
+                }
+                if let Some(color) = &options.color {
+                    code.line(format!("color = Tokens.{},", camel(color)));
                 }
                 if let Some(weight) = options.weight {
                     let weight = match weight {

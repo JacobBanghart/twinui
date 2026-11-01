@@ -172,6 +172,10 @@ fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), St
         generated.push(file);
     }
 
+    let tokens = source.join("Tokens.kt");
+    write(&tokens, twinui_dsl::theme::emit_kotlin(&project.theme, &app.id))?;
+    generated.push(tokens);
+
     let installs: String = project
         .capabilities
         .iter()

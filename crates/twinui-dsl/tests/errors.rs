@@ -176,3 +176,36 @@ fn conditions_are_bools() {
     assert!(message.contains("`upper:` is true or false"), "{message}");
     assert!(!message.contains("shown"), "a negated bool field is fine: {message}");
 }
+
+#[test]
+fn tokens_come_from_theme_toml() {
+    // A crate directory with a theme, as the proc macro sees CARGO_MANIFEST_DIR.
+    let dir = std::env::temp_dir().join(format!("twinui-theme-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("theme.toml"), "[spacing]\nlg = 16\n[colors]\nink = \"#112233\"\n[text]\nlabel = { size = 12 }\n").unwrap();
+    let screen = twinui_dsl::parse_screen(
+        quote! {
+            struct S { n: i32 }
+            view { Column(padding: lg) { Text("x", style: label, color: ink) } }
+        },
+        Some(&dir),
+    );
+    assert!(screen.is_ok(), "known tokens check");
+    let message = match twinui_dsl::parse_screen(
+        quote! {
+            struct S { n: i32 }
+            view { Column(padding: xl) { Text("x", style: heading, color: red) } }
+        },
+        Some(&dir),
+    ) {
+        Ok(_) => panic!("expected errors"),
+        Err(e) => e.into_iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"),
+    };
+    assert!(message.contains("no `xl` (available: lg)"), "{message}");
+    assert!(message.contains("no text style `heading`"), "{message}");
+    assert!(message.contains("takes a color from theme.toml [colors] (available: ink)"), "{message}");
+    let kotlin = twinui_dsl::theme::emit_kotlin(&twinui_dsl::theme::Theme::load(&dir).unwrap(), "p");
+    assert!(kotlin.contains("val ink: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF112233) else Color(0xFF112233)"), "{kotlin}");
+    assert!(kotlin.contains("val label = TextStyle(fontSize = 12.sp)"), "{kotlin}");
+    std::fs::remove_dir_all(&dir).ok();
+}

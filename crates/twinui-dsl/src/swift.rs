@@ -215,7 +215,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             self::element(code, inner, parent);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({})", swift_str(id))));
         }
-        Element::Card { spacing, padding, radius, action: on_tap, children } => {
+        Element::Card { spacing, padding, radius, action: on_tap, background, border, shadow, children } => {
+            let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
+            let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
             code.block(format!("VStack(alignment: .leading, spacing: {})", num(*spacing)), "", |code| {
                 for child in children {
@@ -225,8 +227,11 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             code.indent(|code| {
                 code.line(format!(".padding({})", num(*padding)));
                 code.line(".frame(maxWidth: .infinity, alignment: .leading)");
-                code.line(format!(".background({shape}.fill(Color(.secondarySystemBackground)))"));
-                code.line(format!(".overlay({shape}.strokeBorder(Color(.separator), lineWidth: 1))"));
+                code.line(format!(".background({shape}.fill({fill}))"));
+                code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: 1))"));
+                if let Some(shadow) = shadow {
+                    code.line(format!(".shadow(color: .black.opacity(0.12), radius: {}, y: {})", num(*shadow), num(*shadow / 2.0)));
+                }
                 if let Some(on_tap) = on_tap {
                     // Tappable as a whole, and one element for VoiceOver.
                     code.line(format!(".contentShape({shape})"));
@@ -271,8 +276,14 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     TextStyle::Body => {}
                     TextStyle::Caption => {
                         code.line(".font(.caption)");
-                        code.line(".foregroundStyle(.secondary)");
+                        if options.color.is_none() {
+                            code.line(".foregroundStyle(.secondary)");
+                        }
                     }
+                    TextStyle::Token(token) => code.line(format!(".font(Tokens.{})", camel(token))),
+                }
+                if let Some(color) = &options.color {
+                    code.line(format!(".foregroundStyle(Tokens.{})", camel(color)));
                 }
                 if let Some(weight) = options.weight {
                     let weight = match weight {

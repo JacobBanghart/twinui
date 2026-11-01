@@ -59,6 +59,8 @@ pub struct Screen {
     /// `&mut self` methods the view calls, in the order they are declared.
     pub actions: Vec<Action>,
     pub canvases: Vec<Canvas>,
+    /// The crate has a theme.toml (the proc macro makes cargo watch it).
+    pub has_theme: bool,
     /// An action run when the screen shows and whenever the app comes back to the front.
     pub on_appear: Option<Ident>,
     pub root: Element,
@@ -126,12 +128,14 @@ pub enum ActionRef {
     WithIndex(Ident, Ident),
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub enum TextStyle {
     Title,
     Headline,
     Body,
     Caption,
+    /// A text style from theme.toml.
+    Token(String),
 }
 
 #[derive(Clone, Copy)]
@@ -146,7 +150,18 @@ pub enum Element {
     Row { spacing: f64, children: Vec<Element> },
     Text { source: TextSource, style: TextStyle, options: TextOptions },
     /// A rounded, bordered container; with an action, tappable and read as one element.
-    Card { spacing: f64, padding: f64, radius: f64, action: Option<ActionRef>, children: Vec<Element> },
+    Card {
+        spacing: f64,
+        padding: f64,
+        radius: f64,
+        action: Option<ActionRef>,
+        /// Colors from theme.toml; the platform's own without them.
+        background: Option<String>,
+        border: Option<String>,
+        /// Elevation in points; none without it.
+        shadow: Option<f64>,
+        children: Vec<Element>,
+    },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
     If { condition: Ident, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
     /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
@@ -182,8 +197,10 @@ pub struct Asset {
     pub resource: String,
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub struct TextOptions {
+    /// A color from theme.toml.
+    pub color: Option<String>,
     pub weight: Option<Weight>,
     pub upper: bool,
     /// At most this many lines, ending in an ellipsis.
@@ -241,7 +258,14 @@ impl Screen {
 const RESERVED: &[&str] = &["new", "observe"];
 
 pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> {
+    // Design tokens come with the crate's files, like Canvas shaders.
+    let theme = match shader_root.map(crate::theme::Theme::load) {
+        Some(Ok(theme)) => theme,
+        Some(Err(message)) => return Err(syn::Error::new(raw.view_keyword, message)),
+        None => crate::theme::Theme::default(),
+    };
     let mut checker = Checker {
+        theme,
         records: Vec::new(),
         fields: Vec::new(),
         methods: Vec::new(),
@@ -324,6 +348,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         getters,
         actions,
         canvases: checker.canvases,
+        has_theme: shader_root.is_some_and(|root| root.join("theme.toml").is_file()),
         on_appear,
         root,
     })
@@ -351,6 +376,7 @@ struct Scope {
 }
 
 struct Checker<'a> {
+    theme: crate::theme::Theme,
     records: Vec<Record>,
     fields: Vec<(Ident, Option<ValueType>)>,
     methods: Vec<Method>,
@@ -631,8 +657,11 @@ impl Checker<'_> {
                 let padding = args.number(self, "padding").unwrap_or(16.0);
                 let radius = args.number(self, "radius").unwrap_or(12.0);
                 let action = args.named("action").and_then(|v| self.action(&v));
+                let background = args.color(self, "background");
+                let border = args.color(self, "border");
+                let shadow = args.number(self, "shadow");
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, children }
+                Element::Card { spacing, padding, radius, action, background, border, shadow, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -662,12 +691,27 @@ impl Checker<'_> {
                     },
                     None => TextSource::Literal(String::new()),
                 };
-                let style = match args.keyword(self, "style", &["title", "headline", "body", "caption"]).as_deref() {
-                    Some("title") => TextStyle::Title,
-                    Some("headline") => TextStyle::Headline,
-                    Some("caption") => TextStyle::Caption,
-                    _ => TextStyle::Body,
+                let style = match args.named("style") {
+                    None => TextStyle::Body,
+                    Some(Value::Ident(name)) => match name.to_string().as_str() {
+                        "title" => TextStyle::Title,
+                        "headline" => TextStyle::Headline,
+                        "body" => TextStyle::Body,
+                        "caption" => TextStyle::Caption,
+                        token if self.theme.text.contains_key(token) => TextStyle::Token(token.to_owned()),
+                        other => {
+                            let mut styles: Vec<String> = ["title", "headline", "body", "caption"].map(String::from).to_vec();
+                            styles.extend(self.theme.text.keys().cloned());
+                            self.error(name.span(), format!("no text style `{other}` (title, headline, body, caption, or theme.toml [text]: {})", styles[4..].join(", ")));
+                            TextStyle::Body
+                        }
+                    },
+                    Some(other) => {
+                        self.error(other.span(), "`style:` names a text style");
+                        TextStyle::Body
+                    }
                 };
+                let color = args.color(self, "color");
                 let weight = match args.keyword(self, "weight", &["regular", "medium", "semibold", "bold"]).as_deref() {
                     Some("regular") => Some(Weight::Regular),
                     Some("medium") => Some(Weight::Medium),
@@ -678,7 +722,7 @@ impl Checker<'_> {
                 let upper = args.flag(self, "upper");
                 let lines = args.number(self, "lines").map(|n| n.max(1.0) as u32);
                 self.no_children(node);
-                Element::Text { source, style, options: TextOptions { weight, upper, lines } }
+                Element::Text { source, style, options: TextOptions { color, weight, upper, lines } }
             }
             "TextField" => {
                 let field = args.ident(self, "the String field it edits");
@@ -1080,11 +1124,35 @@ impl<'n> Args<'n> {
         Some(clone_value(self.named.remove(at).1))
     }
 
+    /// A number, or a spacing or radius token from theme.toml.
     fn number(&mut self, checker: &mut Checker, name: &str) -> Option<f64> {
         match self.named(name)? {
             Value::Number(n, _) => Some(n),
+            Value::Ident(token) => match checker.theme.length(&token.to_string()) {
+                Some(n) => Some(n),
+                None => {
+                    let message = format!(
+                        "`{name}:` takes a number or a theme.toml spacing/radius token; no `{token}`{}",
+                        hint(&checker.theme.lengths())
+                    );
+                    checker.error(token.span(), message);
+                    None
+                }
+            },
             other => {
                 checker.error(other.span(), format!("`{name}:` takes a number"));
+                None
+            }
+        }
+    }
+
+    /// A color token from theme.toml.
+    fn color(&mut self, checker: &mut Checker, name: &str) -> Option<String> {
+        match self.named(name)? {
+            Value::Ident(token) if checker.theme.colors.contains_key(&token.to_string()) => Some(token.to_string()),
+            other => {
+                let colors: Vec<String> = checker.theme.colors.keys().cloned().collect();
+                checker.error(other.span(), format!("`{name}:` takes a color from theme.toml [colors]{}", hint(&colors)));
                 None
             }
         }

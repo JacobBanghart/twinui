@@ -154,9 +154,8 @@ struct NotesScreen: View {
                 if store.hasNotes {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Newest note")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fontWeight(.semibold)
+                            .font(Tokens.label)
+                            .foregroundStyle(Tokens.accent)
                             .textCase(.uppercase)
                         Text(store.latest ?? "")
                             .font(.headline)
@@ -164,9 +163,10 @@ struct NotesScreen: View {
                     }
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+                        .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+                        .contentShape(RoundedRectangle(cornerRadius: 16))
                         .onTapGesture { store.model.openLatest() }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
@@ -181,7 +181,7 @@ struct NotesScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(note.added)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Tokens.muted)
                     Button("✕") {
                         store.model.remove(index: UInt32(index))
                     }
