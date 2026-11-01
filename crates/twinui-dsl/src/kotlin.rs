@@ -1,7 +1,7 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Binding, ButtonStyle, Element, Screen, TextSource, TextStyle, ValueType};
+use crate::check::{ActionRef, Binding, ButtonStyle, Element, Screen, StackAlign, TextSource, TextStyle, ValueType};
 use crate::text::{Code, camel, kotlin_str, num};
 
 /// Where the generated Kotlin lives and what it links to.
@@ -63,6 +63,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.res.painterResource",
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
+    "androidx.compose.foundation.layout.Box",
     "androidx.compose.foundation.layout.Row",
     "androidx.compose.foundation.layout.Spacer",
     "androidx.compose.foundation.layout.fillMaxSize",
@@ -99,6 +100,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.semantics.stateDescription",
     "androidx.compose.ui.text.input.ImeAction",
     "androidx.compose.ui.unit.dp",
+    "androidx.compose.ui.unit.sp",
     "androidx.lifecycle.compose.LifecycleResumeEffect",
     "dev.twinui.runtime.TwinCanvas",
     "dev.twinui.runtime.TwinFrameGate",
@@ -284,7 +286,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
@@ -296,7 +298,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if let Some(shadow) = shadow {
                 modifier.push_str(&format!(".shadow({}.dp, {shape})", num(*shadow)));
             }
-            modifier.push_str(&format!(".clip({shape}).background({fill}).border(1.dp, {line}, {shape})"));
+            modifier.push_str(&format!(".clip({shape}).background({fill}).border({}.dp, {line}, {shape})", num(*border_width)));
             if let Some(on_tap) = on_tap {
                 // Clickable merges the card's content: TalkBack reads it as one button.
                 modifier.push_str(&format!(".clickable(role = Role.Button) {{ {} }}", action(on_tap)));
@@ -369,6 +371,18 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 }
             });
         }
+        Element::Stack { align, children } => {
+            let align = match align {
+                StackAlign::Center => "Center",
+                StackAlign::TopStart => "TopStart",
+                StackAlign::TopEnd => "TopEnd",
+                StackAlign::BottomStart => "BottomStart",
+                StackAlign::BottomEnd => "BottomEnd",
+            };
+            code.line(format!("Box(modifier = Modifier{tag}, contentAlignment = Alignment.{align}) {{"));
+            code.indent(|code| children.iter().for_each(|c| self::element(code, c, Parent::Wrap)));
+            code.line("}");
+        }
         Element::Text { source, style, options } => {
             let text = match (source, options.upper) {
                 (TextSource::Literal(text), true) => kotlin_str(&text.to_uppercase()),
@@ -402,6 +416,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                         crate::check::Weight::Bold => "Bold",
                     };
                     code.line(format!("fontWeight = FontWeight.{weight},"));
+                }
+                if let Some(tracking) = options.tracking {
+                    code.line(format!("letterSpacing = {}.sp,", num(tracking)));
                 }
                 if let Some(lines) = options.lines {
                     code.line(format!("maxLines = {lines},"));

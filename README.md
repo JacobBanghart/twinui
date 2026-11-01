@@ -90,8 +90,9 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Column` | `spacing`, `padding` | `VStack` | `Column` |
 | `Scroll` | `spacing`, `padding` | `ScrollView` + `VStack` | `Column` + `verticalScroll` |
 | `Row` | `spacing` | `HStack` | `Row` |
-| `Text` | `"literal"` or a binding; `style: title\|headline\|body\|caption`, `weight`, `upper: true`, `lines` | `Text` | `Text` |
-| `Card` | `padding` (or `padding_x`/`padding_y`), `spacing`, `radius`, `size` (a fixed square, contents centred), `action` (tappable, read as one element) | `VStack` + rounded border | `Column` + border, `clickable` |
+| `Stack` | `align: center\|top_start\|top_end\|bottom_start\|bottom_end`; children layered (a badge over a picture) | `ZStack` | `Box` |
+| `Text` | `"literal"` or a binding; `style: title\|headline\|body\|caption`, `weight`, `upper: true`, `lines`, `tracking` | `Text` | `Text` |
+| `Card` | `padding` (or `padding_x`/`padding_y`), `spacing`, `radius`, `border_width`, `size` (a fixed square, contents centred), `action` (tappable, read as one element) | `VStack` + rounded border | `Column` + border, `clickable` |
 | `for x in items { }` | a `Vec<String>` or `Vec` of records field; children per item (not lazy) | `ForEach` | `forEach` |
 | `Icon` | an SF Symbols name (30 mapped to Material), `size`, `color`, `label` or `decorative: true` | `Image(systemName:)` | `Icon` (material-icons-core) |
 | `if c { } else { }` | a bool field or `&self -> bool` method, `!` to negate | `if` | `if` |
@@ -187,6 +188,20 @@ the key.
 | `twinui` | `screen!`; the runtime: current activity and intents, theme, GPU canvas (`canvas` feature) |
 | `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks |
 | `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + inexact alarm backstop, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); tap-to-open |
+
+## Visual diffs
+
+`scripts/ui-diff` captures screenshots, test-ID bounds and the TalkBack tree on the Android
+emulator in light, dark and large-text modes, and writes before | after | changed images and a
+report to `target/ui-diff/<name>/` (OUT= to put it in docs). It prints only the summary table.
+
+```sh
+scripts/ui-diff base main      # examples/nijii-home at main vs the working tree: a PR's visual diff
+scripts/ui-diff nijii home     # nijii's hand-written Compose app vs examples/nijii-home
+```
+
+The reference side is captured once per commit (cached in ~/.cache/twinui-ui-diff). The
+emulator is booted if none is running and stopped afterwards.
 
 ## Layout
 
