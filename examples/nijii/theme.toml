@@ -8,6 +8,7 @@ md = 12
 lg = 16
 xl = 24
 xxl = 32
+xxxl = 48
 
 # Radii are lengths too, so their names don't repeat the spacing scale.
 [radius]
@@ -34,6 +35,10 @@ error = "#EF4444"
 clear = "#00000000"
 primary = { light = "#3F2875", dark = "#B8A6DA" }
 success = "#22C55E"
+text_disabled = { light = "#A3A3A3", dark = "#525252" }
+# Onboarding's feature rows and theme choices: neutral 100, a white wash in dark mode.
+feature_bg = { light = "#F5F5F5", dark = "#14FFFFFF" }
+option_bg = { light = "#F5F5F5", dark = "#1AFFFFFF" }
 
 [text]
 # nijii's spec/design-tokens.json typography, with its letter spacing.
@@ -52,5 +57,8 @@ emoji = { size = 22, line = 24 }
 emoji_large = { size = 24, line = 24 }
 option = { size = 14, line = 24 }
 body_large = { size = 18, line = 28 }
+# Onboarding: the welcome title (36 on 44, display's tracking), the theme choices' emoji.
+welcome_title = { size = 36, line = 44, weight = "bold", tracking = -0.5 }
+emoji_small = { size = 20, line = 24 }
 # Contacts' "IN ALERT CIRCLE" badge.
 badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }
