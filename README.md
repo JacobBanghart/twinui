@@ -101,6 +101,11 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Image` | `asset: "file.png"` (from the crate's `assets/`), `label` or `decorative: true`, `size`, `shape: square\|rounded\|circle` | `Image` (asset catalog) | `Image` + `painterResource` |
 | `Spacer` | | `Spacer` | `Spacer` |
 
+An app can have a `theme.toml` of design tokens (`[spacing]`, `[radius]`, `[colors]` with
+light and dark, `[text]` styles). Lengths take numbers or token names (`padding: lg`), Text takes
+`color:` and token `style:`, Card takes `background:`, `border:` and `shadow:`. Names are
+checked at compile time, and the CLI generates `Tokens` for Compose and SwiftUI.
+
 Any element takes `id: "…"`: a Compose testTag (a resource-id for uiautomator and Maestro) and
 an iOS accessibilityIdentifier.
 

@@ -167,8 +167,14 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   spacing, radius, action:)`, bordered and rounded, and with an action tappable and read as one
   element; Text `weight:`, `upper: true`, `lines:`; `if cond { } else { }` on a bool field or
   `&self -> bool` method (with `!`). Checked on the emulator: resource ids, uppercase status,
-  the "Newest note" card opening the note. Left: design tokens from a file (colors, spacing,
-  type scale), Card shadow, Icon by name, `component!`, `for` in views; then the Home sketch.
+  the "Newest note" card opening the note.
+  Part 2, done 2026-11-01: design tokens in the app crate's theme.toml ([spacing], [radius],
+  [colors] with light/dark, [text] size/line/weight). Lengths take a number or a
+  spacing/radius token; Text `color:` and `style:` take tokens; Card `background:`,
+  `border:`, `shadow:`. Every name is checked at compile time (the proc macro reads theme.toml
+  like shaders; it and the screen's assets are include_str!/include_bytes!-tracked so cargo
+  rebuilds on change). The CLI generates Tokens.kt / Tokens.swift. Checked on the emulator in
+  light and dark mode. Left: Icon by name, `component!`, `for` in views; then the Home sketch.
 
 - [ ] **11. nijii Home: generated vs hand-written.**
   A scratch app crate on nijii's rust-port core (branch rust-port, `core/`) with the Home
