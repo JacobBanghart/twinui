@@ -92,6 +92,8 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Row` | `spacing` | `HStack` | `Row` |
 | `Text` | `"literal"` or a binding; `style: title\|headline\|body\|caption`, `weight`, `upper: true`, `lines` | `Text` | `Text` |
 | `Card` | `padding`, `spacing`, `radius`, `action` (tappable, read as one element) | `VStack` + rounded border | `Column` + border, `clickable` |
+| `for x in items { }` | a `Vec<String>` or `Vec` of records field; children per item (not lazy) | `ForEach` | `forEach` |
+| `Icon` | an SF Symbols name (30 mapped to Material), `size`, `color`, `label` or `decorative: true` | `Image(systemName:)` | `Icon` (material-icons-core) |
 | `if c { } else { }` | a bool field or `&self -> bool` method, `!` to negate | `if` | `if` |
 | `TextField` | String field; `placeholder`, `on_submit: action` | `TextField` | `OutlinedTextField` |
 | `Button` | `"title"`; `action: f` or `f(index)`; `style: prominent\|plain\|destructive`; `label` | `Button` | `Button` / `TextButton` |

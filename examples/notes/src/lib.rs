@@ -54,10 +54,12 @@ twinui::screen! {
         /// A row tapped: its note on a screen of its own.
         fn open(&mut self, index: u32) {
             let Some(note) = self.notes.get(index as usize).cloned() else { return };
+            let others = self.notes.iter().filter(|n| n.text != note.text).map(|n| n.text.clone()).collect();
             NoteDetailModel::shared().update(|detail| {
                 detail.index = index;
                 detail.text = note.text;
                 detail.added = note.added;
+                detail.others = others;
             });
             twinui::navigation::push(NoteDetail::ROUTE);
         }
@@ -172,7 +174,10 @@ twinui::screen! {
                 if has_notes {
                     Card(action: open_latest, id: "notes-latest", radius: card, background: card,
                          border: card_border, shadow: 4) {
-                        Text("Newest note", style: label, color: accent, upper: true)
+                        Row(spacing: sm) {
+                            Text("Newest note", style: label, color: accent, upper: true)
+                            Icon("chevron.right", size: 16, color: accent, decorative: true)
+                        }
                         Text(latest, style: headline, lines: 1)
                     }
                 }
@@ -196,11 +201,16 @@ twinui::screen! {
         index: u32,
         text: String,
         added: String,
+        others: Vec<String>,
     }
 
     impl NoteDetail {
         fn back(&mut self) {
             twinui::navigation::back();
+        }
+
+        fn has_others(&self) -> bool {
+            !self.others.is_empty()
         }
 
         /// Deletes the note from the list, and goes back to it.
@@ -217,6 +227,12 @@ twinui::screen! {
             Text(text, style: title)
             Text(added, style: caption)
             Button("Delete note", action: delete, style: destructive)
+            if has_others {
+                Text("Other notes", style: label, color: muted, upper: true)
+                for other in others {
+                    Text(other)
+                }
+            }
             Spacer()
         }
     }

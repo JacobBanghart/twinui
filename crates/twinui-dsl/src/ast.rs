@@ -98,6 +98,23 @@ fn nodes(input: ParseStream) -> syn::Result<Vec<Node>> {
 
 impl Parse for Node {
     fn parse(input: ParseStream) -> syn::Result<Self> {
+        if input.peek(Token![for]) {
+            // `for item in items { … }`: a `for` node listing `items`, binding `item`.
+            let keyword: Token![for] = input.parse()?;
+            let item: Ident = input.parse()?;
+            input.parse::<Token![in]>()?;
+            let list: Ident = input.parse()?;
+            let children = nodes(input)?;
+            return Ok(Node {
+                kind: Ident::new("for", keyword.span),
+                condition: None,
+                else_children: Vec::new(),
+                positional: vec![Value::Ident(list)],
+                named: Vec::new(),
+                bindings: vec![item],
+                children,
+            });
+        }
         if input.peek(Token![if]) {
             let keyword: Token![if] = input.parse()?;
             let negated = input.peek(Token![!]);
