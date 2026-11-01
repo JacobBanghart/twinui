@@ -57,6 +57,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.text.style.TextOverflow",
     "androidx.compose.foundation.clickable",
     "androidx.compose.foundation.layout.size",
+    "androidx.compose.foundation.layout.width",
     "androidx.compose.foundation.shape.CircleShape",
     "androidx.compose.ui.layout.ContentScale",
     "androidx.compose.ui.res.painterResource",
@@ -283,11 +284,14 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, shadow, rigid, center, padding_x, padding_y, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
             let mut modifier = if *rigid { "Modifier".to_string() } else { base(parent, "fillMaxWidth()") };
+            if let Some(size) = size {
+                modifier.push_str(&format!(".size({}.dp)", num(*size)));
+            }
             modifier.push_str(tag);
             if let Some(shadow) = shadow {
                 modifier.push_str(&format!(".shadow({}.dp, {shape})", num(*shadow)));
@@ -305,7 +309,11 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.line("Column(");
             code.indent(|code| {
                 code.line(format!("modifier = {modifier},"));
-                code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                if size.is_some() {
+                    code.line("verticalArrangement = Arrangement.Center,");
+                } else {
+                    code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                }
                 if *center {
                     code.line("horizontalAlignment = Alignment.CenterHorizontally,");
                 }
@@ -577,6 +585,10 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             });
             code.line(")");
         }
+        Element::Gap(size) => match parent {
+            Parent::Row | Parent::RowRigid => code.line(format!("Spacer(Modifier.width({}.dp){tag})", num(*size))),
+            _ => code.line(format!("Spacer(Modifier.height({}.dp){tag})", num(*size))),
+        },
         Element::Spacer => match parent {
             Parent::Root => code.line(format!("Spacer(modifier{tag})")),
             _ => code.line(format!("Spacer(Modifier.weight(1f){tag})")),
