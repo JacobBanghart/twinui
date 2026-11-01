@@ -61,6 +61,8 @@ pub struct Screen {
     pub canvases: Vec<Canvas>,
     /// The crate has a theme.toml (the proc macro makes cargo watch it).
     pub has_theme: bool,
+    /// The crate has shared components in src/components.rs (watched the same way).
+    pub has_components: bool,
     /// An action run when the screen shows and whenever the app comes back to the front.
     pub on_appear: Option<Ident>,
     pub root: Element,
@@ -120,6 +122,8 @@ pub enum Binding {
 pub enum TextSource {
     Literal(String),
     Bound(Binding),
+    /// A translation key: `t("ns:key")`.
+    Translated(String),
 }
 
 pub enum ActionRef {
@@ -184,13 +188,13 @@ pub enum Element {
     /// for long lists use List).
     For { field: Ident, item: Ident, children: Vec<Element> },
     /// A symbol by its SF Symbols name; Android shows the mapped Material icon.
-    Icon { name: String, material: &'static str, size: f64, color: Option<String>, label: Option<String> },
+    Icon { name: String, material: &'static str, size: f64, color: Option<String>, label: Option<TextSource> },
     /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
     /// `id:` is a literal, or a String bound per row (`id: contact.name_id`).
     Tagged { id: TextSource, inner: Box<Element> },
-    TextField { field: Ident, placeholder: String, on_submit: Option<ActionRef> },
-    Button { title: String, action: ActionRef, style: ButtonStyle, label: Option<String> },
-    Toggle { title: String, field: Ident },
+    TextField { field: Ident, placeholder: TextSource, on_submit: Option<ActionRef> },
+    Button { title: TextSource, action: ActionRef, style: ButtonStyle, label: Option<TextSource> },
+    Toggle { title: TextSource, field: Ident },
     /// A vertically scrolling column.
     Scroll { spacing: f64, padding: f64, look: Look, children: Vec<Element> },
     /// Rows for each item; the header scrolls with them, laid out as a column.
@@ -212,7 +216,7 @@ pub enum Element {
     /// A hairline rule across a column (down a row); the platform's color without `color:`.
     Divider { color: Option<String> },
     /// A picture from the app crate's assets/ directory.
-    Image { asset: Asset, label: Option<String>, size: f64, shape: Shape },
+    Image { asset: Asset, label: Option<TextSource>, size: f64, shape: Shape },
 }
 
 /// Where a Stack places its children.
@@ -378,9 +382,20 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         Some(Err(message)) => return Err(syn::Error::new(raw.view_keyword, message)),
         None => crate::theme::Theme::default(),
     };
+    // The crate's shared components (src/components.rs), then the screen's own.
+    let shared = match shader_root {
+        Some(root) => crate::ast::shared_components(root).map_err(|e| syn::Error::new(raw.view_keyword, e.to_string()))?,
+        None => Vec::new(),
+    };
+    for local in &raw.components {
+        if shared.iter().any(|c| c.name == local.name) {
+            return Err(syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)));
+        }
+    }
+    let has_components = !shared.is_empty();
     let mut checker = Checker {
         theme,
-        components: raw.components.clone(),
+        components: shared.into_iter().chain(raw.components.iter().cloned()).collect(),
         expanding: Vec::new(),
         records: Vec::new(),
         fields: Vec::new(),
@@ -484,6 +499,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         actions,
         canvases: checker.canvases,
         has_theme: shader_root.is_some_and(|root| root.join("theme.toml").is_file()),
+        has_components,
         on_appear,
         root,
     })
@@ -633,6 +649,7 @@ impl Checker<'_> {
     fn test_id(&mut self, value: &Value) -> Option<TextSource> {
         match value {
             Value::Str(lit) => Some(TextSource::Literal(lit.value())),
+            Value::Translated(key) => Some(TextSource::Translated(key.value())),
             other => match self.text_binding(other)? {
                 binding @ (Binding::Field(_, ValueType::String)
                 | Binding::Getter(_, ValueType::String)
@@ -865,7 +882,7 @@ impl Checker<'_> {
                 let size = args.number(self, "size").unwrap_or(20.0);
                 let color = args.color(self, "color");
                 let decorative = args.flag(self, "decorative");
-                let label = args.string(self, "label");
+                let label = args.words(self, "label");
                 if label.is_none() && !decorative {
                     self.error(node.kind.span(), "Icon needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
@@ -925,6 +942,7 @@ impl Checker<'_> {
             "Text" => {
                 let source = match args.positional(self, "the text") {
                     Some(Value::Str(lit)) => TextSource::Literal(lit.value()),
+                    Some(Value::Translated(key)) => TextSource::Translated(key.value()),
                     Some(value) => match self.text_binding(&value) {
                         Some(binding) => TextSource::Bound(binding),
                         None => TextSource::Literal(String::new()),
@@ -973,13 +991,13 @@ impl Checker<'_> {
                 if let Some(field) = &field {
                     self.bind_field(field, ValueType::String, true, "TextField");
                 }
-                let placeholder = args.string(self, "placeholder").unwrap_or_default();
+                let placeholder = args.words(self, "placeholder").unwrap_or(TextSource::Literal(String::new()));
                 let on_submit = args.named("on_submit").and_then(|v| self.action(&v));
                 self.no_children(node);
                 Element::TextField { field: field.unwrap_or_else(|| node.kind.clone()), placeholder, on_submit }
             }
             "Button" => {
-                let title = args.positional_string(self, "the button's title").unwrap_or_default();
+                let title = args.positional_words(self, "the button's title").unwrap_or(TextSource::Literal(String::new()));
                 let action = match args.named("action") {
                     Some(value) => self.action(&value),
                     None => {
@@ -992,7 +1010,7 @@ impl Checker<'_> {
                     Some("destructive") => ButtonStyle::Destructive,
                     _ => ButtonStyle::Prominent,
                 };
-                let label = args.string(self, "label");
+                let label = args.words(self, "label");
                 self.no_children(node);
                 Element::Button {
                     title,
@@ -1002,7 +1020,7 @@ impl Checker<'_> {
                 }
             }
             "Toggle" => {
-                let title = args.positional_string(self, "the toggle's title").unwrap_or_default();
+                let title = args.positional_words(self, "the toggle's title").unwrap_or(TextSource::Literal(String::new()));
                 let field = match args.named("bind") {
                     Some(Value::Ident(field)) => {
                         self.bind_field(&field, ValueType::Bool, true, "Toggle");
@@ -1207,7 +1225,7 @@ impl Checker<'_> {
                 };
                 // A picture says something to a screen reader, or is marked as decoration.
                 let decorative = matches!(args.named("decorative"), Some(Value::Ident(i)) if i == "true");
-                let label = args.string(self, "label");
+                let label = args.words(self, "label");
                 if label.is_none() && !decorative {
                     self.error(node.kind.span(), "Image needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
@@ -1404,6 +1422,18 @@ impl<'n> Args<'n> {
         value
     }
 
+    /// The next positional words: a string literal or `t("ns:key")`.
+    fn positional_words(&mut self, checker: &mut Checker, what: &str) -> Option<TextSource> {
+        match self.positional(checker, what)? {
+            Value::Str(lit) => Some(TextSource::Literal(lit.value())),
+            Value::Translated(key) => Some(TextSource::Translated(key.value())),
+            other => {
+                checker.error(other.span(), format!("expected {what} as a string literal or t(\"key\")"));
+                None
+            }
+        }
+    }
+
     fn positional_string(&mut self, checker: &mut Checker, what: &str) -> Option<String> {
         match self.positional(checker, what)? {
             Value::Str(lit) => Some(lit.value()),
@@ -1463,6 +1493,18 @@ impl<'n> Args<'n> {
         }
     }
 
+    /// Words for people: a string literal or `t("ns:key")`.
+    fn words(&mut self, checker: &mut Checker, name: &str) -> Option<TextSource> {
+        match self.named(name)? {
+            Value::Str(lit) => Some(TextSource::Literal(lit.value())),
+            Value::Translated(key) => Some(TextSource::Translated(key.value())),
+            other => {
+                checker.error(other.span(), format!("`{name}:` takes a string literal or t(\"key\")"));
+                None
+            }
+        }
+    }
+
     fn string(&mut self, checker: &mut Checker, name: &str) -> Option<String> {
         match self.named(name)? {
             Value::Str(lit) => Some(lit.value()),
@@ -1513,6 +1555,7 @@ fn clone_value(value: &Value) -> Value {
         Value::Ident(ident) => Value::Ident(ident.clone()),
         Value::Call(ident, args) => Value::Call(ident.clone(), args.clone()),
         Value::Path(item, field) => Value::Path(item.clone(), field.clone()),
+        Value::Translated(key) => Value::Translated(key.clone()),
     }
 }
 

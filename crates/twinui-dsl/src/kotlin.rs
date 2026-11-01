@@ -64,6 +64,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "uniffi.twinui.translate",
     "androidx.compose.foundation.layout.WindowInsets",
     "androidx.compose.foundation.layout.WindowInsetsSides",
     "androidx.compose.foundation.layout.asPaddingValues",
@@ -230,6 +231,15 @@ fn kotlin_type(ty: ValueType, screen: &Screen) -> String {
 }
 
 /// The text a binding shows: numbers as their digits, a missing string as nothing.
+/// Words for people as an expression: a literal, a binding, or the app's translation of a key.
+fn words(source: &TextSource) -> String {
+    match source {
+        TextSource::Literal(text) => kotlin_str(text),
+        TextSource::Bound(bound) => binding(bound),
+        TextSource::Translated(key) => format!("translate({})", kotlin_str(key)),
+    }
+}
+
 fn binding(binding: &Binding) -> String {
     let (expr, ty) = match binding {
         Binding::Field(name, ty) | Binding::Getter(name, ty) => (format!("store.{}", camel(&name.to_string())), *ty),
@@ -270,10 +280,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         // The test ID goes into the element's own modifier chain (a wrapping Box would change
         // its layout in a Row).
         Element::Tagged { id, inner } => {
-            let id = match id {
-                TextSource::Literal(id) => kotlin_str(id),
-                TextSource::Bound(bound) => binding(bound),
-            };
+            let id = words(id);
             tagged(code, inner, parent, &format!(".testTag({id})"))
         }
         other => tagged(code, other, parent, ""),
@@ -292,7 +299,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.line("Icon(");
             code.indent(|code| {
                 code.line(format!("imageVector = Icons.{material},"));
-                code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), |l| kotlin_str(l))));
+                code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
                 if let Some(color) = color {
                     code.line(format!("tint = Tokens.{},", camel(color)));
                 }
@@ -418,9 +425,8 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
         Element::Text { source, style, options } => {
             let text = match (source, options.upper) {
                 (TextSource::Literal(text), true) => kotlin_str(&text.to_uppercase()),
-                (TextSource::Literal(text), false) => kotlin_str(text),
-                (TextSource::Bound(bound), true) => format!("{}.uppercase()", binding(bound)),
-                (TextSource::Bound(bound), false) => binding(bound),
+                (source, true) => format!("{}.uppercase()", words(source)),
+                (source, false) => words(source),
             };
             code.line("Text(");
             code.indent(|code| {
@@ -474,7 +480,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.indent(|code| {
                 code.line(format!("value = store.{},", camel(&field.to_string())));
                 code.line(format!("onValueChange = {{ store.model.{}(it) }},", setter(field)));
-                code.line(format!("placeholder = {{ Text({}) }},", kotlin_str(placeholder)));
+                code.line(format!("placeholder = {{ Text({}) }},", words(placeholder)));
                 code.line("singleLine = true,");
                 if let Some(submit) = on_submit {
                     code.line("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),");
@@ -509,11 +515,11 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     // modifier it lands on a separate node TalkBack doesn't focus.
                     code.line(format!(
                         "Text({}, modifier = Modifier.clearAndSetSemantics {{ contentDescription = {} }})",
-                        kotlin_str(title),
-                        kotlin_str(label)
+                        words(title),
+                        words(label)
                     ));
                 } else {
-                    code.line(format!("Text({})", kotlin_str(title)));
+                    code.line(format!("Text({})", words(title)));
                 }
             });
         }
@@ -530,7 +536,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 code.line("verticalAlignment = Alignment.CenterVertically,");
             });
             code.block(")", "", |code| {
-                code.line(format!("Text({}, modifier = Modifier.weight(1f))", kotlin_str(title)));
+                code.line(format!("Text({}, modifier = Modifier.weight(1f))", words(title)));
                 code.line(format!("Switch(checked = {value}, onCheckedChange = null)"));
             });
         }
@@ -639,7 +645,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.indent(|code| {
                 // The app's R: the screens are in the app's package.
                 code.line(format!("painter = painterResource(R.drawable.{}),", asset.resource));
-                code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), |l| kotlin_str(l))));
+                code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
                 code.line(format!("modifier = Modifier.size({}.dp){tag}{clip},", num(*size)));
                 code.line("contentScale = ContentScale.Crop,");
             });

@@ -35,6 +35,11 @@ pub const SHADER_PRELUDE: &str = include_str!("prelude.wgsl");
 
 /// Parses and checks a `screen!` body. With `shader_root` (the crate's manifest directory),
 /// Canvas shaders are read and validated too.
+/// The body of a `components! { … }`, checked for syntax (screen! checks each use).
+pub fn parse_components(tokens: TokenStream) -> syn::Result<()> {
+    syn::parse2::<ast::SharedComponents>(tokens).map(|_| ())
+}
+
 pub fn parse_screen(tokens: TokenStream, shader_root: Option<&Path>) -> syn::Result<Screen> {
     let raw: ast::RawScreen = syn::parse2(tokens)?;
     check::check(raw, shader_root)

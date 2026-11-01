@@ -6,7 +6,7 @@
 //! - `twinui-gen` writes the matching SwiftUI and Compose.
 //! - [`canvas::ShaderCanvas`] is the GPU surface both platforms embed.
 
-pub use twinui_macros::screen;
+pub use twinui_macros::{components, screen};
 
 uniffi::setup_scaffolding!();
 
@@ -14,7 +14,9 @@ uniffi::setup_scaffolding!();
 mod android;
 #[cfg(feature = "canvas")]
 pub mod canvas;
+pub mod i18n;
 pub mod navigation;
+pub mod platform;
 
 #[doc(hidden)]
 pub mod __private {

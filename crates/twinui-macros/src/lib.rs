@@ -12,3 +12,14 @@ pub fn screen(input: TokenStream) -> TokenStream {
         Err(error) => error.to_compile_error().into(),
     }
 }
+
+/// `components! { component Name(param, …) { … } … }` in a crate's `src/components.rs`: pieces of
+/// view every `screen!` in the crate can use. `screen!` and the CLI read the file; here it's only
+/// checked for syntax and expands to nothing.
+#[proc_macro]
+pub fn components(input: TokenStream) -> TokenStream {
+    match twinui_dsl::parse_components(input.into()) {
+        Ok(_) => TokenStream::new(),
+        Err(error) => error.to_compile_error().into(),
+    }
+}
