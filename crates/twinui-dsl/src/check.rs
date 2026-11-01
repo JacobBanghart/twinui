@@ -147,7 +147,8 @@ pub enum ButtonStyle {
 
 pub enum Element {
     Column { spacing: f64, padding: f64, look: Look, children: Vec<Element> },
-    Row { spacing: f64, children: Vec<Element> },
+    /// With `center`, the children keep their natural widths and sit in the middle.
+    Row { spacing: f64, center: bool, children: Vec<Element> },
     /// Children layered on each other (a badge over a picture), each at its natural size and
     /// placed by `align`; as big as the largest.
     Stack { align: StackAlign, children: Vec<Element> },
@@ -248,6 +249,8 @@ pub struct TextOptions {
     pub lines: Option<u32>,
     /// Extra space between letters, in points.
     pub tracking: Option<f64>,
+    /// Centered across the available width.
+    pub center: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -309,6 +312,7 @@ pub const ICONS: &[(&str, &str)] = &[
     ("person.fill", "Filled.Person"),
     ("person.circle", "Filled.AccountCircle"),
     ("pencil", "Filled.Edit"),
+    ("trash.fill", "Filled.Delete"),
     ("trash", "Filled.Delete"),
     ("plus", "Filled.Add"),
     ("xmark", "Filled.Close"),
@@ -359,6 +363,25 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         scrolls: 0,
         shader_root,
     };
+    // A component's parameters replace every use of their name in its body, so one named like
+    // a theme token would also replace the token (`style: title` with a `title` parameter).
+    for component in &raw.components {
+        for param in &component.params {
+            let name = param.to_string();
+            let token = if checker.theme.text.contains_key(&name) {
+                Some("text style")
+            } else if checker.theme.colors.contains_key(&name) {
+                Some("color")
+            } else if checker.theme.length(&name).is_some() {
+                Some("length")
+            } else {
+                None
+            };
+            if let Some(kind) = token {
+                checker.error(param.span(), format!("parameter `{name}` is also theme.toml's {kind} `{name}`; inside {} it would replace both: rename the parameter", component.name));
+            }
+        }
+    }
     checker.read_records(&raw.records);
     checker.read_struct(&raw.item_struct);
     if let Some(item_impl) = &raw.item_impl {
@@ -815,8 +838,9 @@ impl Checker<'_> {
             }
             "Row" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
+                let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
                 let children = self.children(node);
-                Element::Row { spacing, children }
+                Element::Row { spacing, center, children }
             }
             "Stack" => {
                 let align = match args.keyword(self, "align", &["center", "top_start", "top_end", "bottom_start", "bottom_end"]).as_deref() {
@@ -871,8 +895,9 @@ impl Checker<'_> {
                 let upper = args.flag(self, "upper");
                 let lines = args.number(self, "lines").map(|n| n.max(1.0) as u32);
                 let tracking = args.number(self, "tracking");
+                let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
                 self.no_children(node);
-                Element::Text { source, style, options: TextOptions { color, weight, upper, lines, tracking } }
+                Element::Text { source, style, options: TextOptions { color, weight, upper, lines, tracking, center } }
             }
             "TextField" => {
                 let field = args.ident(self, "the String field it edits");

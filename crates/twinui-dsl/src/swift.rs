@@ -292,14 +292,17 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
-        Element::Row { spacing, children } => {
+        Element::Row { spacing, center, children } => {
             code.block(format!("HStack(spacing: {})", num(*spacing)), "", |code| {
-                // Inside a container at its natural size, nothing in the row fills either.
-                let rigid = parent == Parent::Wrap;
+                // Inside a container at its natural size, or centered, nothing in the row fills.
+                let rigid = parent == Parent::Wrap || *center;
                 for (child, child_parent) in children.iter().zip(row_parents(children)) {
                     self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
                 }
             });
+            if *center {
+                code.indent(|code| code.line(".frame(maxWidth: .infinity)"));
+            }
         }
         Element::Stack { align, children } => {
             let align = match align {
@@ -343,8 +346,10 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     };
                     code.line(format!(".fontWeight(.{weight})"));
                 }
-                if let Some(tracking) = options.tracking {
-                    code.line(format!(".tracking({})", num(tracking)));
+                match (options.tracking, style) {
+                    (Some(tracking), _) => code.line(format!(".tracking({})", num(tracking))),
+                    (None, TextStyle::Token(token)) => code.line(format!(".tracking(Tokens.{}Tracking)", camel(token))),
+                    _ => {}
                 }
                 if options.upper {
                     code.line(".textCase(.uppercase)");
@@ -352,7 +357,10 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 if let Some(lines) = options.lines {
                     code.line(format!(".lineLimit({lines})"));
                 }
-                if parent == Parent::Row {
+                if options.center {
+                    code.line(".multilineTextAlignment(.center)");
+                    code.line(".frame(maxWidth: .infinity)");
+                } else if parent == Parent::Row {
                     code.line(".frame(maxWidth: .infinity, alignment: .leading)");
                 }
             });

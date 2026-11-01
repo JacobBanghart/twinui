@@ -10,13 +10,11 @@ uniffi::setup_scaffolding!();
 /// scripts/ui-diff-seed put in the app's files (the same rows it gives the hand-written app), or
 /// nijii's `home` capture state (Margaret Smith, one contact, no health notes) without one.
 fn sample() -> Home {
-    let data = std::fs::read_to_string(DATASET)
-        .ok()
-        .and_then(|text| serde_json::from_str::<Dataset>(&text).ok())
-        .unwrap_or_else(|| Dataset {
-            profile: Profile { name: "Margaret Smith".into(), ..Profile::default() },
-            contacts: vec![serde_json::Value::Null],
-        });
+    let data = dataset().unwrap_or_else(|| Dataset {
+        profile: Profile { name: "Margaret Smith".into(), ..Profile::default() },
+        contacts: vec![ContactRow::default()],
+        settings: Default::default(),
+    });
     let p = &data.profile;
     let info = [
         ("Health Notes", &p.medical_conditions),
@@ -46,7 +44,22 @@ const DATASET: &str = "/data/data/dev.twinui.nijiihome/files/dataset.json";
 struct Dataset {
     profile: Profile,
     #[serde(default)]
-    contacts: Vec<serde_json::Value>,
+    contacts: Vec<ContactRow>,
+    #[serde(default)]
+    settings: std::collections::HashMap<String, String>,
+}
+
+#[derive(serde::Deserialize, Default, Clone)]
+#[serde(default)]
+struct ContactRow {
+    name: String,
+    phone: String,
+    role: Option<String>,
+    notify_on_emergency: Option<i64>,
+}
+
+fn dataset() -> Option<Dataset> {
+    std::fs::read_to_string(DATASET).ok().and_then(|text| serde_json::from_str(&text).ok())
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -116,17 +129,18 @@ twinui::screen! {
             !self.info.is_empty()
         }
 
-        // gap: navigation targets. nijii opens Profile, Emergency, Contacts, Places, Readout and
-        // Settings; this example has only Home, so the taps do nothing.
+        // gap: navigation targets for Profile, Emergency, Places and Readout (not ported yet).
         fn open_profile(&mut self) {}
         fn open_emergency(&mut self) {}
         fn open_contacts(&mut self) {}
         fn open_places(&mut self) {}
         fn open_readout(&mut self) {}
-        fn open_settings(&mut self) {}
+        fn open_settings(&mut self) {
+            twinui::navigation::push(Settings::ROUTE);
+        }
     }
 
-    component QuickAction(symbol, title, subtitle, tap, tag) {
+    component QuickAction(symbol, label, detail, tap, tag) {
         // nijii: a 44 circle, 8 to the title, 4 to the subtitle, padding lg, min height 110.
         // 17 = lg + nijii's 1 dp border, which takes space there (RN) and is drawn inside here.
         Card(action: tap, id: tag, radius: radius_lg, background: card, border: border, padding: 17,
@@ -135,9 +149,9 @@ twinui::screen! {
                 Text(symbol, style: emoji)
             }
             Spacer(size: sm)
-            Text(title, style: body_bold, color: text)
+            Text(label, style: body_bold, color: text)
             Spacer(size: xs)
-            Text(subtitle, style: caption, color: text_secondary)
+            Text(detail, style: caption, color: text_secondary)
         }
     }
 
@@ -191,9 +205,9 @@ twinui::screen! {
             }
             Spacer(size: lg)
             Row(spacing: md) {
-                QuickAction(symbol: "📞", title: "Contacts", subtitle: contacts_subtitle, tap: open_contacts,
+                QuickAction(symbol: "📞", label: "Contacts", detail: contacts_subtitle, tap: open_contacts,
                             tag: "home-contacts")
-                QuickAction(symbol: "📍", title: "Places", subtitle: "Likely spots", tap: open_places,
+                QuickAction(symbol: "📍", label: "Places", detail: "Likely spots", tap: open_places,
                             tag: "home-places")
             }
             Spacer(size: lg)
@@ -230,6 +244,185 @@ twinui::screen! {
                     Text("Settings", style: body, color: text)
                     Icon("chevron.right", size: 16, color: text_secondary, decorative: true)
                 }
+            }
+        }
+    }
+}
+
+twinui::screen! {
+    /// nijii's Settings (kmp SettingsScreen.kt). The theme choice is kept but not applied, and
+    /// Delete Account doesn't ask or delete (gap: alerts, and the app-wide theme).
+    pub struct Settings {
+        theme: String,
+        device_id: String,
+        dev_mode: bool,
+        version_taps: i32,
+    }
+
+    impl Settings {
+        fn appeared(&mut self) {
+            let device_id = dataset().and_then(|d| d.settings.get("device_id").cloned());
+            self.device_id = device_id.unwrap_or_else(|| "—".into());
+            if self.theme.is_empty() {
+                self.theme = "system".into();
+            }
+        }
+
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+
+        fn theme_system(&self) -> bool { self.theme == "system" }
+        fn theme_light(&self) -> bool { self.theme == "light" }
+        fn theme_dark(&self) -> bool { self.theme == "dark" }
+        fn choose_system(&mut self) { self.theme = "system".into(); }
+        fn choose_light(&mut self) { self.theme = "light".into(); }
+        fn choose_dark(&mut self) { self.theme = "dark".into(); }
+
+        fn delete_account(&mut self) {}
+        fn copy_device_id(&mut self) {}
+
+        /// Seven taps unlock developer mode (nijii counts taps less than a second apart).
+        fn version_tapped(&mut self) {
+            self.version_taps += 1;
+            if self.version_taps >= 7 {
+                self.dev_mode = true;
+            }
+        }
+
+        // Stand-ins for what nijii reads from the build and the system.
+        fn app_name(&self) -> String { "Back to Safety".into() }
+        fn version(&self) -> String {
+            if self.dev_mode { "1.3.3 (13) (dev)".into() } else { "1.3.3 (13)".into() }
+        }
+        fn platform(&self) -> String { std::env::consts::OS.into() }
+        // gap: the system's dark mode isn't visible to Rust; nijii shows "dark" in dark mode.
+        fn theme_name(&self) -> String { "light".into() }
+    }
+
+    // nijii's ScreenHeader: md around a 44-wide back chevron, the title centered over the
+    // whole width.
+    component ScreenHeader(heading, tag, back_tag) {
+        Column(spacing: 0, padding: md) {
+            Row(spacing: 0) {
+                Card(action: back, id: back_tag, background: clear, border: clear, padding: 0, radius: 0, rigid: true) {
+                    Row(spacing: 0) {
+                        Icon("chevron.left", size: 22, color: tint, label: "Back")
+                        Spacer(size: 22)
+                    }
+                }
+                Row(spacing: 0, align: center) {
+                    Text(heading, style: title, color: text, lines: 1, id: tag)
+                }
+                Spacer(size: 44)
+            }
+        }
+    }
+
+    component SectionHeader(symbol, symbol_color, heading) {
+        Column(spacing: 0) {
+            Row(spacing: sm) {
+                Icon(symbol, size: 20, color: symbol_color, decorative: true)
+                Text(heading, style: subtitle, color: text)
+            }
+            Spacer(size: sm)
+        }
+    }
+
+    component Description(words) {
+        Column(spacing: 0) {
+            Text(words, style: body, color: text_secondary)
+            Spacer(size: lg)
+        }
+    }
+
+    component ThemeOption(symbol, name, tag, chosen, tap) {
+        if chosen {
+            Card(action: tap, id: tag, radius: radius_lg, background: primary_light, border: tint, border_width: 2,
+                 padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+                Text(symbol, style: emoji_large)
+                Spacer(size: xs)
+                Text(name, style: option, color: tint, weight: semibold)
+            }
+        } else {
+            Card(action: tap, id: tag, radius: radius_lg, background: clear, border: border, border_width: 2,
+                 padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+                Text(symbol, style: emoji_large)
+                Spacer(size: xs)
+                Text(name, style: option, color: text)
+            }
+        }
+    }
+
+    // nijii's ListItem: a caption over a body value, sm above and below, a 1 dp rule under it.
+    component ListItem(label, value) {
+        Column(spacing: 0) {
+            Spacer(size: sm)
+            Text(label, style: caption, color: text_secondary)
+            Spacer(size: xxs)
+            Text(value, style: body, color: text)
+            Spacer(size: sm)
+            Divider(color: border)
+        }
+    }
+
+    // A tappable ListItem, with test IDs on the row and its value.
+    component TappableListItem(label, value, tag, value_tag, tap) {
+        Card(action: tap, id: tag, background: clear, border: clear, padding: 0, radius: 0, spacing: 0) {
+            Spacer(size: sm)
+            Text(label, style: caption, color: text_secondary)
+            Spacer(size: xxs)
+            Text(value, style: body, color: text, id: value_tag)
+            Spacer(size: sm)
+            Divider(color: border)
+        }
+    }
+
+    view(on_appear: appeared) {
+        Column(spacing: 0, background: background) {
+            ScreenHeader(heading: "Settings", tag: "settings-title", back_tag: "settings-back")
+            Scroll(spacing: 0, padding: xl, background: background) {
+                // nijii's AppCard: lg inside its 1 dp border (17 here), md below it.
+                Card(radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+                    // gap: nijii's paintbrush isn't in Material's core icons (the pencil stands in).
+                    SectionHeader(symbol: "pencil", symbol_color: text, heading: "Appearance")
+                    Description(words: "Choose your preferred color theme.")
+                    Row(spacing: md) {
+                        ThemeOption(symbol: "📱", name: "System", tag: "settings-theme-system", chosen: theme_system,
+                                    tap: choose_system)
+                        ThemeOption(symbol: "☀️", name: "Light", tag: "settings-theme-light", chosen: theme_light,
+                                    tap: choose_light)
+                        ThemeOption(symbol: "🌙", name: "Dark", tag: "settings-theme-dark", chosen: theme_dark,
+                                    tap: choose_dark)
+                    }
+                }
+                Spacer(size: 28)
+                // nijii's AppCard: lg inside its 1 dp border (17 here), md below it.
+                Card(radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+                    SectionHeader(symbol: "trash.fill", symbol_color: error, heading: "Delete Account")
+                    Description(words: "Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
+                    Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error,
+                         border: error, padding_x: 20, padding_y: 14, spacing: 0) {
+                        Row(spacing: sm, align: center) {
+                            Icon("trash.fill", size: 18, color: on_primary, decorative: true)
+                            Text("Delete Account", style: body_bold, color: on_primary)
+                        }
+                    }
+                }
+                Spacer(size: 28)
+                // nijii's AppCard: lg inside its 1 dp border (17 here), md below it.
+                Card(radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+                    Text("About", style: subtitle, color: text)
+                    ListItem(label: "App", value: app_name)
+                    TappableListItem(label: "Version", value: version, tag: "settings-version",
+                                     value_tag: "settings-version-value", tap: version_tapped)
+                    ListItem(label: "Platform", value: platform)
+                    ListItem(label: "Theme", value: theme_name)
+                    // gap: nijii copies the ID to the clipboard and confirms with an alert.
+                    TappableListItem(label: "Device ID", value: device_id, tag: "settings-device-id",
+                                     value_tag: "settings-device-id-value", tap: copy_device_id)
+                }
+                Spacer(size: md)
             }
         }
     }

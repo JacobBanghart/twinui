@@ -157,6 +157,7 @@ struct NotesScreen: View {
                             Text("Newest note")
                                 .font(Tokens.label)
                                 .foregroundStyle(Tokens.accent)
+                                .tracking(Tokens.labelTracking)
                                 .textCase(.uppercase)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Image(systemName: "chevron.right")
