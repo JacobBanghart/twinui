@@ -6,7 +6,8 @@
 Both dirs hold <mode>/<state>.png, .layout.json and .xml. For each pair: a before | after |
 changed-pixels image, the share of pixels changed (status and navigation bars excluded), each
 test ID's bounds in dp side by side, and what TalkBack reads that only one side has.
-Writes <out-dir>/report.md and <out-dir>/<mode>-<state>.png; prints the summary table.
+Writes <out-dir>/report.md and <out-dir>/<mode>-<state>.webp (small enough to commit); prints
+the summary table.
 """
 import json
 import re
@@ -39,8 +40,8 @@ def pixels(a_path, b_path, sheet_path):
     for i, (img, label) in enumerate([(ca, A), (cb, B), (overlay, f"changed: {changed:.1%}")]):
         sheet.paste(img, (i * (ca.width + gap), 60))
         draw.text((i * (ca.width + gap) + 8, 16), label, fill="black", font_size=36)
-    sheet.thumbnail((2400, 2400))
-    sheet.save(sheet_path)
+    sheet.thumbnail((1800, 1800))
+    sheet.save(sheet_path, "WEBP", quality=80, method=6)
     return changed
 
 
@@ -65,8 +66,8 @@ for mode_dir in sorted(p for p in ref.iterdir() if p.is_dir()):
         if not other.exists():
             report += [f"missing in {B}", ""]
             continue
-        changed = pixels(shot, other, out / f"{mode}-{state}.png")
-        report += [f"![{mode} {state}]({mode}-{state}.png)", "", f"Pixels changed: **{changed:.1%}**", ""]
+        changed = pixels(shot, other, out / f"{mode}-{state}.webp")
+        report += [f"![{mode} {state}]({mode}-{state}.webp)", "", f"Pixels changed: **{changed:.1%}**", ""]
         a = json.loads(shot.with_suffix(".layout.json").read_text())
         b = json.loads(other.with_suffix(".layout.json").read_text())
         rows, worst = [], 0.0

@@ -5,8 +5,9 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
 
 ## Rules for every run (including unattended ones)
 
-- An interactive session working in the repo touches `.interactive` (gitignored) and deletes it
-  when its turn ends; a scheduled run skips while it is under 60 minutes old.
+- An interactive session working in the repo disables this scheduled task while it works and
+  re-enables it when its turn ends; it also touches `.interactive` (gitignored), and a scheduled
+  run skips while that is under 60 minutes old.
 - Start with `claude-usage`; if it exits 2 (5-hour ≥ 90% or 7-day ≥ 85%), stop.
 - If `git status` shows uncommitted changes, a run was cut off (usage limit): read the diff,
   finish or discard it, and only then go on.
@@ -238,7 +239,7 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   keeps them proportional (em gives the same as sp). A scheduled run killed the emulator under
   an interactive session: the task now skips while ~/github/twinui/.interactive is < 3 h old.
 
-- [ ] **13. More nijii screens, and data from empty to unreasonable.**
+- [x] **13. More nijii screens, and data from empty to unreasonable.**
   Port nijii screens that need nothing twinui lacks (start with settings, contacts-list,
   readout) as screens in examples/nijii-home, and compare each with the hand-written app's
   capture of the same state (maestro/states/<state>.yaml) in all three modes.
@@ -265,8 +266,17 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   (paintbrush). Acceptable: twinui keeps Android's 48 dp minimum touch target (nijii turns it
   off to copy RN), so the back button's bounds are 48×48; an emoji's fallback font makes its
   line taller in Compose (the theme options' labels sit ~4 dp lower).
-  Next: contacts-list (Contacts screen: rows with role, alert-circle badge, call/edit buttons,
-  Add/Import), then all modes and datasets for the three screens.
+  Part 3, done 2026-11-01: Contacts (rows, alert badges over the card edges via Stack, call/edit
+  circles, Add/Import, the empty state). Added: `id:` bound to a String (per-row IDs),
+  `if item.field` on a row record's bool, Material's extended icons only when a screen uses one.
+  Done 2026-11-01: the full matrix (3 screens × 4 datasets × 3 modes) in
+  docs/comparisons/nijii-home/matrix, classified in the report. Neither app breaks on any data.
+  ui-diff-capture retries a state once (a busy emulator drops a dump now and then) and says
+  which state failed. Readout isn't ported: it opens from an emergency in progress (the
+  per-second timer is a gap); later, with the emergency screen.
+  A scheduled run stopped the emulator under this interactive session (the 60-minute lock was
+  fresh); interactive sessions now disable the scheduled task while they work and re-enable it
+  at the end.
 
 - [ ] **14. Device sizes.**
   The same comparisons on a small phone, a tablet and a foldable (new AVDs; one emulator at a
