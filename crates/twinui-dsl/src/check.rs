@@ -144,7 +144,13 @@ pub enum ButtonStyle {
 pub enum Element {
     Column { spacing: f64, padding: f64, children: Vec<Element> },
     Row { spacing: f64, children: Vec<Element> },
-    Text { source: TextSource, style: TextStyle },
+    Text { source: TextSource, style: TextStyle, options: TextOptions },
+    /// A rounded, bordered container; with an action, tappable and read as one element.
+    Card { spacing: f64, padding: f64, radius: f64, action: Option<ActionRef>, children: Vec<Element> },
+    /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
+    If { condition: Ident, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
+    /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
+    Tagged { id: String, inner: Box<Element> },
     TextField { field: Ident, placeholder: String, on_submit: Option<ActionRef> },
     Button { title: String, action: ActionRef, style: ButtonStyle, label: Option<String> },
     Toggle { title: String, field: Ident },
@@ -176,6 +182,32 @@ pub struct Asset {
     pub resource: String,
 }
 
+#[derive(Clone, Copy, Default)]
+pub struct TextOptions {
+    pub weight: Option<Weight>,
+    pub upper: bool,
+    /// At most this many lines, ending in an ellipsis.
+    pub lines: Option<u32>,
+}
+
+#[derive(Clone, Copy)]
+pub enum Weight {
+    Regular,
+    Medium,
+    Semibold,
+    Bold,
+}
+
+impl Element {
+    /// The element itself, without its test ID.
+    pub fn untagged(&self) -> &Element {
+        match self {
+            Element::Tagged { inner, .. } => inner.untagged(),
+            other => other,
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum Shape {
     Square,
@@ -189,9 +221,12 @@ impl Screen {
         fn walk(element: &Element, out: &mut Vec<Asset>) {
             match element {
                 Element::Image { asset, .. } if !out.iter().any(|a| a.resource == asset.resource) => out.push(asset.clone()),
-                Element::Column { children, .. } | Element::Row { children, .. } | Element::Scroll { children, .. } => {
-                    children.iter().for_each(|c| walk(c, out))
-                }
+                Element::Column { children, .. }
+                | Element::Row { children, .. }
+                | Element::Scroll { children, .. }
+                | Element::Card { children, .. } => children.iter().for_each(|c| walk(c, out)),
+                Element::Tagged { inner, .. } => walk(inner, out),
+                Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| walk(c, out)),
                 Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| walk(c, out)),
                 _ => {}
             }
@@ -577,7 +612,28 @@ impl Checker<'_> {
     fn element(&mut self, node: &Node) -> Element {
         let mut args = Args::new(node);
         let kind = node.kind.to_string();
+        // Any element can carry a test ID, for UI tests (Maestro, Espresso, XCUITest).
+        let id = args.string(self, "id");
         let element = match kind.as_str() {
+            "if" => {
+                let (negated, name) = node.condition.clone().expect("if has a condition");
+                match (self.field(&name), self.method(&name)) {
+                    (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
+                    (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
+                    _ => self.error(name.span(), format!("`if` takes a bool field or `fn {name}(&self) -> bool`")),
+                }
+                let then = self.children(node);
+                let otherwise = node.else_children.iter().map(|c| self.element(c)).collect();
+                Element::If { condition: name, negated, then, otherwise }
+            }
+            "Card" => {
+                let spacing = args.number(self, "spacing").unwrap_or(8.0);
+                let padding = args.number(self, "padding").unwrap_or(16.0);
+                let radius = args.number(self, "radius").unwrap_or(12.0);
+                let action = args.named("action").and_then(|v| self.action(&v));
+                let children = self.children(node);
+                Element::Card { spacing, padding, radius, action, children }
+            }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let padding = args.number(self, "padding").unwrap_or(0.0);
@@ -612,8 +668,17 @@ impl Checker<'_> {
                     Some("caption") => TextStyle::Caption,
                     _ => TextStyle::Body,
                 };
+                let weight = match args.keyword(self, "weight", &["regular", "medium", "semibold", "bold"]).as_deref() {
+                    Some("regular") => Some(Weight::Regular),
+                    Some("medium") => Some(Weight::Medium),
+                    Some("semibold") => Some(Weight::Semibold),
+                    Some("bold") => Some(Weight::Bold),
+                    _ => None,
+                };
+                let upper = args.flag(self, "upper");
+                let lines = args.number(self, "lines").map(|n| n.max(1.0) as u32);
                 self.no_children(node);
-                Element::Text { source, style }
+                Element::Text { source, style, options: TextOptions { weight, upper, lines } }
             }
             "TextField" => {
                 let field = args.ident(self, "the String field it edits");
@@ -874,7 +939,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Scroll, Text, TextField, Button, Toggle, List, Canvas, Image, Spacer"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Spacer"),
                 );
                 Element::Spacer
             }
@@ -883,7 +948,10 @@ impl Checker<'_> {
             self.error(node.kind.span(), format!("only a List binds names; {kind} doesn't"));
         }
         args.finish(self, &kind);
-        element
+        match id {
+            Some(id) => Element::Tagged { id, inner: Box::new(element) },
+            None => element,
+        }
     }
 
     fn children(&mut self, node: &Node) -> Vec<Element> {
@@ -1028,6 +1096,19 @@ impl<'n> Args<'n> {
             other => {
                 checker.error(other.span(), format!("`{name}:` takes a string literal"));
                 None
+            }
+        }
+    }
+
+    /// `name: true` (absent or `false`: false).
+    fn flag(&mut self, checker: &mut Checker, name: &str) -> bool {
+        match self.named(name) {
+            None => false,
+            Some(Value::Ident(v)) if v == "true" => true,
+            Some(Value::Ident(v)) if v == "false" => false,
+            Some(other) => {
+                checker.error(other.span(), format!("`{name}:` is true or false"));
+                false
             }
         }
     }
