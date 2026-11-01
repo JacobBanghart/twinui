@@ -6,18 +6,57 @@
 
 uniffi::setup_scaffolding!();
 
-/// Stands in for nijii's store until the comparison wires the real core in.
+/// Stands in for nijii's store until the comparison wires the real core in: the dataset
+/// scripts/ui-diff-seed put in the app's files (the same rows it gives the hand-written app), or
+/// nijii's `home` capture state (Margaret Smith, one contact, no health notes) without one.
 fn sample() -> Home {
+    let data = std::fs::read_to_string(DATASET)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Dataset>(&text).ok())
+        .unwrap_or_else(|| Dataset {
+            profile: Profile { name: "Margaret Smith".into(), ..Profile::default() },
+            contacts: vec![serde_json::Value::Null],
+        });
+    let p = &data.profile;
+    let info = [
+        ("Health Notes", &p.medical_conditions),
+        ("Routine Medications (optional)", &p.medications),
+        ("Cognitive Status", &p.cognitive_status),
+        ("De-escalation", &p.deescalation_techniques),
+    ]
+    .into_iter()
+    .filter_map(|(label, value)| {
+        value.as_ref().filter(|v| !v.is_empty()).map(|v| InfoItem { label: label.into(), value: v.clone() })
+    })
+    .collect();
     Home {
-        // nijii's `home` capture state (maestro/states/home.yaml): onboarded as Margaret Smith
-        // with one contact, no health notes.
-        name: "Margaret Smith".into(),
-        has_profile: true,
-        contacts: 1,
+        has_profile: !p.name.is_empty(),
+        name: p.name.clone(),
+        contacts: data.contacts.len() as i32,
         emergency: false,
         seconds_left: 0,
-        info: vec![],
+        info,
     }
+}
+
+/// Where scripts/ui-diff-seed puts a dataset (Android; nothing on iOS yet).
+const DATASET: &str = "/data/data/dev.twinui.nijiihome/files/dataset.json";
+
+#[derive(serde::Deserialize)]
+struct Dataset {
+    profile: Profile,
+    #[serde(default)]
+    contacts: Vec<serde_json::Value>,
+}
+
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+struct Profile {
+    name: String,
+    medical_conditions: Option<String>,
+    medications: Option<String>,
+    cognitive_status: Option<String>,
+    deescalation_techniques: Option<String>,
 }
 
 twinui::screen! {
@@ -172,9 +211,11 @@ twinui::screen! {
                         }
                     }
                     if has_info {
+                        Divider(color: border)
                         for item in info {
                             Column(spacing: xxs) {
-                                Text(item.label, style: small, color: text_secondary, weight: bold, upper: true)
+                                Text(item.label, style: small, color: text_secondary, weight: bold, upper: true,
+                                     tracking: 0.6)
                                 Text(item.value, style: body, color: text, lines: 2)
                             }
                         }

@@ -64,6 +64,9 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.material3.DividerDefaults",
+    "androidx.compose.material3.HorizontalDivider",
+    "androidx.compose.material3.VerticalDivider",
     "androidx.compose.foundation.layout.Row",
     "androidx.compose.foundation.layout.Spacer",
     "androidx.compose.foundation.layout.fillMaxSize",
@@ -606,6 +609,13 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             Parent::Row | Parent::RowRigid => code.line(format!("Spacer(Modifier.width({}.dp){tag})", num(*size))),
             _ => code.line(format!("Spacer(Modifier.height({}.dp){tag})", num(*size))),
         },
+        Element::Divider { color } => {
+            let color = color.as_ref().map_or("DividerDefaults.color".into(), |c| format!("Tokens.{}", camel(c)));
+            match parent {
+                Parent::Row | Parent::RowRigid => code.line(format!("VerticalDivider(Modifier{tag}, thickness = 1.dp, color = {color})")),
+                _ => code.line(format!("HorizontalDivider(Modifier{tag}, thickness = 1.dp, color = {color})")),
+            }
+        }
         Element::Spacer => match parent {
             Parent::Root => code.line(format!("Spacer(modifier{tag})")),
             _ => code.line(format!("Spacer(Modifier.weight(1f){tag})")),
