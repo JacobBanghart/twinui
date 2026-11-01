@@ -255,7 +255,13 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
     match element {
         // The test ID goes into the element's own modifier chain (a wrapping Box would change
         // its layout in a Row).
-        Element::Tagged { id, inner } => tagged(code, inner, parent, &format!(".testTag({})", kotlin_str(id))),
+        Element::Tagged { id, inner } => {
+            let id = match id {
+                TextSource::Literal(id) => kotlin_str(id),
+                TextSource::Bound(bound) => binding(bound),
+            };
+            tagged(code, inner, parent, &format!(".testTag({id})"))
+        }
         other => tagged(code, other, parent, ""),
     }
 }
@@ -280,9 +286,13 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             });
             code.line(")");
         }
-        Element::If { condition, negated, then, otherwise } => {
+        Element::If { condition, field, negated, then, otherwise } => {
             let not = if *negated { "!" } else { "" };
-            code.line(format!("if ({not}store.{}) {{", camel(&condition.to_string())));
+            let value = match field {
+                Some(field) => format!("{condition}.{}", camel(&field.to_string())),
+                None => format!("store.{}", camel(&condition.to_string())),
+            };
+            code.line(format!("if ({not}{value}) {{"));
             code.indent(|code| then.iter().for_each(|c| self::element(code, c, parent)));
             if !otherwise.is_empty() {
                 code.line("} else {");

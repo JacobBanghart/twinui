@@ -35,7 +35,8 @@ pub struct Node {
     /// `if` for a conditional (see `condition`).
     pub kind: Ident,
     /// `if !name { … } else { … }`: (negated, name).
-    pub condition: Option<(bool, Ident)>,
+    /// `(negated, name, field)`: `if name`, or `if item.field` on a row's record.
+    pub condition: Option<(bool, Ident, Option<Ident>)>,
     pub else_children: Vec<Node>,
     pub positional: Vec<Value>,
     pub named: Vec<(Ident, Value)>,
@@ -150,6 +151,12 @@ impl Parse for Node {
                 input.parse::<Token![!]>()?;
             }
             let name: Ident = input.parse()?;
+            let field = if input.peek(Token![.]) {
+                input.parse::<Token![.]>()?;
+                Some(input.parse::<Ident>()?)
+            } else {
+                None
+            };
             let children = nodes(input)?;
             let mut else_children = Vec::new();
             if input.peek(Token![else]) {
@@ -158,7 +165,7 @@ impl Parse for Node {
             }
             return Ok(Node {
                 kind: Ident::new("if", keyword.span),
-                condition: Some((negated, name)),
+                condition: Some((negated, name, field)),
                 else_children,
                 positional: Vec::new(),
                 named: Vec::new(),
@@ -270,7 +277,11 @@ impl Node {
         };
         Node {
             kind: self.kind.clone(),
-            condition: self.condition.as_ref().map(|(negated, name)| (*negated, ident(name))),
+            condition: self.condition.as_ref().map(|(negated, name, field)| match (arg(name), field) {
+                // A component's condition parameter given a row's field: `chosen: item.selected`.
+                (Some(Value::Path(item, f)), None) => (*negated, item, Some(f)),
+                _ => (*negated, ident(name), field.clone()),
+            }),
             else_children: self.else_children.iter().map(|c| c.substitute(args)).collect(),
             positional: self.positional.iter().map(value).collect(),
             named: self.named.iter().map(|(n, v)| (n.clone(), value(v))).collect(),

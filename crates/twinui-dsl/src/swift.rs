@@ -203,9 +203,13 @@ fn setter(field: &syn::Ident) -> String {
 
 fn element(code: &mut Code, element: &Element, parent: Parent) {
     match element {
-        Element::If { condition, negated, then, otherwise } => {
+        Element::If { condition, field, negated, then, otherwise } => {
             let not = if *negated { "!" } else { "" };
-            code.line(format!("if {not}store.{} {{", camel(&condition.to_string())));
+            let value = match field {
+                Some(field) => format!("{condition}.{}", camel(&field.to_string())),
+                None => format!("store.{}", camel(&condition.to_string())),
+            };
+            code.line(format!("if {not}{value} {{"));
             code.indent(|code| then.iter().for_each(|c| self::element(code, c, parent)));
             if !otherwise.is_empty() {
                 code.line("} else {");
@@ -233,7 +237,11 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         }
         Element::Tagged { id, inner } => {
             self::element(code, inner, parent);
-            code.indent(|code| code.line(format!(".accessibilityIdentifier({})", swift_str(id))));
+            let id = match id {
+                TextSource::Literal(id) => swift_str(id),
+                TextSource::Bound(bound) => binding(bound),
+            };
+            code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
         Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));

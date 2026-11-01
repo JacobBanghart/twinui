@@ -290,6 +290,10 @@ fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), St
         .map(|m| format!("implementation(project(\":{m}\"))"))
         .collect();
     deps.extend(compose_dependencies());
+    if project.screens.iter().any(|s| s.uses_extended_icons()) {
+        // An Icon outside the core set: the extended library (R8 keeps only the icons used).
+        deps.push("implementation(\"androidx.compose.material:material-icons-extended:1.7.8\")".into());
+    }
     deps.push(format!("implementation(\"androidx.activity:activity-compose:{ACTIVITY_COMPOSE}\")"));
     // LifecycleResumeEffect: screens' on_appear.
     deps.push(format!("implementation(\"androidx.lifecycle:lifecycle-runtime-compose:{LIFECYCLE}\")"));
