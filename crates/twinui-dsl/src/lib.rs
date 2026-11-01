@@ -20,7 +20,7 @@ mod check;
 pub mod kotlin;
 pub mod rust;
 pub mod swift;
-mod text;
+pub mod text;
 pub mod theme;
 
 use std::path::Path;

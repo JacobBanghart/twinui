@@ -108,6 +108,19 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 A screen can declare `component Name(param, …) { … }` pieces between its impl and its view; a
 use (`Name(param: value, …)`) is expanded inline with the arguments in place of the parameters.
 
+Components every screen in a crate can use go in its `src/components.rs`, inside
+`twinui::components! { … }` (the macro and the CLI read it, as they do theme.toml).
+
+Words for people can be `t("ns:key")` instead of a literal (Text, Button titles and labels,
+TextField placeholders, Toggle titles, Icon and Image labels): the generated views show
+`twinui::i18n::translate("ns:key")`, through a translator the app installs with
+`twinui::i18n::set_translator`.
+
+What only the platform knows is in `twinui::platform`: the app's data directory, the locale and
+language, and whether the system is in dark mode (the runtime sets them at launch and when they
+change). twinui.toml's `start = "fn_name"` names a `#[uniffi::export] fn` the app calls once at
+launch, before any screen (to open a database, install a translator).
+
 An app can have a `theme.toml` of design tokens (`[spacing]`, `[radius]`, `[colors]` with
 light and dark, `[text]` styles). Lengths take numbers or token names (`padding: lg`), Text takes
 `color:` and token `style:`, Card takes `background:`, `border:` and `shadow:`. Names are
@@ -219,6 +232,7 @@ known differences go in its `accepted` list and stay out of the summary's worst 
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
 | `crates/twinui-links`, `crates/twinui-notifications` | capabilities |
 | `examples/notes` | the example app |
+| `examples/nijii` | nijii (Back to Safety) on its own Rust core (`nijii-core`, a path dependency on the rust-port worktree at ../nijii-rust), screen by screen: PLAN.md items 16–21 |
 
 ## Status (2026-10-31)
 

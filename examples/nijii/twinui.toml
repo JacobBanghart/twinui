@@ -1,0 +1,12 @@
+# nijii (Back to Safety) on its own Rust core, every screen a screen!. The same app id as the
+# hand-written app, so nijii's Maestro flows run against it unchanged (install one at a time).
+
+[app]
+id = "com.backtosafety.app"
+name = "Back to Safety"
+version = "1.3.3"
+build = 13
+root = "Home"
+# Opens the database and installs the translator before any screen shows.
+start = "start"
+icon-background = "#FFFFFF"
