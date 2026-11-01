@@ -11,6 +11,7 @@ uniffi::setup_scaffolding!();
 
 mod contacts;
 mod home;
+mod onboarding;
 mod settings;
 
 /// nijii's translations, compiled in (build.rs).
@@ -39,6 +40,10 @@ pub fn start() {
         let language = store.setting(Store::LANGUAGE_PREFERENCE).ok().flatten();
         Nijii { store: Mutex::new(store), translations, language }
     });
+    // A first launch (or one before onboarding finished) starts at Welcome, not Home.
+    if !store().is_onboarded().unwrap_or(false) {
+        twinui::navigation::reset(onboarding::Welcome::ROUTE);
+    }
     twinui::i18n::set_translator(|key| match key.split_once(':') {
         Some((ns, key)) => tr(ns, key),
         None => key.to_owned(),

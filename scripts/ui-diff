@@ -38,7 +38,8 @@ log="$root/target/ui-diff/log.txt"; mkdir -p "$(dirname "$log")"; : >"$log"
 quiet() { "$@" >>"$log" 2>&1 || { echo "ui-diff: failed: $* (see $log)" >&2; tail -20 "$log" >&2; exit 1; }; }
 
 datadir="$example/datasets"
-datasets="${DATASETS:-$(cd "$datadir" && ls *.json | sed 's/\.json$//' | tr '\n' ' ')}"
+# Datasets starting with _ (a first launch, say) only when DATASETS names them.
+datasets="${DATASETS:-$(cd "$datadir" && ls *.json | grep -v '^_' | sed 's/\.json$//' | tr '\n' ' ')}"
 # What the captures depend on: the datasets and the states (not the accepted list).
 datahash="$(cat "$datadir"/*.json $(ls "$example"/ui-states/* | grep -v /accepted$) 2>/dev/null | sha1sum | cut -c1-8)"
 case "$kind" in

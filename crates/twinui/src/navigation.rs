@@ -39,6 +39,15 @@ pub fn back() -> bool {
     went
 }
 
+/// Replaces the whole stack with `route`: there's no going back (the end of onboarding, or a
+/// first launch that starts somewhere other than the app's root).
+pub fn reset(route: &str) {
+    change(|stack| {
+        stack.clear();
+        stack.push(route.to_owned());
+    });
+}
+
 /// The routes, root first.
 #[uniffi::export(name = "navigation_stack")]
 pub fn stack() -> Vec<String> {
