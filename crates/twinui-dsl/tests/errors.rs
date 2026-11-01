@@ -209,3 +209,14 @@ fn tokens_come_from_theme_toml() {
     assert!(kotlin.contains("val label = TextStyle(fontSize = 12.sp)"), "{kotlin}");
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn icons_and_for_loops() {
+    let message = errors(quote! {
+        struct S { count: i32, names: Vec<String> }
+        view { Column { Icon("gear") Icon("plus", label: "Add") for n in count { Text("x") } for n in names { Text(n) } } }
+    });
+    assert!(message.contains("no icon \"gear\"; twinui has: chevron.right"), "{message}");
+    assert!(message.contains("`for` goes over a Vec<String> or Vec of records field; `count` isn't one"), "{message}");
+    assert!(!message.contains("`n`"), "the loop's item is in scope: {message}");
+}

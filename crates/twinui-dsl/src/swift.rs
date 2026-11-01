@@ -211,6 +211,24 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             }
             code.line("}");
         }
+        Element::For { field, item, children } => {
+            code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ _, {item} in", camel(&field.to_string())), "", |code| {
+                children.iter().for_each(|c| self::element(code, c, parent));
+            });
+        }
+        Element::Icon { name, size, color, label, .. } => {
+            code.line(format!("Image(systemName: {})", swift_str(name)));
+            code.indent(|code| {
+                code.line(format!(".font(.system(size: {}))", num(*size)));
+                if let Some(color) = color {
+                    code.line(format!(".foregroundStyle(Tokens.{})", camel(color)));
+                }
+                match label {
+                    Some(label) => code.line(format!(".accessibilityLabel({})", swift_str(label))),
+                    None => code.line(".accessibilityHidden(true)"),
+                }
+            });
+        }
         Element::Tagged { id, inner } => {
             self::element(code, inner, parent);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({})", swift_str(id))));

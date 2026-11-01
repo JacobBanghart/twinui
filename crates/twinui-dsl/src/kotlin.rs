@@ -43,6 +43,10 @@ fn row_parents(children: &[Element]) -> Vec<Parent> {
 
 const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.Image",
+    "androidx.compose.material.icons.Icons",
+    "androidx.compose.material.icons.automirrored.filled.*",
+    "androidx.compose.material.icons.filled.*",
+    "androidx.compose.material3.Icon",
     "androidx.compose.foundation.background",
     "androidx.compose.foundation.border",
     "androidx.compose.ui.platform.testTag",
@@ -250,6 +254,23 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
 fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
     match element {
         Element::Tagged { inner, .. } => tagged(code, inner, parent, tag),
+        Element::For { field, item, children } => {
+            code.lambda(format!("store.{}.forEach {{ {item} ->", camel(&field.to_string())), "", |code| {
+                children.iter().for_each(|c| self::element(code, c, parent));
+            });
+        }
+        Element::Icon { material, size, color, label, .. } => {
+            code.line("Icon(");
+            code.indent(|code| {
+                code.line(format!("imageVector = Icons.{material},"));
+                code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), |l| kotlin_str(l))));
+                if let Some(color) = color {
+                    code.line(format!("tint = Tokens.{},", camel(color)));
+                }
+                code.line(format!("modifier = Modifier.size({}.dp){tag},", num(*size)));
+            });
+            code.line(")");
+        }
         Element::If { condition, negated, then, otherwise } => {
             let not = if *negated { "!" } else { "" };
             code.line(format!("if ({not}store.{}) {{", camel(&condition.to_string())));

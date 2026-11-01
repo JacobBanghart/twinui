@@ -153,10 +153,17 @@ struct NotesScreen: View {
                 }
                 if store.hasNotes {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Newest note")
-                            .font(Tokens.label)
-                            .foregroundStyle(Tokens.accent)
-                            .textCase(.uppercase)
+                        HStack(spacing: 8) {
+                            Text("Newest note")
+                                .font(Tokens.label)
+                                .foregroundStyle(Tokens.accent)
+                                .textCase(.uppercase)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 16))
+                                .foregroundStyle(Tokens.accent)
+                                .accessibilityHidden(true)
+                        }
                         Text(store.latest ?? "")
                             .font(.headline)
                             .lineLimit(1)

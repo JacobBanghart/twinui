@@ -174,7 +174,13 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   `border:`, `shadow:`. Every name is checked at compile time (the proc macro reads theme.toml
   like shaders; it and the screen's assets are include_str!/include_bytes!-tracked so cargo
   rebuilds on change). The CLI generates Tokens.kt / Tokens.swift. Checked on the emulator in
-  light and dark mode. Left: Icon by name, `component!`, `for` in views; then the Home sketch.
+  light and dark mode.
+  Part 3, done 2026-11-01: `Icon("sf.symbol.name", size, color, label | decorative)`, 30 SF
+  Symbols names mapped to Material core icons (check.rs ICONS; the app depends on
+  material-icons-core 1.7.8, outside the BOM); `for item in items { … }` over a Vec<String> or
+  Vec of records, laid out by the parent (not lazy). Checked on the emulator: the card's
+  chevron, NoteDetail's "Other notes". Left: `component!` (reusable pieces with parameters);
+  then the Home sketch as a real screen.
 
 - [ ] **11. nijii Home: generated vs hand-written.**
   A scratch app crate on nijii's rust-port core (branch rust-port, `core/`) with the Home
