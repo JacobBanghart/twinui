@@ -18,6 +18,8 @@ pub struct Project {
     /// The twinui runtime first, then each capability crate the app depends on.
     pub capabilities: Vec<Capability>,
     pub screens: Vec<twinui_dsl::Screen>,
+    /// The crate's theme.toml (design tokens); empty without one.
+    pub theme: twinui_dsl::theme::Theme,
 }
 
 #[derive(Deserialize)]
@@ -154,7 +156,8 @@ impl Project {
             return Err("the app doesn't depend on twinui".into());
         }
 
-        let screens = find_screens(&dir.join("src"))?;
+        let screens = find_screens(&dir)?;
+        let theme = twinui_dsl::theme::Theme::load(&dir)?;
         if !screens.iter().any(|s| s.name == config.app.root) {
             let names: Vec<_> = screens.iter().map(|s| s.name.to_string()).collect();
             return Err(format!("twinui.toml: root = \"{}\", but the screens are: {}", config.app.root, names.join(", ")));
@@ -168,6 +171,7 @@ impl Project {
             config,
             capabilities,
             screens,
+            theme,
         })
     }
 
@@ -199,8 +203,10 @@ impl Project {
     }
 }
 
-/// Every `screen!` in the crate's sources, parsed and checked the way the proc macro did.
-fn find_screens(src: &Path) -> Result<Vec<twinui_dsl::Screen>, String> {
+/// Every `screen!` in the crate's sources, parsed and checked the way the proc macro did (with
+/// the crate's shaders, assets and theme).
+fn find_screens(dir: &Path) -> Result<Vec<twinui_dsl::Screen>, String> {
+    let src = &dir.join("src");
     #[derive(Default)]
     struct Finder(Vec<proc_macro2::TokenStream>);
     impl<'ast> Visit<'ast> for Finder {
@@ -221,7 +227,7 @@ fn find_screens(src: &Path) -> Result<Vec<twinui_dsl::Screen>, String> {
         let mut finder = Finder::default();
         finder.visit_file(&syntax);
         for tokens in finder.0 {
-            screens.push(twinui_dsl::parse_screen(tokens, None).map_err(|e| format!("{}: {e}", file.display()))?);
+            screens.push(twinui_dsl::parse_screen(tokens, Some(dir)).map_err(|e| format!("{}: {e}", file.display()))?);
         }
     }
     if screens.is_empty() {

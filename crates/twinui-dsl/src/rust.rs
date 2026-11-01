@@ -194,7 +194,19 @@ pub fn emit(screen: &Screen) -> TokenStream {
         }
     });
 
+    // Files the checks read: cargo rebuilds the screen when they change.
+    let theme_watch = screen.has_theme.then(|| quote! {
+        const _: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/theme.toml"));
+    });
+    let asset_watch = screen.assets().into_iter().map(|asset| {
+        let path = format!("/assets/{}", asset.file);
+        quote! { const _: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), #path)); }
+    });
+
     quote! {
+        #theme_watch
+        #(#asset_watch)*
+
         #derive_default
         #item_struct
 

@@ -1,0 +1,199 @@
+//! Design tokens: an app's theme.toml (next to its Cargo.toml), read when a screen is checked
+//! and turned into a `Tokens` object for each platform. Views name tokens instead of numbers
+//! and colors: `padding: lg`, `color: text_secondary`, `style: caption`.
+//!
+//! ```toml
+//! [spacing]
+//! sm = 8
+//! lg = 16
+//! [radius]
+//! card = 12
+//! [colors]
+//! tint = { light = "#2563EB", dark = "#60A5FA" }
+//! [text]
+//! caption = { size = 13, line = 18, weight = "medium" }
+//! ```
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use crate::check::Weight;
+use crate::text::{Code, camel};
+
+#[derive(Default, Clone)]
+pub struct Theme {
+    pub spacing: BTreeMap<String, f64>,
+    pub radius: BTreeMap<String, f64>,
+    /// (light, dark), as 0xAARRGGBB.
+    pub colors: BTreeMap<String, (u32, u32)>,
+    pub text: BTreeMap<String, TextToken>,
+}
+
+#[derive(Clone)]
+pub struct TextToken {
+    pub size: f64,
+    pub line: Option<f64>,
+    pub weight: Option<Weight>,
+}
+
+impl Theme {
+    /// The theme in `dir`/theme.toml; none there is an empty theme.
+    pub fn load(dir: &Path) -> Result<Theme, String> {
+        let path = dir.join("theme.toml");
+        let Ok(text) = std::fs::read_to_string(&path) else { return Ok(Theme::default()) };
+        let table: toml::Table = text.parse().map_err(|e| format!("{}: {e}", path.display()))?;
+        let mut theme = Theme::default();
+        let number = |section: &str, key: &str, value: &toml::Value| -> Result<f64, String> {
+            value
+                .as_float()
+                .or_else(|| value.as_integer().map(|i| i as f64))
+                .ok_or_else(|| format!("{}: [{section}] {key} is a number", path.display()))
+        };
+        for (section, value) in &table {
+            let entries = value.as_table().ok_or_else(|| format!("{}: [{section}] is a table", path.display()))?;
+            for (key, value) in entries {
+                match section.as_str() {
+                    "spacing" => {
+                        theme.spacing.insert(key.clone(), number(section, key, value)?);
+                    }
+                    "radius" => {
+                        theme.radius.insert(key.clone(), number(section, key, value)?);
+                    }
+                    "colors" => {
+                        let (light, dark) = match value {
+                            toml::Value::String(both) => (both.as_str(), both.as_str()),
+                            toml::Value::Table(t) => {
+                                let get = |k: &str| t.get(k).and_then(|v| v.as_str());
+                                let light = get("light").ok_or_else(|| format!("{}: colors.{key} needs light", path.display()))?;
+                                (light, get("dark").unwrap_or(light))
+                            }
+                            _ => return Err(format!("{}: colors.{key} is \"#RRGGBB\" or {{ light, dark }}", path.display())),
+                        };
+                        let parse = |hex: &str| parse_color(hex).ok_or_else(|| format!("{}: colors.{key}: \"{hex}\" isn't #RRGGBB or #AARRGGBB", path.display()));
+                        theme.colors.insert(key.clone(), (parse(light)?, parse(dark)?));
+                    }
+                    "text" => {
+                        let t = value.as_table().ok_or_else(|| format!("{}: text.{key} is {{ size, line, weight }}", path.display()))?;
+                        let size = number("text", key, t.get("size").ok_or_else(|| format!("{}: text.{key} needs size", path.display()))?)?;
+                        let line = t.get("line").map(|v| number("text", key, v)).transpose()?;
+                        let weight = match t.get("weight").and_then(|v| v.as_str()) {
+                            None => None,
+                            Some("regular") => Some(Weight::Regular),
+                            Some("medium") => Some(Weight::Medium),
+                            Some("semibold") => Some(Weight::Semibold),
+                            Some("bold") => Some(Weight::Bold),
+                            Some(other) => return Err(format!("{}: text.{key}.weight \"{other}\" isn't regular, medium, semibold or bold", path.display())),
+                        };
+                        theme.text.insert(key.clone(), TextToken { size, line, weight });
+                    }
+                    other => return Err(format!("{}: unknown section [{other}] (spacing, radius, colors, text)", path.display())),
+                }
+            }
+        }
+        Ok(theme)
+    }
+
+    /// A spacing or radius token's value.
+    pub fn length(&self, name: &str) -> Option<f64> {
+        self.spacing.get(name).or_else(|| self.radius.get(name)).copied()
+    }
+
+    pub fn lengths(&self) -> Vec<String> {
+        self.spacing.keys().chain(self.radius.keys()).cloned().collect()
+    }
+}
+
+fn parse_color(hex: &str) -> Option<u32> {
+    let digits = hex.strip_prefix('#')?;
+    let value = u32::from_str_radix(digits, 16).ok()?;
+    match digits.len() {
+        6 => Some(0xFF00_0000 | value),
+        8 => Some(value),
+        _ => None,
+    }
+}
+
+fn kotlin_weight(weight: Weight) -> &'static str {
+    match weight {
+        Weight::Regular => "Normal",
+        Weight::Medium => "Medium",
+        Weight::Semibold => "SemiBold",
+        Weight::Bold => "Bold",
+    }
+}
+
+fn swift_weight(weight: Weight) -> &'static str {
+    match weight {
+        Weight::Regular => "regular",
+        Weight::Medium => "medium",
+        Weight::Semibold => "semibold",
+        Weight::Bold => "bold",
+    }
+}
+
+/// `Tokens` for Compose, in the app's package.
+pub fn emit_kotlin(theme: &Theme, package: &str) -> String {
+    let mut code = Code::default();
+    code.line("// Generated by twinui from theme.toml. Do not edit.");
+    code.line("@file:Suppress(\"ktlint\", \"unused\")");
+    code.line("");
+    code.line(format!("package {package}"));
+    code.line("");
+    for import in [
+        "androidx.compose.foundation.isSystemInDarkTheme",
+        "androidx.compose.runtime.Composable",
+        "androidx.compose.ui.graphics.Color",
+        "androidx.compose.ui.text.TextStyle",
+        "androidx.compose.ui.text.font.FontWeight",
+        "androidx.compose.ui.unit.sp",
+    ] {
+        code.line(format!("import {import}"));
+    }
+    code.line("");
+    code.line("/** The app's theme.toml: colors follow the system's light or dark mode. */");
+    code.block("object Tokens", "", |code| {
+        for (name, (light, dark)) in &theme.colors {
+            code.line(format!(
+                "val {}: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x{dark:08X}) else Color(0x{light:08X})",
+                camel(name)
+            ));
+        }
+        for (name, token) in &theme.text {
+            let mut args = vec![format!("fontSize = {}.sp", crate::text::num(token.size))];
+            if let Some(line) = token.line {
+                args.push(format!("lineHeight = {}.sp", crate::text::num(line)));
+            }
+            if let Some(weight) = token.weight {
+                args.push(format!("fontWeight = FontWeight.{}", kotlin_weight(weight)));
+            }
+            code.line(format!("val {} = TextStyle({})", camel(name), args.join(", ")));
+        }
+    });
+    code.finish()
+}
+
+/// `Tokens` for SwiftUI.
+pub fn emit_swift(theme: &Theme) -> String {
+    let mut code = Code::default();
+    code.line("// Generated by twinui from theme.toml. Do not edit.");
+    code.line("");
+    code.line("import SwiftUI");
+    code.line("import UIKit");
+    code.line("");
+    code.line("/// The app's theme.toml: colors follow the system's light or dark mode.");
+    code.block("enum Tokens", "", |code| {
+        for (name, (light, dark)) in &theme.colors {
+            code.line(format!("static let {} = Color(UIColor {{ $0.userInterfaceStyle == .dark ? {} : {} }})", camel(name), ui_color(*dark), ui_color(*light)));
+        }
+        for (name, token) in &theme.text {
+            let weight = token.weight.map_or(String::new(), |w| format!(", weight: .{}", swift_weight(w)));
+            code.line(format!("static let {} = Font.system(size: {}{weight})", camel(name), crate::text::num(token.size)));
+        }
+    });
+    code.finish()
+}
+
+fn ui_color(argb: u32) -> String {
+    let channel = |shift: u32| format!("{:.3}", ((argb >> shift) & 0xFF) as f64 / 255.0);
+    format!("UIColor(red: {}, green: {}, blue: {}, alpha: {})", channel(16), channel(8), channel(0), channel(24))
+}

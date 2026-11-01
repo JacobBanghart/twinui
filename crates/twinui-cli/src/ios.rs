@@ -44,6 +44,10 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         let _ = std::fs::remove_file(stale);
     }
 
+    let tokens = screens.join("Tokens.swift");
+    write(&tokens, twinui_dsl::theme::emit_swift(&project.theme))?;
+    files.push(tokens);
+
     let installs: String = project
         .capabilities
         .iter()

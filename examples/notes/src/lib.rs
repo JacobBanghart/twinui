@@ -146,8 +146,8 @@ twinui::screen! {
     view(on_appear: appeared) {
         // One scrolling list: everything above the notes is its header, so nothing is cut
         // off in landscape.
-        List(notes, padding: 16, on_select: open) |note, index| {
-            header(spacing: 12) {
+        List(notes, padding: lg, on_select: open) |note, index| {
+            header(spacing: md) {
                 Row(spacing: 12) {
                     Image(asset: "icon.png", label: "Notes icon", size: 40, shape: rounded)
                     Text("Notes", style: title)
@@ -170,14 +170,15 @@ twinui::screen! {
                     Button("Clear", action: clear, style: destructive, id: "notes-clear")
                 }
                 if has_notes {
-                    Card(action: open_latest, id: "notes-latest") {
-                        Text("Newest note", style: caption, weight: semibold, upper: true)
+                    Card(action: open_latest, id: "notes-latest", radius: card, background: card,
+                         border: card_border, shadow: 4) {
+                        Text("Newest note", style: label, color: accent, upper: true)
                         Text(latest, style: headline, lines: 1)
                     }
                 }
             }
             Text(note.text)
-            Text(note.added, style: caption)
+            Text(note.added, style: caption, color: muted)
             Button("✕", action: remove(index), style: plain, label: "Delete note")
         }
     }
