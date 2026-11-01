@@ -27,6 +27,7 @@ tint = { light = "#785AB0", dark = "#B8A6DA" }
 on_primary = "#FFFFFF"
 on_primary_soft = "#CCFFFFFF"
 on_primary_faint = "#B3FFFFFF"
+on_primary_wash = "#33FFFFFF"
 emergency_idle = "#EF4444"
 emergency_active = "#B91C1C"
 

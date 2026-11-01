@@ -205,6 +205,16 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   ui-compare. Use nijii's emulator scripts and its load budget.
   *Done when* docs/comparisons/nijii-home/ has the report, with each difference listed as
   "twinui can't express it", "generator bug" or "acceptable", and what fixing each would take.
+  Part 1, done 2026-11-01: the generated Home vs nijii's light `home` golden (the reference
+  the hand-written app is gated against), same data. docs/comparisons/nijii-home/report.md:
+  12.7% → 10.7% pixels changed after fixing two generator bugs it found (theme text styles
+  shadowed by built-ins of the same name; rigid Cards' contents filling the row) and adding
+  Card padding_x/padding_y. What's left is classified there: vertical spacing (tuning), and
+  can't-express gaps (overlays/badge, letter spacing, Image from a file, a sweep fill, a
+  per-second timer). Left for this item: build the hand-written rust-port Android app, put it
+  through a Home scenario with ui-capture (onboard Margaret Smith + one contact, as nijii's
+  maestro/states/home.yaml does) to diff its accessibility tree against the generated one;
+  then tick.
 
 ## Questions for the owner
 

@@ -146,7 +146,7 @@ pub enum ButtonStyle {
 }
 
 pub enum Element {
-    Column { spacing: f64, padding: f64, children: Vec<Element> },
+    Column { spacing: f64, padding: f64, look: Look, children: Vec<Element> },
     Row { spacing: f64, children: Vec<Element> },
     Text { source: TextSource, style: TextStyle, options: TextOptions },
     /// A rounded, bordered container; with an action, tappable and read as one element.
@@ -162,6 +162,11 @@ pub enum Element {
         shadow: Option<f64>,
         /// Its natural size in a Row, instead of a share of the width.
         rigid: bool,
+        /// Children centered across (otherwise leading).
+        center: bool,
+        /// Horizontal and vertical padding, where they differ from `padding`.
+        padding_x: f64,
+        padding_y: f64,
         children: Vec<Element>,
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
@@ -177,7 +182,7 @@ pub enum Element {
     Button { title: String, action: ActionRef, style: ButtonStyle, label: Option<String> },
     Toggle { title: String, field: Ident },
     /// A vertically scrolling column.
-    Scroll { spacing: f64, padding: f64, children: Vec<Element> },
+    Scroll { spacing: f64, padding: f64, look: Look, children: Vec<Element> },
     /// Rows for each item; the header scrolls with them, laid out as a column.
     List {
         field: Ident,
@@ -202,6 +207,14 @@ pub struct Asset {
     pub file: String,
     /// `twin_asset_<stem>`: an Android drawable and an iOS image set.
     pub resource: String,
+}
+
+/// How a column-like container looks: children centered across, a background color.
+#[derive(Clone, Default)]
+pub struct Look {
+    pub center: bool,
+    /// A color from theme.toml, behind the container and its padding.
+    pub background: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -752,22 +765,27 @@ impl Checker<'_> {
                 let border = args.color(self, "border");
                 let shadow = args.number(self, "shadow");
                 let rigid = args.flag(self, "rigid");
+                let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
+                let padding_x = args.number(self, "padding_x").unwrap_or(padding);
+                let padding_y = args.number(self, "padding_y").unwrap_or(padding);
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, shadow, rigid, children }
+                Element::Card { spacing, padding, radius, action, background, border, shadow, rigid, center, padding_x, padding_y, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let padding = args.number(self, "padding").unwrap_or(0.0);
+                let look = self.look(&mut args);
                 let children = self.children(node);
-                Element::Column { spacing, padding, children }
+                Element::Column { spacing, padding, look, children }
             }
             "Scroll" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let padding = args.number(self, "padding").unwrap_or(0.0);
+                let look = self.look(&mut args);
                 self.scrolls += 1;
                 let children = self.children(node);
                 self.scrolls -= 1;
-                Element::Scroll { spacing, padding, children }
+                Element::Scroll { spacing, padding, look, children }
             }
             "Row" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -785,12 +803,14 @@ impl Checker<'_> {
                 };
                 let style = match args.named("style") {
                     None => TextStyle::Body,
+                    // The app's theme.toml styles come first: an app naming its own "headline" means
+                    // that one, not the platform's.
                     Some(Value::Ident(name)) => match name.to_string().as_str() {
+                        token if self.theme.text.contains_key(token) => TextStyle::Token(token.to_owned()),
                         "title" => TextStyle::Title,
                         "headline" => TextStyle::Headline,
                         "body" => TextStyle::Body,
                         "caption" => TextStyle::Caption,
-                        token if self.theme.text.contains_key(token) => TextStyle::Token(token.to_owned()),
                         other => {
                             let mut styles: Vec<String> = ["title", "headline", "body", "caption"].map(String::from).to_vec();
                             styles.extend(self.theme.text.keys().cloned());
@@ -1131,6 +1151,13 @@ impl Checker<'_> {
             Some(id) => Element::Tagged { id, inner: Box::new(element) },
             None => element,
         }
+    }
+
+    /// `align: start | center` and `background: color`.
+    fn look(&mut self, args: &mut Args) -> Look {
+        let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
+        let background = args.color(self, "background");
+        Look { center, background }
     }
 
     fn children(&mut self, node: &Node) -> Vec<Element> {
