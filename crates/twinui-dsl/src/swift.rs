@@ -235,7 +235,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             self::element(code, inner, parent);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({})", swift_str(id))));
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, shadow, rigid, center, padding_x, padding_y, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
@@ -252,7 +252,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 } else {
                     code.line(format!(".padding(.horizontal, {}).padding(.vertical, {})", num(*padding_x), num(*padding_y)));
                 }
-                if !*rigid {
+                if let Some(size) = size {
+                    code.line(format!(".frame(width: {0}, height: {0})", num(*size)));
+                } else if !*rigid {
                     code.line(format!(".frame(maxWidth: .infinity, alignment: {across})"));
                 }
                 code.line(format!(".background({shape}.fill({fill}))"));
@@ -464,6 +466,10 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
+        Element::Gap(size) => match parent {
+            Parent::Row | Parent::RowRigid => code.line(format!("Color.clear.frame(width: {})", num(*size))),
+            _ => code.line(format!("Color.clear.frame(height: {})", num(*size))),
+        },
         Element::Spacer => code.line("Spacer()"),
     }
 }

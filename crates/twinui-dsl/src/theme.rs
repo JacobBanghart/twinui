@@ -144,6 +144,7 @@ pub fn emit_kotlin(theme: &Theme, package: &str) -> String {
         "androidx.compose.runtime.Composable",
         "androidx.compose.ui.graphics.Color",
         "androidx.compose.ui.text.TextStyle",
+        "androidx.compose.ui.text.style.LineHeightStyle",
         "androidx.compose.ui.text.font.FontWeight",
         "androidx.compose.ui.unit.sp",
     ] {
@@ -162,6 +163,9 @@ pub fn emit_kotlin(theme: &Theme, package: &str) -> String {
             let mut args = vec![format!("fontSize = {}.sp", crate::text::num(token.size))];
             if let Some(line) = token.line {
                 args.push(format!("lineHeight = {}.sp", crate::text::num(line)));
+                // The whole line box, as on iOS: Compose's default trims the space above the
+                // first line and below the last, so one line would measure only its glyphs.
+                args.push("lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)".into());
             }
             if let Some(weight) = token.weight {
                 args.push(format!("fontWeight = FontWeight.{}", kotlin_weight(weight)));
