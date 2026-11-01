@@ -530,13 +530,18 @@ twinui::screen! {
             ScreenHeader(heading: "Contacts", tag: "contacts-title", back_tag: "contacts-back")
             Scroll(spacing: 0, padding: lg, background: background) {
                 if empty {
-                    Column(spacing: md, padding: xxl, align: center) {
+                    // nijii: 60 above and below (xxl here + 28), md between, sm more under the circle
+                    // and above the buttons.
+                    Column(spacing: 0, padding: xxl, align: center) {
                         Spacer(size: 28)
                         Card(size: 88, radius: round, background: primary_light, border: primary_light, padding: 0) {
                             Icon("person.2.fill", size: 40, color: primary, decorative: true)
                         }
+                        Spacer(size: 20)
                         Text("No Emergency Contacts", style: title, color: text, align: center)
+                        Spacer(size: md)
                         Text("Add people to call or text when they wander.", style: body, color: text_secondary, align: center)
+                        Spacer(size: 20)
                         AddButtons(add_tag: "contacts-empty-add", import_tag: "contacts-empty-import")
                     }
                 } else {

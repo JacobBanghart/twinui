@@ -22,8 +22,8 @@ NIJII="${NIJII:-$HOME/github/nijii-app}"
 STATES="${STATES:-$(cd "$(dirname "$0")/.." && pwd)/examples/nijii-home/ui-states}"
 
 find_id() { # the center of the node with this resource-id, if it's on screen
-  "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
-  "$ADB" shell cat /sdcard/ui.xml | python3 -Ic '
+  timeout 90 "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
+  timeout 90 "$ADB" shell cat /sdcard/ui.xml | python3 -Ic '
 import re, sys, xml.etree.ElementTree as ET
 for n in ET.fromstring(sys.stdin.read()).iter("node"):
     if n.get("resource-id") == sys.argv[1]:
@@ -37,36 +37,54 @@ tap_id() { # tap the node with this resource-id, scrolling down to it if it's be
   until at="$(find_id "$1")"; [ -n "$at" ]; do
     tries=$((tries + 1))
     [ "$tries" -le 6 ] || { echo "ui-diff-capture: no node with id $1" >&2; return 1; }
-    "$ADB" shell input swipe 540 1700 540 900 300
+    # Up by a third of the screen, whatever its size.
+    timeout 90 "$ADB" shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 35 / 100)) 300
     sleep 1
   done
-  "$ADB" shell input tap $at
+  timeout 90 "$ADB" shell input tap $at
   sleep 1
 }
 APP="${APP:-dev.twinui.nijiihome}"
-DPI="$("$ADB" shell wm density | grep -oE '[0-9]+' | tail -1)"
+DPI="$(timeout 90 "$ADB" shell wm density | grep -oE '[0-9]+' | tail -1)"
+read -r W H < <(timeout 90 "$ADB" shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
 
 set_mode() {
   case "$1" in
-    light) "$ADB" shell cmd uimode night no; "$ADB" shell settings put system font_scale 1.0 ;;
-    dark) "$ADB" shell cmd uimode night yes; "$ADB" shell settings put system font_scale 1.0 ;;
-    large-text) "$ADB" shell cmd uimode night no; "$ADB" shell settings put system font_scale 1.3 ;;
+    light) timeout 90 "$ADB" shell cmd uimode night no; timeout 90 "$ADB" shell settings put system font_scale 1.0 ;;
+    dark) timeout 90 "$ADB" shell cmd uimode night yes; timeout 90 "$ADB" shell settings put system font_scale 1.0 ;;
+    large-text) timeout 90 "$ADB" shell cmd uimode night no; timeout 90 "$ADB" shell settings put system font_scale 1.3 ;;
   esac >/dev/null
 }
 
 capture_state() { # capture_state <mode> <state>: launch, tap to the state, save it
   local mode="$1" state="$2" shot="$out/$1/$2${SUFFIX:-}"
+  # RESUME: a state already captured (all three files) is kept.
+  if [ -n "${RESUME:-}" ] && [ -s "$shot.png" ] && [ -s "$shot.xml" ] && [ -s "$shot.layout.json" ]; then
+    return 0
+  fi
+  # A state is all three files or none: a half-written one (a dropped device) would pass for
+  # captured in the cache.
+  rm -f "$shot".png "$shot".xml "$shot".layout.json
+  capture_files "$mode" "$state" "$shot" || { rm -f "$shot".png "$shot".xml "$shot".layout.json; return 1; }
+}
+
+capture_files() {
+  local mode="$1" state="$2" shot="$3"
   # A fresh process per state, so each starts from the sample data.
-  "$ADB" shell am force-stop "$APP" || return 1
-  "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null || return 1
+  timeout 90 "$ADB" shell am force-stop "$APP" || return 1
+  timeout 90 "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null || return 1
   sleep 2
   if [ -f "$STATES/$state" ]; then
     while read -r id; do [ -z "$id" ] || tap_id "$id" || return 1; done <"$STATES/$state"
     sleep 1
   fi
-  "$ADB" exec-out screencap -p >"$shot.png" || return 1
-  "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null || return 1
-  "$ADB" pull /sdcard/ui.xml "$shot.xml" >/dev/null || return 1
+  # Through a file: on a device with several displays (a foldable), screencap writes a warning
+  # to its output ahead of the image.
+  timeout 90 "$ADB" shell screencap -p /sdcard/shot.png >/dev/null || return 1
+  timeout 90 "$ADB" pull /sdcard/shot.png "$shot.png" >/dev/null || return 1
+  python3 -Ic 'import sys; sys.exit(open(sys.argv[1], "rb").read(8) != b"\x89PNG\r\n\x1a\n")' "$shot.png" || return 1
+  timeout 90 "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null || return 1
+  timeout 90 "$ADB" pull /sdcard/ui.xml "$shot.xml" >/dev/null || return 1
   python3 -I "$NIJII/maestro/extract_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json" || return 1
   echo "== $mode / $state${SUFFIX:-}"
 }

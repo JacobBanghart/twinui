@@ -52,7 +52,7 @@ all text rendering, plus the two things twinui can't express yet (letter spacing
 
 ## Light, dark and large text, against the hand-written app
 
-`scripts/ui-diff nijii home` (all of [modes/report.md](modes/report.md); one command: boots the
+`scripts/ui-diff nijii home` (now part of [devices/nijii-pixel7](devices/nijii-pixel7/report.md); one command: boots the
 emulator, captures both apps in each mode, diffs pixels, test-ID bounds and the TalkBack tree).
 
 | mode | pixels changed | worst bounds Δ (dp) |
@@ -78,8 +78,9 @@ emulator, captures both apps in each mode, diffs pixels, test-ID bounds and the 
 
 ## Three screens × four datasets × three modes
 
-`scripts/ui-diff nijii home settings contacts-list`: all 36 pairs in
-[matrix/report.md](matrix/report.md). The datasets (examples/nijii-home/datasets) go into the
+`scripts/ui-diff nijii home settings contacts-list`: all 36 pairs for the Pixel 7 in
+[devices/nijii-pixel7](devices/nijii-pixel7/report.md), and the same on three more devices
+below. The datasets (examples/nijii-home/datasets) go into the
 hand-written app's database and twinui's files dir: **empty** (a one-letter name, nothing
 else), **typical**, **extreme** (120-char name, 60 contacts, 2,000-char notes, 90-char
 unbroken words) and **special** (emoji and ZWJ sequences, RTL Arabic, CJK, Greek, combining
@@ -112,6 +113,46 @@ What's left, all classified:
 - **The paintbrush** is Material extended's Brush now; alerts, the theme choice, dialing,
   the contact form, import and reordering are gaps in the example (marked "gap:").
 
+## Device sizes
+
+The full matrix (3 screens × 4 datasets × 3 modes) on four devices, API 36:
+`AVD=<name> scripts/ui-diff nijii home settings contacts-list`. Worst bounds Δ of any test ID
+not in the accepted list (examples/nijii-home/ui-states/accepted: touch targets, the name ID's
+width), and the most pixels changed, over light and dark:
+
+| device | screen | Home | Settings | Contacts | report |
+|---|---|---|---|---|---|
+| Pixel 7 (nijii-pixel7) | 1080×2400, 2.625× | 1.9 dp / 8.6% | 1.2 dp* / 5.4% | 2.3 dp / 9.6% | [report](devices/nijii-pixel7/report.md) |
+| small phone (twinui-small) | 720×1280, 2× | 1.0 dp / 3.5% | 1.0 dp / 5.3% | 1.0 dp / 3.7% | [report](devices/twinui-small/report.md) |
+| Pixel Tablet (twinui-tablet) | 2560×1600, 2× | 1.0 dp / 7.1% | 1.0 dp / 3.5% | 1.0 dp / 3.6% | [report](devices/twinui-tablet/report.md) |
+| Pixel Fold, open (twinui-fold) | 2208×1840, 2.625× | 1.9 dp / 8.2% | 1.2 dp / 4.6% | 2.3 dp** / 9.0% | [report](devices/twinui-fold/report.md) |
+
+\* but the Device ID value at the bottom edge, cut off by the screen in both: its text is
+4.6 dp wider in twinui (glyph widths). \*\* and a 0.8 dp sliver of the sixth contact's name at
+the bottom edge that only twinui shows (rows in fallback fonts drift a little).
+
+At 2× density both apps put every edge on the same pixel, so the small phone and the tablet are
+within 1 dp; at 2.625× the hand-written app's whole-pixel rounding (`.udp`) shows. Large text
+differs on every device by the line-height policy above, more on the longer screens. The tablet
+and fold get no layout of their own in either app (one column across the width); neither is
+adapted to large screens yet.
+
+Running it found and fixed:
+
+- **Edge to edge** (a twinui change): the generated activity padded every screen by all the
+  system bars, so scrolling content stopped 24 dp above the navigation bar. Now the host pads
+  the top and sides, a Scroll or List pads its content's end above the bar (so it scrolls on
+  under it, as Android recommends and as SwiftUI does), and a screen that doesn't scroll pads
+  its bottom. This is what put the Device ID row at the same place in both.
+- **The empty Contacts state** spaced its circle, title and buttons by the column's spacing
+  instead of nijii's 20/12/20.
+- **The harness**: the fold has two displays, so `screencap` wrote a warning into the PNG
+  (screenshots now go through a file and are checked); a state is now all three files or none,
+  and a rerun resumes from the states already captured; every adb call has a time limit; when
+  an emulator goes away mid-run it's booted again and the run carries on (the tablet and fold
+  do that now and then); `GPU=swiftshader_indirect` for them, whose display context breaks
+  under `-gpu guest` when the font scale changes; `adb root` is retried.
+
 ## Differences
 
 | Difference | Kind | What it takes |
@@ -133,3 +174,42 @@ What's left, all classified:
 - The hand-written rust-port app itself, run through ui-capture for its accessibility tree
   (this pass compares pixels against the golden only).
 - Dark and large-text modes, and the `home-emergency-active` state.
+
+## Build size
+
+Release builds, R8-shrunk, per ABI (arm64-v8a); what a phone downloads from an AAB is close to
+this. Measured 2026-11-01.
+
+| | hand-written (kmp, every screen) | twinui (examples/nijii-home: 3 screens) |
+|---|---|---|
+| dex | 1.59 MB (2.64 MB raw) | 0.89 MB (1.48 MB raw) |
+| native | 1.29 MB: bundled SQLite 1.28 | 0.95 MB: the app's Rust 0.76, JNA 0.18 |
+| resources + assets | 1.90 MB: images ~0.9, an icon font 0.17, translations | 0.09 MB |
+| **total** | **~4.8 MB** | **~2.0 MB** |
+
+The two aren't the same app, so the totals don't compare. The hand-written app's bulk is its own
+content (SQLite, images, translations), which a full twinui port would carry too: its Rust core
+would bundle SQLite (rusqlite's is about the same size).
+
+What twinui itself adds over a hand-written Compose app:
+
+- **JNA**: 0.18 MB native + 0.10 MB dex. UniFFI's Kotlin bindings call Rust through JNA; there's
+  no JNI backend upstream yet. The largest fixed cost.
+- **Bindings**: 0.09 MB dex (0.07 for the app's three models, 0.03 for twinui's runtime).
+- **The Rust library**: 0.76 MB with the workspace's current release profile (`-O3`, thin LTO,
+  stripped), including Rust's std, UniFFI's scaffolding and serde_json (the example's dataset
+  reader). Size-oriented settings shrink it:
+
+  | profile | libnijii_home.so |
+  |---|---|
+  | `-O3`, thin LTO (now) | 759 KB |
+  | fat LTO, 1 codegen unit | 704 KB (−7%) |
+  | + `opt-level = "s"` | 626 KB (−18%) |
+  | + `opt-level = "z"` | 592 KB (−22%) |
+
+  For UI glue `"s"` costs nothing noticeable; an app with heavy Rust logic might keep `-O3`.
+
+What could be shed: the size profile above (−130 KB per ABI, an app's choice in its workspace
+Cargo.toml; twinui could suggest it in a generated template); JNA, only by a JNI backend for
+UniFFI (a big piece of work upstream); Material's extended icons are already only added when a
+screen uses one and R8 keeps just the icons used. Compose itself is the same in both.

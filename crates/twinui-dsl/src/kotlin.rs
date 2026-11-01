@@ -64,6 +64,12 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.foundation.layout.WindowInsets",
+    "androidx.compose.foundation.layout.WindowInsetsSides",
+    "androidx.compose.foundation.layout.asPaddingValues",
+    "androidx.compose.foundation.layout.only",
+    "androidx.compose.foundation.layout.safeDrawing",
+    "androidx.compose.foundation.layout.windowInsetsPadding",
     "androidx.compose.ui.text.style.TextAlign",
     "androidx.compose.material3.DividerDefaults",
     "androidx.compose.material3.HorizontalDivider",
@@ -197,6 +203,14 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
                 code.line(format!("store.model.{}()", camel(&action.to_string())));
                 code.line("onPauseOrDispose {}");
             });
+        }
+        // Edge to edge: the host pads the top and sides. Scrolling content runs on under the
+        // navigation bar and pads its end above it; a screen that doesn't scroll pads its bottom.
+        let mut scrolls = false;
+        screen.root.visit(&mut |e| scrolls |= matches!(e, Element::Scroll { .. } | Element::List { .. }));
+        if !scrolls {
+            code.line("@Suppress(\"NAME_SHADOWING\")");
+            code.line("val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
         }
         element(code, &screen.root, Parent::Root);
     });
@@ -530,6 +544,8 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 modifier.push_str(&format!(".background(Tokens.{})", camel(color)));
             }
             modifier.push_str(".verticalScroll(rememberScrollState())");
+            // Inside the scroll: the end of the content clears the navigation bar.
+            modifier.push_str(".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
             if *padding > 0.0 {
                 modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
             }
@@ -557,7 +573,11 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             let select = on_select.as_ref().map(|action| {
                 format!(".clickable {{ store.model.{}({index}.toUInt()) }}", camel(&action.to_string()))
             });
-            let padding = if *padding > 0.0 { format!(", contentPadding = PaddingValues({}.dp)", num(*padding)) } else { String::new() };
+            // The last row clears the navigation bar.
+            let p = num(*padding);
+            let padding = format!(
+                ", contentPadding = PaddingValues(start = {p}.dp, top = {p}.dp, end = {p}.dp, bottom = {p}.dp + WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())"
+            );
             code.block(format!("LazyColumn(modifier = {modifier}{padding})"), "", |code| {
                 if !header.is_empty() {
                     // The header is the list's first item, so it scrolls with the rows.
