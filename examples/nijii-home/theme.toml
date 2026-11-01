@@ -30,12 +30,22 @@ on_primary_faint = "#B3FFFFFF"
 on_primary_wash = "#33FFFFFF"
 emergency_idle = "#EF4444"
 emergency_active = "#B91C1C"
+error = "#EF4444"
+clear = "#00000000"
 
 [text]
-headline = { size = 24, line = 32, weight = "bold" }
+# nijii's spec/design-tokens.json typography, with its letter spacing.
+headline = { size = 24, line = 32, weight = "bold", tracking = -0.25 }
+title = { size = 20, line = 28, weight = "semibold" }
 body_bold = { size = 16, line = 24, weight = "semibold" }
 body = { size = 16, line = 24 }
-caption = { size = 13, line = 18 }
-small = { size = 11, line = 16 }
+caption = { size = 13, line = 18, tracking = 0.1 }
+small = { size = 11, line = 16, tracking = 0.2 }
+# ThemedText type="subtitle": 20 bold with the font's own line height, padding included (RN's
+# and TextView's default).
+subtitle = { size = 20, weight = "bold", font_padding = true }
 # nijii draws the quick actions' emoji at 22 on a 24 line (rnTextStyle(22f, 24f)).
 emoji = { size = 22, line = 24 }
+# Settings' theme choices: the emoji at 24 on 24, the label 14 on 24.
+emoji_large = { size = 24, line = 24 }
+option = { size = 14, line = 24 }

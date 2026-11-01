@@ -89,9 +89,9 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 |---|---|---|---|
 | `Column` | `spacing`, `padding` | `VStack` | `Column` |
 | `Scroll` | `spacing`, `padding` | `ScrollView` + `VStack` | `Column` + `verticalScroll` |
-| `Row` | `spacing` | `HStack` | `Row` |
+| `Row` | `spacing`, `align: center` (children at natural width, centered) | `HStack` | `Row` |
 | `Stack` | `align: center\|top_start\|top_end\|bottom_start\|bottom_end`; children layered (a badge over a picture) | `ZStack` | `Box` |
-| `Text` | `"literal"` or a binding; `style: title\|headline\|body\|caption`, `weight`, `upper: true`, `lines`, `tracking` | `Text` | `Text` |
+| `Text` | `"literal"` or a binding; `style: title\|headline\|body\|caption`, `weight`, `upper: true`, `lines`, `tracking`, `align: center` | `Text` | `Text` |
 | `Card` | `padding` (or `padding_x`/`padding_y`), `spacing`, `radius`, `border_width`, `size` (a fixed square, contents centred), `action` (tappable, read as one element) | `VStack` + rounded border | `Column` + border, `clickable` |
 | `for x in items { }` | a `Vec<String>` or `Vec` of records field; children per item (not lazy) | `ForEach` | `forEach` |
 | `Icon` | an SF Symbols name (30 mapped to Material), `size`, `color`, `label` or `decorative: true` | `Image(systemName:)` | `Icon` (material-icons-core) |

@@ -253,6 +253,20 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   (examples/nijii-home/ui-states). Home with every dataset (light): all bounds within 1.9 dp
   after adding `Divider` (the info card's rule) and the info labels' tracking, which only the
   data showed. Both apps render every special case the same way (emoji, RTL, ellipsis).
+  Part 2, done 2026-11-01: Settings (light, typical/special): every test ID within 1.2 dp,
+  5.4% pixels. Added: Row/Text `align: center`, theme text `tracking` and `font_padding`
+  (TextView's includeFontPadding, which RN and nijii's natural-height text use), an error when a
+  component parameter shares a theme token's name (it silently replaced `style: title`; it
+  also caught two latent ones in Home), `trash.fill`. Seeding fixes: create the app's dirs as
+  the app, and label files with the app's own SELinux context (restorecon picked stale
+  categories after a reinstall, so the app was denied its database and showed onboarding).
+  ui-diff-capture scrolls to a test ID below the fold. Left as gaps: alerts (delete, copy),
+  applying the theme choice, the system's dark mode in Rust, icons outside Material core
+  (paintbrush). Acceptable: twinui keeps Android's 48 dp minimum touch target (nijii turns it
+  off to copy RN), so the back button's bounds are 48×48; an emoji's fallback font makes its
+  line taller in Compose (the theme options' labels sit ~4 dp lower).
+  Next: contacts-list (Contacts screen: rows with role, alert-circle badge, call/edit buttons,
+  Add/Import), then all modes and datasets for the three screens.
 
 - [ ] **14. Device sizes.**
   The same comparisons on a small phone, a tablet and a foldable (new AVDs; one emulator at a

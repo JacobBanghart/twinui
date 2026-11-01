@@ -64,6 +64,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.ui.text.style.TextAlign",
     "androidx.compose.material3.DividerDefaults",
     "androidx.compose.material3.HorizontalDivider",
     "androidx.compose.material3.VerticalDivider",
@@ -359,16 +360,20 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 }
             });
         }
-        Element::Row { spacing, children } => {
+        Element::Row { spacing, center, children } => {
             code.line("Row(");
             code.indent(|code| {
                 code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
-                code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                if *center {
+                    code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp, Alignment.CenterHorizontally),", num(*spacing)));
+                } else {
+                    code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                }
                 code.line("verticalAlignment = Alignment.CenterVertically,");
             });
             code.block(")", "", |code| {
-                // Inside a container at its natural size, nothing in the row fills either.
-                let rigid = parent == Parent::Wrap;
+                // Inside a container at its natural size, or centered, nothing in the row fills.
+                let rigid = parent == Parent::Wrap || *center;
                 for (child, child_parent) in children.iter().zip(row_parents(children)) {
                     self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
                 }
@@ -427,8 +432,13 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     code.line(format!("maxLines = {lines},"));
                     code.line("overflow = TextOverflow.Ellipsis,");
                 }
+                if options.center {
+                    code.line("textAlign = TextAlign.Center,");
+                }
                 if parent == Parent::Row {
                     code.line(format!("modifier = Modifier.weight(1f){tag},"));
+                } else if options.center {
+                    code.line(format!("modifier = Modifier.fillMaxWidth(){tag},"));
                 } else if !tag.is_empty() {
                     code.line(format!("modifier = Modifier{tag},"));
                 }

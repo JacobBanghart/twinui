@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts a dataset (examples/nijii-home/datasets/<name>.json: profile, contacts, destinations, as
-# nijii's database columns) into an app on the emulator, so both sides of a diff show the same
+# nijii's database columns; settings as key/value rows) into an app on the emulator, so both sides of a diff show the same
 # data. Needs a rootable image (google_apis) for `adb root`.
 #
 #   scripts/ui-diff-seed nijii  <dataset.json>   rows into the hand-written app's Room database
@@ -18,18 +18,23 @@ NIJII="${NIJII:-$HOME/github/nijii-app}"
 CACHE="${CACHE:-$HOME/.cache/twinui-ui-diff}"
 "$ADB" root >/dev/null; "$ADB" wait-for-device
 
-put() { # put <local file> <app> <path in the app's data dir>
-  local uid; uid="$("$ADB" shell stat -c %u "/data/data/$2")"
+put() { # put <local file> <app> <path in the app's data dir>, owned and labelled as the app's
+  local uid ctx dir; dir="$(dirname "$3")"
+  uid="$("$ADB" shell stat -c %u "/data/data/$2")"
+  # The app's own SELinux label, with its per-app categories. restorecon can pick stale
+  # categories after a reinstall, and then the app is denied its own files.
+  ctx="$("$ADB" shell stat -c %C "/data/data/$2")"
+  # A fresh install has no files/ yet; what adb creates is root's, which the app can't open
+  # (it would start a new, empty database instead).
+  "$ADB" shell "cd /data/data/$2 && mkdir -p $dir && d=$dir && while [ \"\$d\" != . ]; do chown $uid:$uid \$d; chmod 771 \$d; chcon $ctx \$d; d=\$(dirname \$d); done"
   "$ADB" push "$1" "/data/data/$2/$3" >/dev/null
-  "$ADB" shell "chown $uid:$uid /data/data/$2/$3 && chmod 600 /data/data/$2/$3 && restorecon /data/data/$2/$3"
+  "$ADB" shell "chown $uid:$uid /data/data/$2/$3 && chmod 600 /data/data/$2/$3 && chcon $ctx /data/data/$2/$3"
 }
 
 case "$side" in
   twinui)
     app=dev.twinui.nijiihome
     "$ADB" shell am force-stop "$app"
-    "$ADB" shell "mkdir -p /data/data/$app/files"
-    "$ADB" shell "chown \$(stat -c %u /data/data/$app):\$(stat -c %u /data/data/$app) /data/data/$app/files"
     put "$dataset" "$app" files/dataset.json
     ;;
   nijii)
@@ -52,6 +57,8 @@ db, data = sqlite3.connect(sys.argv[1]), json.load(open(sys.argv[2], encoding="u
 profile_cols = [r[1] for r in db.execute("PRAGMA table_info(profile)") if r[1] not in ("id", "created_at", "updated_at")]
 values = {c: data["profile"].get(c) for c in profile_cols}
 db.execute(f"UPDATE profile SET {', '.join(f'{c} = ?' for c in profile_cols)}", list(values.values()))
+for key, value in data.get("settings", {}).items():
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, value))
 for table in ("contacts", "destinations"):
     db.execute(f"DELETE FROM {table}")
     for i, row in enumerate(data.get(table, [])):
