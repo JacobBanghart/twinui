@@ -179,8 +179,14 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   Symbols names mapped to Material core icons (check.rs ICONS; the app depends on
   material-icons-core 1.7.8, outside the BOM); `for item in items { … }` over a Vec<String> or
   Vec of records, laid out by the parent (not lazy). Checked on the emulator: the card's
-  chevron, NoteDetail's "Other notes". Left: `component!` (reusable pieces with parameters);
-  then the Home sketch as a real screen.
+  chevron, NoteDetail's "Other notes".
+  Part 4, done 2026-11-01: `component Name(param, …) { … }` inside a screen! (after the impl,
+  before the view), expanded inline where used: each parameter is replaced by the argument
+  (values, actions incl. `f(index)`, conditions, `for` lists, path items), so errors point at
+  the call site; components may use components (not themselves); `id:` wraps the expansion.
+  Screen-local only: sharing components across screens needs the macro to see other files
+  (later, if wanted). Left: the Home sketch as a real screen (examples/nijii-home, with local
+  stand-ins for nijii's types and nijii's design tokens in its theme.toml).
 
 - [ ] **11. nijii Home: generated vs hand-written.**
   A scratch app crate on nijii's rust-port core (branch rust-port, `core/`) with the Home
