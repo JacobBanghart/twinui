@@ -2,7 +2,9 @@ package dev.twinui.runtime
 
 import android.app.Activity
 import android.app.Application
+import android.content.ComponentCallbacks
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -14,6 +16,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import java.lang.ref.WeakReference
+import java.util.Locale
+import uniffi.twinui.platformChanged
+import uniffi.twinui.platformStarted
 
 /**
  * What capabilities share in the app's process: the application, the activity in front (to
@@ -32,6 +37,16 @@ object TwinRuntime {
 
     fun install(application: Application) {
         this.application = application
+        // What Rust can't ask the platform for itself (twinui::platform), now and on every change.
+        platformStarted(application.filesDir.absolutePath, Locale.getDefault().toLanguageTag(), dark(application.resources.configuration))
+        application.registerComponentCallbacks(object : ComponentCallbacks {
+            override fun onConfigurationChanged(config: Configuration) {
+                platformChanged(Locale.getDefault().toLanguageTag(), dark(config))
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() {}
+        })
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, state: Bundle?) {
                 front = WeakReference(activity)
@@ -58,6 +73,9 @@ object TwinRuntime {
     fun onIntent(listener: (Intent) -> Unit) {
         intentListeners += listener
     }
+
+    private fun dark(config: Configuration) =
+        config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     /** The generated activity forwards onNewIntent here. */
     fun deliver(intent: Intent) {
