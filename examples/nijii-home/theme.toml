@@ -1,0 +1,38 @@
+# nijii's design tokens (nijii-app spec/design-tokens.json, rust-port), as twinui tokens.
+
+[spacing]
+xxs = 2
+xs = 4
+sm = 8
+md = 12
+lg = 16
+xl = 24
+xxl = 32
+
+# Radii are lengths too, so their names don't repeat the spacing scale.
+[radius]
+radius_md = 8
+radius_lg = 12
+radius_xl = 16
+round = 9999
+
+[colors]
+text = { light = "#171717", dark = "#FAFAFA" }
+text_secondary = { light = "#525252", dark = "#A3A3A3" }
+background = { light = "#FFFFFF", dark = "#0A0A0A" }
+card = { light = "#FFFFFF", dark = "#171717" }
+border = { light = "#E5E5E5", dark = "#262626" }
+primary_light = { light = "#E1D9F0", dark = "#3F2875" }
+tint = { light = "#785AB0", dark = "#B8A6DA" }
+on_primary = "#FFFFFF"
+on_primary_soft = "#CCFFFFFF"
+on_primary_faint = "#B3FFFFFF"
+emergency_idle = "#EF4444"
+emergency_active = "#B91C1C"
+
+[text]
+headline = { size = 24, line = 32, weight = "bold" }
+body_bold = { size = 16, line = 24, weight = "semibold" }
+body = { size = 16, line = 24 }
+caption = { size = 13, line = 18 }
+small = { size = 11, line = 16 }

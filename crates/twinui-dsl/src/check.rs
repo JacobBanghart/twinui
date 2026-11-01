@@ -160,6 +160,8 @@ pub enum Element {
         border: Option<String>,
         /// Elevation in points; none without it.
         shadow: Option<f64>,
+        /// Its natural size in a Row, instead of a share of the width.
+        rigid: bool,
         children: Vec<Element>,
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
@@ -749,8 +751,9 @@ impl Checker<'_> {
                 let background = args.color(self, "background");
                 let border = args.color(self, "border");
                 let shadow = args.number(self, "shadow");
+                let rigid = args.flag(self, "rigid");
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, shadow, children }
+                Element::Card { spacing, padding, radius, action, background, border, shadow, rigid, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -1175,8 +1178,13 @@ impl Checker<'_> {
                 }
             }
         }
-        let mut methods: Vec<String> = self.used_getters.iter().chain(&self.used_actions).map(|m| m.to_string()).collect();
-        methods.dedup();
+        // A method used in several places (a component used twice) is exported once.
+        let mut methods: Vec<String> = Vec::new();
+        for method in self.used_getters.iter().chain(&self.used_actions).map(|m| m.to_string()) {
+            if !methods.contains(&method) {
+                methods.push(method);
+            }
+        }
         for name in methods {
             add(name, &mut exported);
         }

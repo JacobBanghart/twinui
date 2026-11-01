@@ -1,0 +1,171 @@
+//! nijii's Home screen (rust-port android HomeScreen.kt / ios HomeView.swift) as one twinui
+//! screen!, for item 11's comparison against the hand-written one. The data comes from
+//! `sample()` here; the real app reads nijii's Rust core.
+//!
+//! What twinui can't express yet is noted where it's left out (search for "gap:").
+
+uniffi::setup_scaffolding!();
+
+/// Stands in for nijii's store until the comparison wires the real core in.
+fn sample() -> Home {
+    Home {
+        name: "Ada Lovelace".into(),
+        has_profile: true,
+        contacts: 2,
+        emergency: false,
+        seconds_left: 0,
+        info: vec![
+            InfoItem { label: "Health notes".into(), value: "Type 2 diabetes; carries glucose tabs".into() },
+            InfoItem { label: "Medications".into(), value: "Metformin 500 mg twice daily".into() },
+        ],
+    }
+}
+
+twinui::screen! {
+    pub struct Home {
+        name: String,
+        has_profile: bool,
+        contacts: i32,
+        emergency: bool,
+        seconds_left: i32,
+        info: Vec<InfoItem>,
+    }
+
+    /// One line of the emergency info card.
+    pub struct InfoItem {
+        pub label: String,
+        pub value: String,
+    }
+
+    impl Home {
+        /// Every time Home shows (nijii: useFocusEffect).
+        fn appeared(&mut self) {
+            *self = sample();
+        }
+
+        fn title(&self) -> String {
+            if self.has_profile { self.name.clone() } else { "Back to Safety".into() }
+        }
+
+        fn expired(&self) -> bool {
+            self.emergency && self.seconds_left == 0
+        }
+
+        fn button_title(&self) -> String {
+            match (self.emergency, self.expired()) {
+                (false, _) => "Start emergency".into(),
+                (true, true) => "Call 911 now".into(),
+                (true, false) => "Emergency in progress".into(),
+            }
+        }
+
+        fn button_subtitle(&self) -> String {
+            match (self.emergency, self.expired()) {
+                (false, _) => "Step-by-step help if your loved one is missing".into(),
+                (true, true) => "The search window has passed".into(),
+                (true, false) => format!("{}:{:02} left", self.seconds_left / 60, self.seconds_left % 60),
+            }
+        }
+
+        fn contacts_subtitle(&self) -> String {
+            match self.contacts {
+                0 => "None saved yet".into(),
+                n => format!("{n} saved"),
+            }
+        }
+
+        fn has_info(&self) -> bool {
+            !self.info.is_empty()
+        }
+
+        // gap: navigation targets. nijii opens Profile, Emergency, Contacts, Places, Readout and
+        // Settings; this example has only Home, so the taps do nothing.
+        fn open_profile(&mut self) {}
+        fn open_emergency(&mut self) {}
+        fn open_contacts(&mut self) {}
+        fn open_places(&mut self) {}
+        fn open_readout(&mut self) {}
+        fn open_settings(&mut self) {}
+    }
+
+    component QuickAction(emoji, title, subtitle, tap, tag) {
+        // gap: nijii puts the emoji on a 44 pt primary_light circle; Text has no background.
+        Card(action: tap, id: tag, radius: radius_lg, background: card, border: border, padding: lg,
+             spacing: xs) {
+            Text(emoji, style: headline)
+            Text(title, style: body_bold, color: text)
+            Text(subtitle, style: caption, color: text_secondary)
+        }
+    }
+
+    component EmergencyButton(fill) {
+        // gap: nijii's active button sweeps a lighter fill across as the search window runs out
+        // (a partial-width background); twinui has no such fill.
+        Card(action: open_emergency, id: "home-start-emergency", radius: radius_xl, background: fill,
+             border: fill, shadow: 4, padding: lg) {
+            Row(spacing: md) {
+                Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
+                Column(spacing: 0) {
+                    Text(button_title, style: body_bold, color: on_primary)
+                    Text(button_subtitle, style: caption, color: on_primary_soft)
+                }
+                Icon("chevron.right", size: 20, color: on_primary_faint, decorative: true)
+            }
+        }
+    }
+
+    view(on_appear: appeared) {
+        Scroll(spacing: lg, padding: lg) {
+            Row(spacing: md) {
+                Column(spacing: xxs) {
+                    if has_profile {
+                        Text("Caring for", style: caption, color: text_secondary, weight: semibold, upper: true)
+                    }
+                    Text(title, style: headline, color: text, lines: 1)
+                }
+                // gap: the profile photo (a file path) and the pencil badge over it.
+                Card(action: open_profile, id: "home-profile", radius: round, background: primary_light,
+                     border: border, padding: md, rigid: true) {
+                    Icon("person.fill", size: 28, color: text_secondary, label: "Profile")
+                }
+            }
+            if emergency {
+                EmergencyButton(fill: emergency_active)
+            } else {
+                EmergencyButton(fill: emergency_idle)
+            }
+            Row(spacing: md) {
+                QuickAction(emoji: "📞", title: "Contacts", subtitle: contacts_subtitle, tap: open_contacts,
+                            tag: "home-contacts")
+                QuickAction(emoji: "📍", title: "Places", subtitle: "Where they might go", tap: open_places,
+                            tag: "home-places")
+            }
+            if has_profile {
+                Card(action: open_readout, id: "home-readout", radius: radius_lg, background: card,
+                     border: border, padding: lg, spacing: md) {
+                    Row(spacing: xxs) {
+                        Text("Emergency info", style: body_bold, color: text)
+                        Text("911 script", style: caption, color: tint, weight: semibold)
+                        Icon("chevron.right", size: 14, color: tint, decorative: true)
+                    }
+                    if has_info {
+                        for item in info {
+                            Column(spacing: xxs) {
+                                Text(item.label, style: small, color: text_secondary, weight: bold, upper: true)
+                                Text(item.value, style: body, color: text, lines: 2)
+                            }
+                        }
+                    }
+                }
+            }
+            Card(action: open_settings, id: "home-settings", radius: radius_lg, background: card,
+                 border: border, padding: lg) {
+                Row(spacing: sm) {
+                    Icon("gearshape", size: 18, color: text_secondary, decorative: true)
+                    Text("Settings", style: body, color: text)
+                    Icon("chevron.right", size: 16, color: text_secondary, decorative: true)
+                }
+            }
+        }
+    }
+}
