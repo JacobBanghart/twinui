@@ -220,3 +220,49 @@ fn icons_and_for_loops() {
     assert!(message.contains("`for` goes over a Vec<String> or Vec of records field; `count` isn't one"), "{message}");
     assert!(!message.contains("`n`"), "the loop's item is in scope: {message}");
 }
+
+#[test]
+fn components_expand_where_used() {
+    let screen = twinui_dsl::parse_screen(
+        quote! {
+            struct S { title: String, items: Vec<String> }
+            impl S { fn open(&mut self) {} fn pick(&mut self, index: u32) {} }
+            component Tile(heading, body, tap) {
+                Card(action: tap) { Text(heading, style: headline) Text(body) }
+            }
+            component Pair(left, right) {
+                Row { Tile(heading: left, body: right, tap: open) Tile(heading: "B", body: right, tap: open) }
+            }
+            view {
+                Column {
+                    Tile(heading: "Hello", body: title, tap: open, id: "tile")
+                    Pair(left: title, right: "x")
+                    List(items) |item, index| { Tile(heading: item, body: "row", tap: pick(index)) }
+                }
+            }
+        },
+        None,
+    )
+    .expect("components check");
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    assert!(kotlin.contains(".testTag(\"tile\")"), "{kotlin}");
+    assert!(kotlin.contains("text = store.title,"), "the parameter became the binding: {kotlin}");
+    assert!(kotlin.contains("store.model.pick(index.toUInt())"), "an indexed action through a parameter: {kotlin}");
+    assert_eq!(kotlin.matches("Column(").count(), 1 + 4 + 1, "the column, a card per tile (4), the list's header-less rows don't add one");
+}
+
+#[test]
+fn component_arguments_are_checked() {
+    let message = errors(quote! {
+        struct S { title: String }
+        impl S { fn open(&mut self) {} }
+        component Tile(heading, tap) { Card(action: tap) { Text(heading) } }
+        component Loop(x) { Loop(x: x) }
+        view { Column { Tile(heading: title, colour: "red") Tile(heading: missing, tap: open) Loop(x: "a") } }
+    });
+    assert!(message.contains("Tile has no parameter `colour` (it takes heading, tap)"), "{message}");
+    assert!(message.contains("Tile needs `tap:`"), "{message}");
+    assert!(message.contains("no field, method or list item named `missing`"), "errors inside point at the argument: {message}");
+    assert!(message.contains("component Loop uses itself"), "{message}");
+}
