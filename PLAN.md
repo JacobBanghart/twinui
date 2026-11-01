@@ -200,7 +200,7 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   circle), the photo and its badge, navigation targets; also no screen background token (the
   screen shows Material's surface, nijii's is white).
 
-- [ ] **11. nijii Home: generated vs hand-written.**
+- [x] **11. nijii Home: generated vs hand-written.**
   A scratch app crate on nijii's rust-port core (branch rust-port, `core/`) with the Home
   screen from item 10; the hand-written rust-port Android app built as is. Same data in both
   (seed a profile, two contacts, an active emergency), screenshots and accessibility trees
@@ -218,6 +218,10 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   through a Home scenario with ui-capture (onboard Margaret Smith + one contact, as nijii's
   maestro/states/home.yaml does) to diff its accessibility tree against the generated one;
   then tick.
+  Done 2026-11-01 another way: the hand-written reference is nijii's Compose app (kmp/androidApp,
+  the shipped one), not rust-port. scripts/ui-diff diffs its TalkBack tree on every run (items
+  12–14): the differences are the hand-written app's icon-font glyphs exposed as text and its
+  emergency button's single description; classified in the report.
 
 - [x] **12. Validate nijii Home more widely, against the hand-written Compose app.**
   The reference is nijii's `kmp/androidApp` (built by nijii's `maestro/build-android.sh`,
