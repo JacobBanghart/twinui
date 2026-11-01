@@ -178,14 +178,16 @@ pub enum Element {
         children: Vec<Element>,
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
-    If { condition: Ident, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
+    /// With `field`, the condition is that bool field of the row item named `condition`.
+    If { condition: Ident, field: Option<Ident>, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
     /// `for item in items { … }`: the children once per item, laid out by the parent (not lazy;
     /// for long lists use List).
     For { field: Ident, item: Ident, children: Vec<Element> },
     /// A symbol by its SF Symbols name; Android shows the mapped Material icon.
     Icon { name: String, material: &'static str, size: f64, color: Option<String>, label: Option<String> },
     /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
-    Tagged { id: String, inner: Box<Element> },
+    /// `id:` is a literal, or a String bound per row (`id: contact.name_id`).
+    Tagged { id: TextSource, inner: Box<Element> },
     TextField { field: Ident, placeholder: String, on_submit: Option<ActionRef> },
     Button { title: String, action: ActionRef, style: ButtonStyle, label: Option<String> },
     Toggle { title: String, field: Ident },
@@ -278,31 +280,60 @@ pub enum Shape {
     Circle,
 }
 
+impl Element {
+    /// This element and everything inside it, depth first.
+    pub fn visit(&self, f: &mut dyn FnMut(&Element)) {
+        f(self);
+        match self {
+            Element::Column { children, .. }
+            | Element::Row { children, .. }
+            | Element::Stack { children, .. }
+            | Element::Scroll { children, .. }
+            | Element::Card { children, .. }
+            | Element::For { children, .. } => children.iter().for_each(|c| c.visit(f)),
+            Element::Tagged { inner, .. } => inner.visit(f),
+            Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| c.visit(f)),
+            Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| c.visit(f)),
+            _ => {}
+        }
+    }
+}
+
 impl Screen {
     /// Every asset the screen shows, once each.
     pub fn assets(&self) -> Vec<Asset> {
-        fn walk(element: &Element, out: &mut Vec<Asset>) {
-            match element {
-                Element::Image { asset, .. } if !out.iter().any(|a| a.resource == asset.resource) => out.push(asset.clone()),
-                Element::Column { children, .. }
-                | Element::Row { children, .. }
-                | Element::Stack { children, .. }
-                | Element::Scroll { children, .. }
-                | Element::Card { children, .. } => children.iter().for_each(|c| walk(c, out)),
-                Element::Tagged { inner, .. } => walk(inner, out),
-                Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| walk(c, out)),
-                Element::For { children, .. } => children.iter().for_each(|c| walk(c, out)),
-                Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| walk(c, out)),
-                _ => {}
+        let mut out: Vec<Asset> = Vec::new();
+        self.root.visit(&mut |element| {
+            if let Element::Image { asset, .. } = element {
+                if !out.iter().any(|a| a.resource == asset.resource) {
+                    out.push(asset.clone());
+                }
             }
-        }
-        let mut out = Vec::new();
-        walk(&self.root, &mut out);
+        });
         out
+    }
+
+    /// Whether an Icon needs Material's extended set (a much larger library than the core one;
+    /// R8 drops the icons a release build doesn't use).
+    pub fn uses_extended_icons(&self) -> bool {
+        let mut uses = false;
+        self.root.visit(&mut |element| {
+            if let Element::Icon { material, .. } = element {
+                uses |= EXTENDED_ICONS.iter().any(|(_, m)| m == material);
+            }
+        });
+        uses
     }
 }
 
 /// Icons by SF Symbols name, and the Material icon (core set) Android shows for each.
+/// Icons from Material's extended set, added to the app only when one is used.
+pub const EXTENDED_ICONS: &[(&str, &str)] = &[
+    ("paintbrush.fill", "Filled.Brush"),
+    ("square.and.arrow.down", "Filled.Download"),
+    ("person.2.fill", "Filled.People"),
+];
+
 pub const ICONS: &[(&str, &str)] = &[
     ("chevron.right", "AutoMirrored.Filled.KeyboardArrowRight"),
     ("chevron.left", "AutoMirrored.Filled.KeyboardArrowLeft"),
@@ -598,6 +629,23 @@ impl Checker<'_> {
 
     /// What Text or a Canvas's value shows: a field or `&self` method of a shown type
     /// (String, Option<String>, i32, f64), a List row's String item, or a field of its record.
+    /// A test ID: a string literal, or a String to bind (a field, getter, or row item field).
+    fn test_id(&mut self, value: &Value) -> Option<TextSource> {
+        match value {
+            Value::Str(lit) => Some(TextSource::Literal(lit.value())),
+            other => match self.text_binding(other)? {
+                binding @ (Binding::Field(_, ValueType::String)
+                | Binding::Getter(_, ValueType::String)
+                | Binding::Item(_)
+                | Binding::ItemField(_, _, ValueType::String)) => Some(TextSource::Bound(binding)),
+                _ => {
+                    self.error(other.span(), "`id:` takes a string literal or a String to bind");
+                    None
+                }
+            },
+        }
+    }
+
     fn text_binding(&mut self, value: &Value) -> Option<Binding> {
         let name = match value {
             Value::Ident(name) => name,
@@ -662,6 +710,24 @@ impl Checker<'_> {
     }
 
     /// `note.text` in a List row whose items are records.
+    /// `if item.field`: a bool field of a row's record.
+    fn bool_item_field(&mut self, item: &Ident, field: &Ident) {
+        let Some(scope) = self.scopes.iter().rev().find(|s| s.item == *item) else {
+            self.error(item.span(), format!("`{item}` isn't a row's item"));
+            return;
+        };
+        let Some(record) = scope.record else {
+            self.error(field.span(), format!("`{item}` is a String; it has no fields"));
+            return;
+        };
+        let record = &self.records[record];
+        if !record.fields.iter().any(|(f, ty)| f == field && *ty == ValueType::Bool) {
+            let bools: Vec<String> = record.fields.iter().filter(|(_, ty)| *ty == ValueType::Bool).map(|(f, _)| f.to_string()).collect();
+            let message = format!("`if {item}.{field}` takes a bool field of {}{}", record.name, hint(&bools));
+            self.error(field.span(), message);
+        }
+    }
+
     fn item_field(&mut self, item: &Ident, field: &Ident) -> Option<Binding> {
         let Some(scope) = self.scopes.iter().rev().find(|s| s.item == *item) else {
             self.error(item.span(), format!("`{item}` isn't a List row's item"));
@@ -749,18 +815,21 @@ impl Checker<'_> {
         }
         let mut args = Args::new(node);
         // Any element can carry a test ID, for UI tests (Maestro, Espresso, XCUITest).
-        let id = args.string(self, "id");
+        let id = args.named("id").and_then(|value| self.test_id(&value));
         let element = match kind.as_str() {
             "if" => {
-                let (negated, name) = node.condition.clone().expect("if has a condition");
-                match (self.field(&name), self.method(&name)) {
-                    (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
-                    (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
-                    _ => self.error(name.span(), format!("`if` takes a bool field or `fn {name}(&self) -> bool`")),
+                let (negated, name, field) = node.condition.clone().expect("if has a condition");
+                match &field {
+                    Some(field) => self.bool_item_field(&name, field),
+                    None => match (self.field(&name), self.method(&name)) {
+                        (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
+                        (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
+                        _ => self.error(name.span(), format!("`if` takes a bool field or `fn {name}(&self) -> bool`")),
+                    },
                 }
                 let then = self.children(node);
                 let otherwise = node.else_children.iter().map(|c| self.element(c)).collect();
-                Element::If { condition: name, negated, then, otherwise }
+                Element::If { condition: name, field, negated, then, otherwise }
             }
             "for" => {
                 let field = match args.positional.next() {
@@ -785,10 +854,10 @@ impl Checker<'_> {
             }
             "Icon" => {
                 let name = args.positional_string(self, "the symbol's name").unwrap_or_default();
-                let material = match ICONS.iter().find(|(sf, _)| *sf == name) {
+                let material = match ICONS.iter().chain(EXTENDED_ICONS).find(|(sf, _)| *sf == name) {
                     Some((_, material)) => *material,
                     None => {
-                        let names: Vec<&str> = ICONS.iter().map(|(sf, _)| *sf).collect();
+                        let names: Vec<&str> = ICONS.iter().chain(EXTENDED_ICONS).map(|(sf, _)| *sf).collect();
                         self.error(node.kind.span(), format!("no icon \"{name}\"; twinui has: {}", names.join(", ")));
                         ""
                     }
@@ -1194,10 +1263,7 @@ impl Checker<'_> {
         let mut args = Vec::new();
         for (param, value) in &node.named {
             if param == "id" {
-                match value {
-                    Value::Str(lit) => id = Some(lit.value()),
-                    other => self.error(other.span(), "`id:` takes a string literal"),
-                }
+                id = self.test_id(value);
             } else if component.params.iter().any(|p| p == param) {
                 args.push((param.to_string(), value.clone()));
             } else {

@@ -32,6 +32,8 @@ emergency_idle = "#EF4444"
 emergency_active = "#B91C1C"
 error = "#EF4444"
 clear = "#00000000"
+primary = { light = "#3F2875", dark = "#B8A6DA" }
+success = "#22C55E"
 
 [text]
 # nijii's spec/design-tokens.json typography, with its letter spacing.
@@ -49,3 +51,6 @@ emoji = { size = 22, line = 24 }
 # Settings' theme choices: the emoji at 24 on 24, the label 14 on 24.
 emoji_large = { size = 24, line = 24 }
 option = { size = 14, line = 24 }
+body_large = { size = 18, line = 28 }
+# Contacts' "IN ALERT CIRCLE" badge.
+badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }

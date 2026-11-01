@@ -54,6 +54,7 @@ struct Dataset {
 struct ContactRow {
     name: String,
     phone: String,
+    relationship: Option<String>,
     role: Option<String>,
     notify_on_emergency: Option<i64>,
 }
@@ -132,7 +133,9 @@ twinui::screen! {
         // gap: navigation targets for Profile, Emergency, Places and Readout (not ported yet).
         fn open_profile(&mut self) {}
         fn open_emergency(&mut self) {}
-        fn open_contacts(&mut self) {}
+        fn open_contacts(&mut self) {
+            twinui::navigation::push(Contacts::ROUTE);
+        }
         fn open_places(&mut self) {}
         fn open_readout(&mut self) {}
         fn open_settings(&mut self) {
@@ -425,5 +428,184 @@ twinui::screen! {
                 Spacer(size: md)
             }
         }
+    }
+}
+
+twinui::screen! {
+    /// nijii's Contacts list (kmp ContactsScreen.kt). Gaps: the add/edit form, import from the
+    /// address book, dialing, and drag to reorder; addresses (none in the datasets).
+    pub struct Contacts {
+        contacts: Vec<ContactItem>,
+    }
+
+    /// One row, with its test IDs (contacts-item-<index>-…), as nijii's Maestro flows find them.
+    pub struct ContactItem {
+        pub name: String,
+        pub detail: String,
+        pub alert: bool,
+        pub name_id: String,
+        pub call_id: String,
+        pub edit_id: String,
+    }
+
+    impl Contacts {
+        fn appeared(&mut self) {
+            let rows = dataset().map(|d| d.contacts).unwrap_or_default();
+            self.contacts = rows
+                .into_iter()
+                .enumerate()
+                .map(|(i, c)| ContactItem {
+                    detail: contact_detail(&c),
+                    alert: c.notify_on_emergency.unwrap_or(1) != 0,
+                    name: c.name,
+                    name_id: format!("contacts-item-{i}-name"),
+                    call_id: format!("contacts-item-{i}-call"),
+                    edit_id: format!("contacts-item-{i}-edit"),
+                })
+                .collect();
+        }
+
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+
+        fn empty(&self) -> bool {
+            self.contacts.is_empty()
+        }
+
+        fn count(&self) -> String {
+            match self.contacts.len() {
+                1 => "1 contact".into(),
+                n => format!("{n} contacts"),
+            }
+        }
+
+        // gap: the form, dialing (twinui-links can dial; not wired here) and import.
+        fn add(&mut self) {}
+        fn import(&mut self) {}
+    }
+
+    component ScreenHeader(heading, tag, back_tag) {
+        Column(spacing: 0, padding: md) {
+            Row(spacing: 0) {
+                Card(action: back, id: back_tag, background: clear, border: clear, padding: 0, radius: 0, rigid: true) {
+                    Row(spacing: 0) {
+                        Icon("chevron.left", size: 22, color: tint, label: "Back")
+                        Spacer(size: 22)
+                    }
+                }
+                Row(spacing: 0, align: center) {
+                    Text(heading, style: title, color: text, lines: 1, id: tag)
+                }
+                Spacer(size: 44)
+            }
+        }
+    }
+
+    component CircleAction(symbol, fill, tap, tag, label) {
+        Card(action: tap, id: tag, size: 44, radius: round, background: fill, border: fill, padding: 0) {
+            Icon(symbol, size: 16, color: on_primary, label: label)
+        }
+    }
+
+    component AddButtons(add_tag, import_tag) {
+        Row(spacing: sm) {
+            Card(action: add, id: add_tag, radius: radius_lg, background: primary, border: primary, padding: lg, spacing: 0) {
+                Row(spacing: sm, align: center) {
+                    Icon("plus", size: 20, color: on_primary, decorative: true)
+                    Text("Add Contact", style: body_bold, color: on_primary, lines: 1)
+                }
+            }
+            Card(action: import, id: import_tag, radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+                Row(spacing: sm, align: center) {
+                    Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
+                    Text("Import", style: body_bold, color: text, lines: 1)
+                }
+            }
+        }
+    }
+
+    view(on_appear: appeared) {
+        Column(spacing: 0, background: background) {
+            ScreenHeader(heading: "Contacts", tag: "contacts-title", back_tag: "contacts-back")
+            Scroll(spacing: 0, padding: lg, background: background) {
+                if empty {
+                    Column(spacing: md, padding: xxl, align: center) {
+                        Spacer(size: 28)
+                        Card(size: 88, radius: round, background: primary_light, border: primary_light, padding: 0) {
+                            Icon("person.2.fill", size: 40, color: primary, decorative: true)
+                        }
+                        Text("No Emergency Contacts", style: title, color: text, align: center)
+                        Text("Add people to call or text when they wander.", style: body, color: text_secondary, align: center)
+                        AddButtons(add_tag: "contacts-empty-add", import_tag: "contacts-empty-import")
+                    }
+                } else {
+                    Text(count, style: body, color: text_secondary)
+                    Spacer(size: xxs)
+                    Text("Press and hold any contact card to reorder emergency priority.", style: caption,
+                         color: text_secondary)
+                    // md to the first card, less the 10 its badge rises above it.
+                    Spacer(size: xxs)
+                    for contact in contacts {
+                        Stack(align: top_end) {
+                            Column(spacing: 0) {
+                                Spacer(size: 10)
+                                Card(radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+                                    Row(spacing: 0) {
+                                        Column(spacing: 0) {
+                                            Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
+                                                 id: contact.name_id)
+                                            Spacer(size: xs)
+                                            Text(contact.detail, style: caption, color: text_secondary, lines: 1)
+                                        }
+                                        Spacer(size: md)
+                                        // gap: call and edit by row (an indexed action needs a List row).
+                                        CircleAction(symbol: "phone.fill", fill: success, tap: add, tag: contact.call_id,
+                                                     label: "Call")
+                                        Spacer(size: sm)
+                                        CircleAction(symbol: "pencil", fill: primary, tap: add, tag: contact.edit_id,
+                                                     label: "Edit")
+                                    }
+                                    Spacer(size: sm)
+                                }
+                            }
+                            if contact.alert {
+                                Row(spacing: 0) {
+                                    Card(radius: radius_md, background: primary_light, border: primary, padding_x: sm,
+                                         padding_y: 3, rigid: true) {
+                                        Row(spacing: xs) {
+                                            Icon("checkmark.circle.fill", size: 11, color: primary, decorative: true)
+                                            Text("IN ALERT CIRCLE", style: badge, color: primary)
+                                        }
+                                    }
+                                    Spacer(size: md)
+                                }
+                            }
+                        }
+                        Spacer(size: 2)
+                    }
+                    // The last card's md, then sm above the buttons (less the 2 already below it).
+                    Spacer(size: 18)
+                    AddButtons(add_tag: "contacts-add", import_tag: "contacts-import")
+                }
+                Spacer(size: 40)
+            }
+        }
+    }
+}
+
+/// "Primary Caregiver • Son": the role's name, then the relationship if there is one.
+fn contact_detail(c: &ContactRow) -> String {
+    let role = match c.role.as_deref() {
+        Some("primary_caregiver") => "Primary Caregiver",
+        Some("caregiver") => "Caregiver",
+        Some("family") => "Family",
+        Some("neighbor") => "Neighbor",
+        Some("friend") => "Friend",
+        _ => "Other",
+    };
+    match c.relationship.as_deref().filter(|r| !r.is_empty()) {
+        Some(relationship) => format!("{role} • {relationship}"),
+        None => role.into(),
     }
 }
