@@ -128,15 +128,20 @@ twinui::screen! {
             Row(spacing: md) {
                 Column(spacing: xxs) {
                     if has_profile {
-                        // gap: letter spacing (nijii's is 0.8).
-                        Text("Caring for", style: caption, color: text_secondary, weight: semibold, upper: true)
+                        Text("Caring for", style: caption, color: text_secondary, weight: semibold, upper: true,
+                             tracking: 0.8)
                     }
                     Text(title, style: headline, color: text, lines: 1)
                 }
-                // gap: the profile photo (a file path) and the pencil badge over it.
-                Card(action: open_profile, id: "home-profile", size: 56, radius: round, background: primary_light,
-                     border: border, padding: 0) {
-                    Icon("person.fill", size: 28, color: text_secondary, label: "Profile")
+                // gap: the profile photo (a file path).
+                Stack(id: "home-profile", align: bottom_end) {
+                    Card(action: open_profile, size: 56, radius: round, background: primary_light, border: border,
+                         padding: 0) {
+                        Icon("person.fill", size: 28, color: text_secondary, label: "Profile")
+                    }
+                    Card(size: 20, radius: round, background: tint, border: on_primary, border_width: 2, padding: 0) {
+                        Icon("pencil", size: 10, color: on_primary, decorative: true)
+                    }
                 }
             }
             Spacer(size: xl)

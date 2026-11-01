@@ -5,3 +5,4 @@ build/
 local.properties
 examples/notes/ios/Generated/
 examples/notes/ios/*.xcodeproj/
+.interactive

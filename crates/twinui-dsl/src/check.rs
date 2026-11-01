@@ -148,6 +148,9 @@ pub enum ButtonStyle {
 pub enum Element {
     Column { spacing: f64, padding: f64, look: Look, children: Vec<Element> },
     Row { spacing: f64, children: Vec<Element> },
+    /// Children layered on each other (a badge over a picture), each at its natural size and
+    /// placed by `align`; as big as the largest.
+    Stack { align: StackAlign, children: Vec<Element> },
     Text { source: TextSource, style: TextStyle, options: TextOptions },
     /// A rounded, bordered container; with an action, tappable and read as one element.
     Card {
@@ -158,6 +161,8 @@ pub enum Element {
         /// Colors from theme.toml; the platform's own without them.
         background: Option<String>,
         border: Option<String>,
+        /// The border's width in points.
+        border_width: f64,
         /// Elevation in points; none without it.
         shadow: Option<f64>,
         /// Its natural size in a Row, instead of a share of the width.
@@ -205,6 +210,16 @@ pub enum Element {
     Image { asset: Asset, label: Option<String>, size: f64, shape: Shape },
 }
 
+/// Where a Stack places its children.
+#[derive(Clone, Copy)]
+pub enum StackAlign {
+    Center,
+    TopStart,
+    TopEnd,
+    BottomStart,
+    BottomEnd,
+}
+
 /// A file in the app crate's assets/, bundled into both apps under `resource`.
 #[derive(Clone)]
 pub struct Asset {
@@ -229,6 +244,8 @@ pub struct TextOptions {
     pub upper: bool,
     /// At most this many lines, ending in an ellipsis.
     pub lines: Option<u32>,
+    /// Extra space between letters, in points.
+    pub tracking: Option<f64>,
 }
 
 #[derive(Clone, Copy)]
@@ -264,6 +281,7 @@ impl Screen {
                 Element::Image { asset, .. } if !out.iter().any(|a| a.resource == asset.resource) => out.push(asset.clone()),
                 Element::Column { children, .. }
                 | Element::Row { children, .. }
+                | Element::Stack { children, .. }
                 | Element::Scroll { children, .. }
                 | Element::Card { children, .. } => children.iter().for_each(|c| walk(c, out)),
                 Element::Tagged { inner, .. } => walk(inner, out),
@@ -767,6 +785,7 @@ impl Checker<'_> {
                 let action = args.named("action").and_then(|v| self.action(&v));
                 let background = args.color(self, "background");
                 let border = args.color(self, "border");
+                let border_width = args.number(self, "border_width").unwrap_or(1.0);
                 let shadow = args.number(self, "shadow");
                 let rigid = args.flag(self, "rigid");
                 let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
@@ -774,7 +793,7 @@ impl Checker<'_> {
                 let padding_y = args.number(self, "padding_y").unwrap_or(padding);
                 let size = args.number(self, "size");
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, shadow, rigid: rigid || size.is_some(), center: center || size.is_some(), padding_x, padding_y, size, children }
+                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some(), center: center || size.is_some(), padding_x, padding_y, size, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -796,6 +815,17 @@ impl Checker<'_> {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let children = self.children(node);
                 Element::Row { spacing, children }
+            }
+            "Stack" => {
+                let align = match args.keyword(self, "align", &["center", "top_start", "top_end", "bottom_start", "bottom_end"]).as_deref() {
+                    Some("top_start") => StackAlign::TopStart,
+                    Some("top_end") => StackAlign::TopEnd,
+                    Some("bottom_start") => StackAlign::BottomStart,
+                    Some("bottom_end") => StackAlign::BottomEnd,
+                    _ => StackAlign::Center,
+                };
+                let children = self.children(node);
+                Element::Stack { align, children }
             }
             "Text" => {
                 let source = match args.positional(self, "the text") {
@@ -838,8 +868,9 @@ impl Checker<'_> {
                 };
                 let upper = args.flag(self, "upper");
                 let lines = args.number(self, "lines").map(|n| n.max(1.0) as u32);
+                let tracking = args.number(self, "tracking");
                 self.no_children(node);
-                Element::Text { source, style, options: TextOptions { color, weight, upper, lines } }
+                Element::Text { source, style, options: TextOptions { color, weight, upper, lines, tracking } }
             }
             "TextField" => {
                 let field = args.ident(self, "the String field it edits");
@@ -1104,7 +1135,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer"),
                 );
                 Element::Spacer
             }

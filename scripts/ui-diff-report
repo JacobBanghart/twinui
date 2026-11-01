@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Compare two captures (scripts/ui-diff-capture, or nijii's maestro/capture.sh with KEEP_XML=1).
+
+  scripts/ui-diff-report <before-dir> <after-dir> <out-dir> [before-label] [after-label]
+
+Both dirs hold <mode>/<state>.png, .layout.json and .xml. For each pair: a before | after |
+changed-pixels image, the share of pixels changed (status and navigation bars excluded), each
+test ID's bounds in dp side by side, and what TalkBack reads that only one side has.
+Writes <out-dir>/report.md and <out-dir>/<mode>-<state>.png; prints the summary table.
+"""
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw
+
+ref, ours, out = (Path(p) for p in sys.argv[1:4])
+A, B = (sys.argv[4:6] + ["before", "after"][len(sys.argv[4:6]):])
+out.mkdir(parents=True, exist_ok=True)
+TOP, BOTTOM = 0.06, 0.05  # share of the height that is status bar / navigation bar
+
+
+def pixels(a_path, b_path, sheet_path):
+    a, b = Image.open(a_path).convert("RGB"), Image.open(b_path).convert("RGB")
+    if a.size != b.size:
+        b = b.resize(a.size)
+    w, h = a.size
+    box = (0, int(h * TOP), w, int(h * (1 - BOTTOM)))
+    ca, cb = a.crop(box), b.crop(box)
+    diff = ImageChops.difference(ca, cb).convert("L").point(lambda v: 255 if v > 24 else 0)
+    changed = diff.histogram()[255] / (diff.width * diff.height)
+    red = Image.new("RGB", cb.size, (230, 30, 30))
+    overlay = Image.composite(Image.blend(cb, red, 0.6), cb.point(lambda v: int(v * 0.45 + 140)), diff)
+    gap = 24
+    sheet = Image.new("RGB", (ca.width * 3 + gap * 2, ca.height + 60), "white")
+    draw = ImageDraw.Draw(sheet)
+    for i, (img, label) in enumerate([(ca, A), (cb, B), (overlay, f"changed: {changed:.1%}")]):
+        sheet.paste(img, (i * (ca.width + gap), 60))
+        draw.text((i * (ca.width + gap) + 8, 16), label, fill="black", font_size=36)
+    sheet.thumbnail((2400, 2400))
+    sheet.save(sheet_path)
+    return changed
+
+
+def spoken(xml_path):
+    """What TalkBack can read: text and descriptions, top to bottom."""
+    nodes = []
+    for node in ET.parse(xml_path).iter("node"):
+        text = node.get("text") or node.get("content-desc") or ""
+        if text:
+            top = int(re.findall(r"\d+", node.get("bounds"))[1])
+            nodes.append((top, text))
+    return [t for _, t in sorted(nodes, key=lambda n: n[0])]
+
+
+report = [f"# UI diff: {A} vs {B}", "", f"{A}: `{ref}`  ", f"{B}: `{ours}`", ""]
+summary = ["| mode / state | pixels changed | worst bounds Δ (dp) | TalkBack differs |", "|---|---|---|---|"]
+for mode_dir in sorted(p for p in ref.iterdir() if p.is_dir()):
+    for shot in sorted(mode_dir.glob("*.png")):
+        mode, state = mode_dir.name, shot.stem
+        other = ours / mode / shot.name
+        report += [f"## {mode} / {state}", ""]
+        if not other.exists():
+            report += [f"missing in {B}", ""]
+            continue
+        changed = pixels(shot, other, out / f"{mode}-{state}.png")
+        report += [f"![{mode} {state}]({mode}-{state}.png)", "", f"Pixels changed: **{changed:.1%}**", ""]
+        a = json.loads(shot.with_suffix(".layout.json").read_text())
+        b = json.loads(other.with_suffix(".layout.json").read_text())
+        rows, worst = [], 0.0
+        for rid in sorted(set(a) | set(b), key=lambda r: (a.get(r) or b.get(r))[1]):
+            if rid not in a or rid not in b:
+                rows.append(f"| {rid} | {a.get(rid, 'missing')} | {b.get(rid, 'missing')} | |")
+                worst = float("inf")
+                continue
+            d = max(abs(x - y) for x, y in zip(a[rid], b[rid]))
+            worst = max(worst, d)
+            rows.append(f"| {rid} | {a[rid]} | {b[rid]} | {d:.1f} |")
+        report += [f"| test ID | {A} [l, t, r, b] | {B} | max Δ |", "|---|---|---|---|", *rows, ""]
+        ta, tb = spoken(shot.with_suffix(".xml")), spoken(other.with_suffix(".xml"))
+        only_a = [t for t in ta if t not in tb]
+        only_b = [t for t in tb if t not in ta]
+        if only_a or only_b:
+            report += ["TalkBack:", ""] + [f"- only {A}: {t!r}" for t in only_a] + [f"- only {B}: {t!r}" for t in only_b] + [""]
+        else:
+            report += ["TalkBack: same texts and descriptions.", ""]
+        summary.append(f"| {mode} / {state} | {changed:.1%} | {worst:.1f} | {'yes' if only_a or only_b else 'no'} |")
+report[5:5] = summary + [""]
+(out / "report.md").write_text("\n".join(report) + "\n")
+print("\n".join(summary))

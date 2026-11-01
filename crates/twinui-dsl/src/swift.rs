@@ -1,7 +1,7 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Binding, ButtonStyle, Element, Screen, TextSource, TextStyle, ValueType};
+use crate::check::{ActionRef, Binding, ButtonStyle, Element, Screen, StackAlign, TextSource, TextStyle, ValueType};
 use crate::text::{Code, camel, num, swift_str};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -235,7 +235,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             self::element(code, inner, parent);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({})", swift_str(id))));
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
@@ -258,7 +258,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     code.line(format!(".frame(maxWidth: .infinity, alignment: {across})"));
                 }
                 code.line(format!(".background({shape}.fill({fill}))"));
-                code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: 1))"));
+                code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", num(*border_width)));
                 if let Some(shadow) = shadow {
                     code.line(format!(".shadow(color: .black.opacity(0.12), radius: {}, y: {})", num(*shadow), num(*shadow / 2.0)));
                 }
@@ -301,6 +301,18 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
+        Element::Stack { align, children } => {
+            let align = match align {
+                StackAlign::Center => "center",
+                StackAlign::TopStart => "topLeading",
+                StackAlign::TopEnd => "topTrailing",
+                StackAlign::BottomStart => "bottomLeading",
+                StackAlign::BottomEnd => "bottomTrailing",
+            };
+            code.block(format!("ZStack(alignment: .{align})"), "", |code| {
+                children.iter().for_each(|c| self::element(code, c, Parent::Wrap));
+            });
+        }
         Element::Text { source, style, options } => {
             match source {
                 TextSource::Literal(text) => code.line(format!("Text({})", swift_str(text))),
@@ -330,6 +342,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                         crate::check::Weight::Bold => "bold",
                     };
                     code.line(format!(".fontWeight(.{weight})"));
+                }
+                if let Some(tracking) = options.tracking {
+                    code.line(format!(".tracking({})", num(tracking)));
                 }
                 if options.upper {
                     code.line(".textCase(.uppercase)");
