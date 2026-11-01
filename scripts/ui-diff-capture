@@ -4,8 +4,9 @@
 #
 #   APP=<android id> scripts/ui-diff-capture <out-dir> [state ...]
 #
-# A state is the screen the app opens on (its root: `home` for nijii-home); APP defaults to
-# dev.twinui.nijiihome.
+# A state is what the app shows after launch and the taps in $STATES/<state> (one test ID per
+# line, tapped in order; no file: just launch). APP defaults to dev.twinui.nijiihome and STATES
+# to examples/nijii-home/ui-states. SUFFIX is appended to the file names (ui-diff: @<dataset>).
 #
 # Modes as nijii's: light, dark (system night mode), large-text (font scale 1.3); MODES limits
 # them. Needs a booted emulator (ANDROID_SERIAL, default emulator-5580) with the app installed
@@ -18,6 +19,23 @@ export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
 ADB="$ANDROID_HOME/platform-tools/adb"
 NIJII="${NIJII:-$HOME/github/nijii-app}"
+STATES="${STATES:-$(cd "$(dirname "$0")/.." && pwd)/examples/nijii-home/ui-states}"
+
+tap_id() { # tap the center of the node with this resource-id
+  local at
+  "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
+  at="$("$ADB" shell cat /sdcard/ui.xml | python3 -Ic '
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.fromstring(sys.stdin.read()).iter("node"):
+    if n.get("resource-id") == sys.argv[1]:
+        l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((l + r) // 2, (t + b) // 2)
+        break
+' "$1")"
+  [ -n "$at" ] || { echo "ui-diff-capture: no node with id $1" >&2; return 1; }
+  "$ADB" shell input tap $at
+  sleep 1
+}
 APP="${APP:-dev.twinui.nijiihome}"
 DPI="$("$ADB" shell wm density | grep -oE '[0-9]+' | tail -1)"
 
@@ -38,11 +56,16 @@ for mode in ${MODES:-light dark large-text}; do
     "$ADB" shell am force-stop "$APP"
     "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null
     sleep 2
-    "$ADB" exec-out screencap -p >"$out/$mode/$state.png"
+    if [ -f "$STATES/$state" ]; then
+      while read -r id; do [ -z "$id" ] || tap_id "$id"; done <"$STATES/$state"
+      sleep 1
+    fi
+    shot="$out/$mode/$state${SUFFIX:-}"
+    "$ADB" exec-out screencap -p >"$shot.png"
     "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
-    "$ADB" pull /sdcard/ui.xml "$out/$mode/$state.xml" >/dev/null
-    python3 -I "$NIJII/maestro/extract_layout.py" "$out/$mode/$state.xml" "$DPI" >"$out/$mode/$state.layout.json"
-    echo "== $mode / $state"
+    "$ADB" pull /sdcard/ui.xml "$shot.xml" >/dev/null
+    python3 -I "$NIJII/maestro/extract_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json"
+    echo "== $mode / $state${SUFFIX:-}"
   done
 done
 set_mode light

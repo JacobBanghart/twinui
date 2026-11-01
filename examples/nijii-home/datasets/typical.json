@@ -1,0 +1,41 @@
+{
+  "profile": {
+    "name": "Margaret Smith",
+    "nickname": "Maggie",
+    "medical_conditions": "Alzheimer's, early stage. Type 2 diabetes.",
+    "medications": "Donepezil 10 mg at night; metformin 500 mg twice daily",
+    "cognitive_status": "Knows her name and street; may not know the date",
+    "deescalation_techniques": "Speak slowly, offer her a cup of tea, talk about her garden"
+  },
+  "contacts": [
+    {
+      "name": "John Smith",
+      "phone": "5551234567",
+      "relationship": "Son"
+    },
+    {
+      "name": "Rosa Diaz",
+      "phone": "+15559876543",
+      "relationship": "Neighbor"
+    },
+    {
+      "name": "Dr. Patel",
+      "phone": "(555) 010-2030",
+      "relationship": "Doctor"
+    }
+  ],
+  "destinations": [
+    {
+      "name": "Riverside Park",
+      "address": "200 River Rd",
+      "category": "park",
+      "risk_level": "high"
+    },
+    {
+      "name": "Old house",
+      "address": "14 Elm St",
+      "category": "home",
+      "risk_level": "medium"
+    }
+  ]
+}

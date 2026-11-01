@@ -5,6 +5,8 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
 
 ## Rules for every run (including unattended ones)
 
+- An interactive session working in the repo touches `.interactive` (gitignored) and deletes it
+  when its turn ends; a scheduled run skips while it is under 60 minutes old.
 - Start with `claude-usage`; if it exits 2 (5-hour ≥ 90% or 7-day ≥ 85%), stop.
 - If `git status` shows uncommitted changes, a run was cut off (usage limit): read the diff,
   finish or discard it, and only then go on.
@@ -236,12 +238,21 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   keeps them proportional (em gives the same as sp). A scheduled run killed the emulator under
   an interactive session: the task now skips while ~/github/twinui/.interactive is < 3 h old.
 
-- [ ] **13. More nijii screens.**
+- [ ] **13. More nijii screens, and data from empty to unreasonable.**
   Port nijii screens that need nothing twinui lacks (start with settings, contacts-list,
   readout) as screens in examples/nijii-home, and compare each with the hand-written app's
   capture of the same state (maestro/states/<state>.yaml) in all three modes.
   *Done when* each is in the report with differences classified, and generator bugs found are
   fixed.
+  Every state is captured with each dataset in examples/nijii-home/datasets (empty: a one-letter
+  name; typical; extreme: 120-char name, 60 contacts, 2,000-char notes, 90-char unbroken words;
+  special: emoji and ZWJ sequences, RTL, CJK, combining marks, full-width, zero-width, newlines,
+  HTML/SQL-looking text, padded spaces). scripts/ui-diff-seed writes them into the hand-written
+  app's Room database (adb root; google_apis image) and into twinui's files dir.
+  Part 1, done 2026-11-01: datasets, seeding, ui-diff states by tapping test IDs
+  (examples/nijii-home/ui-states). Home with every dataset (light): all bounds within 1.9 dp
+  after adding `Divider` (the info card's rule) and the info labels' tracking, which only the
+  data showed. Both apps render every special case the same way (emoji, RTL, ellipsis).
 
 - [ ] **14. Device sizes.**
   The same comparisons on a small phone, a tablet and a foldable (new AVDs; one emulator at a

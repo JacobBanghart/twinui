@@ -650,6 +650,8 @@ dependencies = [
 name = "nijii-home"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "twinui",
  "uniffi",
 ]

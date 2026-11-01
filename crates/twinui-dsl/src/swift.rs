@@ -486,5 +486,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             _ => code.line(format!("Color.clear.frame(height: {})", num(*size))),
         },
         Element::Spacer => code.line("Spacer()"),
+        Element::Divider { color } => match color {
+            Some(color) => code.line(format!("Divider().overlay(Tokens.{})", camel(color))),
+            None => code.line("Divider()"),
+        },
     }
 }
