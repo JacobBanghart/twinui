@@ -9,15 +9,14 @@ uniffi::setup_scaffolding!();
 /// Stands in for nijii's store until the comparison wires the real core in.
 fn sample() -> Home {
     Home {
-        name: "Ada Lovelace".into(),
+        // nijii's `home` capture state (maestro/states/home.yaml): onboarded as Margaret Smith
+        // with one contact, no health notes.
+        name: "Margaret Smith".into(),
         has_profile: true,
-        contacts: 2,
+        contacts: 1,
         emergency: false,
         seconds_left: 0,
-        info: vec![
-            InfoItem { label: "Health notes".into(), value: "Type 2 diabetes; carries glucose tabs".into() },
-            InfoItem { label: "Medications".into(), value: "Metformin 500 mg twice daily".into() },
-        ],
+        info: vec![],
     }
 }
 
@@ -53,7 +52,7 @@ twinui::screen! {
 
         fn button_title(&self) -> String {
             match (self.emergency, self.expired()) {
-                (false, _) => "Start emergency".into(),
+                (false, _) => "Start Emergency Search".into(),
                 (true, true) => "Call 911 now".into(),
                 (true, false) => "Emergency in progress".into(),
             }
@@ -61,7 +60,7 @@ twinui::screen! {
 
         fn button_subtitle(&self) -> String {
             match (self.emergency, self.expired()) {
-                (false, _) => "Step-by-step help if your loved one is missing".into(),
+                (false, _) => "15-minute guided timer with checklist".into(),
                 (true, true) => "The search window has passed".into(),
                 (true, false) => format!("{}:{:02} left", self.seconds_left / 60, self.seconds_left % 60),
             }
@@ -89,10 +88,12 @@ twinui::screen! {
     }
 
     component QuickAction(emoji, title, subtitle, tap, tag) {
-        // gap: nijii puts the emoji on a 44 pt primary_light circle; Text has no background.
         Card(action: tap, id: tag, radius: radius_lg, background: card, border: border, padding: lg,
-             spacing: xs) {
-            Text(emoji, style: headline)
+             spacing: xs, align: center) {
+            // The emoji on a primary_light circle: a round card at its natural size.
+            Card(radius: round, background: primary_light, border: primary_light, padding: sm, rigid: true) {
+                Text(emoji, style: headline)
+            }
             Text(title, style: body_bold, color: text)
             Text(subtitle, style: caption, color: text_secondary)
         }
@@ -102,9 +103,11 @@ twinui::screen! {
         // gap: nijii's active button sweeps a lighter fill across as the search window runs out
         // (a partial-width background); twinui has no such fill.
         Card(action: open_emergency, id: "home-start-emergency", radius: radius_xl, background: fill,
-             border: fill, shadow: 4, padding: lg) {
+             border: fill, shadow: 4, padding_x: xl, padding_y: lg) {
             Row(spacing: md) {
-                Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
+                Card(radius: round, background: on_primary_wash, border: on_primary_wash, padding: sm, rigid: true) {
+                    Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
+                }
                 Column(spacing: 0) {
                     Text(button_title, style: body_bold, color: on_primary)
                     Text(button_subtitle, style: caption, color: on_primary_soft)
@@ -115,10 +118,11 @@ twinui::screen! {
     }
 
     view(on_appear: appeared) {
-        Scroll(spacing: lg, padding: lg) {
+        Scroll(spacing: lg, padding: lg, background: background) {
             Row(spacing: md) {
                 Column(spacing: xxs) {
                     if has_profile {
+                        // gap: letter spacing (nijii's is 0.8).
                         Text("Caring for", style: caption, color: text_secondary, weight: semibold, upper: true)
                     }
                     Text(title, style: headline, color: text, lines: 1)
@@ -137,16 +141,21 @@ twinui::screen! {
             Row(spacing: md) {
                 QuickAction(emoji: "📞", title: "Contacts", subtitle: contacts_subtitle, tap: open_contacts,
                             tag: "home-contacts")
-                QuickAction(emoji: "📍", title: "Places", subtitle: "Where they might go", tap: open_places,
+                QuickAction(emoji: "📍", title: "Places", subtitle: "Likely spots", tap: open_places,
                             tag: "home-places")
             }
             if has_profile {
                 Card(action: open_readout, id: "home-readout", radius: radius_lg, background: card,
                      border: border, padding: lg, spacing: md) {
                     Row(spacing: xxs) {
-                        Text("Emergency info", style: body_bold, color: text)
-                        Text("911 script", style: caption, color: tint, weight: semibold)
-                        Icon("chevron.right", size: 14, color: tint, decorative: true)
+                        Text("Emergency Info", style: body_bold, color: text)
+                        Card(radius: radius_md, background: primary_light, border: primary_light, padding_x: sm,
+                             padding_y: xs, rigid: true) {
+                            Row(spacing: xxs) {
+                                Text("911 Script", style: caption, color: tint, weight: semibold)
+                                Icon("chevron.right", size: 14, color: tint, decorative: true)
+                            }
+                        }
                     }
                     if has_info {
                         for item in info {

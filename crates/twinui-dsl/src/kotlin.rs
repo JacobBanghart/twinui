@@ -22,6 +22,8 @@ enum Parent {
     Row,
     /// In a row, at its natural width: every other Text and TextField.
     RowRigid,
+    /// Inside a container at its natural size (a rigid Card): nothing fills.
+    Wrap,
 }
 
 /// Each child's parent in a row: the first Text or TextField fills it, the rest keep their
@@ -237,7 +239,7 @@ fn base(parent: Parent, fill: &str) -> String {
     match parent {
         Parent::Root => format!("modifier.{fill}"),
         Parent::Row => "Modifier.weight(1f)".to_string(),
-        Parent::RowRigid => "Modifier".to_string(),
+        Parent::RowRigid | Parent::Wrap => "Modifier".to_string(),
         Parent::Column => format!("Modifier.{fill}"),
     }
 }
@@ -281,7 +283,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, padding, radius, action: on_tap, background, border, shadow, rigid, children } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, shadow, rigid, center, padding_x, padding_y, children, .. } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
@@ -295,24 +297,38 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 // Clickable merges the card's content: TalkBack reads it as one button.
                 modifier.push_str(&format!(".clickable(role = Role.Button) {{ {} }}", action(on_tap)));
             }
-            modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
+            if padding_x == padding_y {
+                modifier.push_str(&format!(".padding({}.dp)", num(*padding_x)));
+            } else {
+                modifier.push_str(&format!(".padding(horizontal = {}.dp, vertical = {}.dp)", num(*padding_x), num(*padding_y)));
+            }
             code.line("Column(");
             code.indent(|code| {
                 code.line(format!("modifier = {modifier},"));
                 code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                if *center {
+                    code.line("horizontalAlignment = Alignment.CenterHorizontally,");
+                }
             });
+            let inside = if *rigid { Parent::Wrap } else { Parent::Column };
             code.block(")", "", |code| {
                 for child in children {
-                    self::element(code, child, Parent::Column);
+                    self::element(code, child, inside);
                 }
             });
         }
-        Element::Column { spacing, padding, children } => {
+        Element::Column { spacing, padding, look, children } => {
             let mut modifier = base(parent, "fillMaxSize()");
             if parent == Parent::Column {
                 modifier = "Modifier.fillMaxWidth()".to_string();
             }
+            if parent == Parent::Wrap {
+                modifier = "Modifier".to_string();
+            }
             modifier.push_str(tag);
+            if let Some(color) = &look.background {
+                modifier.push_str(&format!(".background(Tokens.{})", camel(color)));
+            }
             if *padding > 0.0 {
                 modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
             }
@@ -320,6 +336,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.indent(|code| {
                 code.line(format!("modifier = {modifier},"));
                 code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                if look.center {
+                    code.line("horizontalAlignment = Alignment.CenterHorizontally,");
+                }
             });
             code.block(")", "", |code| {
                 for child in children {
@@ -335,8 +354,10 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 code.line("verticalAlignment = Alignment.CenterVertically,");
             });
             code.block(")", "", |code| {
-                for (child, parent) in children.iter().zip(row_parents(children)) {
-                    self::element(code, child, parent);
+                // Inside a container at its natural size, nothing in the row fills either.
+                let rigid = parent == Parent::Wrap;
+                for (child, child_parent) in children.iter().zip(row_parents(children)) {
+                    self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
                 }
             });
         }
@@ -451,12 +472,15 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 code.line(format!("Switch(checked = {value}, onCheckedChange = null)"));
             });
         }
-        Element::Scroll { spacing, padding, children } => {
+        Element::Scroll { spacing, padding, look, children } => {
             let mut modifier = match parent {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
                 _ => base(parent, "fillMaxSize()"),
             };
             modifier.push_str(tag);
+            if let Some(color) = &look.background {
+                modifier.push_str(&format!(".background(Tokens.{})", camel(color)));
+            }
             modifier.push_str(".verticalScroll(rememberScrollState())");
             if *padding > 0.0 {
                 modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
@@ -465,6 +489,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.indent(|code| {
                 code.line(format!("modifier = {modifier},"));
                 code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                if look.center {
+                    code.line("horizontalAlignment = Alignment.CenterHorizontally,");
+                }
             });
             code.block(")", "", |code| {
                 for child in children {

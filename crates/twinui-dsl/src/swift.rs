@@ -12,6 +12,8 @@ enum Parent {
     Row,
     /// In a row, at its natural width: every other Text and TextField.
     RowRigid,
+    /// Inside a container at its natural size (a rigid Card): nothing fills.
+    Wrap,
 }
 
 /// Each child's parent in a row: the first Text or TextField fills it, the rest keep their
@@ -233,19 +235,25 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             self::element(code, inner, parent);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({})", swift_str(id))));
         }
-        Element::Card { spacing, padding, radius, action: on_tap, background, border, shadow, rigid, children } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, shadow, rigid, center, padding_x, padding_y, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
-            code.block(format!("VStack(alignment: .leading, spacing: {})", num(*spacing)), "", |code| {
+            let across = if *center { ".center" } else { ".leading" };
+            let inside = if *rigid { Parent::Wrap } else { Parent::Column };
+            code.block(format!("VStack(alignment: {across}, spacing: {})", num(*spacing)), "", |code| {
                 for child in children {
-                    self::element(code, child, Parent::Column);
+                    self::element(code, child, inside);
                 }
             });
             code.indent(|code| {
-                code.line(format!(".padding({})", num(*padding)));
+                if padding_x == padding_y {
+                    code.line(format!(".padding({})", num(*padding_x)));
+                } else {
+                    code.line(format!(".padding(.horizontal, {}).padding(.vertical, {})", num(*padding_x), num(*padding_y)));
+                }
                 if !*rigid {
-                    code.line(".frame(maxWidth: .infinity, alignment: .leading)");
+                    code.line(format!(".frame(maxWidth: .infinity, alignment: {across})"));
                 }
                 code.line(format!(".background({shape}.fill({fill}))"));
                 code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: 1))"));
@@ -261,8 +269,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
-        Element::Column { spacing, padding, children } => {
-            code.block(format!("VStack(alignment: .leading, spacing: {})", num(*spacing)), "", |code| {
+        Element::Column { spacing, padding, look, children } => {
+            let across = if look.center { "center" } else { "leading" };
+            code.block(format!("VStack(alignment: .{across}, spacing: {})", num(*spacing)), "", |code| {
                 for child in children {
                     self::element(code, child, Parent::Column);
                 }
@@ -272,15 +281,21 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     code.line(format!(".padding({})", num(*padding)));
                 }
                 match parent {
-                    Parent::Root => code.line(".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)"),
-                    _ => code.line(".frame(maxWidth: .infinity, alignment: .leading)"),
+                    Parent::Root => code.line(format!(".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top{})", if look.center { "" } else { "Leading" })),
+                    Parent::Wrap => {}
+                    _ => code.line(format!(".frame(maxWidth: .infinity, alignment: .{across})")),
+                }
+                if let Some(color) = &look.background {
+                    code.line(format!(".background(Tokens.{})", camel(color)));
                 }
             });
         }
         Element::Row { spacing, children } => {
             code.block(format!("HStack(spacing: {})", num(*spacing)), "", |code| {
-                for (child, parent) in children.iter().zip(row_parents(children)) {
-                    self::element(code, child, parent);
+                // Inside a container at its natural size, nothing in the row fills either.
+                let rigid = parent == Parent::Wrap;
+                for (child, child_parent) in children.iter().zip(row_parents(children)) {
+                    self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
                 }
             });
         }
@@ -353,9 +368,10 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         Element::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", swift_str(title), setter(field)));
         }
-        Element::Scroll { spacing, padding, children } => {
+        Element::Scroll { spacing, padding, look, children } => {
+            let across = if look.center { "center" } else { "leading" };
             code.block("ScrollView", "", |code| {
-                code.block(format!("VStack(alignment: .leading, spacing: {})", num(*spacing)), "", |code| {
+                code.block(format!("VStack(alignment: .{across}, spacing: {})", num(*spacing)), "", |code| {
                     for child in children {
                         self::element(code, child, Parent::Column);
                     }
@@ -364,9 +380,12 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     if *padding > 0.0 {
                         code.line(format!(".padding({})", num(*padding)));
                     }
-                    code.line(".frame(maxWidth: .infinity, alignment: .leading)");
+                    code.line(format!(".frame(maxWidth: .infinity, alignment: .{across})"));
                 });
             });
+            if let Some(color) = &look.background {
+                code.indent(|code| code.line(format!(".background(Tokens.{})", camel(color))));
+            }
         }
         Element::List { field, item, index, padding, header, header_spacing, on_select, children } => {
             let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), |i| i.to_string());
