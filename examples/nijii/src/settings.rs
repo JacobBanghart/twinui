@@ -1,0 +1,141 @@
+//! Settings (android/app/.../settings/SettingsScreen.kt): the theme, deleting everything, and
+//! about the app.
+
+use nijii_core::Store;
+
+use crate::store;
+
+twinui::screen! {
+    pub struct Settings {
+        theme: String,
+        device_id: String,
+        dev_mode: bool,
+        version_taps: i32,
+    }
+
+    impl Settings {
+        fn appeared(&mut self) {
+            let store = store();
+            self.theme = store.setting(Store::THEME_PREFERENCE).ok().flatten().unwrap_or_else(|| "system".into());
+            self.device_id = store.device_id().unwrap_or_else(|_| "—".into());
+        }
+
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+
+        fn theme_system(&self) -> bool { self.theme == "system" }
+        fn theme_light(&self) -> bool { self.theme == "light" }
+        fn theme_dark(&self) -> bool { self.theme == "dark" }
+        fn choose_system(&mut self) { self.choose("system"); }
+        fn choose_light(&mut self) { self.choose("light"); }
+        fn choose_dark(&mut self) { self.choose("dark"); }
+
+        // gap: the app follows the system's appearance; applying the choice needs an app-wide
+        // override of light and dark in twinui.
+        fn choose(&mut self, theme: &str) {
+            let _ = store().put_setting(Store::THEME_PREFERENCE, theme);
+            self.theme = theme.into();
+        }
+
+        // gap: nijii confirms with an alert, then deletes everything and starts onboarding again;
+        // without alerts in twinui this does nothing yet (item 18).
+        fn delete_account(&mut self) {}
+
+        // gap: nijii copies the ID to the clipboard and confirms with an alert.
+        fn copy_device_id(&mut self) {}
+
+        /// Seven quick taps unlock developer mode.
+        fn version_tapped(&mut self) {
+            self.version_taps += 1;
+            if self.version_taps >= 7 {
+                self.dev_mode = true;
+            }
+        }
+
+        /// The app's label (twinui.toml `name`; nijii reads it from the system).
+        fn app_name(&self) -> String { "Back to Safety".into() }
+        fn version(&self) -> String {
+            let version = format!("{} ({})", env!("CARGO_PKG_VERSION"), BUILD);
+            if self.dev_mode { version + &crate::tr("settings", "sections.about.devSuffix") } else { version }
+        }
+        fn platform(&self) -> String { std::env::consts::OS.into() }
+        /// The theme in effect: the choice, or the system's.
+        fn theme_name(&self) -> String {
+            let dark = match self.theme.as_str() {
+                "dark" => true,
+                "light" => false,
+                _ => twinui::platform::dark_mode(),
+            };
+            if dark { "dark".into() } else { "light".into() }
+        }
+    }
+
+    component ThemeOption(symbol, name, tag, chosen, tap) {
+        if chosen {
+            Card(action: tap, id: tag, radius: radius_lg, background: primary_light, border: tint, border_width: 2,
+                 padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+                Text(symbol, style: emoji_large)
+                Spacer(size: xs)
+                Text(name, style: option, color: tint, weight: semibold)
+            }
+        } else {
+            Card(action: tap, id: tag, radius: radius_lg, background: clear, border: border, border_width: 2,
+                 padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+                Text(symbol, style: emoji_large)
+                Spacer(size: xs)
+                Text(name, style: option, color: text)
+            }
+        }
+    }
+
+    view(on_appear: appeared) {
+        Column(spacing: 0, background: background) {
+            ScreenHeader(heading: t("settings:screenTitle"), tag: "settings-title", back_tag: "settings-back")
+            Scroll(spacing: 0, padding: xl, background: background) {
+                // AppCard: lg inside its 1 dp border (17 here), md below it.
+                Card(radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+                    SectionHeader(symbol: "paintbrush.fill", symbol_color: text, heading: t("settings:sections.appearance.title"))
+                    Text(t("settings:sections.appearance.description"), style: body, color: text_secondary)
+                    Spacer(size: lg)
+                    Row(spacing: md) {
+                        ThemeOption(symbol: "📱", name: t("settings:themeOptions.system"), tag: "settings-theme-system",
+                                    chosen: theme_system, tap: choose_system)
+                        ThemeOption(symbol: "☀️", name: t("settings:themeOptions.light"), tag: "settings-theme-light",
+                                    chosen: theme_light, tap: choose_light)
+                        ThemeOption(symbol: "🌙", name: t("settings:themeOptions.dark"), tag: "settings-theme-dark",
+                                    chosen: theme_dark, tap: choose_dark)
+                    }
+                }
+                Spacer(size: 28)
+                Card(radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+                    SectionHeader(symbol: "trash.fill", symbol_color: error, heading: t("settings:sections.deleteAccount.title"))
+                    Text(t("settings:sections.deleteAccount.description"), style: body, color: text_secondary)
+                    Spacer(size: lg)
+                    Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error,
+                         border: error, padding_x: 20, padding_y: 14, spacing: 0) {
+                        Row(spacing: sm, align: center) {
+                            Icon("trash.fill", size: 18, color: on_primary, decorative: true)
+                            Text(t("settings:sections.deleteAccount.button"), style: body_bold, color: on_primary)
+                        }
+                    }
+                }
+                Spacer(size: 28)
+                Card(radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+                    Text(t("settings:sections.about.title"), style: subtitle, color: text)
+                    ListItem(label: t("settings:sections.about.app"), value: app_name)
+                    TappableListItem(label: t("settings:sections.about.version"), value: version, tag: "settings-version",
+                                     value_tag: "settings-version-value", tap: version_tapped)
+                    ListItem(label: t("settings:sections.about.platform"), value: platform)
+                    ListItem(label: t("settings:sections.about.theme"), value: theme_name)
+                    TappableListItem(label: t("settings:sections.about.deviceId"), value: device_id, tag: "settings-device-id",
+                                     value_tag: "settings-device-id-value", tap: copy_device_id)
+                }
+                Spacer(size: md)
+            }
+        }
+    }
+}
+
+/// The build number (twinui.toml `build`, nijii's version.json).
+const BUILD: u32 = 13;

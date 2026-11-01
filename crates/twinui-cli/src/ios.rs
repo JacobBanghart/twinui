@@ -53,7 +53,8 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         .iter()
         .filter_map(|c| c.meta.ios_install.as_ref())
         .map(|install| format!("        {install}()\n"))
-        .collect();
+        .collect::<String>()
+        + &app.start.as_ref().map_or(String::new(), |f| format!("        {}()\n", twinui_dsl::text::camel(f)));
     // Every screen is a route; TwinNavRoot binds a NavigationStack to the Rust stack.
     let routes: String = project
         .screens

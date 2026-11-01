@@ -303,7 +303,7 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   SQLite and images). Sheddable: opt-level "s" + fat LTO + 1 codegen unit cuts the Rust library
   18% (an app's workspace choice); JNA only with a JNI backend for UniFFI.
 
-- [ ] **16. The whole nijii app in twinui: foundation.**
+- [x] **16. The whole nijii app in twinui: foundation.**
   The owner's goal (2026-11-01): port all of nijii's rust-port app (~/github/nijii-rust, a
   worktree of nijii-app's `rust-port` branch: `core/` is the Rust core, `android/` 6.2k lines of
   Kotlin and `ios/` 5.3k of Swift on it) to twinui: `examples/nijii`, app id
@@ -328,6 +328,15 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   `twinui::i18n::translate`, whose translator the app installs. Next: examples/nijii on
   nijii-core (path dep ~/github/nijii-rust/core; note core/.cargo/config.toml trims SQLite only
   when cargo runs in core/), the store at data_dir/SQLite/nijii.db, nijii's translations.
+  Done 2026-11-01: examples/nijii (app id com.backtosafety.app) on nijii-core: `start()` opens
+  the store at data_dir/SQLite/nijii.db and installs nijii's translations (compiled in by
+  build.rs from ../nijii-rust/i18n); Home, Settings and Contacts read the store and translate
+  every word. twinui.toml `start` (an app start hook, Android and iOS). ui-diff takes
+  EXAMPLE=examples/nijii and NIJII=~/github/nijii-rust (the rust-port app as the reference,
+  seeded through the same database). First run (light, typical): Home 1.9 dp, Contacts 1.5 dp,
+  Settings 1.2 dp but for the Device ID text at the screen edge. Also: ui-diff retries a boot
+  that crashes (the emulator segfaulted once while starting).
+  Run it: `EXAMPLE=examples/nijii NIJII=$HOME/github/nijii-rust scripts/ui-diff nijii home settings contacts-list`
 
 - [ ] **17. nijii onboarding** (welcome, name, photo, appearance, contact, complete): text input
   with the keyboard, choice chips, the photo picker (a capability), the first-run route.

@@ -182,6 +182,11 @@ fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), St
         .filter_map(|c| c.meta.android_install.as_ref())
         .map(|install| format!("        {install}(this)\n"))
         .collect();
+    // The app's own start (twinui.toml `start`), last: the runtime's facts are in by then.
+    let start = app.start.as_ref().map_or(String::new(), |f| {
+        format!("        uniffi.{}.{}()\n", project.lib, twinui_dsl::text::camel(f))
+    });
+    let installs = installs + &start;
     let application = source.join("TwinApplication.kt");
     write(&application, format!(
         "{HEADER}package {id}\n\nimport android.app.Application\nimport dev.twinui.runtime.TwinNative\n\n\
