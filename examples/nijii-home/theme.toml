@@ -37,3 +37,5 @@ body_bold = { size = 16, line = 24, weight = "semibold" }
 body = { size = 16, line = 24 }
 caption = { size = 13, line = 18 }
 small = { size = 11, line = 16 }
+# nijii draws the quick actions' emoji at 22 on a 24 line (rnTextStyle(22f, 24f)).
+emoji = { size = 22, line = 24 }

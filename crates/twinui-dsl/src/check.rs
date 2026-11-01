@@ -167,6 +167,8 @@ pub enum Element {
         /// Horizontal and vertical padding, where they differ from `padding`.
         padding_x: f64,
         padding_y: f64,
+        /// A fixed square (circles: with `radius: round`), its content centered.
+        size: Option<f64>,
         children: Vec<Element>,
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
@@ -197,6 +199,8 @@ pub enum Element {
     },
     Canvas { index: usize, height: f64, label: String, value: Option<Binding> },
     Spacer,
+    /// A fixed gap: its height in a column, its width in a row.
+    Gap(f64),
     /// A picture from the app crate's assets/ directory.
     Image { asset: Asset, label: Option<String>, size: f64, shape: Shape },
 }
@@ -768,8 +772,9 @@ impl Checker<'_> {
                 let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
                 let padding_x = args.number(self, "padding_x").unwrap_or(padding);
                 let padding_y = args.number(self, "padding_y").unwrap_or(padding);
+                let size = args.number(self, "size");
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, shadow, rigid, center, padding_x, padding_y, children }
+                Element::Card { spacing, padding, radius, action, background, border, shadow, rigid: rigid || size.is_some(), center: center || size.is_some(), padding_x, padding_y, size, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -1089,8 +1094,12 @@ impl Checker<'_> {
                 Element::Image { asset, label, size, shape }
             }
             "Spacer" => {
+                let size = args.number(self, "size");
                 self.no_children(node);
-                Element::Spacer
+                match size {
+                    Some(size) => Element::Gap(size),
+                    None => Element::Spacer,
+                }
             }
             _ => {
                 self.error(

@@ -91,7 +91,7 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Scroll` | `spacing`, `padding` | `ScrollView` + `VStack` | `Column` + `verticalScroll` |
 | `Row` | `spacing` | `HStack` | `Row` |
 | `Text` | `"literal"` or a binding; `style: title\|headline\|body\|caption`, `weight`, `upper: true`, `lines` | `Text` | `Text` |
-| `Card` | `padding`, `spacing`, `radius`, `action` (tappable, read as one element) | `VStack` + rounded border | `Column` + border, `clickable` |
+| `Card` | `padding` (or `padding_x`/`padding_y`), `spacing`, `radius`, `size` (a fixed square, contents centred), `action` (tappable, read as one element) | `VStack` + rounded border | `Column` + border, `clickable` |
 | `for x in items { }` | a `Vec<String>` or `Vec` of records field; children per item (not lazy) | `ForEach` | `forEach` |
 | `Icon` | an SF Symbols name (30 mapped to Material), `size`, `color`, `label` or `decorative: true` | `Image(systemName:)` | `Icon` (material-icons-core) |
 | `if c { } else { }` | a bool field or `&self -> bool` method, `!` to negate | `if` | `if` |
@@ -101,7 +101,7 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `List` | `Vec<String>` field; `\|item, index\|`; `padding`; an optional `header(spacing) { … }` that scrolls with the rows; a row | `List` + `ForEach` | `LazyColumn` |
 | `Canvas` | `shader`, `uniforms`, `animate` (bool field/method: draw every frame only while true; otherwise once per change), `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
 | `Image` | `asset: "file.png"` (from the crate's `assets/`), `label` or `decorative: true`, `size`, `shape: square\|rounded\|circle` | `Image` (asset catalog) | `Image` + `painterResource` |
-| `Spacer` | | `Spacer` | `Spacer` |
+| `Spacer` | `size` (a fixed gap, number or spacing token); without it, takes the free space | `Spacer` / clear frame | `Spacer` |
 
 A screen can declare `component Name(param, …) { … }` pieces between its impl and its view; a
 use (`Name(param: value, …)`) is expanded inline with the arguments in place of the parameters.

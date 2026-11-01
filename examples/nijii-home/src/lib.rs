@@ -87,14 +87,17 @@ twinui::screen! {
         fn open_settings(&mut self) {}
     }
 
-    component QuickAction(emoji, title, subtitle, tap, tag) {
-        Card(action: tap, id: tag, radius: radius_lg, background: card, border: border, padding: lg,
-             spacing: xs, align: center) {
-            // The emoji on a primary_light circle: a round card at its natural size.
-            Card(radius: round, background: primary_light, border: primary_light, padding: sm, rigid: true) {
-                Text(emoji, style: headline)
+    component QuickAction(symbol, title, subtitle, tap, tag) {
+        // nijii: a 44 circle, 8 to the title, 4 to the subtitle, padding lg, min height 110.
+        // 17 = lg + nijii's 1 dp border, which takes space there (RN) and is drawn inside here.
+        Card(action: tap, id: tag, radius: radius_lg, background: card, border: border, padding: 17,
+             spacing: 0, align: center) {
+            Card(size: 44, radius: round, background: primary_light, border: primary_light, padding: 0) {
+                Text(symbol, style: emoji)
             }
+            Spacer(size: sm)
             Text(title, style: body_bold, color: text)
+            Spacer(size: xs)
             Text(subtitle, style: caption, color: text_secondary)
         }
     }
@@ -105,10 +108,10 @@ twinui::screen! {
         Card(action: open_emergency, id: "home-start-emergency", radius: radius_xl, background: fill,
              border: fill, shadow: 4, padding_x: xl, padding_y: lg) {
             Row(spacing: md) {
-                Card(radius: round, background: on_primary_wash, border: on_primary_wash, padding: sm, rigid: true) {
+                Card(size: 44, radius: round, background: on_primary_wash, border: on_primary_wash, padding: 0) {
                     Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
                 }
-                Column(spacing: 0) {
+                Column(spacing: 2) {
                     Text(button_title, style: body_bold, color: on_primary)
                     Text(button_subtitle, style: caption, color: on_primary_soft)
                 }
@@ -118,7 +121,10 @@ twinui::screen! {
     }
 
     view(on_appear: appeared) {
-        Scroll(spacing: lg, padding: lg, background: background) {
+        // nijii's Home spaces its sections with bottom padding (xl under the header, lg under
+        // the rest), so the column has no spacing of its own.
+        Scroll(spacing: 0, padding: lg, background: background) {
+            Spacer(size: xs)
             Row(spacing: md) {
                 Column(spacing: xxs) {
                     if has_profile {
@@ -128,25 +134,28 @@ twinui::screen! {
                     Text(title, style: headline, color: text, lines: 1)
                 }
                 // gap: the profile photo (a file path) and the pencil badge over it.
-                Card(action: open_profile, id: "home-profile", radius: round, background: primary_light,
-                     border: border, padding: md, rigid: true) {
+                Card(action: open_profile, id: "home-profile", size: 56, radius: round, background: primary_light,
+                     border: border, padding: 0) {
                     Icon("person.fill", size: 28, color: text_secondary, label: "Profile")
                 }
             }
+            Spacer(size: xl)
             if emergency {
                 EmergencyButton(fill: emergency_active)
             } else {
                 EmergencyButton(fill: emergency_idle)
             }
+            Spacer(size: lg)
             Row(spacing: md) {
-                QuickAction(emoji: "📞", title: "Contacts", subtitle: contacts_subtitle, tap: open_contacts,
+                QuickAction(symbol: "📞", title: "Contacts", subtitle: contacts_subtitle, tap: open_contacts,
                             tag: "home-contacts")
-                QuickAction(emoji: "📍", title: "Places", subtitle: "Likely spots", tap: open_places,
+                QuickAction(symbol: "📍", title: "Places", subtitle: "Likely spots", tap: open_places,
                             tag: "home-places")
             }
+            Spacer(size: lg)
             if has_profile {
                 Card(action: open_readout, id: "home-readout", radius: radius_lg, background: card,
-                     border: border, padding: lg, spacing: md) {
+                     border: border, padding: 17, spacing: md) {
                     Row(spacing: xxs) {
                         Text("Emergency Info", style: body_bold, color: text)
                         Card(radius: radius_md, background: primary_light, border: primary_light, padding_x: sm,
@@ -166,6 +175,7 @@ twinui::screen! {
                         }
                     }
                 }
+                Spacer(size: lg)
             }
             Card(action: open_settings, id: "home-settings", radius: radius_lg, background: card,
                  border: border, padding: lg) {
