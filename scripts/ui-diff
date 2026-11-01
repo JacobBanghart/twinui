@@ -12,6 +12,9 @@
 # both apps by scripts/ui-diff-seed. Files are <mode>/<state>@<dataset>.*
 # Output: target/ui-diff/<name>/ (OUT overrides; e.g. docs/comparisons/… to commit it).
 #
+# GPU picks the emulator's renderer (default guest; swiftshader_indirect for the tablet and fold,
+# whose display context breaks under guest when the font scale changes).
+#
 # The reference side is cached by commit (nijii's HEAD, or the ref's SHA) under
 # ~/.cache/twinui-ui-diff, so it is captured once. The emulator (AVD $AVD on port 5580) is
 # booted if none is running, and stopped at the end only if this script booted it.
@@ -29,7 +32,8 @@ quiet() { "$@" >>"$log" 2>&1 || { echo "ui-diff: failed: $* (see $log)" >&2; tai
 
 datadir="$root/examples/nijii-home/datasets"
 datasets="${DATASETS:-$(cd "$datadir" && ls *.json | sed 's/\.json$//' | tr '\n' ' ')}"
-datahash="$(cat "$datadir"/*.json "$root"/examples/nijii-home/ui-states/* 2>/dev/null | sha1sum | cut -c1-8)"
+# What the captures depend on: the datasets and the states (not the accepted list).
+datahash="$(cat "$datadir"/*.json $(ls "$root"/examples/nijii-home/ui-states/* | grep -v /accepted$) 2>/dev/null | sha1sum | cut -c1-8)"
 case "$kind" in
   nijii) ref_label=hand-written; key="nijii-$(git -C "$NIJII" rev-parse --short HEAD)-$datahash" ;;
   base) base="${1:?ui-diff base <ref>}"; shift; ref_label="$base"
@@ -43,16 +47,18 @@ refdir="$CACHE/$AVD/$key"
 
 # -- the emulator ------------------------------------------------------------------------------
 booted_here=""
-if ! "$ADB" get-state >/dev/null 2>&1; then
-  avail=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
+ensure_device() { # boot the emulator unless one is up (again, after one went away mid-run)
+  timeout 20 "$ADB" get-state >/dev/null 2>&1 && return 0
+  local avail; avail=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
   [ "$avail" -ge 8 ] || { echo "ui-diff: only ${avail} GB available; not booting an emulator" >&2; exit 1; }
   nohup nice -n 10 ionice -c2 -n7 "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "${ANDROID_SERIAL#emulator-}" \
-    -read-only -no-window -no-audio -no-boot-anim -gpu guest -no-snapshot -no-metrics >"$root/target/ui-diff/emulator.log" 2>&1 &
+    -read-only -no-window -no-audio -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >>"$root/target/ui-diff/emulator.log" 2>&1 &
   booted_here=1
   timeout 400 "$ADB" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
   echo "ui-diff: booted $AVD"
-fi
-cleanup() { [ -z "$booted_here" ] || "$ADB" emu kill >/dev/null 2>&1 || true; }
+}
+: >"$root/target/ui-diff/emulator.log"
+cleanup() { [ -z "$booted_here" ] || timeout 30 "$ADB" emu kill >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 missing() { # the first state (in any mode, any dataset) not yet in a capture dir
@@ -61,17 +67,33 @@ missing() { # the first state (in any mode, any dataset) not yet in a capture di
     [ -f "$dir/$m/$s@$d.xml" ] || { echo "$s@$d"; return; }
   done; done; done
 }
+dataset_done() { # dataset_done <dir> <dataset>: every mode and state captured
+  local m s
+  for m in $modes; do for s in "${states[@]}"; do [ -f "$1/$m/$s@$2.xml" ] || return 1; done; done
+}
 capture_all() { # capture_all <side: nijii|twinui> <app id> <out dir>: every dataset, state, mode
   local d
   for d in $datasets; do
+    dataset_done "$3" "$d" && continue
     quiet "$here/ui-diff-seed" "$1" "$datadir/$d.json"
-    quiet env APP="$2" MODES="$modes" SUFFIX="@$d" "$here/ui-diff-capture" "$3" "${states[@]}"
+    quiet env APP="$2" MODES="$modes" SUFFIX="@$d" RESUME=1 "$here/ui-diff-capture" "$3" "${states[@]}"
   done
 }
+# An emulator can go away mid-run (the large ones do, now and then): boot it again, reinstall,
+# and carry on from the states already captured. Each try runs in a subshell, so a failure in
+# it (quiet exits) ends the try, not the run.
+with_retries() { # with_retries <function> <dir it fills>
+  local try
+  for try in 1 2 3; do
+    ensure_device
+    ( "$1" ) && [ -z "$(missing "$2")" ] && return 0
+    echo "ui-diff: try $try of $1 stopped at $(missing "$2"); trying again" >&2
+  done
+  echo "ui-diff: $1 failed (see $log)" >&2
+  exit 1
+}
 
-# -- the reference side, once per commit --------------------------------------------------------
-if [ -n "$(missing "$refdir")" ]; then
-  echo "ui-diff: capturing the reference ($key)"
+reference() {
   case "$kind" in
     nijii)
       apk="$CACHE/$key.apk"
@@ -80,8 +102,8 @@ if [ -n "$(missing "$refdir")" ]; then
         mkdir -p "$CACHE"; cp "$NIJII/kmp/androidApp/build/outputs/apk/release/androidApp-release.apk" "$apk"
       fi
       # The read-only AVD image may carry a differently signed build of the same app.
-      "$ADB" uninstall com.backtosafety.app >/dev/null 2>&1 || true
-      quiet "$ADB" install "$apk"
+      timeout 120 "$ADB" uninstall com.backtosafety.app >/dev/null 2>&1 || true
+      quiet timeout 300 "$ADB" install "$apk"
       capture_all nijii com.backtosafety.app "$refdir"
       ;;
     base)
@@ -91,20 +113,28 @@ if [ -n "$(missing "$refdir")" ]; then
       capture_all twinui dev.twinui.nijiihome "$refdir"
       ;;
   esac
+}
+working_tree() {
+  quiet bash -c "cd '$root' && mise exec -- cargo run -q -p twinui-cli -- run android --app examples/nijii-home --abis x86_64 --serial $ANDROID_SERIAL"
+  capture_all twinui dev.twinui.nijiihome "$now"
+}
+
+# -- the reference side, once per commit --------------------------------------------------------
+if [ -n "$(missing "$refdir")" ]; then
+  echo "ui-diff: capturing the reference ($key)"
+  with_retries reference "$refdir"
 fi
-[ -z "$(missing "$refdir")" ] || { echo "ui-diff: the reference capture failed (see $log)" >&2; exit 1; }
 
 # -- the working tree ---------------------------------------------------------------------------
-now="$root/target/ui-diff/now"; rm -rf "$now"
-quiet bash -c "cd '$root' && mise exec -- cargo run -q -p twinui-cli -- run android --app examples/nijii-home --abis x86_64 --serial $ANDROID_SERIAL"
-capture_all twinui dev.twinui.nijiihome "$now"
-[ -z "$(missing "$now")" ] || { echo "ui-diff: the twinui capture failed (see $log)" >&2; exit 1; }
+# Kept per device, so a report can be made again (ui-diff-report) without capturing again.
+now="$root/target/ui-diff/now-$AVD"; rm -rf "$now"
+with_retries working_tree "$now"
 
 # Just the requested modes and states from the cache.
-before="$root/target/ui-diff/before"; rm -rf "$before"
+before="$root/target/ui-diff/before-$AVD"; rm -rf "$before"
 for m in $modes; do mkdir -p "$before/$m"; for s in "${states[@]}"; do for d in $datasets; do
   cp "$refdir/$m/$s@$d".{png,xml,layout.json} "$before/$m/"
 done; done; done
 rm -rf "$name"
-python3 -I "$here/ui-diff-report" "$before" "$now" "$name" "$ref_label" twinui
+ACCEPTED="$root/examples/nijii-home/ui-states/accepted" python3 -I "$here/ui-diff-report" "$before" "$now" "$name" "$ref_label" twinui
 echo "ui-diff: $name/report.md"

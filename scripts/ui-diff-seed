@@ -16,25 +16,31 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sd
 ADB="$ANDROID_HOME/platform-tools/adb"
 NIJII="${NIJII:-$HOME/github/nijii-app}"
 CACHE="${CACHE:-$HOME/.cache/twinui-ui-diff}"
-"$ADB" root >/dev/null; "$ADB" wait-for-device
+# adbd restarts as root; right after an install it sometimes drops the request.
+for try in 1 2 3 4; do
+  timeout 60 "$ADB" root >/dev/null 2>&1 && break
+  [ "$try" -lt 4 ] || { echo "ui-diff-seed: adb root failed" >&2; exit 1; }
+  sleep 3
+done
+timeout 60 "$ADB" wait-for-device
 
 put() { # put <local file> <app> <path in the app's data dir>, owned and labelled as the app's
   local uid ctx dir; dir="$(dirname "$3")"
-  uid="$("$ADB" shell stat -c %u "/data/data/$2")"
+  uid="$(timeout 90 "$ADB" shell stat -c %u "/data/data/$2")"
   # The app's own SELinux label, with its per-app categories. restorecon can pick stale
   # categories after a reinstall, and then the app is denied its own files.
-  ctx="$("$ADB" shell stat -c %C "/data/data/$2")"
+  ctx="$(timeout 90 "$ADB" shell stat -c %C "/data/data/$2")"
   # A fresh install has no files/ yet; what adb creates is root's, which the app can't open
   # (it would start a new, empty database instead).
-  "$ADB" shell "cd /data/data/$2 && mkdir -p $dir && d=$dir && while [ \"\$d\" != . ]; do chown $uid:$uid \$d; chmod 771 \$d; chcon $ctx \$d; d=\$(dirname \$d); done"
-  "$ADB" push "$1" "/data/data/$2/$3" >/dev/null
-  "$ADB" shell "chown $uid:$uid /data/data/$2/$3 && chmod 600 /data/data/$2/$3 && chcon $ctx /data/data/$2/$3"
+  timeout 90 "$ADB" shell "cd /data/data/$2 && mkdir -p $dir && d=$dir && while [ \"\$d\" != . ]; do chown $uid:$uid \$d; chmod 771 \$d; chcon $ctx \$d; d=\$(dirname \$d); done"
+  timeout 90 "$ADB" push "$1" "/data/data/$2/$3" >/dev/null
+  timeout 90 "$ADB" shell "chown $uid:$uid /data/data/$2/$3 && chmod 600 /data/data/$2/$3 && chcon $ctx /data/data/$2/$3"
 }
 
 case "$side" in
   twinui)
     app=dev.twinui.nijiihome
-    "$ADB" shell am force-stop "$app"
+    timeout 90 "$ADB" shell am force-stop "$app"
     put "$dataset" "$app" files/dataset.json
     ;;
   nijii)
@@ -42,14 +48,14 @@ case "$side" in
     base="$CACHE/nijii-base-$(git -C "$NIJII" rev-parse --short HEAD).db"
     if [ ! -f "$base" ]; then
       (cd "$NIJII" && mise exec -- maestro --device "$ANDROID_SERIAL" test --no-ansi maestro/states/home.yaml) >/dev/null
-      "$ADB" shell am force-stop "$app"
+      timeout 90 "$ADB" shell am force-stop "$app"
       tmp="$(mktemp -d)"
-      for f in nijii.db nijii.db-wal nijii.db-shm; do "$ADB" pull "/data/data/$app/files/SQLite/$f" "$tmp/$f" >/dev/null 2>&1 || true; done
+      for f in nijii.db nijii.db-wal nijii.db-shm; do timeout 90 "$ADB" pull "/data/data/$app/files/SQLite/$f" "$tmp/$f" >/dev/null 2>&1 || true; done
       # Opening it folds the write-ahead log into the file.
       python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()' "$tmp/nijii.db"
       mkdir -p "$CACHE"; cp "$tmp/nijii.db" "$base"; rm -rf "$tmp"
     fi
-    "$ADB" shell am force-stop "$app"
+    timeout 90 "$ADB" shell am force-stop "$app"
     work="$(mktemp -d)"; cp "$base" "$work/nijii.db"
     python3 -I - "$work/nijii.db" "$dataset" <<'PY'
 import json, sqlite3, sys
@@ -68,7 +74,7 @@ db.commit()
 db.execute("PRAGMA journal_mode = DELETE")
 db.close()
 PY
-    "$ADB" shell "rm -f /data/data/$app/$db-wal /data/data/$app/$db-shm"
+    timeout 90 "$ADB" shell "rm -f /data/data/$app/$db-wal /data/data/$app/$db-shm"
     put "$work/nijii.db" "$app" "$db"
     rm -rf "$work"
     ;;

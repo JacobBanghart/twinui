@@ -278,15 +278,26 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   fresh); interactive sessions now disable the scheduled task while they work and re-enable it
   at the end.
 
-- [ ] **14. Device sizes.**
+- [x] **14. Device sizes.**
   The same comparisons on a small phone, a tablet and a foldable (new AVDs; one emulator at a
   time), as well as the Pixel 7.
   *Done when* the report has each size, and twinui and the hand-written app agree on each.
+  Done 2026-11-01: AVDs twinui-small (small_phone, 720×1280, RAM 2 GB), twinui-tablet
+  (pixel_tablet), twinui-fold (pixel_fold, open), all API 36 google_apis; nijii-pixel7. The full
+  matrix on each in docs/comparisons/nijii-home/devices/<avd>; light/dark within ~1–2 dp
+  everywhere (1 dp at 2× density). Fixed on the way: edge to edge (scroll content runs on
+  under the navigation bar), the empty Contacts spacing, and the harness (fold screenshots,
+  all-or-nothing states, resume, retries after an emulator dies, adb time limits). Tablet and
+  fold need GPU=swiftshader_indirect; they still drop out now and then, which ui-diff rides out.
 
-- [ ] **15. Build size.**
+- [x] **15. Build size.**
   twinui's nijii APK/AAB vs the hand-written app's release build, both R8-shrunk, broken down
   (native libs, dex, resources), and what twinui could shed.
   *Done when* the numbers and the breakdown are in the report.
+  Done 2026-11-01: report.md "Build size". Per ABI: twinui's 3-screen example ~2.0 MB (Rust
+  0.76, JNA 0.18 native + 0.10 dex, bindings 0.09 dex), the hand-written app ~4.8 MB (mostly
+  SQLite and images). Sheddable: opt-level "s" + fat LTO + 1 codegen unit cuts the Rust library
+  18% (an app's workspace choice); JNA only with a JNI backend for UniFFI.
 
 ## Questions for the owner
 

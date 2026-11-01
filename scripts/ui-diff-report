@@ -6,10 +6,14 @@
 Both dirs hold <mode>/<state>.png, .layout.json and .xml. For each pair: a before | after |
 changed-pixels image, the share of pixels changed (status and navigation bars excluded), each
 test ID's bounds in dp side by side, and what TalkBack reads that only one side has.
+ACCEPTED names a file of test-ID globs and reasons (a tab between) whose bounds differ for a
+known reason: they're marked and left out of the worst Δ.
 Writes <out-dir>/report.md and <out-dir>/<mode>-<state>.webp (small enough to commit); prints
 the summary table.
 """
+import fnmatch
 import json
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -20,6 +24,18 @@ from PIL import Image, ImageChops, ImageDraw
 ref, ours, out = (Path(p) for p in sys.argv[1:4])
 A, B = (sys.argv[4:6] + ["before", "after"][len(sys.argv[4:6]):])
 out.mkdir(parents=True, exist_ok=True)
+ACCEPTED = []
+if os.environ.get("ACCEPTED") and Path(os.environ["ACCEPTED"]).exists():
+    for line in Path(os.environ["ACCEPTED"]).read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            glob, _, reason = line.partition("\t")
+            ACCEPTED.append((glob.strip(), reason.strip()))
+
+
+def accepted(rid):
+    return next((reason for glob, reason in ACCEPTED if fnmatch.fnmatch(rid, glob)), None)
+
+
 TOP, BOTTOM = 0.06, 0.05  # share of the height that is status bar / navigation bar
 
 
@@ -57,7 +73,7 @@ def spoken(xml_path):
 
 
 report = [f"# UI diff: {A} vs {B}", "", f"{A}: `{ref}`  ", f"{B}: `{ours}`", ""]
-summary = ["| mode / state | pixels changed | worst bounds Δ (dp) | TalkBack differs |", "|---|---|---|---|"]
+summary = ["| mode / state | pixels changed | worst bounds Δ (dp) | accepted IDs | TalkBack differs |", "|---|---|---|---|---|"]
 for mode_dir in sorted(p for p in ref.iterdir() if p.is_dir()):
     for shot in sorted(mode_dir.glob("*.png")):
         mode, state = mode_dir.name, shot.stem
@@ -70,16 +86,20 @@ for mode_dir in sorted(p for p in ref.iterdir() if p.is_dir()):
         report += [f"![{mode} {state}]({mode}-{state}.webp)", "", f"Pixels changed: **{changed:.1%}**", ""]
         a = json.loads(shot.with_suffix(".layout.json").read_text())
         b = json.loads(other.with_suffix(".layout.json").read_text())
-        rows, worst = [], 0.0
+        rows, worst, known = [], 0.0, 0
         for rid in sorted(set(a) | set(b), key=lambda r: (a.get(r) or b.get(r))[1]):
+            reason = accepted(rid)
             if rid not in a or rid not in b:
-                rows.append(f"| {rid} | {a.get(rid, 'missing')} | {b.get(rid, 'missing')} | |")
+                rows.append(f"| {rid} | {a.get(rid, 'missing')} | {b.get(rid, 'missing')} | | |")
                 worst = float("inf")
                 continue
             d = max(abs(x - y) for x, y in zip(a[rid], b[rid]))
-            worst = max(worst, d)
-            rows.append(f"| {rid} | {a[rid]} | {b[rid]} | {d:.1f} |")
-        report += [f"| test ID | {A} [l, t, r, b] | {B} | max Δ |", "|---|---|---|---|", *rows, ""]
+            if reason and d > 1.5:
+                known += 1
+            else:
+                worst = max(worst, d)
+            rows.append(f"| {rid} | {a[rid]} | {b[rid]} | {d:.1f} | {reason if reason and d > 1.5 else ''} |")
+        report += [f"| test ID | {A} [l, t, r, b] | {B} | max Δ | accepted |", "|---|---|---|---|---|", *rows, ""]
         ta, tb = spoken(shot.with_suffix(".xml")), spoken(other.with_suffix(".xml"))
         only_a = [t for t in ta if t not in tb]
         only_b = [t for t in tb if t not in ta]
@@ -87,7 +107,7 @@ for mode_dir in sorted(p for p in ref.iterdir() if p.is_dir()):
             report += ["TalkBack:", ""] + [f"- only {A}: {t!r}" for t in only_a] + [f"- only {B}: {t!r}" for t in only_b] + [""]
         else:
             report += ["TalkBack: same texts and descriptions.", ""]
-        summary.append(f"| {mode} / {state} | {changed:.1%} | {worst:.1f} | {'yes' if only_a or only_b else 'no'} |")
+        summary.append(f"| {mode} / {state} | {changed:.1%} | {worst:.1f} | {known} | {'yes' if only_a or only_b else 'no'} |")
 report[5:5] = summary + [""]
 (out / "report.md").write_text("\n".join(report) + "\n")
 print("\n".join(summary))

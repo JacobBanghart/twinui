@@ -202,7 +202,12 @@ scripts/ui-diff nijii home     # nijii's hand-written Compose app vs examples/ni
 ```
 
 The reference side is captured once per commit (cached in ~/.cache/twinui-ui-diff). The
-emulator is booted if none is running and stopped afterwards.
+emulator is booted if none is running and stopped afterwards; if it goes away mid-run it's
+booted again and the run resumes. Options: `AVD=` (the device; twinui-small, twinui-tablet and
+twinui-fold are set up), `MODES=`, `DATASETS=` (examples/nijii-home/datasets: empty, typical,
+extreme, special, put into both apps by scripts/ui-diff-seed), `GPU=swiftshader_indirect` (the
+tablet and fold), `OUT=`. States beyond Home are test IDs to tap (examples/nijii-home/ui-states);
+known differences go in its `accepted` list and stay out of the summary's worst Δ.
 
 ## Layout
 
