@@ -1,0 +1,65 @@
+{
+  "profile": {
+    "name": "Zoë O'Brien-Nuñez 🌻",
+    "nickname": "\"Zo\" 👵🏽",
+    "medical_conditions": "Line one\nLine two\n\nLine four after a blank\ttab",
+    "medications": "<b>not bold</b> &amp; 50% off; DROP TABLE profile;--",
+    "cognitive_status": "é (combining) · Ｆｕｌｌｗｉｄｔｈ · zero​width · 𝔣𝔯𝔞𝔨𝔱𝔲𝔯",
+    "deescalation_techniques": "مرحبا، تحدث ببطء — mixed RTL and LTR text"
+  },
+  "contacts": [
+    {
+      "name": "山田 花子",
+      "phone": "+81 3-1234-5678",
+      "relationship": "友人",
+      "role": "friend",
+      "notify_on_emergency": 1
+    },
+    {
+      "name": "مريم الحسيني",
+      "phone": "+971 50 123 4567",
+      "relationship": "جارة",
+      "role": "neighbor",
+      "notify_on_emergency": 1
+    },
+    {
+      "name": "👨‍👩‍👧‍👦 The Family",
+      "phone": "555",
+      "relationship": "🏠",
+      "role": "family",
+      "notify_on_emergency": 1
+    },
+    {
+      "name": "Robert'); DROP TABLE contacts;--",
+      "phone": "+1-555-0100",
+      "relationship": "Little Bobby Tables",
+      "role": "other",
+      "notify_on_emergency": 1
+    },
+    {
+      "name": "Ωμέγα Σίσυφος",
+      "phone": "+30 21 0123 4567",
+      "relationship": "Γείτονας",
+      "role": "caregiver",
+      "notify_on_emergency": 1
+    },
+    {
+      "name": "   leading and trailing spaces   ",
+      "phone": "  555 0199  ",
+      "relationship": "",
+      "role": null,
+      "notify_on_emergency": 1
+    }
+  ],
+  "destinations": [
+    {
+      "name": "Café Zürich ☕",
+      "address": "Bahnhofstraße 1, 8001 Zürich",
+      "category": "other",
+      "risk_level": "low"
+    }
+  ],
+  "settings": {
+    "device_id": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+  }
+}

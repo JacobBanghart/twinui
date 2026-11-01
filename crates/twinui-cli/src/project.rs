@@ -38,6 +38,10 @@ pub struct AppConfig {
     pub version: String,
     pub build: u32,
     pub root: String,
+    /// A `#[uniffi::export] fn` in the app crate the app calls once at launch, after the runtime
+    /// and the capabilities and before any screen (to open a database, install a translator).
+    #[serde(default)]
+    pub start: Option<String>,
     #[serde(default = "default_min_sdk")]
     pub min_sdk: u32,
     /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB").

@@ -1,0 +1,208 @@
+//! Home (android/app/.../home/HomeScreen.kt): who's cared for, the emergency button, contacts
+//! and places, the emergency info card, settings.
+
+use serde_json::json;
+
+use crate::{store, tr, trv};
+
+twinui::screen! {
+    pub struct Home {
+        name: String,
+        has_profile: bool,
+        contacts: i32,
+        emergency: bool,
+        seconds_left: i32,
+        info: Vec<InfoItem>,
+    }
+
+    /// One line of the emergency info card.
+    pub struct InfoItem {
+        pub label: String,
+        pub value: String,
+    }
+
+    impl Home {
+        /// Every time Home shows (nijii: the screen's resume effect).
+        fn appeared(&mut self) {
+            let store = store();
+            let profile = store.profile().ok().flatten();
+            self.has_profile = profile.as_ref().is_some_and(|p| !p.name.is_empty());
+            self.name = profile.as_ref().map(|p| p.name.clone()).unwrap_or_default();
+            self.contacts = store.contacts().map(|c| c.len() as i32).unwrap_or(0);
+            // gap: the countdown (item 19); an emergency in progress shows as active.
+            self.emergency = store.active_emergency().ok().flatten().is_some();
+            drop(store);
+            self.info = profile
+                .map(|p| {
+                    [
+                        ("emergencyInfo.healthNotes", p.medical_conditions),
+                        ("emergencyInfo.medications", p.medications),
+                        ("emergencyInfo.cognitiveStatus", p.cognitive_status),
+                        ("emergencyInfo.deescalation", p.deescalation_techniques),
+                    ]
+                    .into_iter()
+                    .filter_map(|(key, value)| {
+                        value.filter(|v| !v.is_empty()).map(|value| InfoItem { label: tr("home", key), value })
+                    })
+                    .collect()
+                })
+                .unwrap_or_default();
+        }
+
+        fn title(&self) -> String {
+            if self.has_profile { self.name.clone() } else { tr("home", "appTitle") }
+        }
+
+        fn expired(&self) -> bool {
+            self.emergency && self.seconds_left == 0
+        }
+
+        fn button_title(&self) -> String {
+            match (self.emergency, self.expired()) {
+                (false, _) => tr("home", "emergencyButton.startTitle"),
+                (true, true) => trv("home", "emergencyButton.timerExpiredTitle", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))]),
+                (true, false) => tr("home", "emergencyButton.activeTitle"),
+            }
+        }
+
+        fn button_subtitle(&self) -> String {
+            match (self.emergency, self.expired()) {
+                (false, _) => tr("home", "emergencyButton.startSubtitle"),
+                (true, true) => tr("home", "emergencyButton.timerExpiredSubtitle"),
+                // gap: the countdown and checked steps (item 19).
+                (true, false) => String::new(),
+            }
+        }
+
+        fn contacts_subtitle(&self) -> String {
+            match self.contacts {
+                0 => tr("home", "quickActions.contactsNone"),
+                n => trv("home", "quickActions.contactsSaved", &[("count", json!(n))]),
+            }
+        }
+
+        fn has_info(&self) -> bool {
+            !self.info.is_empty()
+        }
+
+        fn open_contacts(&mut self) {
+            twinui::navigation::push(crate::contacts::Contacts::ROUTE);
+        }
+
+        fn open_settings(&mut self) {
+            twinui::navigation::push(crate::settings::Settings::ROUTE);
+        }
+
+        // gap: Profile, Emergency, Places and Readout aren't ported yet (items 19, 20).
+        fn open_profile(&mut self) {}
+        fn open_emergency(&mut self) {}
+        fn open_places(&mut self) {}
+        fn open_readout(&mut self) {}
+    }
+
+    component QuickAction(symbol, label, detail, tap, tag) {
+        // A 44 circle, 8 to the title, 4 to the subtitle, padding lg; 17 = lg + nijii's 1 dp
+        // border, which takes space there and is drawn inside here.
+        Card(action: tap, id: tag, radius: radius_lg, background: card, border: border, padding: 17,
+             spacing: 0, align: center) {
+            Card(size: 44, radius: round, background: primary_light, border: primary_light, padding: 0) {
+                Text(symbol, style: emoji)
+            }
+            Spacer(size: sm)
+            Text(label, style: body_bold, color: text)
+            Spacer(size: xs)
+            Text(detail, style: caption, color: text_secondary)
+        }
+    }
+
+    component EmergencyButton(fill) {
+        // gap: the active button's sweep fill as the search window runs out (item 19).
+        Card(action: open_emergency, id: "home-start-emergency", radius: radius_xl, background: fill,
+             border: fill, shadow: 4, padding_x: xl, padding_y: lg) {
+            Row(spacing: md) {
+                Card(size: 44, radius: round, background: on_primary_wash, border: on_primary_wash, padding: 0) {
+                    Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
+                }
+                Column(spacing: 2) {
+                    Text(button_title, style: body_bold, color: on_primary)
+                    Text(button_subtitle, style: caption, color: on_primary_soft)
+                }
+                Icon("chevron.right", size: 20, color: on_primary_faint, decorative: true)
+            }
+        }
+    }
+
+    view(on_appear: appeared) {
+        // Sections spaced by explicit gaps (xl under the header, lg under the rest), as nijii.
+        Scroll(spacing: 0, padding: lg, background: background) {
+            Spacer(size: xs)
+            Row(spacing: md) {
+                Column(spacing: xxs) {
+                    if has_profile {
+                        Text(t("home:caringFor"), style: caption, color: text_secondary, weight: semibold, upper: true,
+                             tracking: 0.8)
+                    }
+                    Text(title, style: headline, color: text, lines: 1)
+                }
+                // gap: the profile photo (an Image from a file path).
+                Stack(id: "home-profile", align: bottom_end) {
+                    Card(action: open_profile, size: 56, radius: round, background: primary_light, border: border,
+                         padding: 0) {
+                        Icon("person.fill", size: 28, color: text_secondary, decorative: true)
+                    }
+                    Card(size: 20, radius: round, background: tint, border: on_primary, border_width: 2, padding: 0) {
+                        Icon("pencil", size: 10, color: on_primary, decorative: true)
+                    }
+                }
+            }
+            Spacer(size: xl)
+            if emergency {
+                EmergencyButton(fill: emergency_active)
+            } else {
+                EmergencyButton(fill: emergency_idle)
+            }
+            Spacer(size: lg)
+            Row(spacing: md) {
+                QuickAction(symbol: "📞", label: t("home:quickActions.contacts"), detail: contacts_subtitle,
+                            tap: open_contacts, tag: "home-contacts")
+                QuickAction(symbol: "📍", label: t("home:quickActions.places"), detail: t("home:quickActions.placesSubtitle"),
+                            tap: open_places, tag: "home-places")
+            }
+            Spacer(size: lg)
+            if has_profile {
+                Card(action: open_readout, id: "home-readout", radius: radius_lg, background: card,
+                     border: border, padding: 17, spacing: md) {
+                    Row(spacing: xxs) {
+                        Text(t("home:emergencyInfo.title"), style: body_bold, color: text)
+                        Card(radius: radius_md, background: primary_light, border: primary_light, padding_x: sm,
+                             padding_y: xs, rigid: true) {
+                            Row(spacing: xxs) {
+                                Text(t("home:emergencyInfo.script911"), style: caption, color: tint, weight: semibold)
+                                Icon("chevron.right", size: 14, color: tint, decorative: true)
+                            }
+                        }
+                    }
+                    if has_info {
+                        Divider(color: border)
+                        for item in info {
+                            Column(spacing: xxs) {
+                                Text(item.label, style: small, color: text_secondary, weight: bold, upper: true,
+                                     tracking: 0.6)
+                                Text(item.value, style: body, color: text, lines: 2)
+                            }
+                        }
+                    }
+                }
+                Spacer(size: lg)
+            }
+            Card(action: open_settings, id: "home-settings", radius: radius_lg, background: card,
+                 border: border, padding: lg) {
+                Row(spacing: sm) {
+                    Icon("gearshape", size: 18, color: text_secondary, decorative: true)
+                    Text(t("home:settingsLink"), style: body, color: text)
+                    Icon("chevron.right", size: 16, color: text_secondary, decorative: true)
+                }
+            }
+        }
+    }
+}

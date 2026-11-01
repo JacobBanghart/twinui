@@ -19,7 +19,7 @@ export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
 ADB="$ANDROID_HOME/platform-tools/adb"
 NIJII="${NIJII:-$HOME/github/nijii-app}"
-STATES="${STATES:-$(cd "$(dirname "$0")/.." && pwd)/examples/nijii-home/ui-states}"
+STATES="${STATES:-$(cd "$(dirname "$0")/.." && pwd)/${EXAMPLE:-examples/nijii-home}/ui-states}"
 
 find_id() { # the center of the node with this resource-id, if it's on screen
   timeout 90 "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
