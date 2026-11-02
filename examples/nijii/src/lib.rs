@@ -13,6 +13,7 @@ use serde_json::Value;
 uniffi::setup_scaffolding!();
 
 mod contacts;
+mod destinations;
 mod emergency;
 mod home;
 mod onboarding;

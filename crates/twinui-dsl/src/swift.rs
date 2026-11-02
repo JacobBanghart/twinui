@@ -251,8 +251,11 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 children.iter().for_each(|c| self::element(code, c, parent));
             });
         }
-        Element::Icon { name, size, color, label, .. } => {
-            code.line(format!("Image(systemName: {})", swift_str(name)));
+        Element::Icon { name, bound, size, color, label, .. } => {
+            match bound {
+                Some(bound) => code.line(format!("Image(systemName: {})", binding(bound))),
+                None => code.line(format!("Image(systemName: {})", swift_str(name))),
+            }
             code.indent(|code| {
                 code.line(format!(".font(.system(size: {}))", num(*size)));
                 if let Some(color) = color {

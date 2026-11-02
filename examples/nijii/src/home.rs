@@ -114,14 +114,15 @@ twinui::screen! {
             twinui::navigation::push(crate::settings::Settings::ROUTE);
         }
 
-        // gap: Profile and Places aren't ported yet (item 20).
         fn open_profile(&mut self) {
             twinui::navigation::push(crate::profile::Profile::ROUTE);
         }
         fn open_emergency(&mut self) {
             twinui::navigation::push(crate::emergency::Emergency::ROUTE);
         }
-        fn open_places(&mut self) {}
+        fn open_places(&mut self) {
+            twinui::navigation::push(crate::destinations::Places::ROUTE);
+        }
         fn open_readout(&mut self) {
             twinui::navigation::push(crate::readout::Readout::ROUTE);
         }
