@@ -1,0 +1,23 @@
+[package]
+name = "twinui-photos"
+description = "A photo from the library or the camera, cropped square, with the platform's own screens"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "photos"
+android-namespace = "dev.twinui.photos"
+android-install = "dev.twinui.photos.TwinPhotos.install"
+# ActivityResultRegistry (the pickers outside any composition), and the square cropper
+# expo-image-picker uses, so the crop screen is the one RN apps show.
+android-dependencies = ["androidx.activity:activity-ktx:1.13.0", "com.vanniktech:android-image-cropper:4.7.0"]
+ios-install = "TwinPhotos.install"
+ios-frameworks = ["UIKit"]
+# iOS asks before the camera and the library; the app gives its reasons in twinui.toml as
+# [photos] camera-reason and library-reason.
+ios-info = { NSCameraUsageDescription = "camera-reason", NSPhotoLibraryUsageDescription = "library-reason" }

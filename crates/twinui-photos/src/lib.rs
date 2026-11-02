@@ -1,0 +1,91 @@
+//! A photo from the library or the camera, cropped square, with the platform's own screens:
+//! Android's photo picker (or camera) then a square cropper; iOS's UIImagePickerController with
+//! its square editing. The JPEG lands in a temporary file whose path comes back to a closure;
+//! the app moves it where it keeps photos.
+//!
+//! ```ignore
+//! twinui_photos::pick(Source::Library, |photo| {
+//!     if let Photo::Picked { path } = photo { … }
+//! });
+//! ```
+
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
+
+uniffi::setup_scaffolding!();
+
+/// Where the photo comes from.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq)]
+pub enum Source {
+    Library,
+    Camera,
+}
+
+/// How a pick ended.
+#[derive(uniffi::Enum, Clone, Debug, PartialEq)]
+pub enum Photo {
+    /// A square JPEG in a temporary file.
+    Picked { path: String },
+    Cancelled,
+    /// The picker or the cropper failed (or there's no camera).
+    Failed,
+}
+
+/// The native side: twinui-photos' Kotlin and Swift implement it, and install it at startup.
+#[uniffi::export(with_foreign)]
+pub trait PhotosPlatform: Send + Sync {
+    /// Shows the picker; the answer comes back through [`photos_picked`].
+    fn pick(&self, source: Source);
+}
+
+static PLATFORM: RwLock<Option<Arc<dyn PhotosPlatform>>> = RwLock::new(None);
+static ANSWER: Mutex<Option<Box<dyn FnOnce(Photo) + Send>>> = Mutex::new(None);
+
+/// Called by the native adapter at startup, and by tests with a fake.
+#[uniffi::export]
+pub fn install_photos_platform(platform: Arc<dyn PhotosPlatform>) {
+    *PLATFORM.write().unwrap_or_else(PoisonError::into_inner) = Some(platform);
+}
+
+/// Shows the library or the camera, then the cropper; `answer` gets how it ended.
+pub fn pick(source: Source, answer: impl FnOnce(Photo) + Send + 'static) {
+    *ANSWER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(answer));
+    let platform = PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone();
+    match platform {
+        Some(platform) => platform.pick(source),
+        None => {
+            log::warn!("twinui-photos: no platform installed");
+            photos_picked(Photo::Failed);
+        }
+    }
+}
+
+/// The native adapter, when the picker (and cropper) are done.
+#[uniffi::export]
+pub fn photos_picked(photo: Photo) {
+    let answer = ANSWER.lock().unwrap_or_else(PoisonError::into_inner).take();
+    if let Some(answer) = answer {
+        answer(photo);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Fake;
+    impl PhotosPlatform for Fake {
+        fn pick(&self, source: Source) {
+            let path = if source == Source::Camera { "/tmp/camera.jpg" } else { "/tmp/library.jpg" };
+            photos_picked(Photo::Picked { path: path.into() });
+        }
+    }
+
+    #[test]
+    fn the_answer_reaches_the_closure() {
+        install_photos_platform(Arc::new(Fake));
+        let got = Arc::new(Mutex::new(None));
+        let seen = got.clone();
+        pick(Source::Library, move |p| *seen.lock().unwrap() = Some(p));
+        assert_eq!(*got.lock().unwrap(), Some(Photo::Picked { path: "/tmp/library.jpg".into() }));
+    }
+}

@@ -154,6 +154,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.Alignment",
     "androidx.compose.ui.Modifier",
     "androidx.compose.ui.draw.clip",
+    "androidx.compose.ui.draw.clipToBounds",
     "androidx.compose.ui.semantics.Role",
     "androidx.compose.ui.semantics.clearAndSetSemantics",
     "androidx.compose.ui.semantics.contentDescription",
@@ -166,6 +167,7 @@ const IMPORTS: &[&str] = &[
     "dev.twinui.runtime.TwinCanvas",
     "dev.twinui.runtime.TwinFrameGate",
     "dev.twinui.runtime.TwinNative",
+    "dev.twinui.runtime.TwinPhoto",
     "dev.twinui.runtime.TwinSurfaceTarget",
 ];
 
@@ -905,6 +907,20 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
                 code.line(format!("modifier = Modifier.size({}.dp){tag}{clip},", num(*size)));
                 code.line("contentScale = ContentScale.Crop,");
+            });
+            code.line(")");
+        }
+        Element::Photo { source, label, size, shape } => {
+            let clip = match shape {
+                crate::check::Shape::Square => ".clipToBounds()".to_string(),
+                crate::check::Shape::Rounded => ".clip(RoundedCornerShape(12.dp))".into(),
+                crate::check::Shape::Circle => ".clip(CircleShape)".into(),
+            };
+            code.line("TwinPhoto(");
+            code.indent(|code| {
+                code.line(format!("path = {},", binding(source)));
+                code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
+                code.line(format!("modifier = Modifier.size({}.dp){tag}{clip},", num(*size)));
             });
             code.line(")");
         }

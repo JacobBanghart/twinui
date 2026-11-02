@@ -18,3 +18,8 @@ icon-background = "#FFFFFF"
 # Android shows this to reviewers for the ongoing notification's foreground service (nijii's
 # countdown; not used by this port yet).
 ongoing-reason = "Emergency search countdown: while a search the user started runs, the service shows its 15-minute countdown and alerts them when it's time to call 911. It runs only until the search ends."
+
+[photos]
+# iOS asks with these (nijii's own words, ios/project.yml).
+camera-reason = "Allow Back to Safety to use your camera to take a profile photo for emergency identification."
+library-reason = "Allow Back to Safety to access your photos so you can choose or update a profile picture for emergency identification."

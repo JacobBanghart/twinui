@@ -1,7 +1,7 @@
 //! The profile editor (android/app/.../profile/ProfileScreen.kt): everything about the person,
 //! in four sections that open one at a time. Height, weight, the MedicAlert ID and hotline, and
 //! the date of birth are formatted as they're typed, by nijii-core.
-//! gap: the photo (taking or choosing one; a picker capability), the calendar date picker.
+//! gap: the calendar date picker.
 
 use nijii_core::mobility::MOBILITY_OPTION_KEYS;
 use nijii_core::store::ProfileEntity;
@@ -43,6 +43,10 @@ twinui::screen! {
         expanded: String,
         /// The form as loaded, to tell whether leaving loses edits.
         loaded_as: String,
+        /// The photo picker (and its cropper) are up: the screen appears again between them and
+        /// after them, and those times keep the form rather than load it again.
+        picking: bool,
+        back_from_picker: bool,
     }
 
     pub struct MobilityOption {
@@ -53,6 +57,9 @@ twinui::screen! {
 
     impl Profile {
         fn appeared(&mut self) {
+            if self.picking || std::mem::take(&mut self.back_from_picker) {
+                return;
+            }
             let p = store().profile_entity().ok().flatten().unwrap_or_default();
             self.name = p.name.clone();
             self.nickname = p.nickname.clone().unwrap_or_default();
@@ -224,9 +231,25 @@ twinui::screen! {
             self.mobility.iter().any(|m| m == "Other")
         }
 
-        // gap: the photo picker.
-        fn take_photo(&mut self) {}
-        fn choose_photo(&mut self) {}
+        fn take_photo(&mut self) { self.pick(twinui_photos::Source::Camera); }
+        fn choose_photo(&mut self) { self.pick(twinui_photos::Source::Library); }
+        /// The picked photo goes into the form; Save keeps it.
+        fn pick(&mut self, source: twinui_photos::Source) {
+            self.picking = true;
+            twinui_photos::pick(source, |photo| {
+                let uri = crate::keep_photo(photo);
+                ProfileModel::shared().update(|profile| {
+                    profile.picking = false;
+                    profile.back_from_picker = true;
+                    if uri.is_some() {
+                        profile.photo_uri = uri;
+                    }
+                });
+            });
+        }
+        fn photo(&self) -> String { self.photo_uri.clone().unwrap_or_default() }
+        fn has_photo(&self) -> bool { self.photo_uri.as_deref().is_some_and(|p| !p.is_empty()) }
+        fn no_photo(&self) -> bool { !self.has_photo() }
     }
 
     component HandChoice(words, tag, chosen, tap) {
@@ -248,10 +271,15 @@ twinui::screen! {
             SaveHeader(heading: t("profile:screenTitle"), tag: "profile-title", back_tag: "profile-back",
                        save_words: t("profile:save"), save_tag: "profile-save", save: save)
             Scroll(spacing: 0, padding: lg, background: background) {
-            // The photo. gap: nijii's circle has a dashed border, and shows the photo when there is one.
+            // The photo. gap: nijii's empty circle has a dashed border.
             Column(spacing: 0, align: center) {
-                Card(size: 120, radius: round, background: card, border: border, border_width: 2, padding: 0) {
-                    Icon("camera.fill", size: 38, color: text_secondary, decorative: true)
+                if has_photo {
+                    Photo(photo, size: 120, shape: circle, id: "profile-photo", decorative: true)
+                }
+                if no_photo {
+                    Card(size: 120, radius: round, background: card, border: border, border_width: 2, padding: 0) {
+                        Icon("camera.fill", size: 38, color: text_secondary, decorative: true)
+                    }
                 }
                 Spacer(size: md)
                 Row(spacing: md, align: center) {

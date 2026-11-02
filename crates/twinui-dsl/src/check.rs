@@ -249,6 +249,9 @@ pub enum Element {
     Divider { color: Option<String>, thickness: f64 },
     /// A picture from the app crate's assets/ directory.
     Image { asset: Asset, label: Option<TextSource>, size: f64, shape: Shape },
+    /// A picture from a file (a path or a file:// URI) named by a String: a photo the user
+    /// took. Nothing shows while it's empty or doesn't load.
+    Photo { source: Binding, label: Option<TextSource>, size: f64, shape: Shape },
 }
 
 /// A TextField drawn the app's way.
@@ -1475,6 +1478,34 @@ impl Checker<'_> {
                 self.no_children(node);
                 Element::Image { asset, label, size, shape }
             }
+            "Photo" => {
+                let source = match args.positional(self, "the photo's file") {
+                    Some(value) => match self.text_binding(&value) {
+                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String))) => binding,
+                        _ => {
+                            self.error(value.span(), "Photo takes a String with a file's path or file:// URI");
+                            return Element::Gap(0.0);
+                        }
+                    },
+                    None => {
+                        self.error(node.kind.span(), "Photo needs a String with a file's path or file:// URI");
+                        return Element::Gap(0.0);
+                    }
+                };
+                let decorative = matches!(args.named("decorative"), Some(Value::Ident(i)) if i == "true");
+                let label = args.words(self, "label");
+                if label.is_none() && !decorative {
+                    self.error(node.kind.span(), "Photo needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
+                }
+                let size = args.number(self, "size").unwrap_or(48.0);
+                let shape = match args.keyword(self, "shape", &["square", "rounded", "circle"]).as_deref() {
+                    Some("rounded") => Shape::Rounded,
+                    Some("circle") => Shape::Circle,
+                    _ => Shape::Square,
+                };
+                self.no_children(node);
+                Element::Photo { source, label, size, shape }
+            }
             "Divider" => {
                 let color = args.color(self, "color");
                 let thickness = args.number(self, "thickness").unwrap_or(1.0);
@@ -1492,7 +1523,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Progress, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer, Divider"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Progress, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Photo, Icon, Spacer, Divider"),
                 );
                 Element::Spacer
             }
