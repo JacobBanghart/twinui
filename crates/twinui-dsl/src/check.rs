@@ -96,6 +96,8 @@ pub struct Action {
     pub name: Ident,
     /// Called from a List row with the row's index.
     pub with_index: bool,
+    /// `fn …(&mut self, from: u32, to: u32)`: a `for … reorder:` row dropped somewhere else.
+    pub moves: bool,
 }
 
 pub struct Canvas {
@@ -213,7 +215,8 @@ pub enum Element {
     If { condition: Ident, field: Option<Ident>, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
     /// `for item in items { … }`: the children once per item, laid out by the parent (not lazy;
     /// for long lists use List).
-    For { field: Ident, item: Ident, index: Option<Ident>, children: Vec<Element> },
+    /// `reorder`: long-press a row and drag it; the action gets (from, to) when it's dropped.
+    For { field: Ident, item: Ident, index: Option<Ident>, reorder: Option<Ident>, children: Vec<Element> },
     /// A symbol by its SF Symbols name; Android shows the mapped Material icon.
     /// With `bound`, the name comes from data at runtime (a row's icon); Android then looks it up
     /// among every mapped icon.
@@ -578,7 +581,10 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         .iter()
         .filter_map(|m| match m.kind {
             MethodKind::Action { with_index } if checker.used_actions.contains(&m.name) => {
-                Some(Action { name: m.name.clone(), with_index })
+                Some(Action { name: m.name.clone(), with_index, moves: false })
+            }
+            MethodKind::Move if checker.used_actions.contains(&m.name) => {
+                Some(Action { name: m.name.clone(), with_index: false, moves: true })
             }
             _ => None,
         })
@@ -611,6 +617,8 @@ struct Method {
 #[derive(Clone)]
 enum MethodKind {
     Action { with_index: bool },
+    /// `fn …(&mut self, from: u32, to: u32)`, for `for … reorder:`.
+    Move,
     Getter(ValueType),
     Uniforms,
     /// Not callable from a view; the string says why, for the error message.
@@ -912,6 +920,10 @@ impl Checker<'_> {
                 self.error(name.span(), format!("`{name}` takes no arguments"));
                 None
             }
+            (MethodKind::Move, _) => {
+                self.error(name.span(), format!("`{name}` takes (from, to): give it to a `for` as `reorder: {name}`"));
+                None
+            }
             (MethodKind::Other(why), _) => {
                 self.error(name.span(), format!("`{name}` can't be an action: {why}"));
                 None
@@ -963,10 +975,21 @@ impl Checker<'_> {
                 }
                 let item = node.bindings[0].clone();
                 let index = node.bindings.get(1).cloned();
+                let reorder = match args.named("reorder") {
+                    Some(Value::Ident(name)) if matches!(self.method(&name), Some(MethodKind::Move)) => {
+                        self.used_actions.push(name.clone());
+                        Some(name)
+                    }
+                    Some(other) => {
+                        self.error(other.span(), "`reorder:` takes the name of a `fn …(&mut self, from: u32, to: u32)` action: a row dragged from `from` to `to`");
+                        None
+                    }
+                    None => None,
+                };
                 self.scopes.push(Scope { item: item.clone(), index: index.clone(), record });
                 let children = self.children(node);
                 self.scopes.pop();
-                Element::For { field, item, index, children }
+                Element::For { field, item, index, reorder, children }
             }
             "Icon" => {
                 let (name, bound) = match args.positional(self, "the symbol's name") {
@@ -1896,8 +1919,9 @@ fn classify(sig: &syn::Signature, records: &[Ident]) -> MethodKind {
         return match (&args[..], returns) {
             ([], None) => MethodKind::Action { with_index: false },
             ([arg], None) if is_u32(arg) => MethodKind::Action { with_index: true },
+            ([from, to], None) if is_u32(from) && is_u32(to) => MethodKind::Move,
             (_, Some(_)) => MethodKind::Other("actions return nothing"),
-            _ => MethodKind::Other("actions take no arguments, or one `index: u32`"),
+            _ => MethodKind::Other("actions take no arguments, one `index: u32`, or `from: u32, to: u32` (reorder)"),
         };
     }
     match (&args[..], returns) {

@@ -1,7 +1,6 @@
 //! The profile editor (android/app/.../profile/ProfileScreen.kt): everything about the person,
 //! in four sections that open one at a time. Height, weight, the MedicAlert ID and hotline, and
 //! the date of birth are formatted as they're typed, by nijii-core.
-//! gap: the calendar date picker.
 
 use nijii_core::mobility::MOBILITY_OPTION_KEYS;
 use nijii_core::store::ProfileEntity;
@@ -192,6 +191,20 @@ twinui::screen! {
             }
         }
 
+        /// The platform's date picker, at the date typed (or 1940-01-01), up to today.
+        fn pick_dob(&mut self) {
+            use chrono::Datelike;
+            let day = |d: chrono::NaiveDate| twinui::dialog::Day { year: d.year(), month: d.month(), day: d.day() };
+            let initial = nijii_core::age::parse_dob(&self.date_of_birth).or_else(|| chrono::NaiveDate::from_ymd_opt(1940, 1, 1));
+            let Some(initial) = initial else { return };
+            let latest = day(crate::today());
+            twinui::dialog::date(day(initial), Some(latest), &tr("profile", "dateModal.apply"), &tr("profile", "dateModal.cancel"), |picked| {
+                if let Some(date) = chrono::NaiveDate::from_ymd_opt(picked.year, picked.month, picked.day) {
+                    ProfileModel::shared().update(|p| p.date_of_birth = nijii_core::age::format_dob(date));
+                }
+            });
+        }
+
         fn format_dob(&mut self) { self.date_of_birth = nijii_core::formatters::format_dob_input(&self.date_of_birth); }
         fn format_height(&mut self) { self.height = nijii_core::formatters::format_height_input(&self.height); }
         fn format_weight(&mut self) { self.weight = nijii_core::formatters::format_weight_input(&self.weight); }
@@ -327,10 +340,22 @@ twinui::screen! {
                     Column(spacing: 0) {
                         Text(t("profile:fields.dateOfBirth"), style: body_bold, color: text)
                         Spacer(size: xs)
-                        // gap: nijii's calendar button opens the platform date picker; typing works.
-                        TextField(date_of_birth, placeholder: "MM/DD/YYYY", id: "profile-field-dateOfBirth", style: field,
-                                  color: text, placeholder_color: input_placeholder, background: card, border: border,
-                                  radius: radius_md, height: 44, padding_x: md, keyboard: number, on_change: format_dob)
+                        // The field and the calendar button share one border, as nijii's.
+                        Card(radius: radius_md, background: card, border: border, padding_x: md, padding_y: 0, spacing: 0) {
+                            Row(spacing: 0, align: center) {
+                                TextField(date_of_birth, placeholder: "MM/DD/YYYY", id: "profile-field-dateOfBirth", style: field,
+                                          color: text, placeholder_color: input_placeholder, background: clear, border: clear,
+                                          radius: 0, height: 42, padding_x: 0, keyboard: number, on_change: format_dob)
+                                Card(action: pick_dob, id: "profile-dob-calendar", background: clear, border: clear, padding: 0,
+                                     radius: 0, rigid: true) {
+                                    Row(spacing: 0, align: center) {
+                                        Spacer(size: sm)
+                                        Icon("calendar", size: 18, color: text_secondary, label: t("profile:dateModal.title"))
+                                        Spacer(size: sm)
+                                    }
+                                }
+                            }
+                        }
                         Spacer(size: lg)
                     }
                     Row(spacing: md) {

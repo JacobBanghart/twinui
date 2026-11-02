@@ -128,13 +128,21 @@ impl Parse for Node {
             }
             input.parse::<Token![in]>()?;
             let list: Ident = input.parse()?;
+            // `for item, index in items, reorder: moved { … }`: long-press and drag to reorder.
+            let mut named = Vec::new();
+            while input.peek(Token![,]) {
+                input.parse::<Token![,]>()?;
+                let name: Ident = input.parse()?;
+                input.parse::<Token![:]>()?;
+                named.push((name, input.parse()?));
+            }
             let children = nodes(input)?;
             return Ok(Node {
                 kind: Ident::new("for", keyword.span),
                 condition: None,
                 else_children: Vec::new(),
                 positional: vec![Value::Ident(list)],
-                named: Vec::new(),
+                named,
                 bindings,
                 children,
             });
