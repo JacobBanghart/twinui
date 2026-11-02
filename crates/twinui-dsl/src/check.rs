@@ -155,7 +155,9 @@ pub enum Element {
     Row { spacing: f64, center: bool, children: Vec<Element> },
     /// Children layered on each other (a badge over a picture), each at its natural size and
     /// placed by `align`; as big as the largest.
-    Stack { align: StackAlign, children: Vec<Element> },
+    Stack { align: StackAlign, fill: bool, children: Vec<Element> },
+    /// Children in rows that wrap (chips), each at its natural size.
+    Flow { spacing: f64, children: Vec<Element> },
     Text { source: TextSource, style: TextStyle, options: TextOptions },
     /// A rounded, bordered container; with an action, tappable and read as one element.
     Card {
@@ -181,6 +183,8 @@ pub enum Element {
         size: Option<f64>,
         /// A fixed width and height (either), at the card's natural size otherwise.
         width: Option<f64>,
+        /// At least this wide.
+        min_width: Option<f64>,
         height: Option<f64>,
         /// Tappable only while this bool field or method is true; dimmed to half otherwise.
         enabled: Option<Ident>,
@@ -193,7 +197,7 @@ pub enum Element {
     If { condition: Ident, field: Option<Ident>, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
     /// `for item in items { … }`: the children once per item, laid out by the parent (not lazy;
     /// for long lists use List).
-    For { field: Ident, item: Ident, children: Vec<Element> },
+    For { field: Ident, item: Ident, index: Option<Ident>, children: Vec<Element> },
     /// A symbol by its SF Symbols name; Android shows the mapped Material icon.
     Icon { name: String, material: &'static str, size: f64, color: Option<String>, label: Option<TextSource> },
     /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
@@ -325,6 +329,7 @@ impl Element {
             Element::Column { children, .. }
             | Element::Row { children, .. }
             | Element::Stack { children, .. }
+            | Element::Flow { children, .. }
             | Element::Scroll { children, .. }
             | Element::Card { children, .. }
             | Element::For { children, .. } => children.iter().for_each(|c| c.visit(f)),
@@ -381,6 +386,7 @@ pub const ICONS: &[(&str, &str)] = &[
     ("person.circle", "Filled.AccountCircle"),
     ("pencil", "Filled.Edit"),
     ("trash.fill", "Filled.Delete"),
+    ("house.fill", "Filled.Home"),
     ("trash", "Filled.Delete"),
     ("plus", "Filled.Add"),
     ("xmark", "Filled.Close"),
@@ -897,10 +903,11 @@ impl Checker<'_> {
                     _ => self.error(field.span(), format!("`for` goes over a Vec<String> or Vec of records field; `{field}` isn't one")),
                 }
                 let item = node.bindings[0].clone();
-                self.scopes.push(Scope { item: item.clone(), index: None, record });
+                let index = node.bindings.get(1).cloned();
+                self.scopes.push(Scope { item: item.clone(), index: index.clone(), record });
                 let children = self.children(node);
                 self.scopes.pop();
-                Element::For { field, item, children }
+                Element::For { field, item, index, children }
             }
             "Icon" => {
                 let name = args.positional_string(self, "the symbol's name").unwrap_or_default();
@@ -937,6 +944,7 @@ impl Checker<'_> {
                 let padding_y = args.number(self, "padding_y").unwrap_or(padding);
                 let size = args.number(self, "size");
                 let width = args.number(self, "width");
+                let min_width = args.number(self, "min_width");
                 let height = args.number(self, "height");
                 let dimmed = match args.named("dimmed") {
                     Some(Value::Ident(name)) => {
@@ -969,7 +977,7 @@ impl Checker<'_> {
                     None => None,
                 };
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, height, enabled, dimmed, children }
+                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -1003,8 +1011,16 @@ impl Checker<'_> {
                     Some("bottom_end") => StackAlign::BottomEnd,
                     _ => StackAlign::Center,
                 };
+                // With `fill: true`, the stack is as wide as its parent and so are its children (a
+                // header whose title stays centered whatever sits at its ends).
+                let fill = args.flag(self, "fill");
                 let children = self.children(node);
-                Element::Stack { align, children }
+                Element::Stack { align, fill, children }
+            }
+            "Flow" => {
+                let spacing = args.number(self, "spacing").unwrap_or(8.0);
+                let children = self.children(node);
+                Element::Flow { spacing, children }
             }
             "Text" => {
                 let source = match args.positional(self, "the text") {
@@ -1357,7 +1373,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer, Divider"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer, Divider"),
                 );
                 Element::Spacer
             }

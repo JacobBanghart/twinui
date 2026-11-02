@@ -710,6 +710,7 @@ dependencies = [
  "nijii-core",
  "serde_json",
  "twinui",
+ "twinui-links",
  "uniffi",
 ]
 
