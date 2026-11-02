@@ -143,7 +143,7 @@ twinui::screen! {
                 .and_then(|_| store.complete_step("profile_name"));
             drop(store);
             if saved.is_ok() {
-                // gap: the photo step and on (item 17, part 3).
+                twinui::navigation::push(Photo::ROUTE);
             }
         }
     }
@@ -173,6 +173,353 @@ twinui::screen! {
                      border: primary, padding_x: 0, padding_y: md, spacing: 0, align: center) {
                     Text(t("onboarding:name.continue"), style: body_large, weight: semibold, color: on_primary)
                 }
+            }
+        }
+    }
+}
+
+twinui::screen! {
+    /// Step 2 of 4 (PhotoScreen.kt): a recent photo. gap: taking or choosing one (a photo picker
+    /// capability); until then Skip is the way on, and Continue stays dimmed.
+    pub struct Photo {
+        has_photo: bool,
+    }
+
+    impl Photo {
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+
+        fn take(&mut self) {}
+        fn choose(&mut self) {}
+
+        fn skip(&mut self) {
+            let _ = store().complete_step("profile_photo");
+            twinui::navigation::push(Appearance::ROUTE);
+        }
+
+        fn keep(&mut self) {
+            self.skip();
+        }
+    }
+
+    component OutlineButton(words, tag, tap) {
+        Card(action: tap, id: tag, radius: radius_lg, background: clear, border: primary, padding_x: 0, padding_y: 15,
+             spacing: 0, align: center) {
+            Text(words, style: body_bold, color: primary)
+        }
+    }
+
+    view {
+        Column(spacing: 0, background: background) {
+            Scroll(spacing: 0, padding_x: xl, padding_y: 0, background: background) {
+                Spacer(size: 20)
+                StepHeader(w1: 8, c1: primary, w2: 24, c2: primary, w3: 8, c3: border, w4: 8, c4: border)
+                Text(t("onboarding:photo.title"), style: title, color: text)
+                Spacer(size: sm)
+                Text(t("onboarding:photo.subtitle"), style: body, color: text_secondary)
+                Spacer(size: xl)
+                Row(spacing: 0, align: center) {
+                    // gap: nijii's circle has a dashed border.
+                    Card(size: 200, radius: round, background: surface, border: border, border_width: 2, padding: 0) {
+                        Text("📷", style: icon_large)
+                        Spacer(size: sm)
+                        Text(t("onboarding:photo.noPhoto"), style: body, color: text_secondary)
+                    }
+                }
+                Spacer(size: xl)
+                Column(spacing: md) {
+                    OutlineButton(words: t("onboarding:photo.takePhoto"), tag: "onboarding-photo-take", tap: take)
+                    OutlineButton(words: t("onboarding:photo.chooseLibrary"), tag: "onboarding-photo-library", tap: choose)
+                }
+                Spacer(size: xl)
+                Text(t("onboarding:photo.tip"), style: note, color: text_disabled, italic: true, align: center)
+            }
+            Column(spacing: md, padding: lg) {
+                SkipButton(words: t("onboarding:photo.skip"), tag: "onboarding-photo-skip", tap: skip)
+                Card(action: keep, enabled: has_photo, id: "onboarding-photo-continue", radius: radius_lg, background: primary,
+                     border: primary, padding_x: 0, padding_y: md, spacing: 0, align: center) {
+                    Text(t("onboarding:photo.continue"), style: button, color: on_primary)
+                }
+            }
+        }
+    }
+}
+
+twinui::screen! {
+    /// Step 3 of 4 (AppearanceScreen.kt): what they look like. Height and weight are formatted
+    /// as they're typed, by nijii's core.
+    pub struct Appearance {
+        height: String,
+        weight: String,
+        hair: String,
+        eyes: String,
+        marks: String,
+    }
+
+    impl Appearance {
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+
+        fn format_height(&mut self) {
+            self.height = nijii_core::formatters::format_height_input(&self.height);
+        }
+
+        fn format_weight(&mut self) {
+            self.weight = nijii_core::formatters::format_weight_input(&self.weight);
+        }
+
+        fn skip(&mut self) {
+            let _ = store().complete_step("profile_appearance");
+            twinui::navigation::push(Contact::ROUTE);
+        }
+
+        fn save(&mut self) {
+            let some = |s: &str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
+            let (height, weight, hair, eyes, marks) =
+                (some(&self.height), some(&self.weight), some(&self.hair), some(&self.eyes), some(&self.marks));
+            let store = store();
+            let _ = store.save_profile(|p| nijii_core::store::ProfileEntity {
+                height,
+                weight,
+                hair_color: hair,
+                eye_color: eyes,
+                identifying_marks: marks,
+                ..p
+            });
+            let _ = store.complete_step("profile_appearance");
+            drop(store);
+            twinui::navigation::push(Contact::ROUTE);
+        }
+    }
+
+    component Labeled(label, value, hint, tag) {
+        Column(spacing: sm) {
+            Text(label, style: body_bold, color: text)
+            SmallInput(value: value, hint: hint, tag: tag)
+        }
+    }
+
+    view {
+        Column(spacing: 0, background: background) {
+            Scroll(spacing: 0, padding_x: xl, padding_y: 0, background: background) {
+                Spacer(size: 20)
+                StepHeader(w1: 8, c1: primary, w2: 8, c2: primary, w3: 24, c3: primary, w4: 8, c4: border)
+                Text(t("onboarding:appearance.title"), style: title, color: text)
+                Spacer(size: sm)
+                Text(t("onboarding:appearance.subtitle"), style: body, color: text_secondary_dim)
+                Spacer(size: xxl)
+                Column(spacing: 20) {
+                    Row(spacing: md) {
+                        Column(spacing: sm) {
+                            Text(t("onboarding:appearance.heightLabel"), style: body_bold, color: text)
+                            TextField(height, placeholder: t("onboarding:appearance.heightPlaceholder"),
+                                      id: "onboarding-appearance-height", style: input_small, color: text,
+                                      placeholder_color: input_placeholder, background: input_background,
+                                      border: input_border, radius: radius_lg, height: 48, padding_x: lg,
+                                      keyboard: number, on_change: format_height)
+                        }
+                        Column(spacing: sm) {
+                            Text(t("onboarding:appearance.weightLabel"), style: body_bold, color: text)
+                            TextField(weight, placeholder: t("onboarding:appearance.weightPlaceholder"),
+                                      id: "onboarding-appearance-weight", style: input_small, color: text,
+                                      placeholder_color: input_placeholder, background: input_background,
+                                      border: input_border, radius: radius_lg, height: 48, padding_x: lg,
+                                      keyboard: number, on_change: format_weight)
+                        }
+                    }
+                    Row(spacing: md) {
+                        Labeled(label: t("onboarding:appearance.hairLabel"), value: hair,
+                                hint: t("onboarding:appearance.hairPlaceholder"), tag: "onboarding-appearance-hair")
+                        Labeled(label: t("onboarding:appearance.eyeLabel"), value: eyes,
+                                hint: t("onboarding:appearance.eyePlaceholder"), tag: "onboarding-appearance-eyes")
+                    }
+                    Column(spacing: sm) {
+                        Text(t("onboarding:appearance.marksLabel"), style: body_bold, color: text)
+                        TextField(marks, placeholder: t("onboarding:appearance.marksPlaceholder"),
+                                  id: "onboarding-appearance-marks", style: input_small, color: text,
+                                  placeholder_color: input_placeholder, background: input_background,
+                                  border: input_border, radius: radius_lg, padding_x: lg, lines: 4)
+                    }
+                }
+                Spacer(size: 20)
+            }
+            Column(spacing: md, padding: lg) {
+                SkipButton(words: t("onboarding:appearance.skip"), tag: "onboarding-appearance-skip", tap: skip)
+                PrimaryButton(words: t("onboarding:appearance.continue"), tag: "onboarding-appearance-continue", tap: save)
+            }
+        }
+    }
+}
+
+twinui::screen! {
+    /// Step 4 of 4 (ContactScreen.kt): the first emergency contact, the primary caregiver.
+    pub struct Contact {
+        name: String,
+        phone: String,
+        relationship: String,
+        error: String,
+    }
+
+    impl Contact {
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+
+        fn format_phone(&mut self) {
+            self.phone = nijii_core::phone::format_phone_input(&self.phone);
+            self.error.clear();
+        }
+
+        fn complete(&self) -> bool {
+            !self.name.trim().is_empty() && !self.phone.trim().is_empty()
+        }
+
+        fn incomplete(&self) -> bool {
+            !self.complete()
+        }
+
+        fn has_error(&self) -> bool {
+            !self.error.is_empty()
+        }
+
+        fn skip(&mut self) {
+            let _ = store().complete_step("emergency_contact");
+            twinui::navigation::push(Complete::ROUTE);
+        }
+
+        fn save(&mut self) {
+            if !self.complete() {
+                self.error = crate::tr("onboarding", "contact.required");
+                return;
+            }
+            let contact = nijii_core::store::ContactEntity {
+                name: self.name.trim().to_owned(),
+                phone: self.phone.trim().to_owned(),
+                relationship: Some(self.relationship.trim().to_owned()).filter(|r| !r.is_empty()),
+                role: Some("primary_caregiver".into()),
+                notify_on_emergency: true,
+                share_medical_info: true,
+                ..Default::default()
+            };
+            let store = store();
+            let saved = store.add_contact(contact, None).and_then(|_| store.complete_step("emergency_contact"));
+            drop(store);
+            match saved {
+                Ok(()) => twinui::navigation::push(Complete::ROUTE),
+                Err(_) => self.error = crate::tr("common", "saveFailed"),
+            }
+        }
+    }
+
+    view {
+        Column(spacing: 0, background: background) {
+            Scroll(spacing: 0, padding_x: xl, padding_y: 0, background: background) {
+                Spacer(size: 20)
+                StepHeader(w1: 8, c1: primary, w2: 8, c2: primary, w3: 8, c3: primary, w4: 24, c4: primary)
+                Text(t("onboarding:contact.title"), style: title, color: text)
+                Spacer(size: sm)
+                Text(t("onboarding:contact.subtitle"), style: body, color: text_secondary)
+                Spacer(size: xxl)
+                Column(spacing: 20) {
+                    Column(spacing: sm) {
+                        Text(t("onboarding:contact.nameLabel"), style: body_bold, color: text)
+                        TextField(name, placeholder: t("onboarding:contact.namePlaceholder"), id: "onboarding-contact-name",
+                                  style: input_small, color: text, placeholder_color: input_placeholder,
+                                  background: input_background, border: input_border, radius: radius_lg, height: 48,
+                                  padding_x: lg, capitalize: words)
+                    }
+                    Column(spacing: sm) {
+                        Text(t("onboarding:contact.phoneLabel"), style: body_bold, color: text)
+                        TextField(phone, placeholder: t("onboarding:contact.phonePlaceholder"), id: "onboarding-contact-phone",
+                                  style: input_small, color: text, placeholder_color: input_placeholder,
+                                  background: input_background, border: input_border, radius: radius_lg, height: 48,
+                                  padding_x: lg, keyboard: phone, on_change: format_phone)
+                    }
+                    Column(spacing: sm) {
+                        Text(t("onboarding:contact.relationshipLabel"), style: body_bold, color: text)
+                        TextField(relationship, placeholder: t("onboarding:contact.relationshipPlaceholder"),
+                                  id: "onboarding-contact-relationship", style: input_small, color: text,
+                                  placeholder_color: input_placeholder, background: input_background, border: input_border,
+                                  radius: radius_lg, height: 48, padding_x: lg, capitalize: words)
+                    }
+                    if has_error {
+                        Text(error, style: note, color: error)
+                    }
+                }
+                Spacer(size: xl)
+                Card(radius: radius_lg, background: primary_light, border: primary_light, padding: lg, spacing: 0) {
+                    Text(t("onboarding:contact.infoBox.title"), style: body_bold, color: text)
+                    Spacer(size: sm)
+                    Text(t("onboarding:contact.infoBox.body"), style: info, color: text_secondary)
+                }
+                Spacer(size: 20)
+            }
+            Column(spacing: md, padding: lg) {
+                SkipButton(words: t("onboarding:contact.skip"), tag: "onboarding-contact-skip", tap: skip)
+                // Dimmed until both are there, but still tappable: a tap says what's missing.
+                Card(action: save, dimmed: incomplete, id: "onboarding-contact-continue", radius: radius_lg,
+                     background: primary, border: primary, padding_x: 0, padding_y: md, spacing: 0, align: center) {
+                    Text(t("onboarding:contact.continue"), style: button, color: on_primary)
+                }
+            }
+        }
+    }
+}
+
+twinui::screen! {
+    /// The end (CompleteScreen.kt): what to add later, and home.
+    pub struct Complete {}
+
+    impl Complete {
+        fn go_home(&mut self) {
+            let _ = store().complete_step("complete");
+            // No way back into onboarding.
+            twinui::navigation::reset(crate::home::Home::ROUTE);
+        }
+    }
+
+    component NextStep(words) {
+        Row(spacing: 0) {
+            Divider(color: border, thickness: 3)
+            Column(spacing: 0, padding: sm) {
+                Text(words, style: body_bold, color: text_secondary)
+            }
+        }
+    }
+
+    view {
+        Column(spacing: 0, background: background) {
+            Scroll(spacing: 0, padding_x: xl, padding_y: 0, background: background) {
+                Spacer(size: 60)
+                Column(spacing: 0, align: center) {
+                    Card(size: 100, radius: round, background: success, border: success, padding: 0) {
+                        Text(t("onboarding:complete.icon"), style: icon_large, color: on_primary)
+                    }
+                    Spacer(size: xxl)
+                    Text(t("onboarding:complete.title"), style: display, color: text, align: center)
+                    Spacer(size: lg)
+                    Text(t("onboarding:complete.description"), style: body, color: text_secondary, align: center)
+                    Spacer(size: xxl)
+                }
+                Column(spacing: sm) {
+                    Text(t("onboarding:complete.addMoreLater"), style: title, color: text)
+                    Spacer(size: 0)
+                    NextStep(words: t("onboarding:complete.nextSteps.details"))
+                    NextStep(words: t("onboarding:complete.nextSteps.deescalation"))
+                    NextStep(words: t("onboarding:complete.nextSteps.destinations"))
+                    NextStep(words: t("onboarding:complete.nextSteps.contacts"))
+                    NextStep(words: t("onboarding:complete.nextSteps.checklist"))
+                }
+            }
+            // xl around, xxl below (xl + 8).
+            Column(spacing: 0, padding: xl) {
+                Card(action: go_home, id: "onboarding-complete-home", radius: radius_lg, background: primary, border: primary,
+                     padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+                    Text(t("onboarding:complete.goHome"), style: button, color: on_primary)
+                }
+                Spacer(size: sm)
             }
         }
     }
