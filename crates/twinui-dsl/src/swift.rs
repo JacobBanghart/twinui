@@ -362,6 +362,16 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 });
             });
         }
+        Element::Progress { value, height, radius, color, track } => {
+            let color = color.as_ref().map_or("Color.accentColor".into(), |c| format!("Tokens.{}", camel(c)));
+            let track = track.as_ref().map_or("Color(.systemFill)".into(), |c| format!("Tokens.{}", camel(c)));
+            let fraction = format!("min(max(store.{}, 0), 1)", camel(&value.to_string()));
+            code.line(format!("RoundedRectangle(cornerRadius: {}).fill({track})", num(*radius)));
+            code.indent(|code| {
+                code.line(format!(".frame(maxWidth: .infinity).frame(height: {})", num(*height)));
+                code.line(format!(".overlay(alignment: .leading) {{ GeometryReader {{ g in RoundedRectangle(cornerRadius: {}).fill({color}).frame(width: g.size.width * {fraction}) }} }}", num(*radius)));
+            });
+        }
         Element::Flow { spacing, children } => {
             code.block(format!("TwinFlow(spacing: {})", num(*spacing)), "", |code| {
                 children.iter().for_each(|c| self::element(code, c, Parent::RowRigid));

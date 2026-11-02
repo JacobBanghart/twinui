@@ -399,6 +399,30 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   timer hook), the sweep fill, the leave modal, expiry and outcomes, alerts while away
   (twinui-notifications, nijii-core's AlertScheduler), home's active state.
   *Done when* the emergency states and flows (countdown, resume, catchup, outcomes) pass.
+  Part 1 (framework), done 2026-11-01: `view(on_leave:, every_second:)` (Compose
+  LifecycleStartEffect / a STARTED-only 1 s loop; SwiftUI onDisappear / a Timer), `Modal(shown:,
+  on_dismiss:) { … }` (a Dialog window / a dimmed overlay, for nijii's EmergencyModal),
+  `Progress(value, height, radius, color, track)` (the timer card's steps bar; Home's sweep fill
+  can use it too), `twinui_links::sms_to(&[numbers], body)` (alert the circle).
+  Next (part 2), the screen, in examples/nijii/src/emergency.rs: read
+  ~/github/nijii-rust/android/app/src/main/kotlin/com/backtosafety/app/emergency/EmergencyScreen.kt
+  (lines 126-383 the state and handlers, 400-560 TimerCard/WearingCard/ActionButtons, then
+  Checklist, TipsCard, EmergencyModal with its Modal enum). nijii-core has the logic:
+  emergency::{build_initial_steps, seconds_remaining, countdown_alerts, format_countdown,
+  build_alert_sms, direction_hint, ActiveEmergency}, emergency_away::EmergencyAway (needs an
+  Arc<Store>: open a second Store on the same path, and a nijii_core::alerts::AlertScheduler
+  implemented over twinui-notifications), store.{active_emergency, save_active_emergency,
+  clear_active_emergency, create_incident, record_incident, emergency_contacts}. Test IDs:
+  emergency-screen, emergency-timer(-label), emergency-progress, emergency-wearing-input/-dismiss,
+  emergency-found, emergency-call-911, emergency-readout, emergency-alert-contacts,
+  emergency-step-<id>, and the modal buttons' (read EmergencyModal). Header: ScreenHeader with
+  a title icon (exclamationmark.triangle.fill, error) and back opening the LEAVE modal. Home:
+  open_emergency pushes it; the active button shows format_countdown and the steps, its sweep
+  fill a Progress. Gaps to note: vibration (a haptics capability), the clock test seam
+  (backtosafety://debug/clock?…: the flows freeze time through it; implement as a deep link the
+  twinui app handles via TwinRuntime.onIntent and nijii_core::clock, or the flows can't pass).
+  Flows: emergency-countdown, emergency-resume, emergency-catchup, emergency-outcomes,
+  alerts-and-calls; states emergency-start/-progress/-expired/-leave-modal, home-emergency-active.
 
 - [ ] **20. nijii readout, profile, places**: the 911 script, the profile form (dates, photo),
   destinations (list, form, categories, reorder). *Done when* their states and flows pass.

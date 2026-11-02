@@ -70,6 +70,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.foundation.layout.fillMaxHeight",
     "androidx.compose.runtime.LaunchedEffect",
     "androidx.lifecycle.compose.LocalLifecycleOwner",
     "androidx.compose.ui.window.Dialog",
@@ -499,6 +500,15 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                         children.iter().for_each(|c| self::element(code, c, Parent::Column));
                     });
                 });
+            });
+        }
+        Element::Progress { value, height, radius, color, track } => {
+            let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
+            let color = color.as_ref().map_or("MaterialTheme.colorScheme.primary".into(), |c| format!("Tokens.{}", camel(c)));
+            let track = track.as_ref().map_or("MaterialTheme.colorScheme.surfaceVariant".into(), |c| format!("Tokens.{}", camel(c)));
+            let fraction = format!("store.{}.toFloat().coerceIn(0f, 1f)", camel(&value.to_string()));
+            code.block(format!("Box({}.height({}.dp){tag}.clip({shape}).background({track}))", base(parent, "fillMaxWidth()"), num(*height)), "", |code| {
+                code.line(format!("Box(Modifier.fillMaxWidth({fraction}).fillMaxHeight().clip({shape}).background({color}))"));
             });
         }
         Element::Flow { spacing, children } => {
