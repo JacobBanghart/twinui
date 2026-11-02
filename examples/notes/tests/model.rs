@@ -151,6 +151,7 @@ mod capabilities {
             self.opened.lock().unwrap().push(url);
             true
         }
+        fn compose_text(&self, _: Vec<String>, _: String) {}
     }
 
     #[test]

@@ -168,6 +168,7 @@ const IMPORTS: &[&str] = &[
     "dev.twinui.runtime.TwinFrameGate",
     "dev.twinui.runtime.TwinNative",
     "dev.twinui.runtime.TwinPhoto",
+    "dev.twinui.runtime.TwinReorderable",
     "dev.twinui.runtime.TwinSurfaceTarget",
 ];
 
@@ -384,7 +385,15 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
 fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
     match element {
         Element::Tagged { inner, .. } => tagged(code, inner, parent, tag),
-        Element::For { field, item, index, children } => {
+        Element::For { field, item, index, reorder: Some(reorder), children } => {
+            // Long-press and drag a row; each row's elements stack in a column of their own.
+            let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
+            let moved = format!("store.model.{}(from.toUInt(), to.toUInt())", camel(&reorder.to_string()));
+            code.lambda(format!("TwinReorderable(store.{}, onMove = {{ from, to -> {moved} }}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
+                code.lambda("Column(Modifier.fillMaxWidth()) {", "", |code| children.iter().for_each(|c| self::element(code, c, Parent::Column)));
+            });
+        }
+        Element::For { field, item, index, reorder: None, children } => {
             let each = match index {
                 Some(index) => format!("forEachIndexed {{ {index}, {item} ->"),
                 None => format!("forEach {{ {item} ->"),

@@ -23,10 +23,10 @@ twinui::screen! {
         fn choose_dark(&mut self) { self.choose("dark"); }
         fn choose_system(&mut self) { self.choose("system"); }
 
-        // gap: applying the theme app-wide (as in Settings).
         fn choose(&mut self, theme: &str) {
             let _ = store().put_setting(Store::THEME_PREFERENCE, theme);
             self.theme = theme.into();
+            crate::apply_theme(theme);
         }
 
         fn get_started(&mut self) {

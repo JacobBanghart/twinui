@@ -96,7 +96,13 @@ pub fn emit(screen: &Screen) -> TokenStream {
     });
     let action_methods = screen.actions.iter().map(|action| {
         let action_name = &action.name;
-        if action.with_index {
+        if action.moves {
+            quote! {
+                pub fn #action_name(&self, from: u32, to: u32) {
+                    self.write(|state| state.#action_name(from, to));
+                }
+            }
+        } else if action.with_index {
             quote! {
                 pub fn #action_name(&self, index: u32) {
                     self.write(|state| state.#action_name(index));

@@ -41,11 +41,10 @@ twinui::screen! {
         fn choose_light(&mut self) { self.choose("light"); }
         fn choose_dark(&mut self) { self.choose("dark"); }
 
-        // gap: the app follows the system's appearance; applying the choice needs an app-wide
-        // override of light and dark in twinui.
         fn choose(&mut self, theme: &str) {
             let _ = store().put_setting(Store::THEME_PREFERENCE, theme);
             self.theme = theme.into();
+            crate::apply_theme(theme);
         }
 
         /// Confirms, then deletes everything and starts onboarding again.
@@ -113,12 +112,7 @@ twinui::screen! {
         fn platform(&self) -> String { std::env::consts::OS.into() }
         /// The theme in effect: the choice, or the system's.
         fn theme_name(&self) -> String {
-            let dark = match self.theme.as_str() {
-                "dark" => true,
-                "light" => false,
-                _ => twinui::platform::dark_mode(),
-            };
-            if dark { "dark".into() } else { "light".into() }
+            if twinui::platform::dark_mode() { "dark".into() } else { "light".into() }
         }
     }
 

@@ -218,9 +218,12 @@ twinui::screen! {
             let started = self.active.as_ref().and_then(|a| a.started_at_ms()).unwrap_or_else(AppClock::now_ms);
             let message = emergency::build_alert_sms(&translator("emergency"), self.name.as_deref(), &local_time(started), &self.wearing);
             let to: Vec<&str> = recipients.iter().map(String::as_str).collect();
-            if !twinui_links::sms_to(&to, &message) {
-                self.modal = SMS_ERROR.into();
-            }
+            // iOS's message sheet says whether it went; Android's messages app doesn't.
+            twinui_links::compose_text(&to, &message, |result| {
+                if result == twinui_links::TextResult::Unavailable {
+                    EmergencyModel::shared().update(|e| e.modal = SMS_ERROR.into());
+                }
+            });
         }
 
         /// Back (the header's and the system's): ask first.

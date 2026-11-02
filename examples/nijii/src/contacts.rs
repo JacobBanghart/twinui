@@ -1,6 +1,5 @@
 //! Contacts (android/app/.../contacts/ContactsScreen.kt): the emergency contacts in priority
-//! order, and the add/edit form. gap: drag to reorder; import from the address book (a
-//! capability, item 18 part 2).
+//! order (long-press and drag to reorder), the add/edit form, and import from the address book.
 
 use nijii_core::store::ContactEntity;
 use serde_json::json;
@@ -104,6 +103,21 @@ twinui::screen! {
             if contact.is_some() {
                 self.open(contact);
             }
+        }
+
+        /// A contact dragged to a new place in the priority order.
+        fn move_contact(&mut self, from: u32, to: u32) {
+            let (from, to) = (from as usize, to as usize);
+            if from >= self.rows.len() || to >= self.rows.len() {
+                return;
+            }
+            let mut ordered = self.rows.clone();
+            let moved = ordered.remove(from);
+            ordered.insert(to, moved);
+            if store().reorder_contacts(&ordered).is_err() {
+                twinui::dialog::alert(&tr("common", "error"), &tr("contacts", "errors.reorderFailed"), &tr("common", "ok"));
+            }
+            self.reload();
         }
 
         fn call(&mut self, index: u32) {
@@ -359,7 +373,7 @@ twinui::screen! {
                         Text(t("contacts:reorderHint"), style: caption, color: text_secondary)
                         // md to the first card, less the 10 its badge rises above it.
                         Spacer(size: xxs)
-                        for contact, index in contacts {
+                        for contact, index in contacts, reorder: move_contact {
                             Stack(align: top_end) {
                                 Column(spacing: 0) {
                                     Spacer(size: 10)

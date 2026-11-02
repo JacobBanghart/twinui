@@ -1,7 +1,7 @@
 //! Places to check (android/app/.../destinations/DestinationsScreen.kt): where they might go,
 //! riskiest first, with a detail sheet and the add/edit form. An "other" place keeps its own
 //! type as a "[Type: …]" first line of its notes, as nijii stores it.
-//! gap: drag to reorder; the detail is a centered modal, not a bottom sheet.
+//! Long-press and drag to reorder. gap: the detail is a centered modal, not a bottom sheet.
 
 use nijii_core::store::DestinationEntity;
 use serde_json::json;
@@ -70,6 +70,21 @@ twinui::screen! {
     impl Places {
         fn appeared(&mut self) {
             self.person = store().profile().ok().flatten().map(|p| p.name);
+            self.reload();
+        }
+
+        /// A place dragged to a new place in the order.
+        fn move_place(&mut self, from: u32, to: u32) {
+            let (from, to) = (from as usize, to as usize);
+            if from >= self.rows.len() || to >= self.rows.len() {
+                return;
+            }
+            let mut ordered = self.rows.clone();
+            let moved = ordered.remove(from);
+            ordered.insert(to, moved);
+            if store().reorder_destinations(&ordered).is_err() {
+                twinui::dialog::alert(&tr("common", "error"), &tr("destinations", "errors.reorderFailed"), &tr("common", "ok"));
+            }
             self.reload();
         }
 
@@ -434,7 +449,7 @@ twinui::screen! {
                         Spacer(size: xxs)
                         Text(t("destinations:reorderHint"), style: caption, color: text_secondary)
                         Spacer(size: md)
-                        for place, index in places {
+                        for place, index in places, reorder: move_place {
                             Card(action: view(index), id: place.tag, radius: radius_lg, background: card, border: border,
                                  padding: lg, spacing: sm) {
                                 Row(spacing: sm) {

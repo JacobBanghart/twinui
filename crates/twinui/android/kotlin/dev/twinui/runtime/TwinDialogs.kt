@@ -1,10 +1,15 @@
 package dev.twinui.runtime
 
 import android.app.AlertDialog
+import android.app.DatePickerDialog
+import java.util.Calendar
 import android.os.Handler
 import android.os.Looper
 import uniffi.twinui.DialogPresenter
+import uniffi.twinui.DateRequest
+import uniffi.twinui.Day
 import uniffi.twinui.DialogRequest
+import uniffi.twinui.dialogDateAnswered
 import uniffi.twinui.dialogAnswered
 import uniffi.twinui.clipboardPlatform
 import uniffi.twinui.dialogPresenter
@@ -42,6 +47,25 @@ object TwinDialogs : DialogPresenter {
             }
             builder.setOnCancelListener { dialogAnswered(cancel.toUInt()) }
             builder.show()
+        }
+    }
+
+    /** twinui::dialog::date: the platform's DatePickerDialog, with its own OK and Cancel. */
+    override fun presentDate(request: DateRequest) {
+        main.post {
+            val activity = TwinRuntime.activity ?: return@post dialogDateAnswered(null)
+            val initial = request.initial
+            // DatePickerDialog counts months from 0.
+            val dialog = DatePickerDialog(activity, { _, year, month, day ->
+                dialogDateAnswered(Day(year, (month + 1).toUInt(), day.toUInt()))
+            }, initial.year, initial.month.toInt() - 1, initial.day.toInt())
+            request.latest?.let { latest ->
+                dialog.datePicker.maxDate = Calendar.getInstance().apply {
+                    set(latest.year, latest.month.toInt() - 1, latest.day.toInt(), 23, 59, 59)
+                }.timeInMillis
+            }
+            dialog.setOnCancelListener { dialogDateAnswered(null) }
+            dialog.show()
         }
     }
 

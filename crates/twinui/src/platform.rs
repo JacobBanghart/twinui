@@ -65,8 +65,19 @@ pub fn debuggable() -> bool {
     DEBUGGABLE.load(Ordering::Relaxed)
 }
 
-/// Whether the system shows dark mode right now.
+/// Whether the app shows dark mode right now: the app's [`crate::appearance`] choice, or the
+/// system's.
 pub fn dark_mode() -> bool {
+    match crate::appearance::current() {
+        crate::appearance::Appearance::Light => false,
+        crate::appearance::Appearance::Dark => true,
+        crate::appearance::Appearance::System => system_dark_mode(),
+    }
+}
+
+/// Whether the platform reports dark mode right now (Android 12 and up report the app's choice
+/// here too).
+pub fn system_dark_mode() -> bool {
     DARK.load(Ordering::Relaxed)
 }
 
@@ -94,10 +105,10 @@ mod tests {
         assert!(super::debuggable());
         assert_eq!(super::utc_offset_minutes(), -420);
         assert_eq!(super::language(), "es");
-        assert!(super::dark_mode());
+        assert!(super::system_dark_mode());
         assert_eq!(super::data_dir(), std::path::PathBuf::from("/tmp/app"));
         super::platform_changed("en_GB".into(), false, 0);
         assert_eq!(super::language(), "en");
-        assert!(!super::dark_mode());
+        assert!(!super::system_dark_mode());
     }
 }
