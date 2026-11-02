@@ -70,6 +70,13 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.runtime.remember",
+    "androidx.compose.ui.text.TextRange",
+    "androidx.compose.ui.text.input.TextFieldValue",
+    "androidx.compose.foundation.layout.IntrinsicSize",
+    "androidx.compose.foundation.layout.heightIn",
+    "androidx.compose.ui.text.font.FontStyle",
+    "androidx.compose.ui.text.input.KeyboardType",
     "androidx.compose.foundation.text.BasicTextField",
     "androidx.compose.material3.LocalTextStyle",
     "androidx.compose.ui.draw.alpha",
@@ -341,7 +348,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, height, enabled, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, height, enabled, dimmed, children, .. } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
@@ -358,6 +365,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             modifier.push_str(tag);
             if let Some(enabled) = enabled {
                 modifier.push_str(&format!(".alpha(if (store.{}) 1f else 0.5f)", camel(&enabled.to_string())));
+            }
+            if let Some(dimmed) = dimmed {
+                modifier.push_str(&format!(".alpha(if (store.{}) 0.5f else 1f)", camel(&dimmed.to_string())));
             }
             if let Some(shadow) = shadow {
                 modifier.push_str(&format!(".shadow({}.dp, {shape})", num(*shadow)));
@@ -424,7 +434,10 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
         Element::Row { spacing, center, children } => {
             code.line("Row(");
             code.indent(|code| {
-                code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
+                // A rule down the row stretches to the row's height (its tallest neighbour).
+                let rule = children.iter().any(|c| matches!(c.untagged(), Element::Divider { .. }));
+                let intrinsic = if rule { ".height(IntrinsicSize.Min)" } else { "" };
+                code.line(format!("modifier = {}{intrinsic}{tag},", base(parent, "fillMaxWidth()")));
                 if *center {
                     code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp, Alignment.CenterHorizontally),", num(*spacing)));
                 } else {
@@ -495,6 +508,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 if options.center {
                     code.line("textAlign = TextAlign.Center,");
                 }
+                if options.italic {
+                    code.line("fontStyle = FontStyle.Italic,");
+                }
                 if parent == Parent::Row {
                     code.line(format!("modifier = Modifier.weight(1f){tag},"));
                 } else if options.center {
@@ -510,7 +526,12 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             let shape = format!("RoundedCornerShape({}.dp)", num(look.radius));
             let style = look.style.as_ref().map_or("LocalTextStyle.current".into(), |s| format!("Tokens.{}", camel(s)));
             let color = look.color.as_ref().map_or("MaterialTheme.colorScheme.onSurface".into(), |c| format!("Tokens.{}", camel(c)));
-            let mut modifier = format!("{}.height({}.dp)", base(parent, "fillMaxWidth()"), num(look.height));
+            let multiline = look.lines > 1;
+            let mut modifier = if multiline {
+                format!("{}.heightIn(min = 80.dp)", base(parent, "fillMaxWidth()"))
+            } else {
+                format!("{}.height({}.dp)", base(parent, "fillMaxWidth()"), num(look.height))
+            };
             modifier.push_str(tag);
             modifier.push_str(&format!(".clip({shape})"));
             if let Some(background) = &look.background {
@@ -525,14 +546,34 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 Some("sentences") => keyboard.push("capitalization = KeyboardCapitalization.Sentences"),
                 _ => {}
             }
+            match look.keyboard.as_deref() {
+                Some("number") => keyboard.push("keyboardType = KeyboardType.Number"),
+                Some("phone") => keyboard.push("keyboardType = KeyboardType.Phone"),
+                Some("email") => keyboard.push("keyboardType = KeyboardType.Email"),
+                _ => {}
+            }
             if on_submit.is_some() {
                 keyboard.push("imeAction = ImeAction.Done");
             }
+            let changed = look.on_change.as_ref().map_or(String::new(), |a| format!("; {}", action(a)));
+            // A field Rust reformats as it's typed: the text comes back different, and the cursor
+            // must go to its end (or the next keystroke lands mid-number), so the field keeps its
+            // own selection and follows Rust's text.
+            let tracked = format!("{}Field", camel(&field.to_string()));
+            if look.on_change.is_some() {
+                code.line(format!("var {tracked} by remember {{ mutableStateOf(TextFieldValue({value}, TextRange({value}.length))) }}"));
+                code.line(format!("if ({tracked}.text != {value}) {tracked} = TextFieldValue({value}, TextRange({value}.length))"));
+            }
             code.line("BasicTextField(");
             code.indent(|code| {
-                code.line(format!("value = {value},"));
-                code.line(format!("onValueChange = {{ store.model.{}(it) }},", setter(field)));
-                code.line("singleLine = true,");
+                if look.on_change.is_some() {
+                    code.line(format!("value = {tracked},"));
+                    code.line(format!("onValueChange = {{ {tracked} = it; store.model.{}(it.text){changed} }},", setter(field)));
+                } else {
+                    code.line(format!("value = {value},"));
+                    code.line(format!("onValueChange = {{ store.model.{}(it) }},", setter(field)));
+                }
+                code.line(format!("singleLine = {},", !multiline));
                 code.line(format!("textStyle = {style}.copy(color = {color}),"));
                 code.line(format!("cursorBrush = SolidColor({color}),"));
                 if !keyboard.is_empty() {
@@ -545,7 +586,8 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 // The placeholder shows inside the field until something's typed.
                 let placeholder_color = look.placeholder_color.as_ref().map_or("MaterialTheme.colorScheme.onSurfaceVariant".into(), |c| format!("Tokens.{}", camel(c)));
                 code.lambda("decorationBox = { inner ->", "", |code| {
-                    code.block(format!("Box(Modifier.padding(horizontal = {}.dp), contentAlignment = Alignment.CenterStart)", num(look.padding_x)), "", |code| {
+                    let (vertical, align) = if multiline { ("8", "TopStart") } else { ("0", "CenterStart") };
+                    code.block(format!("Box(Modifier.padding(horizontal = {}.dp, vertical = {vertical}.dp), contentAlignment = Alignment.{align})", num(look.padding_x)), "", |code| {
                         code.line(format!("if ({value}.isEmpty()) Text({}, style = {style}, color = {placeholder_color})", words(placeholder)));
                         code.line("inner()");
                     });
@@ -743,11 +785,12 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             Parent::Row | Parent::RowRigid => code.line(format!("Spacer(Modifier.width({}.dp){tag})", num(*size))),
             _ => code.line(format!("Spacer(Modifier.height({}.dp){tag})", num(*size))),
         },
-        Element::Divider { color } => {
+        Element::Divider { color, thickness } => {
             let color = color.as_ref().map_or("DividerDefaults.color".into(), |c| format!("Tokens.{}", camel(c)));
+            let t = num(*thickness);
             match parent {
-                Parent::Row | Parent::RowRigid => code.line(format!("VerticalDivider(Modifier{tag}, thickness = 1.dp, color = {color})")),
-                _ => code.line(format!("HorizontalDivider(Modifier{tag}, thickness = 1.dp, color = {color})")),
+                Parent::Row | Parent::RowRigid => code.line(format!("VerticalDivider(Modifier{tag}, thickness = {t}.dp, color = {color})")),
+                _ => code.line(format!("HorizontalDivider(Modifier{tag}, thickness = {t}.dp, color = {color})")),
             }
         }
         Element::Spacer => match parent {

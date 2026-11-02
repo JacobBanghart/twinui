@@ -338,7 +338,7 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   that crashes (the emulator segfaulted once while starting).
   Run it: `EXAMPLE=examples/nijii NIJII=$HOME/github/nijii-rust scripts/ui-diff nijii home settings contacts-list`
 
-- [ ] **17. nijii onboarding** (welcome, name, photo, appearance, contact, complete): text input
+- [x] **17. nijii onboarding** (welcome, name, photo, appearance, contact, complete): text input
   with the keyboard, choice chips, the photo picker (a capability), the first-run route.
   *Done when* nijii's onboarding states and maestro/flows/onboarding.yaml pass against it.
   Part 1, done 2026-11-01: first-run routing (`start()` resets the stack to Welcome until the
@@ -365,6 +365,21 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   Next (part 3): Photo (a photo picker capability: twinui-photos?, or skip), Appearance (the
   profile's physical description; read onboarding/AppearanceScreen.kt), Contact (a first
   contact: inputs with the phone formatter from nijii-core), Complete; then flows/onboarding.yaml.
+  Done 2026-11-01: Photo, Appearance, Contact, Complete. **nijii's own maestro/flows/
+  onboarding.yaml passes against the twinui app unchanged** (theme, name, nickname, skip photo,
+  height and weight formatted by nijii-core as typed, contact with a formatted phone, Home, and
+  onboarding not shown again after a relaunch). Every onboarding state vs rust-port (light):
+  all test IDs within 0.8 dp (the Skip buttons are 48 dp touch targets, accepted). twinui gained:
+  TextField `keyboard`, `on_change` (reformat as typed; Compose then keeps its own selection so
+  the cursor follows Rust's text to the end, which the phone number needed), `lines` (a text
+  area), Text `italic`, Divider `thickness` (a row with a rule sizes to its content), Card
+  `dimmed:` (looks disabled, still tappable). Harness: state files are read on fd 3 (adb shell
+  swallowed the rest of the file, so every multi-step state captured the first screen; found
+  because four states measured identically). Gaps: taking/choosing a photo (a picker
+  capability), the photo circle's dashed border, the welcome scroll hint hiding on scroll,
+  applying the theme app-wide, save-failure messages under Name.
+  Run: `EXAMPLE=examples/nijii NIJII=$HOME/github/nijii-rust DATASETS=_fresh scripts/ui-diff nijii onboarding-welcome onboarding-name onboarding-photo onboarding-appearance onboarding-contact onboarding-complete`
+  and with the twinui app installed: `cd ~/github/nijii-rust && maestro test maestro/flows/onboarding.yaml`.
 
 - [ ] **18. nijii contacts, complete**: the add/edit form, delete with a confirming alert (alerts:
   a twinui feature), reorder by dragging, import from the address book (a capability), call

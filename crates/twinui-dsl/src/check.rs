@@ -184,6 +184,8 @@ pub enum Element {
         height: Option<f64>,
         /// Tappable only while this bool field or method is true; dimmed to half otherwise.
         enabled: Option<Ident>,
+        /// Dimmed to half while this is true, but still tappable (a tap can say what's missing).
+        dimmed: Option<Ident>,
         children: Vec<Element>,
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
@@ -222,13 +224,12 @@ pub enum Element {
     /// A fixed gap: its height in a column, its width in a row.
     Gap(f64),
     /// A hairline rule across a column (down a row); the platform's color without `color:`.
-    Divider { color: Option<String> },
+    Divider { color: Option<String>, thickness: f64 },
     /// A picture from the app crate's assets/ directory.
     Image { asset: Asset, label: Option<TextSource>, size: f64, shape: Shape },
 }
 
 /// A TextField drawn the app's way.
-#[derive(Clone)]
 pub struct FieldLook {
     /// A text style from theme.toml, for the text and the placeholder.
     pub style: Option<String>,
@@ -242,6 +243,12 @@ pub struct FieldLook {
     pub padding_x: f64,
     /// `words` or `sentences`: the keyboard's capitalization.
     pub capitalize: Option<String>,
+    /// `number`, `phone` or `email`: the keyboard.
+    pub keyboard: Option<String>,
+    /// Called after every change (to reformat what was typed).
+    pub on_change: Option<ActionRef>,
+    /// More than one: a text area that grows, from 80 tall.
+    pub lines: u32,
 }
 
 /// Where a Stack places its children.
@@ -282,6 +289,7 @@ pub struct TextOptions {
     pub tracking: Option<f64>,
     /// Centered across the available width.
     pub center: bool,
+    pub italic: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -930,6 +938,21 @@ impl Checker<'_> {
                 let size = args.number(self, "size");
                 let width = args.number(self, "width");
                 let height = args.number(self, "height");
+                let dimmed = match args.named("dimmed") {
+                    Some(Value::Ident(name)) => {
+                        match (self.field(&name), self.method(&name)) {
+                            (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
+                            (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
+                            _ => self.error(name.span(), format!("`dimmed:` takes a bool field or `fn {name}(&self) -> bool`")),
+                        }
+                        Some(name)
+                    }
+                    Some(other) => {
+                        self.error(other.span(), "`dimmed:` takes a bool field or method");
+                        None
+                    }
+                    None => None,
+                };
                 let enabled = match args.named("enabled") {
                     Some(Value::Ident(name)) => {
                         match (self.field(&name), self.method(&name)) {
@@ -946,7 +969,7 @@ impl Checker<'_> {
                     None => None,
                 };
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, height, enabled, children }
+                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, height, enabled, dimmed, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -1027,8 +1050,9 @@ impl Checker<'_> {
                 let lines = args.number(self, "lines").map(|n| n.max(1.0) as u32);
                 let tracking = args.number(self, "tracking");
                 let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
+                let italic = args.flag(self, "italic");
                 self.no_children(node);
-                Element::Text { source, style, options: TextOptions { color, weight, upper, lines, tracking, center } }
+                Element::Text { source, style, options: TextOptions { color, weight, upper, lines, tracking, center, italic } }
             }
             "TextField" => {
                 let field = args.ident(self, "the String field it edits");
@@ -1053,6 +1077,9 @@ impl Checker<'_> {
                 let height = args.number(self, "height");
                 let padding_x = args.number(self, "padding_x");
                 let capitalize = args.keyword(self, "capitalize", &["words", "sentences"]);
+                let keyboard = args.keyword(self, "keyboard", &["number", "phone", "email"]);
+                let on_change = args.named("on_change").and_then(|v| self.action(&v));
+                let lines = args.number(self, "lines").map_or(1, |n| n.max(1.0) as u32);
                 let styled = style.is_some() || background.is_some() || border.is_some() || height.is_some();
                 let look = styled.then(|| FieldLook {
                     style,
@@ -1064,6 +1091,9 @@ impl Checker<'_> {
                     height: height.unwrap_or(48.0),
                     padding_x: padding_x.unwrap_or(16.0),
                     capitalize: capitalize.clone(),
+                    keyboard,
+                    on_change,
+                    lines,
                 });
                 self.no_children(node);
                 Element::TextField { field: field.unwrap_or_else(|| node.kind.clone()), placeholder, on_submit, look }
@@ -1312,8 +1342,9 @@ impl Checker<'_> {
             }
             "Divider" => {
                 let color = args.color(self, "color");
+                let thickness = args.number(self, "thickness").unwrap_or(1.0);
                 self.no_children(node);
-                Element::Divider { color }
+                Element::Divider { color, thickness }
             }
             "Spacer" => {
                 let size = args.number(self, "size");
