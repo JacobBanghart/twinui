@@ -274,9 +274,13 @@ fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), St
          <manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <application\n        android:name=\".TwinApplication\"\n        \
          android:label=\"{label}\"{icon}\n        android:theme=\"@android:style/Theme.Material.NoActionBar\">\n        <activity\n            android:name=\".MainActivity\"\n            \
          android:exported=\"true\"\n            android:launchMode=\"singleTop\"\n            android:windowSoftInputMode=\"adjustResize\">\n            <intent-filter>\n                \
-         <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        \
+         <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n{links}        \
          </activity>\n    </application>\n</manifest>\n",
         label = xml(&app.name),
+        links = app.links.iter().map(|scheme| format!(
+            "            <intent-filter>\n                <action android:name=\"android.intent.action.VIEW\" />\n                \
+             <category android:name=\"android.intent.category.DEFAULT\" />\n                <category android:name=\"android.intent.category.BROWSABLE\" />\n                \
+             <data android:scheme=\"{}\" />\n            </intent-filter>\n", xml(scheme))).collect::<String>(),
     ))?;
 
     // What the capabilities' manifests ask the app for, from twinui.toml.

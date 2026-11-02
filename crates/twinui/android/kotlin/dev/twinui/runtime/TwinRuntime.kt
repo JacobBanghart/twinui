@@ -80,6 +80,8 @@ object TwinRuntime {
 
     /** The generated activity forwards onNewIntent here. */
     fun deliver(intent: Intent) {
+        // A link the app was opened with (twinui.toml `links`) goes to twinui::platform::on_link.
+        if (intent.action == Intent.ACTION_VIEW) intent.data?.let { uniffi.twinui.platformOpened(it.toString()) }
         intentListeners.forEach { it(intent) }
     }
 }
