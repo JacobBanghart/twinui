@@ -65,6 +65,10 @@ pub struct Screen {
     pub has_components: bool,
     /// An action run when the screen shows and whenever the app comes back to the front.
     pub on_appear: Option<Ident>,
+    /// When the screen stops showing (another screen on top, the app in the background).
+    pub on_leave: Option<Ident>,
+    /// Every second while the screen shows (a countdown).
+    pub every_second: Option<Ident>,
     pub root: Element,
 }
 
@@ -156,6 +160,9 @@ pub enum Element {
     /// Children layered on each other (a badge over a picture), each at its natural size and
     /// placed by `align`; as big as the largest.
     Stack { align: StackAlign, fill: bool, children: Vec<Element> },
+    /// The app's own modal: its children on a dimmed window over the screen while `shown` is
+    /// true; back (or a tap outside) calls `on_dismiss`.
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, children: Vec<Element> },
     /// Children in rows that wrap (chips), each at its natural size.
     Flow { spacing: f64, children: Vec<Element> },
     Text { source: TextSource, style: TextStyle, options: TextOptions },
@@ -330,6 +337,7 @@ impl Element {
             | Element::Row { children, .. }
             | Element::Stack { children, .. }
             | Element::Flow { children, .. }
+            | Element::Modal { children, .. }
             | Element::Scroll { children, .. }
             | Element::Card { children, .. }
             | Element::For { children, .. } => children.iter().for_each(|c| c.visit(f)),
@@ -472,18 +480,21 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
     if let Some(item_impl) = &raw.item_impl {
         checker.read_impl(item_impl, &raw.item_struct.ident);
     }
-    let mut on_appear = None;
+    let (mut on_appear, mut on_leave, mut every_second) = (None, None, None);
     for (name, value) in &raw.view_args {
-        if name == "on_appear" {
-            match checker.action(value) {
-                Some(ActionRef::Plain(action)) => on_appear = Some(action),
-                Some(ActionRef::WithIndex(action, _)) => {
-                    checker.error(action.span(), "`on_appear:` takes an action without an index")
-                }
-                None => {}
+        let slot = match name.to_string().as_str() {
+            "on_appear" => &mut on_appear,
+            "on_leave" => &mut on_leave,
+            "every_second" => &mut every_second,
+            _ => {
+                checker.error(name.span(), format!("view has no argument `{name}` (it takes on_appear, on_leave, every_second)"));
+                continue;
             }
-        } else {
-            checker.error(name.span(), format!("view has no argument `{name}` (it takes on_appear)"));
+        };
+        match checker.action(value) {
+            Some(ActionRef::Plain(action)) => *slot = Some(action),
+            Some(ActionRef::WithIndex(action, _)) => checker.error(action.span(), format!("`{name}:` takes an action without an index")),
+            None => {}
         }
     }
     let root = checker.element(&raw.root);
@@ -540,6 +551,8 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         has_theme: shader_root.is_some_and(|root| root.join("theme.toml").is_file()),
         has_components,
         on_appear,
+        on_leave,
+        every_second,
         root,
     })
 }
@@ -1017,6 +1030,25 @@ impl Checker<'_> {
                 let children = self.children(node);
                 Element::Stack { align, fill, children }
             }
+            "Modal" => {
+                let shown = match args.named("shown") {
+                    Some(Value::Ident(name)) => {
+                        match (self.field(&name), self.method(&name)) {
+                            (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
+                            (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
+                            _ => self.error(name.span(), format!("`shown:` takes a bool field or `fn {name}(&self) -> bool`")),
+                        }
+                        name
+                    }
+                    _ => {
+                        self.error(node.kind.span(), "Modal needs `shown: bool_field_or_method`");
+                        node.kind.clone()
+                    }
+                };
+                let on_dismiss = args.named("on_dismiss").and_then(|v| self.action(&v));
+                let children = self.children(node);
+                Element::Modal { shown, on_dismiss, children }
+            }
             "Flow" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let children = self.children(node);
@@ -1373,7 +1405,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer, Divider"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer, Divider"),
                 );
                 Element::Spacer
             }
