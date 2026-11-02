@@ -74,6 +74,14 @@ silver_border = { light = "#CFBC5F", dark = "#785AB0" }
 silver_title = { light = "#3F2875", dark = "#E3D895" }
 silver_text = { light = "#404040", dark = "#D4D4D4" }
 rule = "#26808080"
+# Places: the category icon's tile, the risk badges.
+category_tile = "#158A6EBF"
+risk_high_wash = "#1AEF4444"
+risk_high_border = "#55EF4444"
+risk_medium_wash = "#1AF59E0B"
+risk_medium_border = "#55F59E0B"
+risk_low_wash = "#1A22C55E"
+risk_low_border = "#5522C55E"
 # Appearance's subtitle: text_secondary at 70%.
 text_secondary_dim = { light = "#B3525252", dark = "#B3A3A3A3" }
 # Onboarding's feature rows and theme choices: neutral 100, a white wash in dark mode.

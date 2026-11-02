@@ -215,7 +215,9 @@ pub enum Element {
     /// for long lists use List).
     For { field: Ident, item: Ident, index: Option<Ident>, children: Vec<Element> },
     /// A symbol by its SF Symbols name; Android shows the mapped Material icon.
-    Icon { name: String, material: &'static str, size: f64, color: Option<String>, label: Option<TextSource> },
+    /// With `bound`, the name comes from data at runtime (a row's icon); Android then looks it up
+    /// among every mapped icon.
+    Icon { name: String, material: &'static str, bound: Option<Binding>, size: f64, color: Option<String>, label: Option<TextSource> },
     /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
     /// `id:` is a literal, or a String bound per row (`id: contact.name_id`).
     Tagged { id: TextSource, inner: Box<Element> },
@@ -374,13 +376,21 @@ impl Screen {
         out
     }
 
+    /// Whether an Icon's name is bound (data picks it at runtime).
+    pub fn binds_icons(&self) -> bool {
+        let mut binds = false;
+        self.root.visit(&mut |element| binds |= matches!(element, Element::Icon { bound: Some(_), .. }));
+        binds
+    }
+
     /// Whether an Icon needs Material's extended set (a much larger library than the core one;
     /// R8 drops the icons a release build doesn't use).
     pub fn uses_extended_icons(&self) -> bool {
         let mut uses = false;
         self.root.visit(&mut |element| {
-            if let Element::Icon { material, .. } = element {
-                uses |= EXTENDED_ICONS.iter().any(|(_, m)| m == material);
+            if let Element::Icon { material, bound, .. } = element {
+                // A bound icon can be any mapped one.
+                uses |= bound.is_some() || EXTENDED_ICONS.iter().any(|(_, m)| m == material);
             }
         });
         uses
@@ -400,9 +410,20 @@ pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("bubble.left.fill", "Filled.ChatBubble"),
     ("doc.on.clipboard.fill", "Filled.ContentPaste"),
     ("camera.fill", "Filled.CameraAlt"),
+    ("drop.fill", "Filled.WaterDrop"),
+    ("briefcase.fill", "Filled.Work"),
+    ("building.columns.fill", "Filled.AccountBalance"),
+    ("fork.knife", "Filled.Restaurant"),
+    ("figure.walk", "AutoMirrored.Filled.DirectionsWalk"),
+    ("mappin.and.ellipse", "Filled.PinDrop"),
+    ("questionmark.circle", "AutoMirrored.Filled.HelpOutline"),
+    ("note.text", "AutoMirrored.Filled.Notes"),
 ];
 
 pub const ICONS: &[(&str, &str)] = &[
+    ("info.circle.fill", "Filled.Info"),
+    ("cart.fill", "Filled.ShoppingCart"),
+    ("location", "Filled.LocationOn"),
     ("chevron.right", "AutoMirrored.Filled.KeyboardArrowRight"),
     ("chevron.left", "AutoMirrored.Filled.KeyboardArrowLeft"),
     ("chevron.down", "Filled.KeyboardArrowDown"),
@@ -943,13 +964,27 @@ impl Checker<'_> {
                 Element::For { field, item, index, children }
             }
             "Icon" => {
-                let name = args.positional_string(self, "the symbol's name").unwrap_or_default();
-                let material = match ICONS.iter().chain(EXTENDED_ICONS).find(|(sf, _)| *sf == name) {
-                    Some((_, material)) => *material,
-                    None => {
-                        let names: Vec<&str> = ICONS.iter().chain(EXTENDED_ICONS).map(|(sf, _)| *sf).collect();
-                        self.error(node.kind.span(), format!("no icon \"{name}\"; twinui has: {}", names.join(", ")));
-                        ""
+                let (name, bound) = match args.positional(self, "the symbol's name") {
+                    Some(Value::Str(lit)) => (lit.value(), None),
+                    Some(other) => match self.text_binding(&other) {
+                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String))) => (String::new(), Some(binding)),
+                        _ => {
+                            self.error(other.span(), "Icon takes a symbol name, or a String to bind");
+                            (String::new(), None)
+                        }
+                    },
+                    None => (String::new(), None),
+                };
+                let material = if bound.is_some() {
+                    ""
+                } else {
+                    match ICONS.iter().chain(EXTENDED_ICONS).find(|(sf, _)| *sf == name) {
+                        Some((_, material)) => *material,
+                        None => {
+                            let names: Vec<&str> = ICONS.iter().chain(EXTENDED_ICONS).map(|(sf, _)| *sf).collect();
+                            self.error(node.kind.span(), format!("no icon \"{name}\"; twinui has: {}", names.join(", ")));
+                            ""
+                        }
                     }
                 };
                 let size = args.number(self, "size").unwrap_or(20.0);
@@ -960,7 +995,7 @@ impl Checker<'_> {
                     self.error(node.kind.span(), "Icon needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
                 self.no_children(node);
-                Element::Icon { name, material, size, color, label }
+                Element::Icon { name, material, bound, size, color, label }
             }
             "Card" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -1630,16 +1665,6 @@ impl<'n> Args<'n> {
             Value::Translated(key) => Some(TextSource::Translated(key.value())),
             other => {
                 checker.error(other.span(), format!("expected {what} as a string literal or t(\"key\")"));
-                None
-            }
-        }
-    }
-
-    fn positional_string(&mut self, checker: &mut Checker, what: &str) -> Option<String> {
-        match self.positional(checker, what)? {
-            Value::Str(lit) => Some(lit.value()),
-            other => {
-                checker.error(other.span(), format!("expected {what} as a string literal"));
                 None
             }
         }

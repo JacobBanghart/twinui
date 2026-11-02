@@ -229,7 +229,7 @@ fn icons_and_for_loops() {
         struct S { count: i32, names: Vec<String> }
         view { Column { Icon("gear") Icon("plus", label: "Add") for n in count { Text("x") } for n in names { Text(n) } } }
     });
-    assert!(message.contains("no icon \"gear\"; twinui has: chevron.right"), "{message}");
+    assert!(message.contains("no icon \"gear\"; twinui has: ") && message.contains("chevron.right"), "{message}");
     assert!(message.contains("`for` goes over a Vec<String> or Vec of records field; `count` isn't one"), "{message}");
     assert!(!message.contains("`n`"), "the loop's item is in scope: {message}");
 }
