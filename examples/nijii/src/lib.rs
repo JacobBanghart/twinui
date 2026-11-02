@@ -16,6 +16,7 @@ mod contacts;
 mod emergency;
 mod home;
 mod onboarding;
+mod profile;
 mod readout;
 mod settings;
 
