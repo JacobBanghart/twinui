@@ -271,7 +271,15 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             }
             code.line("}");
         }
-        Element::For { field, item, index, children } => {
+        Element::For { field, item, index, reorder: Some(reorder), children } => {
+            // Long-press and drag a row; each row's elements stack in a column of their own.
+            let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
+            let moved = format!("store.model.{}(from: UInt32(from), to: UInt32(to))", camel(&reorder.to_string()));
+            code.lambda(format!("TwinReorderable(items: store.{}, onMove: {{ from, to in {moved} }}) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
+                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| children.iter().for_each(|c| self::element(code, c, Parent::Column)));
+            });
+        }
+        Element::For { field, item, index, reorder: None, children } => {
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
             code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
                 children.iter().for_each(|c| self::element(code, c, parent));

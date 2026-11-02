@@ -8,17 +8,32 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
-import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import dev.twinui.runtime.TwinRuntime
+import dev.twinui.runtime.TwinResult
 import uniffi.twinui_contacts.ContactsPlatform
 import uniffi.twinui_contacts.Pick
 import uniffi.twinui_contacts.contactsPicked
 import uniffi.twinui_contacts.installContactsPlatform
 
-/** twinui-contacts on Android: the contacts permission, then the system's contact list. */
+/**
+ * twinui-contacts on Android: the contacts permission, then the system's contact list. Both are
+ * [TwinResult]s, so an answer that comes back after the activity was recreated still arrives.
+ */
 object TwinContacts {
+    private lateinit var picker: TwinResult<Intent, androidx.activity.result.ActivityResult>
+    private lateinit var permission: TwinResult<Array<String>, Map<String, Boolean>>
+
     fun install(application: Application) {
+        picker = TwinResult(application, "twinui-contacts-pick", ActivityResultContracts.StartActivityForResult()) { activity, result ->
+            val id = result.data?.data?.lastPathSegment ?: return@TwinResult contactsPicked(Pick.Cancelled)
+            contactsPicked(runCatching { Adapter.read(activity, id) }.getOrElse { Pick.Failed })
+        }
+        permission = TwinResult(application, "twinui-contacts-permission", ActivityResultContracts.RequestMultiplePermissions()) { activity, grants ->
+            when {
+                grants[Manifest.permission.READ_CONTACTS] != true -> contactsPicked(Pick.Denied)
+                !picker.launch(Intent(Intent.ACTION_PICK).setType(ContactsContract.Contacts.CONTENT_TYPE), activity) -> contactsPicked(Pick.Failed)
+            }
+        }
         installContactsPlatform(Adapter)
     }
 
@@ -27,32 +42,14 @@ object TwinContacts {
 
         override fun pick() {
             main.post {
-                val activity = TwinRuntime.activity as? ComponentActivity ?: return@post contactsPicked(Pick.Failed)
-                val registry = activity.activityResultRegistry
-                // Registered for one use each and dropped after: this runs outside any composition.
-                lateinit var picker: androidx.activity.result.ActivityResultLauncher<Intent>
-                picker = registry.register("twinui-contacts-pick", ActivityResultContracts.StartActivityForResult()) { result ->
-                    picker.unregister()
-                    val id = result.data?.data?.lastPathSegment ?: return@register contactsPicked(Pick.Cancelled)
-                    val pick = runCatching { read(activity, id) }.getOrElse { return@register contactsPicked(Pick.Failed) }
-                    contactsPicked(pick)
+                if (!permission.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS))) {
+                    contactsPicked(Pick.Failed)
                 }
-                lateinit var permission: androidx.activity.result.ActivityResultLauncher<Array<String>>
-                permission = registry.register("twinui-contacts-permission", ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-                    permission.unregister()
-                    if (grants[Manifest.permission.READ_CONTACTS] == true) {
-                        picker.launch(Intent(Intent.ACTION_PICK).setType(ContactsContract.Contacts.CONTENT_TYPE))
-                    } else {
-                        picker.unregister()
-                        contactsPicked(Pick.Denied)
-                    }
-                }
-                permission.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS))
             }
         }
 
         /** The person's display name and first non-empty phone number. */
-        private fun read(context: Context, id: String): Pick {
+        fun read(context: Context, id: String): Pick {
             val resolver = context.contentResolver
             val name = resolver.query(
                 Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI, id),

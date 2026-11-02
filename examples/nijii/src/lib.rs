@@ -59,6 +59,7 @@ pub fn start() {
             nijii_core::clock::AppClock::handle_link(url);
         });
     }
+    apply_theme(&store().setting(Store::THEME_PREFERENCE).ok().flatten().unwrap_or_default());
     // A first launch (or one before onboarding finished) starts at Welcome, not Home.
     if !store().is_onboarded().unwrap_or(false) {
         twinui::navigation::reset(onboarding::Welcome::ROUTE);
@@ -71,6 +72,16 @@ pub fn start() {
     twinui::i18n::set_translator(|key| match key.split_once(':') {
         Some((ns, key)) => tr(ns, key),
         None => key.to_owned(),
+    });
+}
+
+/// The app light, dark, or following the system, as nijii's theme setting says ("light",
+/// "dark", "system").
+pub(crate) fn apply_theme(theme: &str) {
+    twinui::appearance::set(match theme {
+        "light" => twinui::appearance::Appearance::Light,
+        "dark" => twinui::appearance::Appearance::Dark,
+        _ => twinui::appearance::Appearance::System,
     });
 }
 

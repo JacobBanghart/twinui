@@ -12,6 +12,7 @@ uniffi::setup_scaffolding!();
 
 #[cfg(all(feature = "canvas", target_os = "android"))]
 mod android;
+pub mod appearance;
 #[cfg(feature = "canvas")]
 pub mod canvas;
 pub mod clipboard;

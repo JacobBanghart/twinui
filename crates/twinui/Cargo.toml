@@ -29,3 +29,5 @@ name = "twinui"
 android-namespace = "dev.twinui.runtime"
 android-compose = true
 android-install = "dev.twinui.runtime.TwinRuntime.install"
+# TwinResult: activity results capabilities ask for outside composition.
+android-dependencies = ["androidx.activity:activity-ktx:1.13.0"]

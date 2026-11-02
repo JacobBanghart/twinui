@@ -14,3 +14,5 @@ name = "links"
 android-namespace = "dev.twinui.links"
 android-install = "dev.twinui.links.TwinLinks.install"
 ios-install = "TwinLinks.install"
+# The message sheet for a text to several people.
+ios-frameworks = ["MessageUI"]
