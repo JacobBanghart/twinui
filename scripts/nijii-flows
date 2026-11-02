@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Runs nijii's own Maestro flows, unchanged, against the twinui app: each on a fresh emulator
+# (scripts/flow-emulator), one at a time. Prints a Markdown table and writes it, with each
+# flow's output, under target/nijii-flows/.
+#
+#   scripts/nijii-flows                      every flow in $NIJII/maestro/flows
+#   scripts/nijii-flows settings readout     just these
+set -uo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+NIJII="${NIJII:-$HOME/github/nijii-rust}"
+out="$root/target/nijii-flows"
+mkdir -p "$out"
+if [ $# -gt 0 ]; then
+  flows=("$@")
+else
+  flows=()
+  for f in "$NIJII"/maestro/flows/*.yaml; do flows+=("$(basename "$f" .yaml)"); done
+fi
+table="$out/results.md"
+printf '| flow | result | seconds |\n|---|---|---|\n' > "$table"
+for flow in "${flows[@]}"; do
+  "$root/scripts/flow-emulator" > "$out/$flow.setup.txt" 2>&1
+  start=$(date +%s)
+  (cd "$NIJII" && timeout 1200 mise exec -- maestro --device emulator-5580 test --no-ansi "maestro/flows/$flow.yaml") \
+    > "$out/$flow.txt" 2>&1
+  code=$?
+  result=$([ $code -eq 0 ] && echo pass || echo "**fail** ($(grep -m1 FAILED "$out/$flow.txt" | sed 's/^ *//; s/|/\\|/g'))")
+  printf '| %s | %s | %s |\n' "$flow" "$result" "$(( $(date +%s) - start ))" | tee -a "$table"
+done
+timeout 30 "${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}/platform-tools/adb" -s emulator-5580 emu kill >/dev/null 2>&1
+cat "$table"

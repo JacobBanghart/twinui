@@ -74,6 +74,20 @@ pub fn start() {
     });
 }
 
+/// A picked photo, moved where nijii keeps them (the files directory, as
+/// profile_photo_<epochMs>.jpg; spec/storage.md): its file:// URI, as nijii stores it.
+pub(crate) fn keep_photo(photo: twinui_photos::Photo) -> Option<String> {
+    let twinui_photos::Photo::Picked { path } = photo else { return None };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
+    let dest = twinui::platform::data_dir().join(format!("profile_photo_{now}.jpg"));
+    // A rename fails across file systems; then copy.
+    if std::fs::rename(&path, &dest).is_err() {
+        std::fs::copy(&path, &dest).ok()?;
+        let _ = std::fs::remove_file(&path);
+    }
+    Some(format!("file://{}", dest.display()))
+}
+
 /// The store (opened by [`start`]).
 pub(crate) fn store() -> Arc<Store> {
     NIJII.get().expect("start() ran").store.clone()

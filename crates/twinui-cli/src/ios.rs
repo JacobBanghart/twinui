@@ -127,6 +127,14 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         .chain(frameworks.iter().flat_map(|f| ["'-framework'".to_string(), format!("'{f}'")]))
         .collect();
     let target_dir = project.target_dir.display();
+    // What the capabilities ask the app's Info.plist for (usage descriptions), from twinui.toml.
+    let mut info_settings = String::new();
+    for capability in &project.capabilities {
+        for (key, setting) in &capability.meta.ios_info {
+            let value = project.setting(capability, setting, "iOS shows it when asking for the permission")?;
+            info_settings.push_str(&format!("        INFOPLIST_KEY_{key}: \"{}\"\n", value.replace('\\', "\\\\").replace('"', "\\\"")));
+        }
+    }
     let entitlements_setting = if entitlements.is_empty() {
         String::new()
     } else {
@@ -136,7 +144,7 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n\
          targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
-         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}        \
+         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n",

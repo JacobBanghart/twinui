@@ -44,6 +44,10 @@ twinui::screen! {
     }
 
     impl Readout {
+        fn photo(&self) -> String { self.profile.as_ref().and_then(|p| p.photo_uri.clone()).unwrap_or_default() }
+        fn has_photo(&self) -> bool { !self.photo().is_empty() }
+        fn no_photo(&self) -> bool { self.photo().is_empty() }
+
         fn appeared(&mut self) {
             let store = store();
             let contacts = store.emergency_contacts().unwrap_or_default();
@@ -278,9 +282,15 @@ twinui::screen! {
                 // Who they are.
                 Card(radius: radius_lg, background: card, border: border, border_width: 0.5, padding: lg, spacing: xs) {
                     Row(spacing: md) {
-                        // gap: the photo (an Image from a file path).
-                        Card(size: 80, radius: radius_md, background: primary_light, border: primary_light, padding: 0) {
-                            Icon("person.fill", size: 36, color: primary, decorative: true)
+                        if has_photo {
+                            Card(size: 80, radius: radius_md, background: clear, border: clear, border_width: 0, padding: 0) {
+                                Photo(photo, size: 80, id: "readout-photo", decorative: true)
+                            }
+                        }
+                        if no_photo {
+                            Card(size: 80, radius: radius_md, background: primary_light, border: primary_light, padding: 0) {
+                                Icon("person.fill", size: 36, color: primary, decorative: true)
+                            }
                         }
                         Column(spacing: xs) {
                             Text(name, style: headline, color: text, lines: 1)

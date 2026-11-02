@@ -230,7 +230,7 @@ known differences go in its `accepted` list and stay out of the summary's worst 
 | `crates/twinui-macros` | the `screen!` proc macro |
 | `crates/twinui` | runtime (Rust + `android/` + `ios/`) |
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
-| `crates/twinui-links`, `crates/twinui-notifications` | capabilities |
+| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos` | capabilities |
 | `examples/notes` | the example app |
 | `examples/nijii` | nijii (Back to Safety) on its own Rust core (`nijii-core`, a path dependency on the rust-port worktree at ../nijii-rust), screen by screen: PLAN.md items 16–21 |
 
@@ -253,5 +253,5 @@ Not yet:
 
 - **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
 - `twinui run ios`; iOS archives and signing (Android release builds, signing and icons are in).
-- Images are bundled assets only (no file paths or URLs yet); navigation has no route
-  parameters (the opening screen fills in the next).
+- Images are bundled assets (`Image`) or files (`Photo`, a path or file:// URI), not URLs;
+  navigation has no route parameters (the opening screen fills in the next).

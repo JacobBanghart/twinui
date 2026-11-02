@@ -714,6 +714,7 @@ dependencies = [
  "twinui-contacts",
  "twinui-links",
  "twinui-notifications",
+ "twinui-photos",
  "uniffi",
 ]
 
@@ -1448,6 +1449,14 @@ dependencies = [
 
 [[package]]
 name = "twinui-notifications"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "uniffi",
+]
+
+[[package]]
+name = "twinui-photos"
 version = "0.1.0"
 dependencies = [
  "log",
