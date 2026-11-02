@@ -94,7 +94,8 @@ capture_files() {
   timeout 90 "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null || return 1
   sleep 2
   if [ -f "$STATES/$state" ]; then
-    while read -r verb id text; do step "$verb" "$id" "$text" || return 1; done <"$STATES/$state"
+    # On fd 3: adb shell reads stdin, and would swallow the rest of the file.
+    while read -r verb id text <&3; do step "$verb" "$id" "$text" || return 1; done 3<"$STATES/$state"
     sleep 1
   fi
   # Through a file: on a device with several displays (a foldable), screencap writes a warning

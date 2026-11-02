@@ -40,6 +40,9 @@ text_disabled = { light = "#A3A3A3", dark = "#525252" }
 input_background = { light = "#FFFFFF", dark = "#171717" }
 input_border = { light = "#D4D4D4", dark = "#404040" }
 input_placeholder = { light = "#A3A3A3", dark = "#737373" }
+surface = { light = "#FAFAFA", dark = "#262626" }
+# Appearance's subtitle: text_secondary at 70%.
+text_secondary_dim = { light = "#B3525252", dark = "#B3A3A3A3" }
 # Onboarding's feature rows and theme choices: neutral 100, a white wash in dark mode.
 feature_bg = { light = "#F5F5F5", dark = "#14FFFFFF" }
 option_bg = { light = "#F5F5F5", dark = "#1AFFFFFF" }
@@ -66,5 +69,12 @@ welcome_title = { size = 36, line = 44, weight = "bold", tracking = -0.5 }
 emoji_small = { size = 20, line = 24 }
 # Onboarding's text inputs (RN sets 22 on them).
 input = { size = 18, line = 22 }
+input_small = { size = 16, line = 20 }
+# The onboarding buttons after Name (18 on 24, semibold), Complete's display title and icon.
+button = { size = 18, line = 24, weight = "semibold" }
+display = { size = 32, line = 40, weight = "bold", tracking = -0.5 }
+icon_large = { size = 48, line = 56 }
+note = { size = 14, line = 24 }
+info = { size = 14, line = 22 }
 # Contacts' "IN ALERT CIRCLE" badge.
 badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }

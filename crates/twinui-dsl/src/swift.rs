@@ -249,7 +249,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             let id = words(id);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, height, enabled, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, height, enabled, dimmed, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
@@ -279,6 +279,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", num(*border_width)));
                 if let Some(shadow) = shadow {
                     code.line(format!(".shadow(color: .black.opacity(0.12), radius: {}, y: {})", num(*shadow), num(*shadow / 2.0)));
+                }
+                if let Some(dimmed) = dimmed {
+                    code.line(format!(".opacity(store.{} ? 0.5 : 1)", camel(&dimmed.to_string())));
                 }
                 if let Some(enabled) = enabled {
                     let enabled = camel(&enabled.to_string());
@@ -374,6 +377,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     (None, TextStyle::Token(token)) => code.line(format!(".tracking(Tokens.{}Tracking)", camel(token))),
                     _ => {}
                 }
+                if options.italic {
+                    code.line(".italic()");
+                }
                 if options.upper {
                     code.line(".textCase(.uppercase)");
                 }
@@ -394,7 +400,8 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 Some(color) => format!("Text({}).foregroundStyle(Tokens.{})", words(placeholder), camel(color)),
                 None => format!("Text({})", words(placeholder)),
             };
-            code.line(format!("TextField(\"\", text: {}, prompt: {prompt})", setter(field)));
+            let axis = if look.lines > 1 { ", axis: .vertical" } else { "" };
+            code.line(format!("TextField(\"\", text: {}, prompt: {prompt}{axis})", setter(field)));
             code.indent(|code| {
                 code.line(".textFieldStyle(.plain)");
                 if let Some(style) = &look.style {
@@ -408,8 +415,22 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     Some("sentences") => code.line(".textInputAutocapitalization(.sentences)"),
                     _ => {}
                 }
+                match look.keyboard.as_deref() {
+                    Some("number") => code.line(".keyboardType(.numberPad)"),
+                    Some("phone") => code.line(".keyboardType(.phonePad)"),
+                    Some("email") => code.line(".keyboardType(.emailAddress)"),
+                    _ => {}
+                }
+                if let Some(changed) = &look.on_change {
+                    code.line(format!(".onChange(of: store.{}) {{ {} }}", camel(&field.to_string()), action(changed)));
+                }
                 code.line(format!(".padding(.horizontal, {})", num(look.padding_x)));
-                code.line(format!(".frame(height: {})", num(look.height)));
+                if look.lines > 1 {
+                    code.line(".padding(.vertical, 8)");
+                    code.line(".frame(minHeight: 80, alignment: .topLeading)");
+                } else {
+                    code.line(format!(".frame(height: {})", num(look.height)));
+                }
                 if let Some(background) = &look.background {
                     code.line(format!(".background({shape}.fill(Tokens.{}))", camel(background)));
                 }
@@ -555,9 +576,12 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             _ => code.line(format!("Color.clear.frame(height: {})", num(*size))),
         },
         Element::Spacer => code.line("Spacer()"),
-        Element::Divider { color } => match color {
-            Some(color) => code.line(format!("Divider().overlay(Tokens.{})", camel(color))),
-            None => code.line("Divider()"),
-        },
+        Element::Divider { color, thickness } => {
+            let color = color.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
+            match parent {
+                Parent::Row | Parent::RowRigid => code.line(format!("Rectangle().fill({color}).frame(width: {})", num(*thickness))),
+                _ => code.line(format!("Rectangle().fill({color}).frame(height: {})", num(*thickness))),
+            }
+        }
     }
 }

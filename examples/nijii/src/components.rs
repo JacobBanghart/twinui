@@ -89,4 +89,26 @@ twinui::components! {
                   background: input_background, border: input_border, radius: radius_lg, height: 48, padding_x: lg,
                   capitalize: words)
     }
+
+    // The smaller onboarding input (Appearance, Contact): 16/20 text.
+    component SmallInput(value, hint, tag) {
+        TextField(value, placeholder: hint, id: tag, style: input_small, color: text, placeholder_color: input_placeholder,
+                  background: input_background, border: input_border, radius: radius_lg, height: 48, padding_x: lg)
+    }
+
+    // PrimaryButton (after Name): 18/24 semibold on primary, md above and below.
+    component PrimaryButton(words, tag, tap) {
+        Card(action: tap, id: tag, radius: radius_lg, background: primary, border: primary, padding_x: 0, padding_y: md,
+             spacing: 0, align: center) {
+            Text(words, style: button, color: on_primary)
+        }
+    }
+
+    // SkipButton: a quiet text button, sm above and below.
+    component SkipButton(words, tag, tap) {
+        Card(action: tap, id: tag, background: clear, border: clear, radius: 0, padding_x: 0, padding_y: sm, spacing: 0,
+             align: center) {
+            Text(words, style: body, color: text_disabled)
+        }
+    }
 }
