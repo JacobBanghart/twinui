@@ -38,11 +38,12 @@ object TwinRuntime {
     fun install(application: Application) {
         this.application = application
         // What Rust can't ask the platform for itself (twinui::platform), now and on every change.
-        platformStarted(application.filesDir.absolutePath, Locale.getDefault().toLanguageTag(), dark(application.resources.configuration))
+        platformStarted(application.filesDir.absolutePath, Locale.getDefault().toLanguageTag(), dark(application.resources.configuration), offset(),
+            application.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
         TwinDialogs.install()
         application.registerComponentCallbacks(object : ComponentCallbacks {
             override fun onConfigurationChanged(config: Configuration) {
-                platformChanged(Locale.getDefault().toLanguageTag(), dark(config))
+                platformChanged(Locale.getDefault().toLanguageTag(), dark(config), offset())
             }
 
             @Deprecated("Deprecated in Java")
@@ -74,6 +75,8 @@ object TwinRuntime {
     fun onIntent(listener: (Intent) -> Unit) {
         intentListeners += listener
     }
+
+    private fun offset() = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000
 
     private fun dark(config: Configuration) =
         config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES

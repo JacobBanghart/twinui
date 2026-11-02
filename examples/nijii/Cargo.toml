@@ -14,6 +14,7 @@ crate-type = ["lib", "cdylib", "staticlib"]
 twinui.workspace = true
 twinui-links = { path = "../../crates/twinui-links" }
 twinui-contacts = { path = "../../crates/twinui-contacts" }
+twinui-notifications = { path = "../../crates/twinui-notifications" }
 uniffi.workspace = true
 # nijii's core from its rust-port branch (a worktree next to this repo): the store, rules,
 # translations and emergency logic the hand-written apps use.

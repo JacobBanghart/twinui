@@ -44,6 +44,26 @@ surface = { light = "#FAFAFA", dark = "#262626" }
 icon = { light = "#737373", dark = "#A3A3A3" }
 # The switch's knob: the light background in both modes.
 knob = "#FFFFFF"
+# The emergency screen: nijii's primary and neutral scales, washes of white on the timer card.
+primary_50 = { light = "#F3F0F9", dark = "#3F2875" }
+primary_300 = "#B8A6DA"
+primary_600 = "#8A6EBF"
+primary_700 = "#785AB0"
+step_number_bg = { light = "#E5E5E5", dark = "#404040" }
+step_number = { light = "#525252", dark = "#D4D4D4" }
+urgent_wash = "#18EF4444"
+on_primary_75 = "#BFFFFFFF"
+on_primary_90 = "#E6FFFFFF"
+on_primary_25 = "#40FFFFFF"
+direction_bg = "#E3D895"
+direction_border = "#CFBC5F"
+direction_text = "#5C4193"
+tips_bg = { light = "#F3F0F9", dark = "#603F2875" }
+tips_border = { light = "#E1D9F0", dark = "#785AB0" }
+tips_title = { light = "#5C4193", dark = "#CDC0E5" }
+tips_text = { light = "#785AB0", dark = "#B8A6DA" }
+wearing_bg = { light = "#FAFAFA", dark = "#262626" }
+success_wash = "#2022C55E"
 # Appearance's subtitle: text_secondary at 70%.
 text_secondary_dim = { light = "#B3525252", dark = "#B3A3A3A3" }
 # Onboarding's feature rows and theme choices: neutral 100, a white wash in dark mode.
@@ -81,5 +101,10 @@ note = { size = 14, line = 24 }
 info = { size = 14, line = 22 }
 # The forms' inputs: body text on a 20 line.
 field = { size = 16, line = 20 }
+countdown = { size = 60, line = 72, weight = "bold", tracking = 2 }
+action = { size = 18, line = 24, weight = "semibold" }
+step_text = { size = 16, line = 20 }
+tips = { size = 16, line = 24 }
+modal_text = { size = 16, line = 22 }
 # Contacts' "IN ALERT CIRCLE" badge.
 badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }

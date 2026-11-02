@@ -145,6 +145,10 @@ pub fn emit(screen: &Screen) -> String {
                     code.line(format!(".onChange(of: scenePhase) {{ _, phase in if phase == .background {{ {call} }} }}"));
                 });
             }
+            if let Some(action) = &screen.on_back {
+                // The screen handles back itself: its own back button, no swipe.
+                code.indent(|code| code.line(format!(".navigationBarBackButtonHidden(true) // back: store.model.{}()", camel(&action.to_string()))));
+            }
             if let Some(action) = &screen.every_second {
                 code.indent(|code| {
                     code.line(format!(
@@ -265,7 +269,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             let id = words(id);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
@@ -301,6 +305,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 if let Some(dimmed) = dimmed {
                     code.line(format!(".opacity(store.{} ? 0.5 : 1)", camel(&dimmed.to_string())));
                 }
+                if let Some(opacity) = opacity {
+                    code.line(format!(".opacity({})", num(*opacity)));
+                }
                 if let Some(enabled) = enabled {
                     let enabled = camel(&enabled.to_string());
                     code.line(format!(".opacity(store.{enabled} ? 1 : 0.5)"));
@@ -310,7 +317,13 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     // Tappable as a whole, and one element for VoiceOver.
                     code.line(format!(".contentShape({shape})"));
                     code.line(format!(".onTapGesture {{ {} }}", action(on_tap)));
-                    code.line(".accessibilityElement(children: .combine)");
+                    match label {
+                        Some(label) => {
+                            code.line(".accessibilityElement(children: .ignore)");
+                            code.line(format!(".accessibilityLabel({})", words(label)));
+                        }
+                        None => code.line(".accessibilityElement(children: .combine)"),
+                    }
                     code.line(".accessibilityAddTraits(.isButton)");
                 }
             });
@@ -430,6 +443,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
                 if options.italic {
                     code.line(".italic()");
+                }
+                if options.strike {
+                    code.line(".strikethrough()");
                 }
                 if options.upper {
                     code.line(".textCase(.uppercase)");
