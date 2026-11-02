@@ -54,6 +54,17 @@ pub fn sms(number: &str, body: &str) -> bool {
     }
 }
 
+/// The messages app with one text started to several people (a group text where the platform
+/// makes one).
+pub fn sms_to(numbers: &[&str], body: &str) -> bool {
+    let to: Vec<String> = numbers.iter().map(|n| phone(n)).filter(|n| !n.is_empty()).collect();
+    if to.is_empty() {
+        return false;
+    }
+    let to = to.join(";");
+    if body.is_empty() { open(&format!("sms:{to}")) } else { open(&format!("sms:{to}?body={}", percent_encode(body))) }
+}
+
 /// The digits, `+`, `*` and `#` of a phone number; spaces and punctuation go.
 fn phone(number: &str) -> String {
     number.chars().filter(|c| c.is_ascii_digit() || matches!(c, '+' | '*' | '#')).collect::<String>().replace('#', "%23")
