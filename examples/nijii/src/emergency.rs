@@ -23,6 +23,8 @@ const SMS_ERROR: &str = "sms-error";
 twinui::screen! {
     pub struct Emergency {
         active: Option<ActiveEmergency>,
+        /// Found ended this search; the screen is still up (its modal) until it's left.
+        ended: bool,
         steps: Vec<Step>,
         wearing: String,
         show_wearing: bool,
@@ -63,6 +65,11 @@ twinui::screen! {
             self.dominant_hand = profile.and_then(|p| p.dominant_hand);
             self.places = store.destinations().unwrap_or_default().into_iter().map(|d| d.name).collect();
             let saved = store.active_emergency().ok().flatten();
+            // Found ended it, and the screen shows again (back from the phone's home screen)
+            // with the Found modal up: that's still this search, not a new one.
+            if saved.is_none() && self.ended {
+                return;
+            }
             let active = match saved {
                 Some(saved) => saved,
                 None => {
@@ -183,6 +190,7 @@ twinui::screen! {
             self.record(Some("found"), true);
             let _ = store().clear_active_emergency();
             let _ = away().ended();
+            self.ended = true;
             self.modal = FOUND.into();
         }
 
@@ -228,12 +236,14 @@ twinui::screen! {
             let found = self.modal == FOUND;
             self.modal.clear();
             if found {
-                twinui::navigation::back();
+                self.ended = false;
+            twinui::navigation::back();
             }
         }
 
         fn leave(&mut self) {
             self.modal.clear();
+            self.ended = false;
             twinui::navigation::back();
         }
 
@@ -242,6 +252,7 @@ twinui::screen! {
             self.record(None, true);
             let _ = store().clear_active_emergency();
             let _ = away().ended();
+            self.ended = false;
             twinui::navigation::back();
         }
 

@@ -11,8 +11,7 @@ struct TwinPhoto<S: Shape>: View {
     let label: String?
 
     var body: some View {
-        let file = path.hasPrefix("file:") ? (URL(string: path)?.path ?? "") : path
-        if !file.isEmpty, let image = UIImage(contentsOfFile: file) {
+        if let image = Self.load(path) {
             let picture = Image(uiImage: image)
                 .resizable()
                 .scaledToFill()
@@ -24,5 +23,15 @@ struct TwinPhoto<S: Shape>: View {
                 picture.accessibilityHidden(true)
             }
         }
+    }
+
+    /// The file, or one of the same name in Documents: an update moves the app's container (a
+    /// new UUID in its path), so a path saved before it no longer exists.
+    private static func load(_ path: String) -> UIImage? {
+        let file = path.hasPrefix("file:") ? (URL(string: path)?.path ?? "") : path
+        guard !file.isEmpty else { return nil }
+        if let image = UIImage(contentsOfFile: file) { return image }
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return UIImage(contentsOfFile: documents.appendingPathComponent((file as NSString).lastPathComponent).path)
     }
 }

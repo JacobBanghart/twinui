@@ -135,6 +135,19 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
             info_settings.push_str(&format!("        INFOPLIST_KEY_{key}: \"{}\"\n", value.replace('\\', "\\\\").replace('"', "\\\"")));
         }
     }
+    // The URL schemes the app opens (twinui.toml `links`): not a build setting, so a partial
+    // Info.plist that Xcode merges into the one it generates.
+    let mut links_setting = String::new();
+    if !project.config.app.links.is_empty() {
+        let schemes: String = project.config.app.links.iter().map(|s| format!("                <string>{}</string>\n", xml(s))).collect();
+        write(&out.join("Links-Info.plist"), format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- {} -->\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+             <plist version=\"1.0\">\n<dict>\n    <key>CFBundleURLTypes</key>\n    <array>\n        <dict>\n            <key>CFBundleURLName</key>\n            <string>{}</string>\n            <key>CFBundleURLSchemes</key>\n            <array>\n{schemes}            </array>\n        </dict>\n    </array>\n</dict>\n</plist>\n",
+            HEADER.trim_start_matches("// ").trim(),
+            xml(&app.id),
+        ))?;
+        links_setting.push_str("        INFOPLIST_FILE: Links-Info.plist\n");
+    }
     let entitlements_setting = if entitlements.is_empty() {
         String::new()
     } else {
@@ -144,7 +157,7 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n\
          targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
-         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}        \
+         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{links_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n",

@@ -33,6 +33,11 @@ fn row_parents(children: &[Element]) -> Vec<Parent> {
         .collect()
 }
 
+thread_local! {
+    /// The screen's Modals are drawn over its root (an overlay), not where they sit in the layout.
+    static IN_OVERLAY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 pub fn emit(screen: &Screen) -> String {
     let name = screen.name.to_string();
     let model = format!("{name}Model");
@@ -127,9 +132,30 @@ pub fn emit(screen: &Screen) -> String {
         if screen.on_appear.is_some() || screen.on_leave.is_some() {
             code.line("@Environment(\\.scenePhase) private var scenePhase");
         }
+        if screen.every_second.is_some() {
+            // Kept across renders: one made in `body` would start over at each one.
+            code.line("@State private var ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()");
+        }
         code.line("");
         code.block("var body: some View", "", |code| {
             element(code, &screen.root, Parent::Root);
+            // Modals over the whole screen, as Compose's Dialog window (in place they'd sit in
+            // the layout, sharing its height).
+            let mut modals = false;
+            screen.root.visit(&mut |e| modals |= matches!(e, Element::Modal { .. }));
+            if modals {
+                code.indent(|code| {
+                    code.block(".overlay", "", |code| {
+                        IN_OVERLAY.with(|c| c.set(true));
+                        screen.root.visit(&mut |e| {
+                            if matches!(e, Element::Modal { .. }) {
+                                element(code, e, Parent::Root);
+                            }
+                        });
+                        IN_OVERLAY.with(|c| c.set(false));
+                    });
+                });
+            }
             if let Some(action) = &screen.on_appear {
                 let call = format!("store.model.{}()", camel(&action.to_string()));
                 // When the screen shows, and every time the app comes back to the front.
@@ -152,7 +178,7 @@ pub fn emit(screen: &Screen) -> String {
             if let Some(action) = &screen.every_second {
                 code.indent(|code| {
                     code.line(format!(
-                        ".onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) {{ _ in store.model.{}() }}",
+                        ".onReceive(ticker) {{ _ in store.model.{}() }}",
                         camel(&action.to_string())
                     ));
                 });
@@ -364,6 +390,8 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.indent(|code| code.line(".frame(maxWidth: .infinity)"));
             }
         }
+        // In the layout, nothing: the screen draws it in its overlay.
+        Element::Modal { .. } if !IN_OVERLAY.with(|c| c.get()) => {}
         Element::Modal { shown, on_dismiss, children } => {
             // Over the screen, dimmed, as RN's transparent Modal.
             let shown = camel(&shown.to_string());
