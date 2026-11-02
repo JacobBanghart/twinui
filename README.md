@@ -234,7 +234,15 @@ known differences go in its `accepted` list and stay out of the summary's worst 
 | `examples/notes` | the example app |
 | `examples/nijii` | nijii (Back to Safety) on its own Rust core (`nijii-core`, a path dependency on the rust-port worktree at ../nijii-rust), screen by screen: PLAN.md items 16–21 |
 
-## Status (2026-10-31)
+## Status (2026-11-02)
+
+nijii (Back to Safety), the whole app, is ported in `examples/nijii`: every screen a
+`screen!` on nijii's own Rust core. All 14 of nijii's own Maestro flows pass against it
+unchanged, and docs/comparisons/nijii/report.md has the visual diff against the hand-written
+app, the release size and the line counts (4,123 lines of Rust against 11,285 of Kotlin and
+Swift).
+
+Earlier (2026-10-31), with the Notes example:
 
 Verified on an Android 16 (API 36) emulator, built and run only through `twinui run android`:
 - the screen, canvas, accessibility tree and rotation, as before

@@ -61,7 +61,8 @@ ensure_device() { # boot the emulator unless one is up (again, after one went aw
   [ "$avail" -ge 8 ] || { echo "ui-diff: only ${avail} GB available; not booting an emulator" >&2; exit 1; }
   local boot
   for boot in 1 2; do
-    nohup nice -n 10 ionice -c2 -n7 "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "${ANDROID_SERIAL#emulator-}" \
+    # Host lavapipe rendering: without it tcmalloc keeps every frame's memory (see flow-emulator).
+    TCMALLOC_AGGRESSIVE_DECOMMIT=true nohup nice -n 10 ionice -c2 -n7 "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "${ANDROID_SERIAL#emulator-}" \
       -read-only -no-window -no-audio -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >>"$root/target/ui-diff/emulator.log" 2>&1 &
     booted_here=1
     if timeout 400 "$ADB" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; then

@@ -479,10 +479,21 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   the dependency's cdylib no longer ships (−2.3 MB per ABI).
   Gaps: the calendar date picker, applying the theme choice app-wide, the dashed photo circle.
 
-- [ ] **21. nijii, all of it**: every state in all modes and datasets against the rust-port app
+- [x] **21. nijii, all of it**: every state in all modes and datasets against the rust-port app
   (ui-diff), every Maestro flow, analytics through the core's sink (a PostHog capability or a
   documented gap), release size against rust-port's, and lines of code: the twinui app vs
   rust-port's Kotlin + Swift. *Done when* that's in docs/comparisons/nijii/report.md.
+  Done 2026-11-02: docs/comparisons/nijii/report.md. **All 14 of nijii's Maestro flows pass
+  unchanged** (scripts/nijii-flows, a fresh emulator each). ui-diff, 90 pairs (6 screens × 4
+  datasets × 3 modes, and onboarding's 6 on a first launch): 1.3–13.9% pixels in light and
+  dark, up to 25% in large text (line heights grow more with the font scale in twinui). The app
+  is 4,123 lines of Rust against rust-port's 11,285 of Kotlin and Swift. The arm64 download is
+  5.21 MB against 5.48 MB with the same release profile (6.64 MB with the workspace's thin LTO).
+  Analytics is a documented gap (no PostHog capability). Notes: a ui-diff state replays taps on
+  seeded data, so the contacts form (no contact in two datasets) and emergency (changes the
+  data) are covered by flows instead; ui-diff's emulator needs TCMALLOC_AGGRESSIVE_DECOMMIT too.
+  A fresh-eyes review of the branch found 10 issues; the real ones are fixed (db6df6a), the rest
+  are gaps in the report.
 
 ## Questions for the owner
 
