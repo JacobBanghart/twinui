@@ -249,7 +249,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             let id = words(id);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, height, enabled, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
@@ -268,6 +268,10 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
                 if let Some(size) = size {
                     code.line(format!(".frame(width: {0}, height: {0})", num(*size)));
+                } else if width.is_some() || height.is_some() {
+                    let w = width.map_or("nil".into(), num);
+                    let h = height.map_or("nil".into(), num);
+                    code.line(format!(".frame(width: {w}, height: {h})"));
                 } else if !*rigid {
                     code.line(format!(".frame(maxWidth: .infinity, alignment: {across})"));
                 }
@@ -275,6 +279,11 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", num(*border_width)));
                 if let Some(shadow) = shadow {
                     code.line(format!(".shadow(color: .black.opacity(0.12), radius: {}, y: {})", num(*shadow), num(*shadow / 2.0)));
+                }
+                if let Some(enabled) = enabled {
+                    let enabled = camel(&enabled.to_string());
+                    code.line(format!(".opacity(store.{enabled} ? 1 : 0.5)"));
+                    code.line(format!(".allowsHitTesting(store.{enabled})"));
                 }
                 if let Some(on_tap) = on_tap {
                     // Tappable as a whole, and one element for VoiceOver.
@@ -379,7 +388,41 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
-        Element::TextField { field, placeholder, on_submit } => {
+        Element::TextField { field, placeholder, on_submit, look: Some(look) } => {
+            let shape = format!("RoundedRectangle(cornerRadius: {})", num(look.radius));
+            let prompt = match &look.placeholder_color {
+                Some(color) => format!("Text({}).foregroundStyle(Tokens.{})", words(placeholder), camel(color)),
+                None => format!("Text({})", words(placeholder)),
+            };
+            code.line(format!("TextField(\"\", text: {}, prompt: {prompt})", setter(field)));
+            code.indent(|code| {
+                code.line(".textFieldStyle(.plain)");
+                if let Some(style) = &look.style {
+                    code.line(format!(".font(Tokens.{})", camel(style)));
+                }
+                if let Some(color) = &look.color {
+                    code.line(format!(".foregroundStyle(Tokens.{})", camel(color)));
+                }
+                match look.capitalize.as_deref() {
+                    Some("words") => code.line(".textInputAutocapitalization(.words)"),
+                    Some("sentences") => code.line(".textInputAutocapitalization(.sentences)"),
+                    _ => {}
+                }
+                code.line(format!(".padding(.horizontal, {})", num(look.padding_x)));
+                code.line(format!(".frame(height: {})", num(look.height)));
+                if let Some(background) = &look.background {
+                    code.line(format!(".background({shape}.fill(Tokens.{}))", camel(background)));
+                }
+                if let Some(border) = &look.border {
+                    code.line(format!(".overlay({shape}.strokeBorder(Tokens.{}, lineWidth: 1))", camel(border)));
+                }
+                if let Some(submit) = on_submit {
+                    code.line(".submitLabel(.done)");
+                    code.line(format!(".onSubmit {{ {} }}", action(submit)));
+                }
+            });
+        }
+        Element::TextField { field, placeholder, on_submit, look: None } => {
             code.line(format!("TextField({}, text: {})", words(placeholder), setter(field)));
             code.indent(|code| {
                 code.line(".textFieldStyle(.roundedBorder)");
@@ -407,7 +450,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         Element::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
         }
-        Element::Scroll { spacing, padding, look, children } => {
+        Element::Scroll { spacing, padding_x, padding_y, look, children, .. } => {
             let across = if look.center { "center" } else { "leading" };
             code.block("ScrollView", "", |code| {
                 code.block(format!("VStack(alignment: .{across}, spacing: {})", num(*spacing)), "", |code| {
@@ -416,8 +459,12 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     }
                 });
                 code.indent(|code| {
-                    if *padding > 0.0 {
-                        code.line(format!(".padding({})", num(*padding)));
+                    if padding_x == padding_y {
+                        if *padding_x > 0.0 {
+                            code.line(format!(".padding({})", num(*padding_x)));
+                        }
+                    } else {
+                        code.line(format!(".padding(.horizontal, {}).padding(.vertical, {})", num(*padding_x), num(*padding_y)));
                     }
                     code.line(format!(".frame(maxWidth: .infinity, alignment: .{across})"));
                 });

@@ -23,6 +23,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import uniffi.twinui.translate
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -119,13 +124,13 @@ class NotesStore(val model: NotesModel) : NotesObserver {
     override fun changed(names: List<String>) {
         for (name in names) {
             when (name) {
-                "draft" -> draft = model.draft()
-                "notes" -> notes = model.notes()
-                "paused" -> paused = model.paused()
-                "has_notes" -> hasNotes = model.hasNotes()
-                "summary" -> summary = model.summary()
-                "latest" -> latest = model.latest()
-                "status_line" -> statusLine = model.statusLine()
+                "draft" -> this.draft = model.draft()
+                "notes" -> this.notes = model.notes()
+                "paused" -> this.paused = model.paused()
+                "has_notes" -> this.hasNotes = model.hasNotes()
+                "summary" -> this.summary = model.summary()
+                "latest" -> this.latest = model.latest()
+                "status_line" -> this.statusLine = model.statusLine()
             }
         }
         canvas0Gate.open()

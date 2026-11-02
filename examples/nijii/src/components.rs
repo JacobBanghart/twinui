@@ -62,4 +62,31 @@ twinui::components! {
             Icon(symbol, size: 16, color: on_primary, label: label)
         }
     }
+
+    // OnboardingStepHeader: back, the step dots (the current one 24 wide; done and current in
+    // primary), a balancing 44. Each dot is a width and a color, as the step needs them.
+    component StepHeader(w1, c1, w2, c2, w3, c3, w4, c4) {
+        Column(spacing: 0) {
+            Row(spacing: 0) {
+                Card(action: back, size: 44, background: clear, border: clear, padding: 0, radius: 0) {
+                    Icon("chevron.left", size: 20, color: tint, label: t("common:back"))
+                }
+                Row(spacing: sm, align: center) {
+                    Card(width: w1, height: 8, radius: radius_sm, background: c1, border: c1, padding: 0) { Spacer(size: 0) }
+                    Card(width: w2, height: 8, radius: radius_sm, background: c2, border: c2, padding: 0) { Spacer(size: 0) }
+                    Card(width: w3, height: 8, radius: radius_sm, background: c3, border: c3, padding: 0) { Spacer(size: 0) }
+                    Card(width: w4, height: 8, radius: radius_sm, background: c4, border: c4, padding: 0) { Spacer(size: 0) }
+                }
+                Spacer(size: 44)
+            }
+            Spacer(size: xxl)
+        }
+    }
+
+    // The onboarding text input: 48 tall, 1 dp border, radius lg, 18/22 text.
+    component Input(value, hint, tag) {
+        TextField(value, placeholder: hint, id: tag, style: input, color: text, placeholder_color: input_placeholder,
+                  background: input_background, border: input_border, radius: radius_lg, height: 48, padding_x: lg,
+                  capitalize: words)
+    }
 }

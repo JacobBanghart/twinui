@@ -105,7 +105,13 @@ with_retries() { # with_retries <function> <dir it fills>
   for try in 1 2 3; do
     ensure_device
     ( "$1" ) && [ -z "$(missing "$2")" ] && return 0
-    echo "ui-diff: try $try of $1 stopped at $(missing "$2"); trying again" >&2
+    # Only a device that went away is worth another try; a build or a step that failed on a
+    # live device fails the same way again.
+    if timeout 20 "$ADB" get-state >/dev/null 2>&1; then
+      echo "ui-diff: $1 failed (see $log)" >&2
+      exit 1
+    fi
+    echo "ui-diff: the device went away during $1 (at $(missing "$2")); trying again" >&2
   done
   echo "ui-diff: $1 failed (see $log)" >&2
   exit 1
