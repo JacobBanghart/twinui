@@ -8,6 +8,7 @@ final class TwinDialogs: DialogPresenter, @unchecked Sendable {
     @MainActor
     static func install() {
         dialogPresenter(presenter: shared)
+        clipboardPlatform(platform: TwinClipboard())
     }
 
     func present(request: DialogRequest) {
@@ -26,5 +27,13 @@ final class TwinDialogs: DialogPresenter, @unchecked Sendable {
             while let presented = top?.presentedViewController { top = presented }
             top?.present(alert, animated: true)
         }
+    }
+}
+
+/// twinui::clipboard on iOS.
+final class TwinClipboard: ClipboardPlatform, @unchecked Sendable {
+    func copy(text: String) -> Bool {
+        UIPasteboard.general.string = text
+        return true
     }
 }

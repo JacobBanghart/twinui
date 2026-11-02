@@ -114,13 +114,15 @@ twinui::screen! {
             twinui::navigation::push(crate::settings::Settings::ROUTE);
         }
 
-        // gap: Profile, Places and Readout aren't ported yet (item 20).
+        // gap: Profile and Places aren't ported yet (item 20).
         fn open_profile(&mut self) {}
         fn open_emergency(&mut self) {
             twinui::navigation::push(crate::emergency::Emergency::ROUTE);
         }
         fn open_places(&mut self) {}
-        fn open_readout(&mut self) {}
+        fn open_readout(&mut self) {
+            twinui::navigation::push(crate::readout::Readout::ROUTE);
+        }
     }
 
     component QuickAction(symbol, label, detail, tap, tag) {

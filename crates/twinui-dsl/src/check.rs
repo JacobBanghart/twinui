@@ -393,6 +393,12 @@ pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("paintbrush.fill", "Filled.Brush"),
     ("square.and.arrow.down", "Filled.Download"),
     ("person.2.fill", "Filled.People"),
+    ("phone.connection.fill", "Filled.PhoneInTalk"),
+    ("clock.fill", "Filled.Schedule"),
+    ("eye.fill", "Filled.Visibility"),
+    ("cross.fill", "Filled.LocalHospital"),
+    ("bubble.left.fill", "Filled.ChatBubble"),
+    ("doc.on.clipboard.fill", "Filled.ContentPaste"),
 ];
 
 pub const ICONS: &[(&str, &str)] = &[
