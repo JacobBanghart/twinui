@@ -226,8 +226,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             }
             code.line("}");
         }
-        Element::For { field, item, children } => {
-            code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ _, {item} in", camel(&field.to_string())), "", |code| {
+        Element::For { field, item, index, children } => {
+            let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
+            code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
                 children.iter().for_each(|c| self::element(code, c, parent));
             });
         }
@@ -249,7 +250,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             let id = words(id);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, height, enabled, dimmed, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
@@ -268,6 +269,8 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
                 if let Some(size) = size {
                     code.line(format!(".frame(width: {0}, height: {0})", num(*size)));
+                } else if let Some(min) = min_width {
+                    code.line(format!(".frame(minWidth: {})", num(*min)));
                 } else if width.is_some() || height.is_some() {
                     let w = width.map_or("nil".into(), num);
                     let h = height.map_or("nil".into(), num);
@@ -330,7 +333,12 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.indent(|code| code.line(".frame(maxWidth: .infinity)"));
             }
         }
-        Element::Stack { align, children } => {
+        Element::Flow { spacing, children } => {
+            code.block(format!("TwinFlow(spacing: {})", num(*spacing)), "", |code| {
+                children.iter().for_each(|c| self::element(code, c, Parent::RowRigid));
+            });
+        }
+        Element::Stack { align, fill, children } => {
             let align = match align {
                 StackAlign::Center => "center",
                 StackAlign::TopStart => "topLeading",
@@ -338,9 +346,13 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 StackAlign::BottomStart => "bottomLeading",
                 StackAlign::BottomEnd => "bottomTrailing",
             };
+            let inside = if *fill { Parent::Column } else { Parent::Wrap };
             code.block(format!("ZStack(alignment: .{align})"), "", |code| {
-                children.iter().for_each(|c| self::element(code, c, Parent::Wrap));
+                children.iter().for_each(|c| self::element(code, c, inside));
             });
+            if *fill {
+                code.indent(|code| code.line(format!(".frame(maxWidth: .infinity, alignment: .{align})")));
+            }
         }
         Element::Text { source, style, options } => {
             match source {

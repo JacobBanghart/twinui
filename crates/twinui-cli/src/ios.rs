@@ -62,7 +62,7 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         .map(|screen| format!("        case \"{0}\":\n            {0}Screen()\n", screen.name))
         .collect();
     write(&out.join("Sources/App.swift"), format!(
-        "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start()\n{installs}        TwinNavigation.shared.start(root: \"{root}\")\n    }}\n\n    \
+        "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start()\n        TwinDialogs.install()\n{installs}        TwinNavigation.shared.start(root: \"{root}\")\n    }}\n\n    \
          var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n        }}\n    }}\n}}\n\n\
          /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
          @Environment(\\.colorScheme) private var colorScheme\n\n    \

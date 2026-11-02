@@ -70,6 +70,9 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.foundation.layout.widthIn",
+    "androidx.compose.foundation.layout.ExperimentalLayoutApi",
+    "androidx.compose.foundation.layout.FlowRow",
     "androidx.compose.runtime.remember",
     "androidx.compose.ui.text.TextRange",
     "androidx.compose.ui.text.input.TextFieldValue",
@@ -215,6 +218,7 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
         });
     });
     code.line("");
+    code.line("@OptIn(ExperimentalLayoutApi::class)");
     code.line("@Composable");
     code.block(format!("fun {name}Screen(modifier: Modifier = Modifier, store: {store} = {store}.shared)"), "", |code| {
         if let Some(action) = &screen.on_appear {
@@ -317,8 +321,12 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
 fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
     match element {
         Element::Tagged { inner, .. } => tagged(code, inner, parent, tag),
-        Element::For { field, item, children } => {
-            code.lambda(format!("store.{}.forEach {{ {item} ->", camel(&field.to_string())), "", |code| {
+        Element::For { field, item, index, children } => {
+            let each = match index {
+                Some(index) => format!("forEachIndexed {{ {index}, {item} ->"),
+                None => format!("forEach {{ {item} ->"),
+            };
+            code.lambda(format!("store.{}.{each}", camel(&field.to_string())), "", |code| {
                 children.iter().for_each(|c| self::element(code, c, parent));
             });
         }
@@ -348,7 +356,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, height, enabled, dimmed, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, children, .. } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
@@ -361,6 +369,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             if let Some(height) = height {
                 modifier.push_str(&format!(".height({}.dp)", num(*height)));
+            }
+            if let Some(min) = min_width {
+                modifier.push_str(&format!(".widthIn(min = {}.dp)", num(*min)));
             }
             modifier.push_str(tag);
             if let Some(enabled) = enabled {
@@ -453,7 +464,16 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 }
             });
         }
-        Element::Stack { align, children } => {
+        Element::Flow { spacing, children } => {
+            code.line("FlowRow(");
+            code.indent(|code| {
+                code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
+                code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+            });
+            code.block(")", "", |code| children.iter().for_each(|c| self::element(code, c, Parent::RowRigid)));
+        }
+        Element::Stack { align, fill, children } => {
             let align = match align {
                 StackAlign::Center => "Center",
                 StackAlign::TopStart => "TopStart",
@@ -461,8 +481,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 StackAlign::BottomStart => "BottomStart",
                 StackAlign::BottomEnd => "BottomEnd",
             };
-            code.line(format!("Box(modifier = Modifier{tag}, contentAlignment = Alignment.{align}) {{"));
-            code.indent(|code| children.iter().for_each(|c| self::element(code, c, Parent::Wrap)));
+            let (modifier, inside) = if *fill { (base(parent, "fillMaxWidth()"), Parent::Column) } else { ("Modifier".to_string(), Parent::Wrap) };
+            code.line(format!("Box(modifier = {modifier}{tag}, contentAlignment = Alignment.{align}) {{"));
+            code.indent(|code| children.iter().for_each(|c| self::element(code, c, inside)));
             code.line("}");
         }
         Element::Text { source, style, options } => {

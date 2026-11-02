@@ -39,6 +39,7 @@ object TwinRuntime {
         this.application = application
         // What Rust can't ask the platform for itself (twinui::platform), now and on every change.
         platformStarted(application.filesDir.absolutePath, Locale.getDefault().toLanguageTag(), dark(application.resources.configuration))
+        TwinDialogs.install()
         application.registerComponentCallbacks(object : ComponentCallbacks {
             override fun onConfigurationChanged(config: Configuration) {
                 platformChanged(Locale.getDefault().toLanguageTag(), dark(config))
