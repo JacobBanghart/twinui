@@ -6,13 +6,25 @@ import android.os.Looper
 import uniffi.twinui.DialogPresenter
 import uniffi.twinui.DialogRequest
 import uniffi.twinui.dialogAnswered
+import uniffi.twinui.clipboardPlatform
 import uniffi.twinui.dialogPresenter
 
 /** twinui::dialog on Android: the platform's AlertDialog, over the activity in front. */
 object TwinDialogs : DialogPresenter {
     private val main = Handler(Looper.getMainLooper())
 
-    fun install() = dialogPresenter(this)
+    fun install() {
+        dialogPresenter(this)
+        clipboardPlatform(Clipboard)
+    }
+
+    /** twinui::clipboard: the system clipboard. */
+    private object Clipboard : uniffi.twinui.ClipboardPlatform {
+        override fun copy(text: String): Boolean = runCatching {
+            val manager = TwinRuntime.application.getSystemService(android.content.ClipboardManager::class.java)
+            manager!!.setPrimaryClip(android.content.ClipData.newPlainText(null, text))
+        }.isSuccess
+    }
 
     override fun present(request: DialogRequest) {
         main.post {

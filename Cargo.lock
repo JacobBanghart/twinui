@@ -707,6 +707,7 @@ dependencies = [
 name = "nijii"
 version = "1.3.3"
 dependencies = [
+ "chrono",
  "nijii-core",
  "serde_json",
  "twinui",

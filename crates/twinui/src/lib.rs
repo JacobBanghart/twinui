@@ -14,6 +14,7 @@ uniffi::setup_scaffolding!();
 mod android;
 #[cfg(feature = "canvas")]
 pub mod canvas;
+pub mod clipboard;
 pub mod dialog;
 pub mod i18n;
 pub mod navigation;

@@ -20,3 +20,5 @@ uniffi.workspace = true
 # translations and emergency logic the hand-written apps use.
 nijii-core = { path = "../../../nijii-rust/core" }
 serde_json = "1"
+# The same date and time crate as nijii-core (its readout takes a NaiveDate).
+chrono = { version = "0.4", default-features = false, features = ["std"] }

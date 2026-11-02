@@ -16,6 +16,7 @@ mod contacts;
 mod emergency;
 mod home;
 mod onboarding;
+mod readout;
 mod settings;
 
 /// nijii's translations, compiled in (build.rs).
@@ -94,6 +95,29 @@ pub(crate) fn local_time(epoch_ms: i64) -> String {
     let (h, m, s) = (day / 3600, day / 60 % 60, day % 60);
     let (h12, half) = (if h % 12 == 0 { 12 } else { h % 12 }, if h < 12 { "AM" } else { "PM" });
     format!("{h12}:{m:02}:{s:02} {half}")
+}
+
+/// A date and time as the phone shows them, in its time zone: "10/6/2026, 9:00:00 AM".
+/// gap: nijii formats with the locale's own pattern.
+pub(crate) fn local_date_time(epoch_ms: i64) -> String {
+    let local = epoch_ms + i64::from(twinui::platform::utc_offset_minutes()) * 60_000;
+    match chrono::DateTime::from_timestamp_millis(local) {
+        Some(at) => format!("{}, {}", at.format("%-m/%-d/%Y"), local_time(epoch_ms)),
+        None => String::new(),
+    }
+}
+
+/// Today in the phone's time zone, on nijii's clock.
+pub(crate) fn today() -> chrono::NaiveDate {
+    let local = AppClockNow::now() + i64::from(twinui::platform::utc_offset_minutes()) * 60_000;
+    chrono::DateTime::from_timestamp_millis(local).map(|d| d.date_naive()).unwrap_or_default()
+}
+
+struct AppClockNow;
+impl AppClockNow {
+    fn now() -> i64 {
+        nijii_core::clock::AppClock::now_ms()
+    }
 }
 
 /// EmergencyAway's notifications, through twinui-notifications (nijii's CountdownNotifications).

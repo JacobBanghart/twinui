@@ -395,7 +395,7 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   emulator per flow: `scripts/flow-emulator` (boots, prepares, seeds the address book,
   installs examples/nijii), then `cd ~/github/nijii-rust && maestro test maestro/flows/<flow>.yaml`.
 
-- [ ] **19. nijii emergency**: the emergency screen and checklist, the per-second countdown (a
+- [x] **19. nijii emergency**: the emergency screen and checklist, the per-second countdown (a
   timer hook), the sweep fill, the leave modal, expiry and outcomes, alerts while away
   (twinui-notifications, nijii-core's AlertScheduler), home's active state.
   *Done when* the emergency states and flows (countdown, resume, catchup, outcomes) pass.
@@ -440,9 +440,19 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   as nijii's scheduler does; scheduling the core's (frozen) times fired them at once and the
   heads-up covered the back button. Left: emergency-catchup and emergency-outcomes need Readout
   (item 20); vibration (gap).
+  Done 2026-11-01: with Readout (item 20, part 1) in, **all five emergency flows pass**
+  (countdown, resume, catchup, outcomes, alerts-and-calls). Gap: vibration.
 
 - [ ] **20. nijii readout, profile, places**: the 911 script, the profile form (dates, photo),
   destinations (list, form, categories, reorder). *Done when* their states and flows pass.
+  Part 1, done 2026-11-01: Readout (examples/nijii/src/readout.rs): the script, missing
+  details, identity, last seen, appearance chips, the vehicle note, medical, communication,
+  devices and the MedicAlert hotline, contacts with calls, copy script / copy all, the Silver
+  Alert note. **nijii's readout flow passes.** twinui gained `twinui::clipboard::copy`
+  (ClipboardManager / UIPasteboard) and six more extended icons. examples/nijii uses chrono (as
+  nijii-core) for local dates. Gaps: the photo (Image from a file path), locale date formats.
+  Next: Profile (profile/ProfileScreen.kt; flows profile.yaml, profile-photo.yaml) and Places
+  (destinations/DestinationsScreen.kt; flow destinations.yaml).
 
 - [ ] **21. nijii, all of it**: every state in all modes and datasets against the rust-port app
   (ui-diff), every Maestro flow, analytics through the core's sink (a PostHog capability or a
