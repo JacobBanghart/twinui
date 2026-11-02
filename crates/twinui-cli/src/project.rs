@@ -42,6 +42,9 @@ pub struct AppConfig {
     /// and the capabilities and before any screen (to open a database, install a translator).
     #[serde(default)]
     pub start: Option<String>,
+    /// URL schemes the app opens (`myapp://…`); each link reaches `twinui::platform::on_link`.
+    #[serde(default)]
+    pub links: Vec<String>,
     #[serde(default = "default_min_sdk")]
     pub min_sdk: u32,
     /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB").

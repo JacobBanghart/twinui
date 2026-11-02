@@ -9,4 +9,7 @@ build = 13
 root = "Home"
 # Opens the database and installs the translator before any screen shows.
 start = "start"
+# nijii's test seam: backtosafety://debug/clock?at=… freezes the clock, ?advance=… moves it
+# (debug builds only); the emergency flows drive the countdown with it.
+links = ["backtosafety"]
 icon-background = "#FFFFFF"

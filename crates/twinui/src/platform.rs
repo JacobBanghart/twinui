@@ -14,6 +14,21 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 static DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
 static LOCALE: Mutex<String> = Mutex::new(String::new());
 static DARK: AtomicBool = AtomicBool::new(false);
+type LinkHandler = Box<dyn Fn(&str) + Send + Sync>;
+static LINKS: Mutex<Option<LinkHandler>> = Mutex::new(None);
+
+/// Handles the links the app is opened with (twinui.toml `links` names their schemes).
+pub fn on_link(handle: impl Fn(&str) + Send + Sync + 'static) {
+    *LINKS.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(handle));
+}
+
+/// The runtime, when the app is opened with a link.
+#[uniffi::export]
+pub fn platform_opened(url: String) {
+    if let Some(handle) = LINKS.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
+        handle(&url);
+    }
+}
 
 /// The app's private files directory: Android's `filesDir`, iOS's Documents. Backed up and
 /// kept across updates on both; removed with the app.
