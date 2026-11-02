@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # A fresh emulator for running nijii's Maestro flows against a twinui app: boots AVD (default
 # nijii-pixel7) on 5580, prepares it as nijii's harness does, seeds the address book, and
-# installs EXAMPLE (default examples/nijii). A fresh one per flow run: the emulator's host
-# memory grows with every screenshot and nijii-watchdog stops it at 12 GB resident.
+# installs EXAMPLE (default examples/nijii). A fresh one per flow run: nijii-watchdog stops an
+# emulator at 12 GB resident. The image renders on the host (lavapipe), whose frames' memory
+# tcmalloc kept (12 GB within minutes); TCMALLOC_AGGRESSIVE_DECOMMIT hands it back (5 to 8 GB).
 #
 #   scripts/flow-emulator && (cd ~/github/nijii-rust && maestro test maestro/flows/contacts.yaml)
 set -uo pipefail
@@ -15,7 +16,7 @@ timeout 30 "$ADB" emu kill >/dev/null 2>&1; sleep 8
 # One that lost adb (a boot that reused its port) still runs and holds memory: stop it too.
 pkill -f "qemu-syste[m].*-port 5580" 2>/dev/null && sleep 5
 for try in 1 2 3; do
-  nohup nice -n 10 "$SDK/emulator/emulator" -avd "${AVD:-nijii-pixel7}" -port 5580 -read-only -no-window -no-audio \
+  TCMALLOC_AGGRESSIVE_DECOMMIT=true nohup nice -n 10 "$SDK/emulator/emulator" -avd "${AVD:-nijii-pixel7}" -port 5580 -read-only -no-window -no-audio \
     -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >"$root/target/flow-emulator.log" 2>&1 &
   sleep 5
   timeout 400 "$ADB" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' && break

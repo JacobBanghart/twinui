@@ -34,6 +34,18 @@ enum Parent {
 
 /// Each child's parent in a row: the first Text or TextField fills it, the rest keep their
 /// natural width (a caption next to a title shouldn't take half the row).
+/// Whether an element ends at the bottom with a scroll (or list): itself, or every branch of an
+/// `if` (a screen that swaps a form for a list).
+fn ends_in_scroll(element: &Element) -> bool {
+    match element.untagged() {
+        Element::Scroll { .. } | Element::List { .. } => true,
+        Element::If { then, otherwise, .. } => {
+            then.last().is_some_and(ends_in_scroll) && otherwise.last().is_some_and(ends_in_scroll)
+        }
+        _ => false,
+    }
+}
+
 fn row_parents(children: &[Element]) -> Vec<Parent> {
     let mut filled = false;
     children
@@ -235,6 +247,16 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
         });
     });
     code.line("");
+    if screen.binds_icons() {
+        // Icons named by data: every mapped symbol, looked up at runtime.
+        code.line("");
+        code.block("private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVector = when (name)", "", |code| {
+            for (sf, material) in crate::check::ICONS.iter().chain(crate::check::EXTENDED_ICONS) {
+                code.line(format!("{} -> Icons.{material}", kotlin_str(sf)));
+            }
+            code.line("else -> Icons.Filled.Info");
+        });
+    }
     code.line("@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)");
     code.line("@Composable");
     code.block(format!("fun {name}Screen(modifier: Modifier = Modifier, store: {store} = {store}.shared)"), "", |code| {
@@ -272,11 +294,11 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
         // A scroll at the bottom of the screen (the root, or the root column's last element)
         // clears the bar itself; anything else (a footer under the scroll) leaves it to the screen.
         let bottom_scroll = match screen.root.untagged() {
-            Element::Scroll { .. } | Element::List { .. } => true,
+            // A modal overlays the screen; it isn't at the bottom of it.
             Element::Column { children, .. } => {
-                matches!(children.last().map(Element::untagged), Some(Element::Scroll { .. } | Element::List { .. }))
+                children.iter().rfind(|c| !matches!(c.untagged(), Element::Modal { .. })).is_some_and(ends_in_scroll)
             }
-            _ => false,
+            root => ends_in_scroll(root),
         };
         SCROLL_CLEARS_BAR.with(|c| c.set(bottom_scroll));
         if !bottom_scroll {
@@ -369,10 +391,13 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 children.iter().for_each(|c| self::element(code, c, parent));
             });
         }
-        Element::Icon { material, size, color, label, .. } => {
+        Element::Icon { material, bound, size, color, label, .. } => {
             code.line("Icon(");
             code.indent(|code| {
-                code.line(format!("imageVector = Icons.{material},"));
+                match bound {
+                    Some(bound) => code.line(format!("imageVector = twinIcon({}),", binding(bound))),
+                    None => code.line(format!("imageVector = Icons.{material},")),
+                }
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
                 if let Some(color) = color {
                     code.line(format!("tint = Tokens.{},", camel(color)));
@@ -763,7 +788,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             // At the bottom of the screen: the keyboard shrinks the scroll (so a focused field
             // scrolls into view above it), and inside, the end of the content clears the
-            // navigation bar (the content runs on under it).
+            // navigation bar (the content runs on under it). Compose doesn't clip a node's
+            // reported bounds to the scroll, so a scroll that ended above the bar would report a
+            // field cut off by it as on screen, and a test's tap would land under the scroll.
             let clears = SCROLL_CLEARS_BAR.with(|c| c.get());
             if clears {
                 modifier.push_str(".imePadding()");
