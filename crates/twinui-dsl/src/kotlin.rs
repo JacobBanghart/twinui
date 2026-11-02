@@ -70,6 +70,8 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.foundation.layout.imePadding",
+    "androidx.compose.foundation.layout.navigationBars",
     "androidx.compose.ui.semantics.clearAndSetSemantics",
     "androidx.compose.ui.semantics.role",
     "androidx.compose.ui.ExperimentalComposeUiApi",
@@ -759,10 +761,16 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if let Some(color) = &look.background {
                 modifier.push_str(&format!(".background(Tokens.{})", camel(color)));
             }
+            // At the bottom of the screen: the keyboard shrinks the scroll (so a focused field
+            // scrolls into view above it), and inside, the end of the content clears the
+            // navigation bar (the content runs on under it).
+            let clears = SCROLL_CLEARS_BAR.with(|c| c.get());
+            if clears {
+                modifier.push_str(".imePadding()");
+            }
             modifier.push_str(".verticalScroll(rememberScrollState())");
-            // Inside the scroll: the end of the content clears the navigation bar.
-            if SCROLL_CLEARS_BAR.with(|c| c.get()) {
-                modifier.push_str(".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
+            if clears {
+                modifier.push_str(".windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))");
             }
             if padding_x == padding_y {
                 if *padding_x > 0.0 {
@@ -797,9 +805,11 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             });
             // The last row clears the navigation bar (when nothing's below the list).
             let p = num(*padding);
-            let padding = if SCROLL_CLEARS_BAR.with(|c| c.get()) {
+            let clears = SCROLL_CLEARS_BAR.with(|c| c.get());
+            let modifier = if clears { format!("{modifier}.imePadding()") } else { modifier };
+            let padding = if clears {
                 format!(
-                    ", contentPadding = PaddingValues(start = {p}.dp, top = {p}.dp, end = {p}.dp, bottom = {p}.dp + WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())"
+                    ", contentPadding = PaddingValues(start = {p}.dp, top = {p}.dp, end = {p}.dp, bottom = {p}.dp + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())"
                 )
             } else {
                 format!(", contentPadding = PaddingValues({p}.dp)")
