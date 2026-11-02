@@ -2,7 +2,7 @@
 //! emergency logic its hand-written Android and iOS apps use) under screens written as
 //! `screen!`s. The app crate holds no Kotlin or Swift; what's left to port is marked "gap:".
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 use nijii_core::alerts::ScheduledAlert;
 use nijii_core::emergency_away::AlertScheduler;
@@ -29,8 +29,8 @@ struct Nijii {
     store: Arc<Store>,
     away: Arc<EmergencyAway>,
     translations: Arc<Translations>,
-    /// The developer language setting, read once (views translate while the store may be locked).
-    language: Option<String>,
+    /// The developer language setting, kept here (views translate while the store may be locked).
+    language: RwLock<Option<String>>,
 }
 
 static NIJII: OnceLock<Nijii> = OnceLock::new();
@@ -49,7 +49,7 @@ pub fn start() {
         let language = store.setting(Store::LANGUAGE_PREFERENCE).ok().flatten();
         let store = Arc::new(store);
         let away = Arc::new(EmergencyAway::new(store.clone(), Arc::new(Notifier)));
-        Nijii { store, away, translations, language }
+        Nijii { store, away, translations, language: RwLock::new(language) }
     });
     // nijii's clock test seam, in debuggable builds (as nijii's -PtestSeams builds): its
     // emergency flows freeze and advance time with backtosafety://debug/clock links.
@@ -156,7 +156,23 @@ impl AlertScheduler for Notifier {
 
 /// The user's language: the developer setting if there is one, else the phone's.
 fn language() -> String {
-    NIJII.get().and_then(|n| n.language.clone()).unwrap_or_else(twinui::platform::language)
+    NIJII
+        .get()
+        .and_then(|n| n.language.read().unwrap_or_else(PoisonError::into_inner).clone())
+        .unwrap_or_else(twinui::platform::language)
+}
+
+/// The language the developer chose (Settings' developer tools): kept, and used from now on.
+pub(crate) fn set_language(language: &str) {
+    let _ = store().put_setting(Store::LANGUAGE_PREFERENCE, language);
+    if let Some(nijii) = NIJII.get() {
+        *nijii.language.write().unwrap_or_else(PoisonError::into_inner) = Some(language.to_owned());
+    }
+}
+
+/// The language translations use now: the developer's choice, or the phone's.
+pub(crate) fn current_language() -> String {
+    language()
 }
 
 /// `ns:key` in the user's language.

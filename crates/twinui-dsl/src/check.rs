@@ -418,6 +418,8 @@ pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("mappin.and.ellipse", "Filled.PinDrop"),
     ("questionmark.circle", "AutoMirrored.Filled.HelpOutline"),
     ("note.text", "AutoMirrored.Filled.Notes"),
+    ("wrench.fill", "Filled.Build"),
+    ("globe", "Filled.Language"),
 ];
 
 pub const ICONS: &[(&str, &str)] = &[
