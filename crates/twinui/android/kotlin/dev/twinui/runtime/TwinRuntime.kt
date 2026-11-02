@@ -43,12 +43,27 @@ object TwinRuntime {
         TwinDialogs.install()
         application.registerComponentCallbacks(object : ComponentCallbacks {
             override fun onConfigurationChanged(config: Configuration) {
-                platformChanged(Locale.getDefault().toLanguageTag(), dark(config), offset())
+                refresh(config)
             }
 
             @Deprecated("Deprecated in Java")
             override fun onLowMemory() {}
         })
+        // A new time zone, or the clock set, while the app runs.
+        val clock = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: Intent) {
+                refresh(application.resources.configuration)
+            }
+        }
+        val changes = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            application.registerReceiver(clock, changes, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            application.registerReceiver(clock, changes)
+        }
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, state: Bundle?) {
                 front = WeakReference(activity)
@@ -58,6 +73,8 @@ object TwinRuntime {
 
             override fun onActivityResumed(activity: Activity) {
                 front = WeakReference(activity)
+                // The UTC offset moves with daylight saving time, and a process lives for days.
+                refresh(activity.resources.configuration)
             }
 
             override fun onActivityDestroyed(activity: Activity) {
@@ -69,6 +86,10 @@ object TwinRuntime {
             override fun onActivityStopped(activity: Activity) {}
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
         })
+    }
+
+    private fun refresh(config: Configuration) {
+        platformChanged(Locale.getDefault().toLanguageTag(), dark(config), offset())
     }
 
     /** Tells [listener] about every intent the app is opened with (a tapped notification, a link). */
