@@ -179,10 +179,10 @@ twinui::screen! {
 }
 
 twinui::screen! {
-    /// Step 2 of 4 (PhotoScreen.kt): a recent photo. gap: taking or choosing one (a photo picker
-    /// capability); until then Skip is the way on, and Continue stays dimmed.
+    /// Step 2 of 4 (PhotoScreen.kt): a recent photo, taken or chosen and cropped square.
     pub struct Photo {
-        has_photo: bool,
+        photo: String,
+        saving: bool,
     }
 
     impl Photo {
@@ -190,16 +190,37 @@ twinui::screen! {
             twinui::navigation::back();
         }
 
-        fn take(&mut self) {}
-        fn choose(&mut self) {}
+        fn take(&mut self) { Self::pick(twinui_photos::Source::Camera); }
+        fn choose(&mut self) { Self::pick(twinui_photos::Source::Library); }
+        fn pick(source: twinui_photos::Source) {
+            twinui_photos::pick(source, |photo| {
+                if let Some(uri) = crate::keep_photo(photo) {
+                    PhotoModel::shared().update(|screen| screen.photo = uri);
+                }
+            });
+        }
+        fn has_photo(&self) -> bool { !self.photo.is_empty() }
+        fn no_photo(&self) -> bool { self.photo.is_empty() }
+        fn continue_words(&self) -> String {
+            crate::tr(if self.saving { "common" } else { "onboarding" }, if self.saving { "saving" } else { "photo.continue" })
+        }
+        fn can_continue(&self) -> bool { !self.photo.is_empty() && !self.saving }
 
         fn skip(&mut self) {
             let _ = store().complete_step("profile_photo");
             twinui::navigation::push(Appearance::ROUTE);
         }
 
+        /// Saves the photo to the profile, then on to Appearance.
         fn keep(&mut self) {
-            self.skip();
+            self.saving = true;
+            let store = store();
+            let photo = self.photo.clone();
+            let _ = store.save_profile(|p| nijii_core::store::ProfileEntity { photo_uri: Some(photo), ..p });
+            let _ = store.complete_step("profile_photo");
+            drop(store);
+            self.saving = false;
+            twinui::navigation::push(Appearance::ROUTE);
         }
     }
 
@@ -220,11 +241,16 @@ twinui::screen! {
                 Text(t("onboarding:photo.subtitle"), style: body, color: text_secondary)
                 Spacer(size: xl)
                 Row(spacing: 0, align: center) {
+                    if has_photo {
+                        Photo(photo, size: 200, shape: circle, id: "onboarding-photo-preview", decorative: true)
+                    }
                     // gap: nijii's circle has a dashed border.
-                    Card(size: 200, radius: round, background: surface, border: border, border_width: 2, padding: 0) {
-                        Text("📷", style: icon_large)
-                        Spacer(size: sm)
-                        Text(t("onboarding:photo.noPhoto"), style: body, color: text_secondary)
+                    if no_photo {
+                        Card(size: 200, radius: round, background: surface, border: border, border_width: 2, padding: 0) {
+                            Text("📷", style: icon_large)
+                            Spacer(size: sm)
+                            Text(t("onboarding:photo.noPhoto"), style: body, color: text_secondary)
+                        }
                     }
                 }
                 Spacer(size: xl)
@@ -237,9 +263,9 @@ twinui::screen! {
             }
             Column(spacing: md, padding: lg) {
                 SkipButton(words: t("onboarding:photo.skip"), tag: "onboarding-photo-skip", tap: skip)
-                Card(action: keep, enabled: has_photo, id: "onboarding-photo-continue", radius: radius_lg, background: primary,
+                Card(action: keep, enabled: can_continue, id: "onboarding-photo-continue", radius: radius_lg, background: primary,
                      border: primary, padding_x: 0, padding_y: md, spacing: 0, align: center) {
-                    Text(t("onboarding:photo.continue"), style: button, color: on_primary)
+                    Text(continue_words, style: button, color: on_primary)
                 }
             }
         }

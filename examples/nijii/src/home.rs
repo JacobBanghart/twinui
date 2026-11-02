@@ -9,6 +9,7 @@ twinui::screen! {
     pub struct Home {
         name: String,
         has_profile: bool,
+        photo: String,
         contacts: i32,
         emergency: bool,
         seconds_left: i32,
@@ -30,6 +31,7 @@ twinui::screen! {
             let profile = store.profile().ok().flatten();
             self.has_profile = profile.as_ref().is_some_and(|p| !p.name.is_empty());
             self.name = profile.as_ref().map(|p| p.name.clone()).unwrap_or_default();
+            self.photo = profile.as_ref().and_then(|p| p.photo_uri.clone()).unwrap_or_default();
             self.contacts = store.contacts().map(|c| c.len() as i32).unwrap_or(0);
             let active = store.active_emergency().ok().flatten();
             self.emergency = active.is_some();
@@ -114,6 +116,9 @@ twinui::screen! {
             twinui::navigation::push(crate::settings::Settings::ROUTE);
         }
 
+        fn has_photo(&self) -> bool { !self.photo.is_empty() }
+        fn no_photo(&self) -> bool { self.photo.is_empty() }
+
         fn open_profile(&mut self) {
             twinui::navigation::push(crate::profile::Profile::ROUTE);
         }
@@ -172,11 +177,18 @@ twinui::screen! {
                     }
                     Text(title, style: headline, color: text, lines: 1)
                 }
-                // gap: the profile photo (an Image from a file path).
                 Stack(id: "home-profile", align: bottom_end) {
-                    Card(action: open_profile, size: 56, radius: round, background: primary_light, border: border,
-                         padding: 0) {
-                        Icon("person.fill", size: 28, color: text_secondary, decorative: true)
+                    if has_photo {
+                        Card(action: open_profile, size: 56, radius: round, background: clear, border: clear, border_width: 0,
+                             padding: 0) {
+                            Photo(photo, size: 56, shape: circle, id: "home-photo", decorative: true)
+                        }
+                    }
+                    if no_photo {
+                        Card(action: open_profile, size: 56, radius: round, background: primary_light, border: border,
+                             padding: 0) {
+                            Icon("person.fill", size: 28, color: text_secondary, decorative: true)
+                        }
                     }
                     Card(size: 20, radius: round, background: tint, border: on_primary, border_width: 2, padding: 0) {
                         Icon("pencil", size: 10, color: on_primary, decorative: true)

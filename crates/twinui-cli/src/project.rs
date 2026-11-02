@@ -91,6 +91,9 @@ pub struct CapabilityMeta {
     pub ios_frameworks: Vec<String>,
     #[serde(default)]
     pub ios_entitlements: Vec<String>,
+    /// Info.plist key → key in the capability's twinui.toml section (a usage description).
+    #[serde(default)]
+    pub ios_info: BTreeMap<String, String>,
 }
 
 impl Capability {

@@ -443,7 +443,7 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   Done 2026-11-01: with Readout (item 20, part 1) in, **all five emergency flows pass**
   (countdown, resume, catchup, outcomes, alerts-and-calls). Gap: vibration.
 
-- [ ] **20. nijii readout, profile, places**: the 911 script, the profile form (dates, photo),
+- [x] **20. nijii readout, profile, places**: the 911 script, the profile form (dates, photo),
   destinations (list, form, categories, reorder). *Done when* their states and flows pass.
   Part 1, done 2026-11-01: Readout (examples/nijii/src/readout.rs): the script, missing
   details, identity, last seen, appearance chips, the vehicle note, medical, communication,
@@ -458,10 +458,26 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   instead of shrinking, so a focused field stayed under the keyboard; now the scroll takes
   imePadding (outside) and the navigation bar (inside). Gaps: the photo (profile-photo.yaml
   needs a photo picker capability), the calendar date picker.
-  Next: Places (destinations/DestinationsScreen.kt; flow destinations.yaml); then the photo
-  picker capability (twinui-photos: PickVisualMedia / camera on Android, PHPicker on iOS, the
-  photo copied into the app's files as nijii's PhotoFiles does) for onboarding, Profile and
-  profile-photo.yaml.
+  Part 3, done 2026-11-02: Places (examples/nijii/src/destinations.rs: the list, the form with
+  category chips and risk levels, the detail sheet as a Modal). **destinations.yaml passes.**
+  Found by it: Compose reports a node's bounds unclipped by its scroll, so a field cut off at
+  the end of a scroll that stopped above the navigation bar looked on screen to Maestro and its
+  tap missed; a screen whose root ends in an `if` with scrolls (or has a Modal last) now counts
+  as ending in a scroll, which runs on under the bar. Icons can be bound to data.
+  Settings: delete account (confirm, clear_all_data, back to Welcome), device ID copy, developer
+  mode (7 quick taps, alert, language choice, schema). **settings.yaml and
+  settings-dev-mode.yaml pass.**
+  Photos: twinui-photos (Android: the photo picker or the cropper's camera, then the same square
+  cropper nijii uses, com.vanniktech:android-image-cropper; iOS: UIImagePickerController with
+  editing) and a `Photo` element (a file path or file:// URI bound to a String). Onboarding's
+  photo step, Profile, Home and Readout show it. **profile-photo.yaml passes.** Capabilities can
+  now ask for Info.plist usage strings (`ios-info`). Library then cropper is two activity round
+  trips: Profile's on_appear runs between and after them, so it keeps the form while picking.
+  The emulator: flow-emulator sets TCMALLOC_AGGRESSIVE_DECOMMIT, or host lavapipe rendering
+  reaches nijii-watchdog's 12 GB within minutes. Release APK: the app's library holds nijii-core,
+  so its bindings now load it (`uniffi.component.<name>.libraryOverride`) and cargo-ndk's copy of
+  the dependency's cdylib no longer ships (−2.3 MB per ABI).
+  Gaps: the calendar date picker, applying the theme choice app-wide, the dashed photo circle.
 
 - [ ] **21. nijii, all of it**: every state in all modes and datasets against the rust-port app
   (ui-diff), every Maestro flow, analytics through the core's sink (a PostHog capability or a

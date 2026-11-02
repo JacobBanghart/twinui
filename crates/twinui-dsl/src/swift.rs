@@ -641,6 +641,15 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
+        Element::Photo { source, label, size, shape } => {
+            let shape = match shape {
+                crate::check::Shape::Square => "Rectangle()",
+                crate::check::Shape::Rounded => "RoundedRectangle(cornerRadius: 12)",
+                crate::check::Shape::Circle => "Circle()",
+            };
+            let label = label.as_ref().map_or("nil".into(), words);
+            code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), num(*size)));
+        }
         Element::Gap(size) => match parent {
             Parent::Row | Parent::RowRigid => code.line(format!("Color.clear.frame(width: {})", num(*size))),
             _ => code.line(format!("Color.clear.frame(height: {})", num(*size))),

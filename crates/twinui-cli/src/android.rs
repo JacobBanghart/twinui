@@ -48,6 +48,18 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
     let jni_libs_arg = jni_libs.to_string_lossy().into_owned();
     ndk.extend(["-o", &jni_libs_arg, "build", "-p", package, "--lib", "--release"]);
     run(&project.dir, "cargo", &ndk)?;
+    // cargo-ndk copies every cdylib the build made, a dependency's too (nijii-core's: 2.3 MB per
+    // ABI). The app's library links them in statically and every binding loads it, so only it
+    // (and the C++ runtime, if one came) ships.
+    let keep = [format!("lib{}.so", project.lib), "libc++_shared.so".to_string()];
+    for abi_dir in std::fs::read_dir(&jni_libs).map_err(|e| format!("{}: {e}", jni_libs.display()))?.flatten() {
+        for lib in std::fs::read_dir(abi_dir.path()).into_iter().flatten().flatten() {
+            let name = lib.file_name().to_string_lossy().into_owned();
+            if name.ends_with(".so") && !keep.contains(&name) {
+                std::fs::remove_file(lib.path()).map_err(|e| format!("{}: {e}", lib.path().display()))?;
+            }
+        }
+    }
 
     bindings(project, &out.join("bindings/src/main/kotlin"))?;
     write(&out.join("bindings/build.gradle.kts"), library_module("dev.twinui.bindings", project.config.app.min_sdk, false, &[
@@ -155,6 +167,37 @@ fn bindings(project: &Project, out: &Path) -> Result<(), String> {
     mirror(&generated, out)
 }
 
+/// The UniFFI components whose generated Kotlin loads a library other than `lib`.
+fn foreign_components(bindings: &Path, lib: &str) -> Vec<String> {
+    let mut files = Vec::new();
+    let mut dirs = vec![bindings.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else if path.extension().is_some_and(|e| e == "kt") {
+                files.push(path);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for file in files {
+        let Ok(text) = std::fs::read_to_string(&file) else { continue };
+        // fun findLibraryName(componentName) { …; return "<library>" } … findLibraryName(componentName = "<component>")
+        let Some(start) = text.find("fun findLibraryName(") else { continue };
+        let library = text[start..].split("return \"").nth(1).and_then(|r| r.split('"').next());
+        let component = text.split("findLibraryName(componentName = \"").nth(1).and_then(|r| r.split('"').next());
+        if let (Some(library), Some(component)) = (library, component) {
+            if library != lib && !out.iter().any(|c| c == component) {
+                out.push(component.to_string());
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
 fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), String> {
     let app = &project.config.app;
     let source = dir.join("src/main/kotlin").join(app.id.replace('.', "/"));
@@ -187,11 +230,25 @@ fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), St
         format!("        uniffi.{}.{}()\n", project.lib, twinui_dsl::text::camel(f))
     });
     let installs = installs + &start;
+    // A dependency's bindings load the library its own uniffi.toml names (nijii-core's,
+    // "nijii_core"), which the app doesn't ship: its code is in the app's library. Point them
+    // there, so there's one copy of the code and of its state.
+    let bindings_dir = dir.parent().map(|d| d.join("bindings/src/main/kotlin")).unwrap_or_default();
+    let overrides: String = foreign_components(&bindings_dir, &project.lib)
+        .iter()
+        .map(|component| {
+            format!(
+                "        System.setProperty({}, {})\n",
+                kotlin_str(&format!("uniffi.component.{component}.libraryOverride")),
+                kotlin_str(&project.lib)
+            )
+        })
+        .collect();
     let application = source.join("TwinApplication.kt");
     write(&application, format!(
         "{HEADER}package {id}\n\nimport android.app.Application\nimport dev.twinui.runtime.TwinNative\n\n\
          /** Loads the Rust library and installs each capability before anything else runs. */\n\
-         class TwinApplication : Application() {{\n    override fun onCreate() {{\n        super.onCreate()\n        TwinNative.load({lib})\n{installs}    }}\n}}\n",
+         class TwinApplication : Application() {{\n    override fun onCreate() {{\n        super.onCreate()\n{overrides}        TwinNative.load({lib})\n{installs}    }}\n}}\n",
         id = app.id,
         lib = kotlin_str(&project.lib),
     ))?;
