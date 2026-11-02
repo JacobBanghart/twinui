@@ -128,7 +128,7 @@ twinui::components! {
                         }
                     }
                     Spacer()
-                    Card(action: save, id: save_tag, radius: radius_md, background: tint, border: tint, padding_x: md,
+                    Card(action: save, id: save_tag, rigid: true, radius: radius_md, background: tint, border: tint, padding_x: md,
                          padding_y: xs, min_width: 72, spacing: 0, align: center) {
                         Text(save_words, style: body_bold, color: on_primary, lines: 1)
                     }
