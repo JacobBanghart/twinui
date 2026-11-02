@@ -399,6 +399,7 @@ pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("cross.fill", "Filled.LocalHospital"),
     ("bubble.left.fill", "Filled.ChatBubble"),
     ("doc.on.clipboard.fill", "Filled.ContentPaste"),
+    ("camera.fill", "Filled.CameraAlt"),
 ];
 
 pub const ICONS: &[(&str, &str)] = &[

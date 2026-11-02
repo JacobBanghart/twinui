@@ -451,8 +451,17 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   Alert note. **nijii's readout flow passes.** twinui gained `twinui::clipboard::copy`
   (ClipboardManager / UIPasteboard) and six more extended icons. examples/nijii uses chrono (as
   nijii-core) for local dates. Gaps: the photo (Image from a file path), locale date formats.
-  Next: Profile (profile/ProfileScreen.kt; flows profile.yaml, profile-photo.yaml) and Places
-  (destinations/DestinationsScreen.kt; flow destinations.yaml).
+  Part 2, done 2026-11-01: Profile (examples/nijii/src/profile.rs: four sections, 23 fields,
+  the dominant hand, mobility with Other, formatting as typed, the unsaved-changes guard).
+  **nijii's profile flow passes** (it also checks the edits reach Readout and Emergency).
+  Found by it: a scroll at the bottom of the screen padded its content for the keyboard
+  instead of shrinking, so a focused field stayed under the keyboard; now the scroll takes
+  imePadding (outside) and the navigation bar (inside). Gaps: the photo (profile-photo.yaml
+  needs a photo picker capability), the calendar date picker.
+  Next: Places (destinations/DestinationsScreen.kt; flow destinations.yaml); then the photo
+  picker capability (twinui-photos: PickVisualMedia / camera on Android, PHPicker on iOS, the
+  photo copied into the app's files as nijii's PhotoFiles does) for onboarding, Profile and
+  profile-photo.yaml.
 
 - [ ] **21. nijii, all of it**: every state in all modes and datasets against the rust-port app
   (ui-diff), every Maestro flow, analytics through the core's sink (a PostHog capability or a
