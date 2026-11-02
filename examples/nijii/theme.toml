@@ -64,6 +64,16 @@ tips_title = { light = "#5C4193", dark = "#CDC0E5" }
 tips_text = { light = "#785AB0", dark = "#B8A6DA" }
 wearing_bg = { light = "#FAFAFA", dark = "#262626" }
 success_wash = "#2022C55E"
+# Readout: the amber notes, the Silver Alert card, the info rows' rule.
+warning = "#F59E0B"
+warning_wash = "#15F59E0B"
+warning_border = "#40F59E0B"
+warning_text = { light = "#404040", dark = "#E3D895" }
+silver_bg = { light = "#E3D895", dark = "#3F2875" }
+silver_border = { light = "#CFBC5F", dark = "#785AB0" }
+silver_title = { light = "#3F2875", dark = "#E3D895" }
+silver_text = { light = "#404040", dark = "#D4D4D4" }
+rule = "#26808080"
 # Appearance's subtitle: text_secondary at 70%.
 text_secondary_dim = { light = "#B3525252", dark = "#B3A3A3A3" }
 # Onboarding's feature rows and theme choices: neutral 100, a white wash in dark mode.
@@ -106,5 +116,7 @@ action = { size = 18, line = 24, weight = "semibold" }
 step_text = { size = 16, line = 20 }
 tips = { size = 16, line = 24 }
 modal_text = { size = 16, line = 22 }
+section = { size = 12, line = 24, weight = "semibold", tracking = 0.5 }
+info_label = { size = 13, line = 18, tracking = 0.5 }
 # Contacts' "IN ALERT CIRCLE" badge.
 badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }

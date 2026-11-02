@@ -195,8 +195,9 @@ twinui::screen! {
             self.record(Some("911_called"), false);
         }
 
-        // gap: the info sheet (Readout, item 20).
-        fn readout(&mut self) {}
+        fn readout(&mut self) {
+            twinui::navigation::push(crate::readout::Readout::ROUTE);
+        }
 
         /// A text to the alert circle, through the phone's messages app.
         fn alert_circle(&mut self) {
