@@ -710,6 +710,7 @@ dependencies = [
  "nijii-core",
  "serde_json",
  "twinui",
+ "twinui-contacts",
  "twinui-links",
  "uniffi",
 ]
@@ -1406,6 +1407,14 @@ dependencies = [
  "syn 2.0.119",
  "toml 0.9.12+spec-1.1.0",
  "twinui-dsl",
+ "uniffi",
+]
+
+[[package]]
+name = "twinui-contacts"
+version = "0.1.0"
+dependencies = [
+ "log",
  "uniffi",
 ]
 
