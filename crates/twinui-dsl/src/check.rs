@@ -69,6 +69,8 @@ pub struct Screen {
     pub on_leave: Option<Ident>,
     /// Every second while the screen shows (a countdown).
     pub every_second: Option<Ident>,
+    /// Back (the button and the system gesture) calls this instead of leaving the screen.
+    pub on_back: Option<Ident>,
     pub root: Element,
 }
 
@@ -199,6 +201,11 @@ pub enum Element {
         enabled: Option<Ident>,
         /// Dimmed to half while this is true, but still tappable (a tap can say what's missing).
         dimmed: Option<Ident>,
+        /// Always drawn at this opacity (0 to 1).
+        opacity: Option<f64>,
+        /// What TalkBack, VoiceOver and UI tests read for the whole card, instead of its
+        /// children's words.
+        label: Option<TextSource>,
         children: Vec<Element>,
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
@@ -303,6 +310,8 @@ pub struct TextOptions {
     /// Centered across the available width.
     pub center: bool,
     pub italic: bool,
+    /// Struck through (a done step).
+    pub strike: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -482,14 +491,15 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
     if let Some(item_impl) = &raw.item_impl {
         checker.read_impl(item_impl, &raw.item_struct.ident);
     }
-    let (mut on_appear, mut on_leave, mut every_second) = (None, None, None);
+    let (mut on_appear, mut on_leave, mut every_second, mut on_back) = (None, None, None, None);
     for (name, value) in &raw.view_args {
         let slot = match name.to_string().as_str() {
             "on_appear" => &mut on_appear,
             "on_leave" => &mut on_leave,
             "every_second" => &mut every_second,
+            "on_back" => &mut on_back,
             _ => {
-                checker.error(name.span(), format!("view has no argument `{name}` (it takes on_appear, on_leave, every_second)"));
+                checker.error(name.span(), format!("view has no argument `{name}` (it takes on_appear, on_leave, every_second, on_back)"));
                 continue;
             }
         };
@@ -555,6 +565,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         on_appear,
         on_leave,
         every_second,
+        on_back,
         root,
     })
 }
@@ -961,6 +972,13 @@ impl Checker<'_> {
                 let width = args.number(self, "width");
                 let min_width = args.number(self, "min_width");
                 let height = args.number(self, "height");
+                let opacity = args.number(self, "opacity");
+                let label = match args.named("label") {
+                    Some(Value::Str(lit)) => Some(TextSource::Literal(lit.value())),
+                    Some(Value::Translated(key)) => Some(TextSource::Translated(key.value())),
+                    Some(other) => self.text_binding(&other).map(TextSource::Bound),
+                    None => None,
+                };
                 let dimmed = match args.named("dimmed") {
                     Some(Value::Ident(name)) => {
                         match (self.field(&name), self.method(&name)) {
@@ -992,7 +1010,7 @@ impl Checker<'_> {
                     None => None,
                 };
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, children }
+                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -1123,8 +1141,9 @@ impl Checker<'_> {
                 let tracking = args.number(self, "tracking");
                 let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
                 let italic = args.flag(self, "italic");
+                let strike = args.flag(self, "strike");
                 self.no_children(node);
-                Element::Text { source, style, options: TextOptions { color, weight, upper, lines, tracking, center, italic } }
+                Element::Text { source, style, options: TextOptions { color, weight, upper, lines, tracking, center, italic, strike } }
             }
             "TextField" => {
                 let field = args.ident(self, "the String field it edits");

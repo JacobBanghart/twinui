@@ -12,6 +12,8 @@ twinui::screen! {
         contacts: i32,
         emergency: bool,
         seconds_left: i32,
+        started_ms: i64,
+        checked: i32,
         info: Vec<InfoItem>,
     }
 
@@ -29,8 +31,11 @@ twinui::screen! {
             self.has_profile = profile.as_ref().is_some_and(|p| !p.name.is_empty());
             self.name = profile.as_ref().map(|p| p.name.clone()).unwrap_or_default();
             self.contacts = store.contacts().map(|c| c.len() as i32).unwrap_or(0);
-            // gap: the countdown (item 19); an emergency in progress shows as active.
-            self.emergency = store.active_emergency().ok().flatten().is_some();
+            let active = store.active_emergency().ok().flatten();
+            self.emergency = active.is_some();
+            self.started_ms = active.as_ref().and_then(|a| a.started_at_ms()).unwrap_or(0);
+            self.checked = active.map_or(0, |a| a.checked_steps.len() as i32);
+            self.tick();
             drop(store);
             self.info = profile
                 .map(|p| {
@@ -47,6 +52,14 @@ twinui::screen! {
                     .collect()
                 })
                 .unwrap_or_default();
+        }
+
+        /// Every second: the running search's countdown.
+        fn tick(&mut self) {
+            if self.emergency {
+                let now = nijii_core::clock::AppClock::now_ms();
+                self.seconds_left = nijii_core::emergency::seconds_remaining(self.started_ms, now) as i32;
+            }
         }
 
         fn title(&self) -> String {
@@ -69,9 +82,17 @@ twinui::screen! {
             match (self.emergency, self.expired()) {
                 (false, _) => tr("home", "emergencyButton.startSubtitle"),
                 (true, true) => tr("home", "emergencyButton.timerExpiredSubtitle"),
-                // gap: the countdown and checked steps (item 19).
-                (true, false) => String::new(),
+                (true, false) => trv("home", "emergencyButton.remaining", &[
+                    ("time", json!(nijii_core::emergency::format_countdown(i64::from(self.seconds_left)))),
+                    ("checked", json!(self.checked)),
+                    ("total", json!(nijii_core::emergency::STEP_IDS.len())),
+                ]),
             }
+        }
+
+        /// The button read as one ("title, subtitle"), as nijii's.
+        fn button_label(&self) -> String {
+            format!("{}, {}", self.button_title(), self.button_subtitle())
         }
 
         fn contacts_subtitle(&self) -> String {
@@ -93,9 +114,11 @@ twinui::screen! {
             twinui::navigation::push(crate::settings::Settings::ROUTE);
         }
 
-        // gap: Profile, Emergency, Places and Readout aren't ported yet (items 19, 20).
+        // gap: Profile, Places and Readout aren't ported yet (item 20).
         fn open_profile(&mut self) {}
-        fn open_emergency(&mut self) {}
+        fn open_emergency(&mut self) {
+            twinui::navigation::push(crate::emergency::Emergency::ROUTE);
+        }
         fn open_places(&mut self) {}
         fn open_readout(&mut self) {}
     }
@@ -117,7 +140,7 @@ twinui::screen! {
 
     component EmergencyButton(fill) {
         // gap: the active button's sweep fill as the search window runs out (item 19).
-        Card(action: open_emergency, id: "home-start-emergency", radius: radius_xl, background: fill,
+        Card(action: open_emergency, id: "home-start-emergency", label: button_label, radius: radius_xl, background: fill,
              border: fill, shadow: 4, padding_x: xl, padding_y: lg) {
             Row(spacing: md) {
                 Card(size: 44, radius: round, background: on_primary_wash, border: on_primary_wash, padding: 0) {
@@ -132,7 +155,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared) {
+    view(on_appear: appeared, every_second: tick) {
         // Sections spaced by explicit gaps (xl under the header, lg under the rest), as nijii.
         Scroll(spacing: 0, padding: lg, background: background) {
             Spacer(size: xs)

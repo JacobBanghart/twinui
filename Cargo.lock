@@ -712,6 +712,7 @@ dependencies = [
  "twinui",
  "twinui-contacts",
  "twinui-links",
+ "twinui-notifications",
  "uniffi",
 ]
 

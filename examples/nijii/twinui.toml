@@ -13,3 +13,8 @@ start = "start"
 # (debug builds only); the emergency flows drive the countdown with it.
 links = ["backtosafety"]
 icon-background = "#FFFFFF"
+
+[notifications]
+# Android shows this to reviewers for the ongoing notification's foreground service (nijii's
+# countdown; not used by this port yet).
+ongoing-reason = "Emergency search countdown: while a search the user started runs, the service shows its 15-minute countdown and alerts them when it's time to call 911. It runs only until the search ends."
