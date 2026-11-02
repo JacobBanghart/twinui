@@ -423,6 +423,12 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   twinui app handles via TwinRuntime.onIntent and nijii_core::clock, or the flows can't pass).
   Flows: emergency-countdown, emergency-resume, emergency-catchup, emergency-outcomes,
   alerts-and-calls; states emergency-start/-progress/-expired/-leave-modal, home-emergency-active.
+  Done (2026-11-01, run): incoming links. twinui.toml `links = ["scheme"]` adds the intent
+  filter / iOS onOpenURL, and `twinui::platform::on_link` gets them; examples/nijii turns on
+  nijii-core's clock test seam in debug builds and hands it backtosafety://debug/clock links.
+  Use nijii_core::clock::AppClock::now_ms() for every time in the emergency screen so the
+  flows' frozen clock applies. Not yet proven on a device (nothing shows the clock until the
+  emergency screen exists): the emergency flows prove it.
 
 - [ ] **20. nijii readout, profile, places**: the 911 script, the profile form (dates, photo),
   destinations (list, form, categories, reorder). *Done when* their states and flows pass.

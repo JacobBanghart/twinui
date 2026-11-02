@@ -40,6 +40,14 @@ pub fn start() {
         let language = store.setting(Store::LANGUAGE_PREFERENCE).ok().flatten();
         Nijii { store: Mutex::new(store), translations, language }
     });
+    // nijii's clock test seam, in debug builds (as nijii's -PtestSeams builds): its emergency
+    // flows freeze and advance time with backtosafety://debug/clock links.
+    if cfg!(debug_assertions) {
+        nijii_core::clock::AppClock::set_test_seams(true);
+        twinui::platform::on_link(|url| {
+            nijii_core::clock::AppClock::handle_link(url);
+        });
+    }
     // A first launch (or one before onboarding finished) starts at Welcome, not Home.
     if !store().is_onboarded().unwrap_or(false) {
         twinui::navigation::reset(onboarding::Welcome::ROUTE);
