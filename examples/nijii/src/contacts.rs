@@ -112,8 +112,45 @@ twinui::screen! {
             }
         }
 
-        // gap: import from the address book (item 18, part 2).
-        fn import(&mut self) {}
+        /// A person from the address book fills a new contact's form (twinui-contacts).
+        fn import(&mut self) {
+            twinui_contacts::pick(|pick| {
+                let alert = |validation: bool, key: &str| {
+                    let title = tr("common", if validation { "required" } else { "error" });
+                    twinui::dialog::alert(&title, &tr("contacts", key), &tr("common", "ok"));
+                };
+                match pick {
+                    twinui_contacts::Pick::Picked { name, phone } => {
+                        let taken = |rows: &[ContactEntity]| {
+                            let key = phone_key(&phone);
+                            rows.iter().any(|c| !key.is_empty() && phone_key(&c.phone) == key)
+                        };
+                        if phone.is_empty() {
+                            alert(true, "errors.noPhoneToImport");
+                        } else if name.is_empty() {
+                            alert(true, "errors.noNameToImport");
+                        } else if taken(&store().contacts().unwrap_or_default()) {
+                            alert(true, "errors.duplicatePhone");
+                        } else {
+                            ContactsModel::shared().update(|c| {
+                                c.open(None);
+                                c.name = name.clone();
+                                c.phone = nijii_core::phone::format_phone_input(&phone);
+                                c.opened_as = c.snapshot();
+                            });
+                        }
+                    }
+                    // gap: nijii offers to open the app's settings here.
+                    twinui_contacts::Pick::Denied => twinui::dialog::alert(
+                        &tr("contacts", "permission.title"),
+                        &tr("contacts", "permission.message"),
+                        &tr("common", "ok"),
+                    ),
+                    twinui_contacts::Pick::Failed => alert(false, "errors.importFailed"),
+                    twinui_contacts::Pick::Cancelled => {}
+                }
+            });
+        }
 
         fn open(&mut self, contact: Option<ContactEntity>) {
             let c = contact.clone().unwrap_or_else(|| ContactEntity { role: Some("family".into()), notify_on_emergency: true, ..Default::default() });
@@ -368,6 +405,11 @@ twinui::screen! {
             }
         }
     }
+}
+
+/// The key two numbers share when they're the same person (nijii's phoneKey).
+fn phone_key(phone: &str) -> String {
+    nijii_core::phone::normalize_sms_recipient(phone).trim_start_matches('+').to_owned()
 }
 
 fn item(index: usize, c: &ContactEntity) -> ContactItem {
