@@ -31,7 +31,7 @@ twinui::screen! {
 
         fn get_started(&mut self) {
             let _ = store().complete_step("welcome");
-            // gap: the name step and on (item 17, part 2); until then the welcome step is all.
+            twinui::navigation::push(Name::ROUTE);
         }
     }
 
@@ -113,6 +113,66 @@ twinui::screen! {
                     Text(t("onboarding:welcome.getStarted"), style: body_large, weight: semibold, color: on_primary)
                 }
                 Text(t("onboarding:welcome.privacy"), style: caption, color: text_disabled, align: center)
+            }
+        }
+    }
+}
+
+twinui::screen! {
+    /// Step 1 of 4 (NameScreen.kt): the person's name, and what they go by.
+    pub struct Name {
+        name: String,
+        nickname: String,
+    }
+
+    impl Name {
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+
+        fn has_name(&self) -> bool {
+            !self.name.trim().is_empty()
+        }
+
+        fn save(&mut self) {
+            let (name, nickname) = (self.name.trim().to_owned(), self.nickname.trim().to_owned());
+            let store = store();
+            // gap: nijii shows "Failed to save" under the fields when this fails.
+            let saved = store
+                .save_profile(|p| nijii_core::store::ProfileEntity { name, nickname: Some(nickname).filter(|n| !n.is_empty()), ..p })
+                .and_then(|_| store.complete_step("profile_name"));
+            drop(store);
+            if saved.is_ok() {
+                // gap: the photo step and on (item 17, part 3).
+            }
+        }
+    }
+
+    view {
+        Column(spacing: 0, background: background) {
+            // OnboardingScaffold: the steps scroll (xl at the sides, 20 on top) above a footer.
+            Scroll(spacing: 0, padding_x: xl, padding_y: 0, background: background) {
+                Spacer(size: 20)
+                StepHeader(w1: 24, c1: primary, w2: 8, c2: border, w3: 8, c3: border, w4: 8, c4: border)
+                Text(t("onboarding:name.title"), style: title, color: text)
+                Spacer(size: sm)
+                Text(t("onboarding:name.subtitle"), style: body, color: text_secondary)
+                Spacer(size: xxl)
+                Text(t("onboarding:name.nameLabel"), style: body_bold, color: text)
+                Spacer(size: sm)
+                Input(value: name, hint: t("onboarding:name.namePlaceholder"), tag: "onboarding-name-input")
+                Spacer(size: xl)
+                Text(t("onboarding:name.nicknameLabel"), style: body_bold, color: text)
+                Spacer(size: sm)
+                Input(value: nickname, hint: t("onboarding:name.nicknamePlaceholder"), tag: "onboarding-name-nickname")
+                Spacer(size: sm)
+                Text(t("onboarding:name.nicknameHint"), style: body, color: text_disabled)
+            }
+            Column(spacing: md, padding: lg) {
+                Card(action: save, enabled: has_name, id: "onboarding-name-continue", radius: radius_lg, background: primary,
+                     border: primary, padding_x: 0, padding_y: md, spacing: 0, align: center) {
+                    Text(t("onboarding:name.continue"), style: body_large, weight: semibold, color: on_primary)
+                }
             }
         }
     }

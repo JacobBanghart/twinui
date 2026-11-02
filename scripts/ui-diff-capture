@@ -4,8 +4,9 @@
 #
 #   APP=<android id> scripts/ui-diff-capture <out-dir> [state ...]
 #
-# A state is what the app shows after launch and the taps in $STATES/<state> (one test ID per
-# line, tapped in order; no file: just launch). APP defaults to dev.twinui.nijiihome and STATES
+# A state is what the app shows after launch and the steps in $STATES/<state>, one a line: a
+# test ID to tap, or `type <test id> <text>` (tap it, type, put the keyboard away). No file:
+# just launch. APP defaults to dev.twinui.nijiihome and STATES
 # to examples/nijii-home/ui-states. SUFFIX is appended to the file names (ui-diff: @<dataset>).
 #
 # Modes as nijii's: light, dark (system night mode), large-text (font scale 1.3); MODES limits
@@ -56,6 +57,24 @@ set_mode() {
   esac >/dev/null
 }
 
+step() { # one line of a state file: "<test id>" taps it; "type <test id> <text>" types into it
+  case "$1" in
+    "") return 0 ;;
+    type)
+      tap_id "$2" || return 1
+      timeout 30 "$ADB" shell input text "$(printf '%s' "$3" | sed 's/ /%s/g')" || return 1
+      sleep 1
+      # The keyboard down again (as nijii's hide-keyboard subflow), only if it's up: back would
+      # otherwise leave the screen.
+      if timeout 30 "$ADB" shell dumpsys input_method | grep -q 'mInputShown=true'; then
+        timeout 30 "$ADB" shell input keyevent 4
+        sleep 1
+      fi
+      ;;
+    *) tap_id "$1" ;;
+  esac
+}
+
 capture_state() { # capture_state <mode> <state>: launch, tap to the state, save it
   local mode="$1" state="$2" shot="$out/$1/$2${SUFFIX:-}"
   # RESUME: a state already captured (all three files) is kept.
@@ -75,7 +94,7 @@ capture_files() {
   timeout 90 "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null || return 1
   sleep 2
   if [ -f "$STATES/$state" ]; then
-    while read -r id; do [ -z "$id" ] || tap_id "$id" || return 1; done <"$STATES/$state"
+    while read -r verb id text; do step "$verb" "$id" "$text" || return 1; done <"$STATES/$state"
     sleep 1
   fi
   # Through a file: on a device with several displays (a foldable), screencap writes a warning

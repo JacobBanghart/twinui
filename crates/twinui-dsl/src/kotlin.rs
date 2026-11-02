@@ -70,6 +70,11 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.foundation.text.BasicTextField",
+    "androidx.compose.material3.LocalTextStyle",
+    "androidx.compose.ui.draw.alpha",
+    "androidx.compose.ui.graphics.SolidColor",
+    "androidx.compose.ui.text.input.KeyboardCapitalization",
     "uniffi.twinui.translate",
     "androidx.compose.foundation.layout.WindowInsets",
     "androidx.compose.foundation.layout.WindowInsetsSides",
@@ -186,7 +191,8 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
                 code.block("for (name in names)", "", |code| {
                     code.block("when (name)", "", |code| {
                         for (value, _) in &values {
-                            code.line(format!("{} -> {} = model.{}()", kotlin_str(value), camel(value), camel(value)));
+                            // `this.`: a field named `name` would otherwise be the loop's variable.
+                            code.line(format!("{} -> this.{} = model.{}()", kotlin_str(value), camel(value), camel(value)));
                         }
                     });
                 });
@@ -335,7 +341,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, height, enabled, children, .. } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
@@ -343,14 +349,24 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if let Some(size) = size {
                 modifier.push_str(&format!(".size({}.dp)", num(*size)));
             }
+            if let Some(width) = width {
+                modifier.push_str(&format!(".width({}.dp)", num(*width)));
+            }
+            if let Some(height) = height {
+                modifier.push_str(&format!(".height({}.dp)", num(*height)));
+            }
             modifier.push_str(tag);
+            if let Some(enabled) = enabled {
+                modifier.push_str(&format!(".alpha(if (store.{}) 1f else 0.5f)", camel(&enabled.to_string())));
+            }
             if let Some(shadow) = shadow {
                 modifier.push_str(&format!(".shadow({}.dp, {shape})", num(*shadow)));
             }
             modifier.push_str(&format!(".clip({shape}).background({fill}).border({}.dp, {line}, {shape})", num(*border_width)));
             if let Some(on_tap) = on_tap {
                 // Clickable merges the card's content: TalkBack reads it as one button.
-                modifier.push_str(&format!(".clickable(role = Role.Button) {{ {} }}", action(on_tap)));
+                let enabled = enabled.as_ref().map_or(String::new(), |e| format!("enabled = store.{}, ", camel(&e.to_string())));
+                modifier.push_str(&format!(".clickable({enabled}role = Role.Button) {{ {} }}", action(on_tap)));
             }
             if padding_x == padding_y {
                 modifier.push_str(&format!(".padding({}.dp)", num(*padding_x)));
@@ -489,7 +505,55 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             });
             code.line(")");
         }
-        Element::TextField { field, placeholder, on_submit } => {
+        Element::TextField { field, placeholder, on_submit, look: Some(look) } => {
+            let value = format!("store.{}", camel(&field.to_string()));
+            let shape = format!("RoundedCornerShape({}.dp)", num(look.radius));
+            let style = look.style.as_ref().map_or("LocalTextStyle.current".into(), |s| format!("Tokens.{}", camel(s)));
+            let color = look.color.as_ref().map_or("MaterialTheme.colorScheme.onSurface".into(), |c| format!("Tokens.{}", camel(c)));
+            let mut modifier = format!("{}.height({}.dp)", base(parent, "fillMaxWidth()"), num(look.height));
+            modifier.push_str(tag);
+            modifier.push_str(&format!(".clip({shape})"));
+            if let Some(background) = &look.background {
+                modifier.push_str(&format!(".background(Tokens.{})", camel(background)));
+            }
+            if let Some(border) = &look.border {
+                modifier.push_str(&format!(".border(1.dp, Tokens.{}, {shape})", camel(border)));
+            }
+            let mut keyboard = Vec::new();
+            match look.capitalize.as_deref() {
+                Some("words") => keyboard.push("capitalization = KeyboardCapitalization.Words"),
+                Some("sentences") => keyboard.push("capitalization = KeyboardCapitalization.Sentences"),
+                _ => {}
+            }
+            if on_submit.is_some() {
+                keyboard.push("imeAction = ImeAction.Done");
+            }
+            code.line("BasicTextField(");
+            code.indent(|code| {
+                code.line(format!("value = {value},"));
+                code.line(format!("onValueChange = {{ store.model.{}(it) }},", setter(field)));
+                code.line("singleLine = true,");
+                code.line(format!("textStyle = {style}.copy(color = {color}),"));
+                code.line(format!("cursorBrush = SolidColor({color}),"));
+                if !keyboard.is_empty() {
+                    code.line(format!("keyboardOptions = KeyboardOptions({}),", keyboard.join(", ")));
+                }
+                if let Some(submit) = on_submit {
+                    code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
+                }
+                code.line(format!("modifier = {modifier},"));
+                // The placeholder shows inside the field until something's typed.
+                let placeholder_color = look.placeholder_color.as_ref().map_or("MaterialTheme.colorScheme.onSurfaceVariant".into(), |c| format!("Tokens.{}", camel(c)));
+                code.lambda("decorationBox = { inner ->", "", |code| {
+                    code.block(format!("Box(Modifier.padding(horizontal = {}.dp), contentAlignment = Alignment.CenterStart)", num(look.padding_x)), "", |code| {
+                        code.line(format!("if ({value}.isEmpty()) Text({}, style = {style}, color = {placeholder_color})", words(placeholder)));
+                        code.line("inner()");
+                    });
+                });
+            });
+            code.line(")");
+        }
+        Element::TextField { field, placeholder, on_submit, look: None } => {
             code.line("OutlinedTextField(");
             code.indent(|code| {
                 code.line(format!("value = store.{},", camel(&field.to_string())));
@@ -554,7 +618,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 code.line(format!("Switch(checked = {value}, onCheckedChange = null)"));
             });
         }
-        Element::Scroll { spacing, padding, look, children } => {
+        Element::Scroll { spacing, padding_x, padding_y, look, children, .. } => {
             let mut modifier = match parent {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
                 _ => base(parent, "fillMaxSize()"),
@@ -568,8 +632,12 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if SCROLL_CLEARS_BAR.with(|c| c.get()) {
                 modifier.push_str(".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
             }
-            if *padding > 0.0 {
-                modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
+            if padding_x == padding_y {
+                if *padding_x > 0.0 {
+                    modifier.push_str(&format!(".padding({}.dp)", num(*padding_x)));
+                }
+            } else {
+                modifier.push_str(&format!(".padding(horizontal = {}.dp, vertical = {}.dp)", num(*padding_x), num(*padding_y)));
             }
             code.line("Column(");
             code.indent(|code| {

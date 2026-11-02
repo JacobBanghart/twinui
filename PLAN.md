@@ -353,6 +353,18 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   radius, padding, 18/22 text, words capitalization, a test ID), OnboardingStepHeader (back
   plus step dots; read onboarding/*.kt and ui/Forms.kt), a disabled primary button until a
   name is typed, saving the name and completing the step, Get Started pushing Name.
+  Part 2, done 2026-11-01: Name (StepHeader and Input shared components; saves the profile and
+  completes the step). twinui gained: a TextField drawn the app's way (`style`, `color`,
+  `placeholder_color`, `background`, `border`, `radius`, `height`, `padding_x`, `capitalize`:
+  BasicTextField / plain SwiftUI TextField), Card `enabled:` (dimmed, not tappable), Card
+  `width`/`height`, Scroll `padding_x`/`padding_y`; state files can type (`type <id> <text>`,
+  then the keyboard goes away). Generator bug found: a field called `name` broke the Kotlin
+  store (the change loop's variable shadowed it); fixed with `this.`. ui-diff retries only when
+  the device went away (a build failure used to be retried three times).
+  Name vs rust-port: every test ID at the same place (0.0 dp), 1.5% pixels.
+  Next (part 3): Photo (a photo picker capability: twinui-photos?, or skip), Appearance (the
+  profile's physical description; read onboarding/AppearanceScreen.kt), Contact (a first
+  contact: inputs with the phone formatter from nijii-core), Complete; then flows/onboarding.yaml.
 
 - [ ] **18. nijii contacts, complete**: the add/edit form, delete with a confirming alert (alerts:
   a twinui feature), reorder by dragging, import from the address book (a capability), call

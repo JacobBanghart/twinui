@@ -179,6 +179,11 @@ pub enum Element {
         padding_y: f64,
         /// A fixed square (circles: with `radius: round`), its content centered.
         size: Option<f64>,
+        /// A fixed width and height (either), at the card's natural size otherwise.
+        width: Option<f64>,
+        height: Option<f64>,
+        /// Tappable only while this bool field or method is true; dimmed to half otherwise.
+        enabled: Option<Ident>,
         children: Vec<Element>,
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
@@ -192,11 +197,14 @@ pub enum Element {
     /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
     /// `id:` is a literal, or a String bound per row (`id: contact.name_id`).
     Tagged { id: TextSource, inner: Box<Element> },
-    TextField { field: Ident, placeholder: TextSource, on_submit: Option<ActionRef> },
+    /// With a `look`, drawn the app's way (its colors, border, radius, height); without, the
+    /// platform's own outlined field.
+    TextField { field: Ident, placeholder: TextSource, on_submit: Option<ActionRef>, look: Option<FieldLook> },
     Button { title: TextSource, action: ActionRef, style: ButtonStyle, label: Option<TextSource> },
     Toggle { title: TextSource, field: Ident },
     /// A vertically scrolling column.
-    Scroll { spacing: f64, padding: f64, look: Look, children: Vec<Element> },
+    /// `padding` all round, or `padding_x` / `padding_y` where they differ.
+    Scroll { spacing: f64, padding: f64, padding_x: f64, padding_y: f64, look: Look, children: Vec<Element> },
     /// Rows for each item; the header scrolls with them, laid out as a column.
     List {
         field: Ident,
@@ -217,6 +225,23 @@ pub enum Element {
     Divider { color: Option<String> },
     /// A picture from the app crate's assets/ directory.
     Image { asset: Asset, label: Option<TextSource>, size: f64, shape: Shape },
+}
+
+/// A TextField drawn the app's way.
+#[derive(Clone)]
+pub struct FieldLook {
+    /// A text style from theme.toml, for the text and the placeholder.
+    pub style: Option<String>,
+    /// Colors from theme.toml.
+    pub color: Option<String>,
+    pub placeholder_color: Option<String>,
+    pub background: Option<String>,
+    pub border: Option<String>,
+    pub radius: f64,
+    pub height: f64,
+    pub padding_x: f64,
+    /// `words` or `sentences`: the keyboard's capitalization.
+    pub capitalize: Option<String>,
 }
 
 /// Where a Stack places its children.
@@ -903,8 +928,25 @@ impl Checker<'_> {
                 let padding_x = args.number(self, "padding_x").unwrap_or(padding);
                 let padding_y = args.number(self, "padding_y").unwrap_or(padding);
                 let size = args.number(self, "size");
+                let width = args.number(self, "width");
+                let height = args.number(self, "height");
+                let enabled = match args.named("enabled") {
+                    Some(Value::Ident(name)) => {
+                        match (self.field(&name), self.method(&name)) {
+                            (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
+                            (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
+                            _ => self.error(name.span(), format!("`enabled:` takes a bool field or `fn {name}(&self) -> bool`")),
+                        }
+                        Some(name)
+                    }
+                    Some(other) => {
+                        self.error(other.span(), "`enabled:` takes a bool field or method");
+                        None
+                    }
+                    None => None,
+                };
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some(), center: center || size.is_some(), padding_x, padding_y, size, children }
+                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, height, enabled, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -916,11 +958,13 @@ impl Checker<'_> {
             "Scroll" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let padding = args.number(self, "padding").unwrap_or(0.0);
+                let padding_x = args.number(self, "padding_x").unwrap_or(padding);
+                let padding_y = args.number(self, "padding_y").unwrap_or(padding);
                 let look = self.look(&mut args);
                 self.scrolls += 1;
                 let children = self.children(node);
                 self.scrolls -= 1;
-                Element::Scroll { spacing, padding, look, children }
+                Element::Scroll { spacing, padding, padding_x, padding_y, look, children }
             }
             "Row" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -993,8 +1037,36 @@ impl Checker<'_> {
                 }
                 let placeholder = args.words(self, "placeholder").unwrap_or(TextSource::Literal(String::new()));
                 let on_submit = args.named("on_submit").and_then(|v| self.action(&v));
+                let style = match args.named("style") {
+                    Some(Value::Ident(name)) if self.theme.text.contains_key(&name.to_string()) => Some(name.to_string()),
+                    Some(other) => {
+                        self.error(other.span(), "`style:` names a text style from theme.toml");
+                        None
+                    }
+                    None => None,
+                };
+                let color = args.color(self, "color");
+                let placeholder_color = args.color(self, "placeholder_color");
+                let background = args.color(self, "background");
+                let border = args.color(self, "border");
+                let radius = args.number(self, "radius");
+                let height = args.number(self, "height");
+                let padding_x = args.number(self, "padding_x");
+                let capitalize = args.keyword(self, "capitalize", &["words", "sentences"]);
+                let styled = style.is_some() || background.is_some() || border.is_some() || height.is_some();
+                let look = styled.then(|| FieldLook {
+                    style,
+                    color,
+                    placeholder_color,
+                    background,
+                    border,
+                    radius: radius.unwrap_or(12.0),
+                    height: height.unwrap_or(48.0),
+                    padding_x: padding_x.unwrap_or(16.0),
+                    capitalize: capitalize.clone(),
+                });
                 self.no_children(node);
-                Element::TextField { field: field.unwrap_or_else(|| node.kind.clone()), placeholder, on_submit }
+                Element::TextField { field: field.unwrap_or_else(|| node.kind.clone()), placeholder, on_submit, look }
             }
             "Button" => {
                 let title = args.positional_words(self, "the button's title").unwrap_or(TextSource::Literal(String::new()));

@@ -15,6 +15,7 @@ xxxl = 48
 radius_md = 8
 radius_lg = 12
 radius_xl = 16
+radius_sm = 4
 round = 9999
 
 [colors]
@@ -36,6 +37,9 @@ clear = "#00000000"
 primary = { light = "#3F2875", dark = "#B8A6DA" }
 success = "#22C55E"
 text_disabled = { light = "#A3A3A3", dark = "#525252" }
+input_background = { light = "#FFFFFF", dark = "#171717" }
+input_border = { light = "#D4D4D4", dark = "#404040" }
+input_placeholder = { light = "#A3A3A3", dark = "#737373" }
 # Onboarding's feature rows and theme choices: neutral 100, a white wash in dark mode.
 feature_bg = { light = "#F5F5F5", dark = "#14FFFFFF" }
 option_bg = { light = "#F5F5F5", dark = "#1AFFFFFF" }
@@ -60,5 +64,7 @@ body_large = { size = 18, line = 28 }
 # Onboarding: the welcome title (36 on 44, display's tracking), the theme choices' emoji.
 welcome_title = { size = 36, line = 44, weight = "bold", tracking = -0.5 }
 emoji_small = { size = 20, line = 24 }
+# Onboarding's text inputs (RN sets 22 on them).
+input = { size = 18, line = 22 }
 # Contacts' "IN ALERT CIRCLE" badge.
 badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }
