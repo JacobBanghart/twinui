@@ -12,6 +12,8 @@ export ANDROID_HOME="$SDK" ANDROID_SERIAL=emulator-5580
 ADB="$SDK/platform-tools/adb"
 NIJII="${NIJII:-$HOME/github/nijii-rust}"
 timeout 30 "$ADB" emu kill >/dev/null 2>&1; sleep 8
+# One that lost adb (a boot that reused its port) still runs and holds memory: stop it too.
+pkill -f "qemu-syste[m].*-port 5580" 2>/dev/null && sleep 5
 for try in 1 2 3; do
   nohup nice -n 10 "$SDK/emulator/emulator" -avd "${AVD:-nijii-pixel7}" -port 5580 -read-only -no-window -no-audio \
     -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >"$root/target/flow-emulator.log" 2>&1 &

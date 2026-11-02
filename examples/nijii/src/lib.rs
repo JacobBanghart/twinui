@@ -2,14 +2,18 @@
 //! emergency logic its hand-written Android and iOS apps use) under screens written as
 //! `screen!`s. The app crate holds no Kotlin or Swift; what's left to port is marked "gap:".
 
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, OnceLock};
 
-use nijii_core::{Store, Translations};
+use nijii_core::alerts::ScheduledAlert;
+use nijii_core::emergency_away::AlertScheduler;
+use nijii_core::emergency_away::EmergencyAway;
+use nijii_core::{Store, Translations, Translator};
 use serde_json::Value;
 
 uniffi::setup_scaffolding!();
 
 mod contacts;
+mod emergency;
 mod home;
 mod onboarding;
 mod settings;
@@ -18,7 +22,9 @@ mod settings;
 const LOCALES: &[(&str, &str, &str)] = include!(concat!(env!("OUT_DIR"), "/locales.rs"));
 
 struct Nijii {
-    store: Mutex<Store>,
+    /// The store locks its own connection; screens and EmergencyAway share it.
+    store: Arc<Store>,
+    away: Arc<EmergencyAway>,
     translations: Arc<Translations>,
     /// The developer language setting, read once (views translate while the store may be locked).
     language: Option<String>,
@@ -38,11 +44,13 @@ pub fn start() {
         let _ = nijii_core::startup::seed_and_report_migration(&store);
         let translations = Arc::new(Translations::from_json(LOCALES.iter().copied()));
         let language = store.setting(Store::LANGUAGE_PREFERENCE).ok().flatten();
-        Nijii { store: Mutex::new(store), translations, language }
+        let store = Arc::new(store);
+        let away = Arc::new(EmergencyAway::new(store.clone(), Arc::new(Notifier)));
+        Nijii { store, away, translations, language }
     });
-    // nijii's clock test seam, in debug builds (as nijii's -PtestSeams builds): its emergency
-    // flows freeze and advance time with backtosafety://debug/clock links.
-    if cfg!(debug_assertions) {
+    // nijii's clock test seam, in debuggable builds (as nijii's -PtestSeams builds): its
+    // emergency flows freeze and advance time with backtosafety://debug/clock links.
+    if twinui::platform::debuggable() {
         nijii_core::clock::AppClock::set_test_seams(true);
         twinui::platform::on_link(|url| {
             nijii_core::clock::AppClock::handle_link(url);
@@ -52,6 +60,11 @@ pub fn start() {
     if !store().is_onboarded().unwrap_or(false) {
         twinui::navigation::reset(onboarding::Welcome::ROUTE);
     }
+    twinui_notifications::channel(twinui_notifications::Channel::new(
+        COUNTDOWN_CHANNEL,
+        &tr("emergency", "alerts.channel"),
+        twinui_notifications::Importance::High,
+    ));
     twinui::i18n::set_translator(|key| match key.split_once(':') {
         Some((ns, key)) => tr(ns, key),
         None => key.to_owned(),
@@ -59,8 +72,56 @@ pub fn start() {
 }
 
 /// The store (opened by [`start`]).
-pub(crate) fn store() -> MutexGuard<'static, Store> {
-    NIJII.get().expect("start() ran").store.lock().unwrap_or_else(PoisonError::into_inner)
+pub(crate) fn store() -> Arc<Store> {
+    NIJII.get().expect("start() ran").store.clone()
+}
+
+/// The emergency countdown's alerts while its screen isn't showing (nijii-core's EmergencyAway).
+pub(crate) fn away() -> Arc<EmergencyAway> {
+    NIJII.get().expect("start() ran").away.clone()
+}
+
+/// A namespace's translator, for nijii-core's functions that take one.
+pub(crate) fn translator(ns: &str) -> Translator {
+    NIJII.get().expect("start() ran").translations.translator(&language(), ns)
+}
+
+/// A time as the phone shows it: "9:05:07 AM", in the phone's time zone.
+/// gap: nijii formats with the locale's own pattern (24-hour where that's usual).
+pub(crate) fn local_time(epoch_ms: i64) -> String {
+    let local = epoch_ms / 1000 + i64::from(twinui::platform::utc_offset_minutes()) * 60;
+    let day = local.rem_euclid(86_400);
+    let (h, m, s) = (day / 3600, day / 60 % 60, day % 60);
+    let (h12, half) = (if h % 12 == 0 { 12 } else { h % 12 }, if h < 12 { "AM" } else { "PM" });
+    format!("{h12}:{m:02}:{s:02} {half}")
+}
+
+/// EmergencyAway's notifications, through twinui-notifications (nijii's CountdownNotifications).
+struct Notifier;
+
+const COUNTDOWN_CHANNEL: &str = "emergency-countdown";
+
+impl AlertScheduler for Notifier {
+    fn schedule(&self, alerts: Vec<ScheduledAlert>) {
+        twinui_notifications::cancel_all();
+        let t = translator("emergency");
+        let number = serde_json::json!(tr("common", "emergencyNumber"));
+        for (i, scheduled) in alerts.into_iter().enumerate() {
+            let key = scheduled.alert.key();
+            twinui_notifications::schedule(twinui_notifications::Alert {
+                id: i as u32 + 1,
+                channel: COUNTDOWN_CHANNEL.into(),
+                title: t.tv(&format!("alerts.{key}.title"), &[("emergencyNumber", number.clone())]),
+                body: t.tv(&format!("alerts.{key}.body"), &[("emergencyNumber", number.clone())]),
+                at_ms: scheduled.fire_at_ms,
+                time_sensitive: true,
+            });
+        }
+    }
+
+    fn cancel_all(&self) {
+        twinui_notifications::cancel_all();
+    }
 }
 
 /// The user's language: the developer setting if there is one, else the phone's.

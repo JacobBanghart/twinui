@@ -7,7 +7,7 @@ enum TwinPlatform {
     @MainActor
     static func start() {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        platformStarted(dataDir: documents.path, locale: Locale.current.identifier(.bcp47), darkMode: dark)
+        platformStarted(dataDir: documents.path, locale: Locale.current.identifier(.bcp47), darkMode: dark, utcOffsetMinutes: offset, debuggable: debuggable)
         NotificationCenter.default.addObserver(forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { changed() }
         }
@@ -16,8 +16,18 @@ enum TwinPlatform {
     /// The appearance changed (the generated root view watches colorScheme and calls this).
     @MainActor
     static func changed() {
-        platformChanged(locale: Locale.current.identifier(.bcp47), darkMode: dark)
+        platformChanged(locale: Locale.current.identifier(.bcp47), darkMode: dark, utcOffsetMinutes: offset)
     }
+
+    private static var debuggable: Bool {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
+    }
+
+    private static var offset: Int32 { Int32(TimeZone.current.secondsFromGMT() / 60) }
 
     @MainActor
     private static var dark: Bool { UITraitCollection.current.userInterfaceStyle == .dark }

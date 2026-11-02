@@ -70,6 +70,12 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.ui.semantics.clearAndSetSemantics",
+    "androidx.compose.ui.semantics.role",
+    "androidx.compose.ui.ExperimentalComposeUiApi",
+    "androidx.compose.ui.semantics.testTagsAsResourceId",
+    "androidx.activity.compose.BackHandler",
+    "androidx.compose.ui.text.style.TextDecoration",
     "androidx.compose.foundation.layout.fillMaxHeight",
     "androidx.compose.runtime.LaunchedEffect",
     "androidx.lifecycle.compose.LocalLifecycleOwner",
@@ -227,7 +233,7 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
         });
     });
     code.line("");
-    code.line("@OptIn(ExperimentalLayoutApi::class)");
+    code.line("@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)");
     code.line("@Composable");
     code.block(format!("fun {name}Screen(modifier: Modifier = Modifier, store: {store} = {store}.shared)"), "", |code| {
         if let Some(action) = &screen.on_appear {
@@ -242,6 +248,10 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.block("LifecycleStartEffect(store)", "", |code| {
                 code.line(format!("onStopOrDispose {{ store.model.{}() }}", camel(&action.to_string())));
             });
+        }
+        if let Some(action) = &screen.on_back {
+            // Deeper than the host's, so it wins: back asks the screen first.
+            code.line(format!("BackHandler {{ store.model.{}() }}", camel(&action.to_string())));
         }
         if let Some(action) = &screen.every_second {
             // Only while the screen shows (started); a covered or background screen doesn't tick.
@@ -383,7 +393,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
@@ -407,6 +417,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if let Some(dimmed) = dimmed {
                 modifier.push_str(&format!(".alpha(if (store.{}) 0.5f else 1f)", camel(&dimmed.to_string())));
             }
+            if let Some(opacity) = opacity {
+                modifier.push_str(&format!(".alpha({}f)", num(*opacity)));
+            }
             if let Some(shadow) = shadow {
                 modifier.push_str(&format!(".shadow({}.dp, {shape})", num(*shadow)));
             }
@@ -414,6 +427,10 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if let Some(on_tap) = on_tap {
                 // Clickable merges the card's content: TalkBack reads it as one button.
                 let enabled = enabled.as_ref().map_or(String::new(), |e| format!("enabled = store.{}, ", camel(&e.to_string())));
+                if let Some(label) = label {
+                    // One description for the whole card (and UI tests find it on the card).
+                    modifier.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {}; role = Role.Button }}", words(label)));
+                }
                 modifier.push_str(&format!(".clickable({enabled}role = Role.Button) {{ {} }}", action(on_tap)));
             }
             if padding_x == padding_y {
@@ -496,7 +513,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.block(format!("if (store.{})", camel(&shown.to_string())), "", |code| {
                 // A window of its own (as RN's Modal), so TalkBack and UI tests see only it.
                 code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false)) {{"), "", |code| {
-                    code.block("Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp))", "", |code| {
+                    // A dialog is a window of its own: its test tags need exposing as resource ids
+                    // again (the activity's root does it for the screen).
+                    code.block("Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true })", "", |code| {
                         children.iter().for_each(|c| self::element(code, c, Parent::Column));
                     });
                 });
@@ -578,6 +597,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 }
                 if options.italic {
                     code.line("fontStyle = FontStyle.Italic,");
+                }
+                if options.strike {
+                    code.line("textDecoration = TextDecoration.LineThrough,");
                 }
                 if parent == Parent::Row {
                     code.line(format!("modifier = Modifier.weight(1f){tag},"));
