@@ -70,6 +70,14 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.layout.Arrangement",
     "androidx.compose.foundation.layout.Column",
     "androidx.compose.foundation.layout.Box",
+    "androidx.compose.runtime.LaunchedEffect",
+    "androidx.lifecycle.compose.LocalLifecycleOwner",
+    "androidx.compose.ui.window.Dialog",
+    "androidx.compose.ui.window.DialogProperties",
+    "androidx.lifecycle.Lifecycle",
+    "androidx.lifecycle.compose.LifecycleStartEffect",
+    "androidx.lifecycle.repeatOnLifecycle",
+    "kotlinx.coroutines.delay",
     "androidx.compose.foundation.layout.widthIn",
     "androidx.compose.foundation.layout.ExperimentalLayoutApi",
     "androidx.compose.foundation.layout.FlowRow",
@@ -226,6 +234,24 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.block("LifecycleResumeEffect(store)", "", |code| {
                 code.line(format!("store.model.{}()", camel(&action.to_string())));
                 code.line("onPauseOrDispose {}");
+            });
+        }
+        if let Some(action) = &screen.on_leave {
+            // When another screen covers it or the app goes to the background.
+            code.block("LifecycleStartEffect(store)", "", |code| {
+                code.line(format!("onStopOrDispose {{ store.model.{}() }}", camel(&action.to_string())));
+            });
+        }
+        if let Some(action) = &screen.every_second {
+            // Only while the screen shows (started); a covered or background screen doesn't tick.
+            code.line("val lifecycle = LocalLifecycleOwner.current.lifecycle");
+            code.block("LaunchedEffect(store)", "", |code| {
+                code.block("lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)", "", |code| {
+                    code.block("while (true)", "", |code| {
+                        code.line(format!("store.model.{}()", camel(&action.to_string())));
+                        code.line("delay(1000)");
+                    });
+                });
             });
         }
         // Edge to edge: the host pads the top and sides. Scrolling content runs on under the
@@ -462,6 +488,17 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 for (child, child_parent) in children.iter().zip(row_parents(children)) {
                     self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
                 }
+            });
+        }
+        Element::Modal { shown, on_dismiss, children } => {
+            let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
+            code.block(format!("if (store.{})", camel(&shown.to_string())), "", |code| {
+                // A window of its own (as RN's Modal), so TalkBack and UI tests see only it.
+                code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false)) {{"), "", |code| {
+                    code.block("Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp))", "", |code| {
+                        children.iter().for_each(|c| self::element(code, c, Parent::Column));
+                    });
+                });
             });
         }
         Element::Flow { spacing, children } => {

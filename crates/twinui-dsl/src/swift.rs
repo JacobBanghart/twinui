@@ -124,7 +124,7 @@ pub fn emit(screen: &Screen) -> String {
     code.line("");
     code.block(format!("struct {name}Screen: View"), "", |code| {
         code.line(format!("var store: {store} = .shared"));
-        if screen.on_appear.is_some() {
+        if screen.on_appear.is_some() || screen.on_leave.is_some() {
             code.line("@Environment(\\.scenePhase) private var scenePhase");
         }
         code.line("");
@@ -136,6 +136,21 @@ pub fn emit(screen: &Screen) -> String {
                 code.indent(|code| {
                     code.line(format!(".onAppear {{ {call} }}"));
                     code.line(format!(".onChange(of: scenePhase) {{ _, phase in if phase == .active {{ {call} }} }}"));
+                });
+            }
+            if let Some(action) = &screen.on_leave {
+                let call = format!("store.model.{}()", camel(&action.to_string()));
+                code.indent(|code| {
+                    code.line(format!(".onDisappear {{ {call} }}"));
+                    code.line(format!(".onChange(of: scenePhase) {{ _, phase in if phase == .background {{ {call} }} }}"));
+                });
+            }
+            if let Some(action) = &screen.every_second {
+                code.indent(|code| {
+                    code.line(format!(
+                        ".onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) {{ _ in store.model.{}() }}",
+                        camel(&action.to_string())
+                    ));
                 });
             }
         });
@@ -332,6 +347,20 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             if *center {
                 code.indent(|code| code.line(".frame(maxWidth: .infinity)"));
             }
+        }
+        Element::Modal { shown, on_dismiss, children } => {
+            // Over the screen, dimmed, as RN's transparent Modal.
+            let shown = camel(&shown.to_string());
+            let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
+            code.block(format!("if store.{shown}"), "", |code| {
+                code.block("ZStack", "", |code| {
+                    code.line(format!("Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {{ {dismiss} }}"));
+                    code.block("VStack(spacing: 0)", "", |code| {
+                        children.iter().for_each(|c| self::element(code, c, Parent::Column));
+                    });
+                    code.indent(|code| code.line(".padding(.horizontal, 20)"));
+                });
+            });
         }
         Element::Flow { spacing, children } => {
             code.block(format!("TwinFlow(spacing: {})", num(*spacing)), "", |code| {
