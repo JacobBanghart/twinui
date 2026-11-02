@@ -163,6 +163,8 @@ pub enum Element {
     /// The app's own modal: its children on a dimmed window over the screen while `shown` is
     /// true; back (or a tap outside) calls `on_dismiss`.
     Modal { shown: Ident, on_dismiss: Option<ActionRef>, children: Vec<Element> },
+    /// A bar filled to `value` (an f64 field or method, 0 to 1) of its width: a progress bar.
+    Progress { value: Ident, height: f64, radius: f64, color: Option<String>, track: Option<String> },
     /// Children in rows that wrap (chips), each at its natural size.
     Flow { spacing: f64, children: Vec<Element> },
     Text { source: TextSource, style: TextStyle, options: TextOptions },
@@ -1049,6 +1051,28 @@ impl Checker<'_> {
                 let children = self.children(node);
                 Element::Modal { shown, on_dismiss, children }
             }
+            "Progress" => {
+                let value = match args.positional.next().cloned() {
+                    Some(Value::Ident(name)) => {
+                        match (self.field(&name), self.method(&name)) {
+                            (Some(Some(ValueType::Double)), _) => self.used_fields.push((name.clone(), ValueType::Double, false)),
+                            (_, Some(MethodKind::Getter(ValueType::Double))) => self.used_getters.push(name.clone()),
+                            _ => self.error(name.span(), format!("Progress takes an f64 field or `fn {name}(&self) -> f64` (0 to 1)")),
+                        }
+                        name
+                    }
+                    _ => {
+                        self.error(node.kind.span(), "Progress takes an f64 field or method (0 to 1)");
+                        node.kind.clone()
+                    }
+                };
+                let height = args.number(self, "height").unwrap_or(6.0);
+                let radius = args.number(self, "radius").unwrap_or(height / 2.0);
+                let color = args.color(self, "color");
+                let track = args.color(self, "track");
+                self.no_children(node);
+                Element::Progress { value, height, radius, color, track }
+            }
             "Flow" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let children = self.children(node);
@@ -1405,7 +1429,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer, Divider"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Progress, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Icon, Spacer, Divider"),
                 );
                 Element::Spacer
             }
