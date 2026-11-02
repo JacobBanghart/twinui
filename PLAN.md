@@ -392,9 +392,8 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   CNContactPickerViewController on iOS). Gap: drag to reorder (nijii checks it with
   maestro/gestures/reorder.sh, not a flow). The emulator deaths mid-run were nijii-watchdog
   stopping any emulator over 12 GB resident (host memory grows with screenshots): use a fresh
-  emulator per flow (the run script is in item 21's notes once written; for now
-  /tmp/fresh-emu.sh, rebuilt from git history if gone), and seed the address book with
-  nijii's maestro/seed-device.sh before contacts-import.
+  emulator per flow: `scripts/flow-emulator` (boots, prepares, seeds the address book,
+  installs examples/nijii), then `cd ~/github/nijii-rust && maestro test maestro/flows/<flow>.yaml`.
 
 - [ ] **19. nijii emergency**: the emergency screen and checklist, the per-second countdown (a
   timer hook), the sweep fill, the leave modal, expiry and outcomes, alerts while away

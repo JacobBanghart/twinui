@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# A fresh emulator for running nijii's Maestro flows against a twinui app: boots AVD (default
+# nijii-pixel7) on 5580, prepares it as nijii's harness does, seeds the address book, and
+# installs EXAMPLE (default examples/nijii). A fresh one per flow run: the emulator's host
+# memory grows with every screenshot and nijii-watchdog stops it at 12 GB resident.
+#
+#   scripts/flow-emulator && (cd ~/github/nijii-rust && maestro test maestro/flows/contacts.yaml)
+set -uo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+SDK="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
+export ANDROID_HOME="$SDK" ANDROID_SERIAL=emulator-5580
+ADB="$SDK/platform-tools/adb"
+NIJII="${NIJII:-$HOME/github/nijii-rust}"
+timeout 30 "$ADB" emu kill >/dev/null 2>&1; sleep 8
+for try in 1 2 3; do
+  nohup nice -n 10 "$SDK/emulator/emulator" -avd "${AVD:-nijii-pixel7}" -port 5580 -read-only -no-window -no-audio \
+    -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >"$root/target/flow-emulator.log" 2>&1 &
+  sleep 5
+  timeout 400 "$ADB" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' && break
+  [ "$try" -lt 3 ] || { echo "flow-emulator: no boot" >&2; exit 1; }
+done
+"$NIJII/maestro/prepare-android.sh" >/dev/null 2>&1
+(cd "$NIJII" && timeout 300 mise exec -- maestro/seed-device.sh >/dev/null 2>&1) || echo "flow-emulator: address book not seeded" >&2
+timeout 120 "$ADB" uninstall com.backtosafety.app >/dev/null 2>&1
+cd "$root" && mise exec -- cargo run -q -p twinui-cli -- run android --app "${EXAMPLE:-examples/nijii}" --abis x86_64 --serial emulator-5580 2>&1 | tail -1
