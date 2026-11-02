@@ -111,4 +111,106 @@ twinui::components! {
             Text(words, style: body, color: text_disabled)
         }
     }
+
+    // A form's header (ScreenHeader with headerSaveButton): back, the title centered over the
+    // whole width, Save on the right.
+    component SaveHeader(heading, tag, back_tag, save_words, save_tag, save) {
+        Column(spacing: 0, padding: md) {
+            Stack(align: center, fill: true) {
+                Row(spacing: 0, align: center) {
+                    Text(heading, style: title, color: text, lines: 1, id: tag)
+                }
+                Row(spacing: 0) {
+                    Card(action: back, id: back_tag, background: clear, border: clear, padding: 0, radius: 0, rigid: true) {
+                        Row(spacing: 0) {
+                            Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
+                            Spacer(size: 22)
+                        }
+                    }
+                    Spacer()
+                    Card(action: save, id: save_tag, radius: radius_md, background: tint, border: tint, padding_x: md,
+                         padding_y: xs, min_width: 72, spacing: 0, align: center) {
+                        Text(save_words, style: body_bold, color: on_primary, lines: 1)
+                    }
+                }
+            }
+        }
+    }
+
+    // FormTextInput: a bold label, xs, a 44 field (radius md, 1 dp border), md below.
+    component FormField(label, value, hint, tag) {
+        Column(spacing: 0) {
+            Text(label, style: body_bold, color: text)
+            Spacer(size: xs)
+            TextField(value, placeholder: hint, id: tag, style: field, color: text, placeholder_color: input_placeholder,
+                      background: input_background, border: input_border, radius: radius_md, height: 44, padding_x: md,
+                      capitalize: sentences)
+            Spacer(size: md)
+        }
+    }
+
+    // A FormTextInput text area (80 tall at least).
+    component FormArea(label, value, hint, tag) {
+        Column(spacing: 0) {
+            Text(label, style: body_bold, color: text)
+            Spacer(size: xs)
+            TextField(value, placeholder: hint, id: tag, style: field, color: text, placeholder_color: input_placeholder,
+                      background: input_background, border: input_border, radius: radius_md, padding_x: md, lines: 4,
+                      capitalize: sentences)
+            Spacer(size: md)
+        }
+    }
+
+    // OptionChip: an icon and a caption (500) in a bordered pill; filled with `fill` when chosen.
+    component Chip(symbol, words, tag, chosen, tap) {
+        if chosen {
+            Card(action: tap, id: tag, radius: radius_md, background: primary, border: primary, padding_x: md, padding_y: sm,
+                 rigid: true, spacing: 0) {
+                Row(spacing: 6) {
+                    Icon(symbol, size: 14, color: on_primary, decorative: true)
+                    Text(words, style: caption, weight: medium, color: on_primary)
+                }
+            }
+        } else {
+            Card(action: tap, id: tag, radius: radius_md, background: input_background, border: input_border, padding_x: md,
+                 padding_y: sm, rigid: true, spacing: 0) {
+                Row(spacing: 6) {
+                    Icon(symbol, size: 14, color: icon, decorative: true)
+                    Text(words, style: caption, weight: medium, color: text)
+                }
+            }
+        }
+    }
+
+    // The form's on/off switch: 50x30, a 24 knob at either end.
+    component Switch(on) {
+        if on {
+            Card(width: 50, height: 30, radius: 15, background: success, border: success, padding: 3, spacing: 0) {
+                Row(spacing: 0) {
+                    Spacer(size: 20)
+                    Card(size: 24, radius: round, background: knob, border: knob, padding: 0) { Spacer(size: 0) }
+                }
+            }
+        } else {
+            Card(width: 50, height: 30, radius: 15, background: border, border: border, padding: 3, spacing: 0) {
+                Row(spacing: 0) {
+                    Card(size: 24, radius: round, background: knob, border: knob, padding: 0) { Spacer(size: 0) }
+                }
+            }
+        }
+    }
+
+    // FormDeleteButton: the outlined destructive button at the end of an edit form.
+    component DeleteButton(words, tag, tap) {
+        Column(spacing: 0) {
+            Spacer(size: md)
+            Card(action: tap, id: tag, radius: radius_md, background: clear, border: error, padding_x: md, padding_y: 10,
+                 spacing: 0) {
+                Row(spacing: xs, align: center) {
+                    Icon("trash", size: 14, color: error, decorative: true)
+                    Text(words, style: body_bold, color: error)
+                }
+            }
+        }
+    }
 }

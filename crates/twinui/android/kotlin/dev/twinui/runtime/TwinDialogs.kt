@@ -1,0 +1,39 @@
+package dev.twinui.runtime
+
+import android.app.AlertDialog
+import android.os.Handler
+import android.os.Looper
+import uniffi.twinui.DialogPresenter
+import uniffi.twinui.DialogRequest
+import uniffi.twinui.dialogAnswered
+import uniffi.twinui.dialogPresenter
+
+/** twinui::dialog on Android: the platform's AlertDialog, over the activity in front. */
+object TwinDialogs : DialogPresenter {
+    private val main = Handler(Looper.getMainLooper())
+
+    fun install() = dialogPresenter(this)
+
+    override fun present(request: DialogRequest) {
+        main.post {
+            val activity = TwinRuntime.activity ?: return@post dialogAnswered(cancelIndex(request).toUInt())
+            val builder = AlertDialog.Builder(activity).setTitle(request.title).setMessage(request.message)
+            // Up to three: the cancel one on the left (negative), the others positive and neutral.
+            val cancel = cancelIndex(request)
+            request.buttons.forEachIndexed { index, button ->
+                val answer = { dialogAnswered(index.toUInt()) }
+                when {
+                    index == cancel -> builder.setNegativeButton(button.label) { _, _ -> answer() }
+                    index == request.buttons.lastIndex -> builder.setPositiveButton(button.label) { _, _ -> answer() }
+                    else -> builder.setNeutralButton(button.label) { _, _ -> answer() }
+                }
+            }
+            builder.setOnCancelListener { dialogAnswered(cancel.toUInt()) }
+            builder.show()
+        }
+    }
+
+    /** The cancel button, or the first one: what backing out of the dialog answers. */
+    private fun cancelIndex(request: DialogRequest) =
+        request.buttons.indexOfFirst { it.role == "cancel" }.takeIf { it >= 0 } ?: 0
+}

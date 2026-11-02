@@ -23,6 +23,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -149,6 +152,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.shared) {
     LifecycleResumeEffect(store) {

@@ -117,9 +117,15 @@ fn nodes(input: ParseStream) -> syn::Result<Vec<Node>> {
 impl Parse for Node {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         if input.peek(Token![for]) {
-            // `for item in items { … }`: a `for` node listing `items`, binding `item`.
+            // `for item in items { … }`: a `for` node listing `items`, binding `item` (and, with
+            // `for item, index in items`, the row's index, for actions like `edit(index)`).
             let keyword: Token![for] = input.parse()?;
             let item: Ident = input.parse()?;
+            let mut bindings = vec![item];
+            if input.peek(Token![,]) {
+                input.parse::<Token![,]>()?;
+                bindings.push(input.parse()?);
+            }
             input.parse::<Token![in]>()?;
             let list: Ident = input.parse()?;
             let children = nodes(input)?;
@@ -129,7 +135,7 @@ impl Parse for Node {
                 else_children: Vec::new(),
                 positional: vec![Value::Ident(list)],
                 named: Vec::new(),
-                bindings: vec![item],
+                bindings,
                 children,
             });
         }

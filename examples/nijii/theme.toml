@@ -41,6 +41,9 @@ input_background = { light = "#FFFFFF", dark = "#171717" }
 input_border = { light = "#D4D4D4", dark = "#404040" }
 input_placeholder = { light = "#A3A3A3", dark = "#737373" }
 surface = { light = "#FAFAFA", dark = "#262626" }
+icon = { light = "#737373", dark = "#A3A3A3" }
+# The switch's knob: the light background in both modes.
+knob = "#FFFFFF"
 # Appearance's subtitle: text_secondary at 70%.
 text_secondary_dim = { light = "#B3525252", dark = "#B3A3A3A3" }
 # Onboarding's feature rows and theme choices: neutral 100, a white wash in dark mode.
@@ -76,5 +79,7 @@ display = { size = 32, line = 40, weight = "bold", tracking = -0.5 }
 icon_large = { size = 48, line = 56 }
 note = { size = 14, line = 24 }
 info = { size = 14, line = 22 }
+# The forms' inputs: body text on a 20 line.
+field = { size = 16, line = 20 }
 # Contacts' "IN ALERT CIRCLE" badge.
 badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }
