@@ -381,9 +381,20 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   Run: `EXAMPLE=examples/nijii NIJII=$HOME/github/nijii-rust DATASETS=_fresh scripts/ui-diff nijii onboarding-welcome onboarding-name onboarding-photo onboarding-appearance onboarding-contact onboarding-complete`
   and with the twinui app installed: `cd ~/github/nijii-rust && maestro test maestro/flows/onboarding.yaml`.
 
-- [ ] **18. nijii contacts, complete**: the add/edit form, delete with a confirming alert (alerts:
+- [x] **18. nijii contacts, complete**: the add/edit form, delete with a confirming alert (alerts:
   a twinui feature), reorder by dragging, import from the address book (a capability), call
   (twinui-links). *Done when* flows/contacts.yaml, contacts-import.yaml pass.
+  Done 2026-11-01: **nijii's flows/contacts.yaml and contacts-import.yaml pass unchanged**
+  against the twinui app. twinui gained `twinui::dialog` (the platform's AlertDialog /
+  UIAlertController from Rust, answered through a closure that updates a model), `for item,
+  index in items`, `Flow` (chips; FlowRow / a TwinFlow Layout on iOS), Stack `fill`, Card
+  `min_width`, and the twinui-contacts capability (permission + system picker on Android,
+  CNContactPickerViewController on iOS). Gap: drag to reorder (nijii checks it with
+  maestro/gestures/reorder.sh, not a flow). The emulator deaths mid-run were nijii-watchdog
+  stopping any emulator over 12 GB resident (host memory grows with screenshots): use a fresh
+  emulator per flow (the run script is in item 21's notes once written; for now
+  /tmp/fresh-emu.sh, rebuilt from git history if gone), and seed the address book with
+  nijii's maestro/seed-device.sh before contacts-import.
 
 - [ ] **19. nijii emergency**: the emergency screen and checklist, the per-second countdown (a
   timer hook), the sweep fill, the leave modal, expiry and outcomes, alerts while away
