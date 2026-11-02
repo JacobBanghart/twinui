@@ -106,6 +106,10 @@ impl AlertScheduler for Notifier {
         twinui_notifications::cancel_all();
         let t = translator("emergency");
         let number = serde_json::json!(tr("common", "emergencyNumber"));
+        // The core's times are on its clock (frozen and moved by the test seam); the phone's are
+        // real. Each alert keeps its distance from now, as nijii's own scheduler does.
+        let clock_now = nijii_core::clock::AppClock::now_ms();
+        let real_now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
         for (i, scheduled) in alerts.into_iter().enumerate() {
             let key = scheduled.alert.key();
             twinui_notifications::schedule(twinui_notifications::Alert {
@@ -113,7 +117,7 @@ impl AlertScheduler for Notifier {
                 channel: COUNTDOWN_CHANNEL.into(),
                 title: t.tv(&format!("alerts.{key}.title"), &[("emergencyNumber", number.clone())]),
                 body: t.tv(&format!("alerts.{key}.body"), &[("emergencyNumber", number.clone())]),
-                at_ms: scheduled.fire_at_ms,
+                at_ms: real_now + (scheduled.fire_at_ms - clock_now),
                 time_sensitive: true,
             });
         }

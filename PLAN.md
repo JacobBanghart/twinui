@@ -429,6 +429,17 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
   Use nijii_core::clock::AppClock::now_ms() for every time in the emergency screen so the
   flows' frozen clock applies. Not yet proven on a device (nothing shows the clock until the
   emergency screen exists): the emergency flows prove it.
+  Part 2, done 2026-11-01: the emergency screen (examples/nijii/src/emergency.rs) and Home's live
+  countdown. **nijii's emergency-countdown, emergency-resume and alerts-and-calls flows pass
+  unchanged.** twinui: view(on_back:) (the system back asks the screen), Card label (one
+  description, as nijii's button; UI tests read it), Card opacity, Text strike,
+  twinui::platform::{utc_offset_minutes, debuggable} (the Rust library is always built
+  optimized, so a test seam keys on the app being debuggable, not cfg!(debug_assertions)),
+  test IDs inside Modal dialogs (a dialog is its own window: testTagsAsResourceId again).
+  Found by the flows: alerts while away must be scheduled at real now + (fire_at - core now),
+  as nijii's scheduler does; scheduling the core's (frozen) times fired them at once and the
+  heads-up covered the back button. Left: emergency-catchup and emergency-outcomes need Readout
+  (item 20); vibration (gap).
 
 - [ ] **20. nijii readout, profile, places**: the 911 script, the profile form (dates, photo),
   destinations (list, form, categories, reorder). *Done when* their states and flows pass.
