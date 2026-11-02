@@ -8,8 +8,16 @@ enum TwinPlatform {
     static func start() {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         platformStarted(dataDir: documents.path, locale: Locale.current.identifier(.bcp47), darkMode: dark, utcOffsetMinutes: offset, debuggable: debuggable)
-        NotificationCenter.default.addObserver(forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { changed() }
+        // The locale, the time zone, and the UTC offset (daylight saving time starts or ends, or
+        // the app comes back after a while) can all change while the app runs.
+        let changes: [Notification.Name] = [
+            NSLocale.currentLocaleDidChangeNotification, .NSSystemTimeZoneDidChange,
+            UIApplication.significantTimeChangeNotification, UIApplication.willEnterForegroundNotification,
+        ]
+        for name in changes {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { changed() }
+            }
         }
     }
 

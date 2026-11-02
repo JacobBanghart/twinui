@@ -43,10 +43,10 @@ twinui::screen! {
         expanded: String,
         /// The form as loaded, to tell whether leaving loses edits.
         loaded_as: String,
-        /// The photo picker (and its cropper) are up: the screen appears again between them and
-        /// after them, and those times keep the form rather than load it again.
-        picking: bool,
-        back_from_picker: bool,
+        /// The form is loaded for this visit: the screen appearing again (back from the photo
+        /// picker and its cropper, or from the phone's home screen) keeps the edits, as nijii
+        /// loads once per visit. Every way off the screen clears it.
+        loaded: bool,
     }
 
     pub struct MobilityOption {
@@ -57,7 +57,7 @@ twinui::screen! {
 
     impl Profile {
         fn appeared(&mut self) {
-            if self.picking || std::mem::take(&mut self.back_from_picker) {
+            if std::mem::replace(&mut self.loaded, true) {
                 return;
             }
             let p = store().profile_entity().ok().flatten().unwrap_or_default();
@@ -120,12 +120,13 @@ twinui::screen! {
         }
 
         fn snapshot(&self) -> String {
-            self.name.clone() + "\n" + &self.nickname + "\n" + &self.date_of_birth + "\n" + &self.height + "\n" + &self.weight + "\n" + &self.hair_color + "\n" + &self.eye_color + "\n" + &self.identifying_marks + "\n" + &self.medical_conditions + "\n" + &self.medications + "\n" + &self.allergies + "\n" + &self.cognitive_status + "\n" + &self.communication_preference + "\n" + &self.escalation_signs + "\n" + &self.deescalation_techniques + "\n" + &self.approach_guidance + "\n" + &self.likes + "\n" + &self.dislikes_triggers + "\n" + &self.safe_word + "\n" + &self.locative_device_info + "\n" + &self.id_bracelets + "\n" + &self.medic_alert_id + "\n" + &self.medic_alert_hotline + "\n" + &self.dominant_hand + "\n" + &self.resolved_mobility()
+            self.name.clone() + "\n" + &self.nickname + "\n" + &self.date_of_birth + "\n" + &self.height + "\n" + &self.weight + "\n" + &self.hair_color + "\n" + &self.eye_color + "\n" + &self.identifying_marks + "\n" + &self.medical_conditions + "\n" + &self.medications + "\n" + &self.allergies + "\n" + &self.cognitive_status + "\n" + &self.communication_preference + "\n" + &self.escalation_signs + "\n" + &self.deescalation_techniques + "\n" + &self.approach_guidance + "\n" + &self.likes + "\n" + &self.dislikes_triggers + "\n" + &self.safe_word + "\n" + &self.locative_device_info + "\n" + &self.id_bracelets + "\n" + &self.medic_alert_id + "\n" + &self.medic_alert_hotline + "\n" + &self.dominant_hand + "\n" + &self.resolved_mobility() + "\n" + self.photo_uri.as_deref().unwrap_or("")
         }
 
         /// Back: asking first if there are edits.
         fn back(&mut self) {
             if self.snapshot() == self.loaded_as {
+                self.loaded = false;
                 twinui::navigation::back();
                 return;
             }
@@ -136,6 +137,7 @@ twinui::screen! {
                 &tr("profile", "unsavedChanges.confirmLabel"),
                 true,
                 || {
+                    ProfileModel::shared().update(|profile| profile.loaded = false);
                     twinui::navigation::back();
                 },
             );
@@ -182,6 +184,7 @@ twinui::screen! {
             match saved {
                 Ok(()) => {
                     self.loaded_as = self.snapshot();
+                    self.loaded = false;
                     // Home again, as nijii's onSaved.
                     twinui::navigation::reset(crate::home::Home::ROUTE);
                 }
@@ -231,20 +234,14 @@ twinui::screen! {
             self.mobility.iter().any(|m| m == "Other")
         }
 
-        fn take_photo(&mut self) { self.pick(twinui_photos::Source::Camera); }
-        fn choose_photo(&mut self) { self.pick(twinui_photos::Source::Library); }
+        fn take_photo(&mut self) { Self::pick(twinui_photos::Source::Camera); }
+        fn choose_photo(&mut self) { Self::pick(twinui_photos::Source::Library); }
         /// The picked photo goes into the form; Save keeps it.
-        fn pick(&mut self, source: twinui_photos::Source) {
-            self.picking = true;
+        fn pick(source: twinui_photos::Source) {
             twinui_photos::pick(source, |photo| {
-                let uri = crate::keep_photo(photo);
-                ProfileModel::shared().update(|profile| {
-                    profile.picking = false;
-                    profile.back_from_picker = true;
-                    if uri.is_some() {
-                        profile.photo_uri = uri;
-                    }
-                });
+                if let Some(uri) = crate::keep_photo(photo) {
+                    ProfileModel::shared().update(|profile| profile.photo_uri = Some(uri));
+                }
             });
         }
         fn photo(&self) -> String { self.photo_uri.clone().unwrap_or_default() }
