@@ -19,6 +19,7 @@ const DEPLOYMENT_TARGET: &str = "17.0";
 const TARGETS: [&str; 2] = ["aarch64-apple-ios", "aarch64-apple-ios-sim"];
 
 pub fn generate(project: &Project) -> Result<PathBuf, String> {
+    project.check_natives("ios", "struct", twinui_dsl::swift::native_stubs)?;
     let out = project.out_dir("ios");
     let app = &project.config.app;
     let product = product_name(&project.package);
@@ -29,6 +30,8 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
     for capability in &project.capabilities {
         mirror(&capability.dir.join("ios"), &out.join("Sources").join(&capability.package))?;
     }
+    // The app's own native views.
+    mirror(&project.dir.join("ios"), &out.join("Sources/Native"))?;
     let screens = out.join("Sources/Screens");
     let mut files = Vec::new();
     for screen in &project.screens {

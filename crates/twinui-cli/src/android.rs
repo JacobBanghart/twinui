@@ -35,6 +35,7 @@ pub struct Options {
 
 /// Builds the Rust libraries and writes the Gradle project; returns its directory.
 pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String> {
+    project.check_natives("android/kotlin", "fun", twinui_dsl::kotlin::native_stubs)?;
     let out = project.out_dir("android");
     let package = project.package.as_str();
 
@@ -89,6 +90,9 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
         write(&module.join("build.gradle.kts"), library_module(&namespace, project.config.app.min_sdk, capability.meta.android_compose, &deps))?;
     }
 
+    // The app's own native views, in the app module beside the screens (outside their package
+    // directory, which holds only what's generated).
+    mirror(&project.dir.join("android/kotlin"), &out.join("app/src/main/kotlin/native"))?;
     app_module(project, options, &out.join("app"))?;
 
     let modules: Vec<String> = ["app", "bindings"]

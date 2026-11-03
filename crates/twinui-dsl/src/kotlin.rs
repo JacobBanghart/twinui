@@ -1,7 +1,7 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Binding, ButtonStyle, Element, Screen, StackAlign, TextSource, TextStyle, ValueType};
+use crate::check::{ActionRef, Binding, ButtonStyle, Element, NativeArg, Screen, StackAlign, TextSource, TextStyle, ValueType};
 use crate::text::{Code, camel, kotlin_str, num, reindent};
 
 /// Where the generated Kotlin lives and what it links to.
@@ -397,6 +397,35 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
     code.finish()
 }
 
+/// The @Composable each `Native("Name", …)` in the screen calls, as a stub to start from:
+/// (name, Kotlin).
+pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
+    let mut stubs = Vec::new();
+    screen.root.visit(&mut |e| {
+        let Element::Native { name, args } = e else { return };
+        let mut params = Vec::new();
+        for (param, arg) in args {
+            let param = camel(&param.to_string());
+            match arg {
+                NativeArg::Value(bound) => params.push(format!("{param}: {}", kotlin_type(bound.ty(), screen))),
+                NativeArg::Bind(_, ty) => {
+                    let ty = kotlin_type(*ty, screen);
+                    let mut change = param.clone();
+                    change[..1].make_ascii_uppercase();
+                    params.push(format!("{param}: {ty}"));
+                    params.push(format!("on{change}Change: ({ty}) -> Unit"));
+                }
+                NativeArg::Action(_) => params.push(format!("{param}: () -> Unit")),
+                NativeArg::Str(_) => params.push(format!("{param}: String")),
+                NativeArg::Number(_) => params.push(format!("{param}: Double")),
+            }
+        }
+        params.push("modifier: Modifier = Modifier".into());
+        stubs.push((name.clone(), format!("@Composable\nfun {name}({}) {{ … }}", params.join(", "))));
+    });
+    stubs
+}
+
 fn kotlin_type(ty: ValueType, screen: &Screen) -> String {
     match ty {
         ValueType::String => "String".into(),
@@ -429,6 +458,15 @@ fn binding(binding: &Binding) -> String {
         ValueType::OptString => format!("({expr} ?: \"\")"),
         ValueType::Int | ValueType::Double => format!("{expr}.toString()"),
         _ => expr,
+    }
+}
+
+/// A binding's value as it is (not as text): what a Native view is passed.
+fn value(binding: &Binding) -> String {
+    match binding {
+        Binding::Field(name, _) | Binding::Getter(name, _) => format!("store.{}", camel(&name.to_string())),
+        Binding::Item(name) => name.to_string(),
+        Binding::ItemField(item, field, _) => format!("{item}.{}", camel(&field.to_string())),
     }
 }
 
@@ -1014,6 +1052,30 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     });
                 });
             });
+        }
+        Element::Native { name, args } => {
+            // The app's own @Composable (its crate's android/kotlin/, in the screens' package):
+            // each argument by name, and the modifier the element's place gives it.
+            code.line(format!("{name}("));
+            code.indent(|code| {
+                for (param, arg) in args {
+                    let param = camel(&param.to_string());
+                    match arg {
+                        NativeArg::Value(bound) => code.line(format!("{param} = {},", value(bound))),
+                        NativeArg::Bind(field, _) => {
+                            code.line(format!("{param} = store.{},", camel(&field.to_string())));
+                            let mut change = param.clone();
+                            change[..1].make_ascii_uppercase();
+                            code.line(format!("on{change}Change = {{ store.model.{}(it) }},", setter(field)));
+                        }
+                        NativeArg::Action(on) => code.line(format!("{param} = {{ {} }},", action(on))),
+                        NativeArg::Str(text) => code.line(format!("{param} = {},", kotlin_str(text))),
+                        NativeArg::Number(n) => code.line(format!("{param} = {}{},", num(*n), if n.fract() == 0.0 { ".0" } else { "" })),
+                    }
+                }
+                code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
+            });
+            code.line(")");
         }
         Element::Canvas { index, height, label, value } => {
             code.line("TwinCanvas(");

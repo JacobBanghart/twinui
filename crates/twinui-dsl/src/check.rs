@@ -318,6 +318,10 @@ pub enum Element {
         children: Vec<Element>,
     },
     Canvas { index: usize, height: f64, label: String, value: Option<Binding> },
+    /// `Native("Sparkline", values: points, on_tap: open)`: a view the app writes itself, a
+    /// @Composable in its crate's android/kotlin/ and a SwiftUI View in its ios/, for what no
+    /// element does. Each argument is passed by its name (camelCased), in the order written.
+    Native { name: String, args: Vec<(Ident, NativeArg)> },
     Spacer,
     /// A fixed gap: its height in a column, its width in a row.
     Gap(f64),
@@ -328,6 +332,30 @@ pub enum Element {
     /// A picture from a file (a path or a file:// URI) named by a String: a photo the user
     /// took. Nothing shows while it's empty or doesn't load.
     Photo { source: Binding, label: Option<TextSource>, size: f64, shape: Shape },
+}
+
+impl Binding {
+    /// The type of what it binds (a String row's item is a String).
+    pub fn ty(&self) -> ValueType {
+        match self {
+            Binding::Field(_, ty) | Binding::Getter(_, ty) | Binding::ItemField(_, _, ty) => *ty,
+            Binding::Item(_) => ValueType::String,
+        }
+    }
+}
+
+/// What a Native view is passed for one argument.
+pub enum NativeArg {
+    /// A field, a `&self` method or a row's item (or its record's field), of any type a view
+    /// binds: its value, passed again whenever it changes.
+    Value(Binding),
+    /// `bind(field)`: the value and a way to change it (Compose: `name` and `onNameChange`;
+    /// SwiftUI: a `Binding`).
+    Bind(Ident, ValueType),
+    /// An action: a callback (`() -> Unit`; with a row's index, the index bound in).
+    Action(ActionRef),
+    Str(String),
+    Number(f64),
 }
 
 /// A TextField drawn the app's way.
@@ -1162,6 +1190,66 @@ impl Checker<'_> {
         }
     }
 
+    /// One argument of a Native view: state (any type), `bind(field)`, an action, or a literal.
+    fn native_arg(&mut self, value: &Value) -> Option<NativeArg> {
+        match value {
+            Value::Str(lit) => Some(NativeArg::Str(lit.value())),
+            Value::Number(n, _) => Some(NativeArg::Number(*n)),
+            Value::Call(bind, args) if bind == "bind" => {
+                let [field] = &args[..] else {
+                    self.error(bind.span(), "`bind(field)` takes one field of the screen's struct");
+                    return None;
+                };
+                match self.field(field) {
+                    Some(Some(ty)) => {
+                        self.used_fields.push((field.clone(), ty, true));
+                        Some(NativeArg::Bind(field.clone(), ty))
+                    }
+                    _ => {
+                        self.error(field.span(), format!("`bind({field})` takes a field of the screen's struct of a type views bind"));
+                        None
+                    }
+                }
+            }
+            Value::Call(..) => self.action(value).map(NativeArg::Action),
+            Value::Path(item, field) => {
+                let scope = self.scopes.iter().rev().find(|s| s.item == *item)?;
+                let record = &self.records[scope.record?];
+                match record.fields.iter().find(|(f, _)| f == field) {
+                    Some((_, ty)) => Some(NativeArg::Value(Binding::ItemField(item.clone(), field.clone(), *ty))),
+                    None => {
+                        self.error(field.span(), format!("{} has no field `{field}`", record.name));
+                        None
+                    }
+                }
+            }
+            Value::Ident(name) => {
+                if self.scopes.iter().any(|s| s.item == *name && s.record.is_none()) {
+                    return Some(NativeArg::Value(Binding::Item(name.clone())));
+                }
+                if let Some(ty) = self.field(name) {
+                    let Some(ty) = ty else {
+                        self.error(name.span(), format!("`{name}` is of a type views can't bind"));
+                        return None;
+                    };
+                    self.used_fields.push((name.clone(), ty, false));
+                    return Some(NativeArg::Value(Binding::Field(name.clone(), ty)));
+                }
+                match self.method(name) {
+                    Some(MethodKind::Getter(ty)) => {
+                        self.used_getters.push(name.clone());
+                        Some(NativeArg::Value(Binding::Getter(name.clone(), ty)))
+                    }
+                    _ => self.action(value).map(NativeArg::Action),
+                }
+            }
+            other => {
+                self.error(other.span(), "a Native view takes state, `bind(field)`, an action, a string or a number");
+                None
+            }
+        }
+    }
+
     fn action(&mut self, value: &Value) -> Option<ActionRef> {
         let (name, args) = match value {
             Value::Ident(name) => (name, &[][..]),
@@ -1862,6 +1950,24 @@ impl Checker<'_> {
                 self.no_children(node);
                 Element::Divider { color, thickness }
             }
+            "Native" => {
+                let name = match args.positional(self, "the native view's name") {
+                    Some(Value::Str(lit)) if syn::parse_str::<Ident>(&lit.value()).is_ok() => lit.value(),
+                    Some(other) => {
+                        self.error(other.span(), "Native takes the view's name as a string: Native(\"Sparkline\", …)");
+                        String::new()
+                    }
+                    None => String::new(),
+                };
+                let mut passed = Vec::new();
+                for (param, value) in std::mem::take(&mut args.named) {
+                    if let Some(arg) = self.native_arg(value) {
+                        passed.push((param.clone(), arg));
+                    }
+                }
+                self.no_children(node);
+                Element::Native { name, args: passed }
+            }
             "Spacer" => {
                 let size = args.number(self, "size");
                 self.no_children(node);
@@ -1873,7 +1979,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Progress, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Photo, Icon, Spacer, Divider"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Progress, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Photo, Icon, Spacer, Divider, Native"),
                 );
                 Element::Spacer
             }

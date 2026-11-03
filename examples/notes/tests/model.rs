@@ -179,6 +179,12 @@ mod capabilities {
         let ongoing = phone.ongoing.lock().unwrap().clone().expect("an ongoing countdown");
         assert_eq!(ongoing.body, "1 note in orbit to work through");
         assert!(ongoing.ends_at_ms.unwrap() >= before + 60_000);
+        // The slider (a native view) sets the length through the field's setter.
+        model.set_focus_minutes(5.0);
+        model.focus();
+        let ongoing = phone.ongoing.lock().unwrap().clone().expect("an ongoing countdown");
+        assert!(ongoing.ends_at_ms.unwrap() >= before + 300_000);
+        assert_eq!(model.status_line(), "Focusing for 5 min");
         model.stop_focus();
         assert!(phone.ongoing.lock().unwrap().is_none());
 
