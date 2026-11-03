@@ -17,6 +17,7 @@
 
 mod ast;
 mod check;
+mod expr;
 pub mod kotlin;
 pub mod reference;
 pub mod rust;

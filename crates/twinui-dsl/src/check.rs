@@ -21,6 +21,8 @@ pub enum ValueType {
     StringList,
     /// `Vec<R>` of the screen's record `R` (an index into [`Screen::records`]).
     RecordList(usize),
+    /// A row expression's values, one per row of its list (`if !step.hint.is_empty()`).
+    BoolList,
 }
 
 impl ValueType {
@@ -42,6 +44,7 @@ impl ValueType {
             ValueType::Double => "f64",
             ValueType::StringList => "Vec<String>",
             ValueType::RecordList(_) => "a Vec of records",
+            ValueType::BoolList => "Vec<bool>",
         }
     }
 }
@@ -78,6 +81,9 @@ pub struct Screen {
     pub tokens: Vec<TokenDoc>,
     /// The components the screen declares (in the macro's input).
     pub components: Vec<Ident>,
+    /// The view's Rust expressions, each a method of the state struct (its getter is in
+    /// `getters`): rustc checks them where they're written.
+    pub exprs: Vec<proc_macro2::TokenStream>,
 }
 
 pub struct Record {
@@ -177,6 +183,9 @@ pub enum Binding {
     Item(Ident),
     /// `note.text`: a field of a List row's record.
     ItemField(Ident, Ident, ValueType),
+    /// A row expression's text (`format!("{}.", step.number)`): the getter listing it for every
+    /// row, read at the row's index.
+    RowExpr(Ident, Ident),
 }
 
 pub enum TextSource {
@@ -273,8 +282,9 @@ pub enum Element {
         children: Vec<Element>,
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
-    /// With `field`, the condition is that bool field of the row item named `condition`.
-    If { condition: Ident, field: Option<Ident>, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
+    /// With `field`, the condition is that bool field of the row item named `condition`; with
+    /// `index`, `condition` is a row expression's getter, read at that row index.
+    If { condition: Ident, field: Option<Ident>, index: Option<Ident>, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
     /// `for item in items { … }`: the children once per item, laid out by the parent (not lazy;
     /// for long lists use List).
     /// `reorder`: long-press a row and drag it; the action gets (from, to) when it's dropped.
@@ -554,6 +564,8 @@ pub struct Partial {
     pub refs: Vec<ViewRef>,
     pub tokens: Vec<TokenDoc>,
     pub components: Vec<Ident>,
+    /// The view's expressions as methods, so the editor sees them while the screen is fixed.
+    pub exprs: Vec<proc_macro2::TokenStream>,
 }
 
 /// A theme token the view names, with what it is (for the editor's hover).
@@ -565,7 +577,7 @@ pub struct TokenDoc {
 
 /// [`check`], with a [`Partial`] alongside the errors.
 pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (syn::Error, Box<Partial>)> {
-    let partial = |raw: &RawScreen, refs, tokens, components| {
+    let partial = |raw: &RawScreen, refs, tokens, components, exprs| {
         Box::new(Partial {
             name: raw.item_struct.ident.clone(),
             item_struct: raw.item_struct.clone(),
@@ -574,25 +586,26 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
             refs,
             tokens,
             components,
+            exprs,
         })
     };
     // Design tokens come with the crate's files, like Canvas shaders.
     let theme = match shader_root.map(crate::theme::Theme::load) {
         Some(Ok(theme)) => theme,
-        Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), partial(&raw, Vec::new(), Vec::new(), Vec::new()))),
+        Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new()))),
         None => crate::theme::Theme::default(),
     };
     // The crate's shared components (src/components.rs), then the screen's own.
     let shared = match shader_root {
         Some(root) => match crate::ast::shared_components(root) {
             Ok(shared) => shared,
-            Err(e) => return Err((syn::Error::new(raw.view_keyword, e.to_string()), partial(&raw, Vec::new(), Vec::new(), Vec::new()))),
+            Err(e) => return Err((syn::Error::new(raw.view_keyword, e.to_string()), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new()))),
         },
         None => Vec::new(),
     };
     for local in &raw.components {
         if shared.iter().any(|c| c.name == local.name) {
-            return Err((syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)), partial(&raw, Vec::new(), Vec::new(), Vec::new())));
+            return Err((syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new())));
         }
     }
     let has_components = !shared.is_empty();
@@ -650,7 +663,8 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
         for error in checker.errors.into_iter().skip(1) {
             all.combine(error);
         }
-        return Err((all, partial(&raw, checker.refs, tokens, local_components)));
+        let exprs = checker.exprs.iter().map(|e| e.method.clone()).collect();
+        return Err((all, partial(&raw, checker.refs, tokens, local_components, exprs)));
     }
 
     // Declaration order, so the generated code doesn't depend on the view's layout order.
@@ -674,6 +688,7 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
             _ => None,
         })
         .chain(checker.compares.iter().map(|c| Getter { name: c.name.clone(), ty: ValueType::Bool, equals: Some((c.path.clone(), c.value.clone())) }))
+        .chain(checker.exprs.iter().map(|e| Getter { name: e.name.clone(), ty: e.ty, equals: None }))
         .collect();
     let actions = checker
         .methods
@@ -709,6 +724,7 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
         refs: checker.refs,
         tokens,
         components: local_components,
+        exprs: checker.exprs.into_iter().map(|e| e.method).collect(),
     })
 }
 
@@ -741,6 +757,28 @@ struct Scope {
     index: Option<Ident>,
     /// The record the item is, or None for a String item.
     record: Option<usize>,
+    /// The field listed (`steps` in `for step in steps`): a row expression maps over it.
+    list: Ident,
+    /// A row expression read its value at the row's index: the element needs one, named
+    /// `twinRow` when the view didn't bind it.
+    rows_read: bool,
+}
+
+/// A Rust expression from the view, as a method of the state struct.
+struct ExprMethod {
+    name: Ident,
+    /// What it's the same as: (the list for a row expression, what it's read as, the tokens).
+    key: String,
+    ty: ValueType,
+    method: proc_macro2::TokenStream,
+}
+
+/// What a view expression is read as: the element decides, and the method's return type says
+/// so to rustc.
+#[derive(Clone, Copy, PartialEq)]
+enum Want {
+    Bool,
+    Text,
 }
 
 struct Checker<'a> {
@@ -773,6 +811,11 @@ struct Checker<'a> {
     shared_components: usize,
     /// The attributes theme.toml gave the element about to be checked (not written in the view).
     from_theme: Vec<String>,
+    /// The state struct's fields with their Rust types (an expression copies the Copy ones).
+    field_types: Vec<(Ident, Type)>,
+    /// The state struct's name.
+    screen: Option<Ident>,
+    exprs: Vec<ExprMethod>,
 }
 
 /// An element and the attributes it takes, with what each takes where the checker knows.
@@ -802,6 +845,9 @@ impl<'a> Checker<'a> {
             vocabulary: None,
             shared_components,
             from_theme: Vec::new(),
+            field_types: Vec::new(),
+            screen: None,
+            exprs: Vec::new(),
         }
     }
 
@@ -864,6 +910,7 @@ impl<'a> Checker<'a> {
     }
 
     fn read_struct(&mut self, item: &ItemStruct) {
+        self.screen = Some(item.ident.clone());
         if !item.generics.params.is_empty() {
             self.error(item.generics.span(), "a screen's state struct can't be generic");
         }
@@ -879,6 +926,7 @@ impl<'a> Checker<'a> {
                             self.held.push((name.clone(), record));
                         }
                     }
+                    self.field_types.push((name.clone(), field.ty.clone()));
                     self.fields.push((name, ty));
                 }
             }
@@ -1024,6 +1072,8 @@ impl<'a> Checker<'a> {
     /// exported name; with `rows`, `item.field` on a row's record too, as (item, field).
     fn condition(&mut self, value: &Value, what: &str, rows: bool) -> Option<(Ident, Option<Ident>)> {
         match value {
+            // Only `if` reads a row expression (at its index): see `if_condition`.
+            Value::Expr(expr) => self.expression(expr, Want::Bool, what, false).map(|(name, _)| (name, None)),
             Value::Ident(name) => {
                 match (self.field(name), self.method(name)) {
                     (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
@@ -1063,6 +1113,122 @@ impl<'a> Checker<'a> {
                 None
             }
         }
+    }
+
+    /// A Rust expression the view wrote, read as `want`: the name of the state's method that
+    /// computes it, and for a row expression the row index the native code reads it at (the
+    /// method lists the value for every row). The checker resolves the names it reads (fields
+    /// of the state, the row's item and index) and reports the ones that aren't there; rustc
+    /// checks the rest, at the expression's own tokens.
+    fn expression(&mut self, expr: &syn::Expr, want: Want, what: &str, rows: bool) -> Option<(Ident, Option<Ident>)> {
+        let screen = self.screen.clone()?;
+        let mut known: Vec<String> = self.fields.iter().map(|(f, _)| f.to_string()).collect();
+        known.extend(self.scopes.iter().flat_map(|s| std::iter::once(s.item.to_string()).chain(s.index.as_ref().map(Ident::to_string))));
+        let mut fields: Vec<Ident> = Vec::new();
+        let mut row: Option<usize> = None;
+        let mut ok = true;
+        for name in crate::expr::free_names(expr, &known) {
+            let written = name.to_string();
+            // `self.method()`, consts and enum variants (`FOUND`, `None`), `_`.
+            if written == "self" || written.starts_with(|c: char| c.is_uppercase() || c == '_') {
+                continue;
+            }
+            if let Some(at) = self.scopes.iter().rposition(|s| s.item == name || s.index.as_ref() == Some(&name)) {
+                if row.is_some_and(|r| r != at) {
+                    self.error(name.span(), format!("{what}: an expression reads one list's rows; `{name}` is another list's"));
+                    ok = false;
+                }
+                row = Some(at);
+                continue;
+            }
+            if self.fields.iter().any(|(f, _)| *f == name) {
+                if !fields.contains(&name) {
+                    fields.push(name);
+                }
+                continue;
+            }
+            if self.methods.iter().any(|m| m.name == name) {
+                self.error(name.span(), format!("`{name}` is a method of {screen}: call it as `self.{name}()`"));
+                ok = false;
+                continue;
+            }
+            let mut names: Vec<String> = self.fields.iter().map(|(f, _)| f.to_string()).collect();
+            names.extend(self.scopes.iter().flat_map(|s| std::iter::once(s.item.to_string()).chain(s.index.as_ref().map(Ident::to_string))));
+            let guess = guess(&names, &written);
+            self.error(
+                name.span(),
+                format!("no field `{name}` on {screen}{guess}{}; anything else an expression names needs its path (`crate::{name}`)", hint(&names)),
+            );
+            ok = false;
+        }
+        if !ok {
+            return None;
+        }
+        if row.is_some() && !rows {
+            self.error(syn::spanned::Spanned::span(expr), format!("{what} can't read a row's item in an expression yet; use it in an `if` or a Text"));
+            return None;
+        }
+        let binds: Vec<proc_macro2::TokenStream> = fields
+            .iter()
+            .map(|field| match self.field_types.iter().find(|(f, _)| f == field) {
+                Some((_, ty)) if crate::expr::is_copy(ty) => quote::quote!(let #field = self.#field;),
+                _ => quote::quote!(let #field = &self.#field;),
+            })
+            .collect();
+        let (first, _) = crate::expr::ends(expr);
+        let (ret, value) = match want {
+            Want::Bool => (quote::quote_spanned!(first=> bool), quote::quote!(#expr)),
+            Want::Text => (quote::quote!(::std::string::String), crate::expr::as_text(expr)),
+        };
+        let tokens = quote::ToTokens::to_token_stream(expr).to_string();
+        let (key, ty, index) = match row {
+            Some(at) => {
+                let scope = &mut self.scopes[at];
+                scope.rows_read = true;
+                let index = scope.index.clone().unwrap_or_else(|| Ident::new(ROW_INDEX, scope.item.span()));
+                let ty = if want == Want::Bool { ValueType::BoolList } else { ValueType::StringList };
+                (format!("{}/{}/{tokens}", scope.list, want == Want::Bool), ty, Some(index))
+            }
+            None => (format!("/{}/{tokens}", want == Want::Bool), if want == Want::Bool { ValueType::Bool } else { ValueType::String }, None),
+        };
+        if let Some(existing) = self.exprs.iter().find(|e| e.key == key) {
+            return Some((existing.name.clone(), index));
+        }
+        let base = format!("expr_{}", crate::expr::slug(expr));
+        let mut name = base.clone();
+        let mut n = 1;
+        while self.exprs.iter().any(|e| e.name == name) {
+            n += 1;
+            name = format!("{base}_{n}");
+        }
+        let name = Ident::new(&name, first);
+        let attrs = quote::quote! {
+            #[doc(hidden)]
+            #[allow(unused_variables, unused_parens, clippy::all)]
+        };
+        let method = match row {
+            Some(at) => {
+                let scope = &self.scopes[at];
+                let (list, item) = (&scope.list, &scope.item);
+                let index = scope.index.clone().map_or_else(|| quote::quote!(_), |i| quote::quote!(#i));
+                quote::quote! {
+                    #attrs
+                    fn #name(&self) -> ::std::vec::Vec<#ret> {
+                        #(#binds)*
+                        self.#list.iter().enumerate().map(|(#index, #item)| -> #ret { #value }).collect()
+                    }
+                }
+            }
+            None => quote::quote! {
+                #attrs
+                fn #name(&self) -> #ret {
+                    #(#binds)*
+                    #value
+                }
+            },
+        };
+        self.exprs.push(ExprMethod { name: name.clone(), key, ty, method });
+        Some((name, index))
     }
 
     /// `role == "family"` (`op` "==") or `set(role, "family")` (`op` "set"): the method the
@@ -1136,7 +1302,8 @@ impl<'a> Checker<'a> {
                 binding @ (Binding::Field(_, ValueType::String)
                 | Binding::Getter(_, ValueType::String)
                 | Binding::Item(_)
-                | Binding::ItemField(_, _, ValueType::String)) => Some(TextSource::Bound(binding)),
+                | Binding::ItemField(_, _, ValueType::String)
+                | Binding::RowExpr(..)) => Some(TextSource::Bound(binding)),
                 _ => {
                     self.error(other.span(), "`id:` takes a string literal or a String to bind");
                     None
@@ -1147,6 +1314,12 @@ impl<'a> Checker<'a> {
 
     fn text_binding(&mut self, value: &Value) -> Option<Binding> {
         let name = match value {
+            Value::Expr(expr) => {
+                return match self.expression(expr, Want::Text, "Text", true)? {
+                    (name, None) => Some(Binding::Getter(name, ValueType::String)),
+                    (name, Some(index)) => Some(Binding::RowExpr(name, index)),
+                };
+            }
             Value::Ident(name) => name,
             Value::Path(item, field) => {
                 return match self.held_path(item, field) {
@@ -1347,10 +1520,19 @@ impl<'a> Checker<'a> {
         let element = match kind.as_str() {
             "if" => {
                 let (negated, test) = node.condition.clone().expect("if has a condition");
-                let (name, field) = self.condition(&test, "`if`", true).unwrap_or_else(|| (node.kind.clone(), None));
+                let (name, field, index) = match &test {
+                    Value::Expr(expr) => match self.expression(expr, Want::Bool, "`if`", true) {
+                        Some((name, index)) => (name, None, index),
+                        None => (node.kind.clone(), None, None),
+                    },
+                    _ => {
+                        let (name, field) = self.condition(&test, "`if`", true).unwrap_or_else(|| (node.kind.clone(), None));
+                        (name, field, None)
+                    }
+                };
                 let then = self.children(node);
                 let otherwise = node.else_children.iter().map(|c| self.element(c)).collect();
-                Element::If { condition: name, field, negated, then, otherwise }
+                Element::If { condition: name, field, index, negated, then, otherwise }
             }
             "for" => {
                 let field = match args.positional.next() {
@@ -1380,16 +1562,16 @@ impl<'a> Checker<'a> {
                     }
                     None => None,
                 };
-                self.scopes.push(Scope { item: item.clone(), index: index.clone(), record });
+                self.scopes.push(Scope { item: item.clone(), index: index.clone(), record, list: field.clone(), rows_read: false });
                 let children = self.children(node);
-                self.scopes.pop();
+                let index = row_index(index, self.scopes.pop());
                 Element::For { field, item, index, reorder, children }
             }
             "Icon" => {
                 let (name, bound) = match args.positional(self, "the symbol's name") {
                     Some(Value::Str(lit)) => (lit.value(), None),
                     Some(other) => match self.text_binding(&other) {
-                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String))) => (String::new(), Some(binding)),
+                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String) | Binding::RowExpr(..))) => (String::new(), Some(binding)),
                         _ => {
                             self.error(other.span(), "Icon takes a symbol name, or a String to bind");
                             (String::new(), None)
@@ -1798,11 +1980,17 @@ impl<'a> Checker<'a> {
                     }
                     [_, extra, ..] => self.error(extra.kind.span(), "a List has one `header { … }`"),
                 }
-                self.scopes.push(Scope { item: item.clone(), index: index.clone(), record });
+                self.scopes.push(Scope {
+                    item: item.clone(),
+                    index: index.clone(),
+                    record,
+                    list: field.clone().unwrap_or_else(|| node.kind.clone()),
+                    rows_read: false,
+                });
                 self.scrolls += 1;
                 let children: Vec<Element> = row_nodes.iter().map(|c| self.element(c)).collect();
                 self.scrolls -= 1;
-                self.scopes.pop();
+                let index = row_index(index, self.scopes.pop());
                 if children.is_empty() {
                     self.error(node.kind.span(), "a List needs a row: `{ Text(item) }`");
                 }
@@ -1932,7 +2120,7 @@ impl<'a> Checker<'a> {
             "Photo" => {
                 let source = match args.positional(self, "the photo's file") {
                     Some(value) => match self.text_binding(&value) {
-                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String))) => Some(binding),
+                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String) | Binding::RowExpr(..))) => Some(binding),
                         _ => {
                             self.error(value.span(), "Photo takes a String with a file's path or file:// URI");
                             None
@@ -2174,6 +2362,9 @@ impl<'a> Checker<'a> {
         }
         for canvas in 0..self.canvases.len() {
             add(format!("canvas_{canvas}"), &mut exported);
+        }
+        for expr in &self.exprs {
+            add(expr.name.to_string(), &mut exported);
         }
         for name in collisions {
             self.error(span, format!("the generated model would have two `{name}` methods; rename the field or method"));
@@ -2432,9 +2623,21 @@ fn clone_value(value: &Value) -> Value {
         Value::Call(ident, args) => Value::Call(ident.clone(), args.clone()),
         Value::Path(item, field) => Value::Path(item.clone(), field.clone()),
         Value::Translated(key) => Value::Translated(key.clone()),
-        Value::Equals(..) | Value::Set(..) => value.clone(),
+        Value::Equals(..) | Value::Set(..) | Value::Expr(..) => value.clone(),
     }
 }
+
+/// A row element's index after its rows were checked: `twinRow` when a row expression reads
+/// one and the view didn't name it.
+fn row_index(index: Option<Ident>, scope: Option<Scope>) -> Option<Ident> {
+    match (index, scope) {
+        (None, Some(scope)) if scope.rows_read => Some(Ident::new(ROW_INDEX, scope.item.span())),
+        (index, _) => index,
+    }
+}
+
+/// The row index a row expression's value is read at, when the view didn't bind one.
+const ROW_INDEX: &str = "twinRow";
 
 /// The exported name of `holder.field`, a field of a record the state holds.
 fn held_name(holder: &Ident, field: &Ident) -> Ident {
