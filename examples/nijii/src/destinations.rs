@@ -30,6 +30,14 @@ twinui::screen! {
         show_form: bool,
         editing: Option<DestinationEntity>,
         viewing: Option<usize>,
+        form: PlaceForm,
+        categories: Vec<Category>,
+        /// The form as opened, to tell whether leaving loses edits.
+        opened_as: PlaceForm,
+    }
+
+    /// The add/edit form.
+    struct PlaceForm {
         name: String,
         address: String,
         category: String,
@@ -38,8 +46,6 @@ twinui::screen! {
         reason: String,
         distance: String,
         notes: String,
-        categories: Vec<Category>,
-        opened_as: String,
     }
 
     /// A row: what it shows, and its test IDs.
@@ -120,7 +126,7 @@ twinui::screen! {
                 self.viewing = None;
             } else if !self.show_form {
                 twinui::navigation::back();
-            } else if self.snapshot() == self.opened_as {
+            } else if self.form == self.opened_as {
                 self.close();
             } else {
                 twinui::dialog::confirm(
@@ -157,30 +163,26 @@ twinui::screen! {
         fn open(&mut self, d: Option<DestinationEntity>) {
             let e = d.clone().unwrap_or_default();
             let (label, notes) = parse_other_label(e.category.as_deref(), e.notes.as_deref().unwrap_or(""));
-            self.name = e.name.clone();
-            self.address = e.address.clone().unwrap_or_default();
-            self.category = e.category.clone().filter(|c| CATEGORIES.iter().any(|(k, _)| k == c)).unwrap_or_else(|| "other".into());
-            self.risk = e.risk_level.clone().filter(|r| RISKS.contains(&r.as_str())).unwrap_or_else(|| "medium".into());
-            self.other_label = label;
-            self.reason = e.reason.clone().unwrap_or_default();
-            self.distance = e.distance_from_home.clone().unwrap_or_default();
-            self.notes = notes;
+            self.form = PlaceForm {
+                name: e.name.clone(),
+                address: e.address.clone().unwrap_or_default(),
+                category: e.category.clone().filter(|c| CATEGORIES.iter().any(|(k, _)| k == c)).unwrap_or_else(|| "other".into()),
+                risk: e.risk_level.clone().filter(|r| RISKS.contains(&r.as_str())).unwrap_or_else(|| "medium".into()),
+                other_label: label,
+                reason: e.reason.clone().unwrap_or_default(),
+                distance: e.distance_from_home.clone().unwrap_or_default(),
+                notes,
+            };
             self.editing = d;
             self.viewing = None;
             self.rebuild_categories();
-            self.opened_as = self.snapshot();
+            self.opened_as = self.form.clone();
             self.show_form = true;
         }
 
         fn close(&mut self) {
             self.show_form = false;
             self.editing = None;
-        }
-
-        fn snapshot(&self) -> String {
-            [&self.name, &self.address, &self.category, &self.risk, &self.other_label, &self.reason, &self.distance, &self.notes]
-                .map(|s| s.as_str())
-                .join("\n")
         }
 
         fn rebuild_categories(&mut self) {
@@ -190,7 +192,7 @@ twinui::screen! {
                     words: tr("destinations", &format!("categories.{key}")),
                     icon: (*icon).into(),
                     tag: format!("destinations-form-category-{key}"),
-                    chosen: self.category == *key,
+                    chosen: self.form.category == *key,
                     water: *key == "water",
                 })
                 .collect();
@@ -198,35 +200,27 @@ twinui::screen! {
 
         fn choose_category(&mut self, index: u32) {
             if let Some((key, _)) = CATEGORIES.get(index as usize) {
-                self.category = (*key).into();
+                self.form.category = (*key).into();
                 self.rebuild_categories();
             }
         }
 
-        fn is_water(&self) -> bool { self.category == "water" }
-        fn is_other(&self) -> bool { self.category == "other" }
-        fn risk_high(&self) -> bool { self.risk == "high" }
-        fn risk_medium(&self) -> bool { self.risk == "medium" }
-        fn risk_low(&self) -> bool { self.risk == "low" }
-        fn choose_high(&mut self) { self.risk = "high".into(); }
-        fn choose_medium(&mut self) { self.risk = "medium".into(); }
-        fn choose_low(&mut self) { self.risk = "low".into(); }
-
         fn save(&mut self) {
-            if self.name.trim().is_empty() {
+            let form = &self.form;
+            if form.name.trim().is_empty() {
                 twinui::dialog::alert(&tr("common", "required"), &tr("destinations", "errors.nameRequired"), &tr("common", "ok"));
                 return;
             }
-            let notes = if self.category == "other" { notes_with_other_label(&self.other_label, &self.notes) } else { self.notes.clone() };
+            let notes = if form.category == "other" { notes_with_other_label(&form.other_label, &form.notes) } else { form.notes.clone() };
             let some = |s: &str| Some(s.to_owned()).filter(|s| !s.is_empty());
             let base = self.editing.clone().unwrap_or_default();
             let d = DestinationEntity {
-                name: self.name.clone(),
-                address: some(&self.address),
-                category: Some(self.category.clone()),
-                risk_level: Some(self.risk.clone()),
-                reason: some(&self.reason),
-                distance_from_home: some(&self.distance),
+                name: form.name.clone(),
+                address: some(&form.address),
+                category: Some(form.category.clone()),
+                risk_level: Some(form.risk.clone()),
+                reason: some(&form.reason),
+                distance_from_home: some(&form.distance),
                 notes: some(&notes),
                 ..base
             };
@@ -240,7 +234,7 @@ twinui::screen! {
             match saved {
                 Ok(()) => {
                     analytics::track(Event::DestinationSaved, json!({
-                        "is_edit": self.editing.is_some(), "category": self.category, "risk_level": self.risk,
+                        "is_edit": self.editing.is_some(), "category": self.form.category, "risk_level": self.form.risk,
                     }));
                     self.reload();
                     self.close();
@@ -365,7 +359,7 @@ twinui::screen! {
                     Spacer(size: sm)
                     Text(t("destinations:form.hint"), style: body, color: text_secondary)
                     Spacer(size: xl)
-                    Field(label: t("destinations:form.nameLabel"), value: name, hint: t("destinations:form.namePlaceholder"),
+                    Field(label: t("destinations:form.nameLabel"), value: form.name, hint: t("destinations:form.namePlaceholder"),
                           tag: "destinations-form-name")
                     Text(t("destinations:form.categoryLabel"), style: body_bold, color: text)
                     Spacer(size: xs)
@@ -400,7 +394,7 @@ twinui::screen! {
                             }
                         }
                     }
-                    if is_water {
+                    if form.category == "water" {
                         Spacer(size: sm)
                         Card(radius: radius_md, background: warning_wash, border: warning_wash, padding: 10, spacing: 0) {
                             Row(spacing: sm) {
@@ -409,30 +403,30 @@ twinui::screen! {
                             }
                         }
                     }
-                    if is_other {
+                    if form.category == "other" {
                         Spacer(size: sm)
-                        Field(label: t("destinations:form.otherCategoryLabel"), value: other_label,
+                        Field(label: t("destinations:form.otherCategoryLabel"), value: form.other_label,
                               hint: t("destinations:form.otherCategoryPlaceholder"), tag: "destinations-form-other-category")
                     }
                     Spacer(size: lg)
                     Text(t("destinations:form.riskLabel"), style: body_bold, color: text)
                     Spacer(size: xs)
                     Row(spacing: md) {
-                        RiskChoice(words: t("destinations:riskLevels.high"), tag: "destinations-form-risk-high", chosen: risk_high,
-                                   tap: choose_high, fill: error)
+                        RiskChoice(words: t("destinations:riskLevels.high"), tag: "destinations-form-risk-high",
+                                   chosen: form.risk == "high", tap: set(form.risk, "high"), fill: error)
                         RiskChoice(words: t("destinations:riskLevels.medium"), tag: "destinations-form-risk-medium",
-                                   chosen: risk_medium, tap: choose_medium, fill: warning)
-                        RiskChoice(words: t("destinations:riskLevels.low"), tag: "destinations-form-risk-low", chosen: risk_low,
-                                   tap: choose_low, fill: success)
+                                   chosen: form.risk == "medium", tap: set(form.risk, "medium"), fill: warning)
+                        RiskChoice(words: t("destinations:riskLevels.low"), tag: "destinations-form-risk-low",
+                                   chosen: form.risk == "low", tap: set(form.risk, "low"), fill: success)
                     }
                     Spacer(size: lg)
-                    Area(label: t("destinations:form.addressLabel"), value: address, hint: t("destinations:form.addressPlaceholder"),
+                    Area(label: t("destinations:form.addressLabel"), value: form.address, hint: t("destinations:form.addressPlaceholder"),
                          tag: "destinations-form-address")
-                    Field(label: t("destinations:form.distanceLabel"), value: distance,
+                    Field(label: t("destinations:form.distanceLabel"), value: form.distance,
                           hint: t("destinations:form.distancePlaceholder"), tag: "destinations-form-distance")
-                    Area(label: t("destinations:form.whyLabel"), value: reason, hint: t("destinations:form.whyPlaceholder"),
+                    Area(label: t("destinations:form.whyLabel"), value: form.reason, hint: t("destinations:form.whyPlaceholder"),
                          tag: "destinations-form-reason")
-                    Area(label: t("destinations:form.notesLabel"), value: notes, hint: t("destinations:form.notesPlaceholder"),
+                    Area(label: t("destinations:form.notesLabel"), value: form.notes, hint: t("destinations:form.notesPlaceholder"),
                          tag: "destinations-form-notes")
                     if is_editing {
                         DeleteButton(words: t("destinations:deleteModal.title"), tag: "destinations-form-delete", tap: delete)
