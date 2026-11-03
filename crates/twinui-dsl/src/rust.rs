@@ -62,6 +62,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
             let value = read_getter(g);
             quote!(#getter: #value,)
         }));
+    let all_names: Vec<String> = snapshot_fields.clone().map(|(field, _)| field.to_string()).collect();
     let snapshot_diffs = snapshot_fields.map(|(field, _)| {
         let label = field.to_string();
         quote! {
@@ -218,6 +219,10 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let components_watch = screen.has_components.then(|| quote! {
         const _: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/components.rs"));
     });
+    let catalog_watch = screen.catalog_files.iter().map(|file| {
+        let path = file.display().to_string();
+        quote! { const _: &str = include_str!(#path); }
+    });
     let asset_watch = screen.assets().into_iter().map(|asset| {
         let path = format!("/assets/{}", asset.file);
         quote! { const _: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), #path)); }
@@ -233,6 +238,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         #theme_watch
         #components_watch
         #(#asset_watch)*
+        #(#catalog_watch)*
 
         #derive_default
         #item_struct
@@ -314,6 +320,21 @@ pub fn emit(screen: &Screen) -> TokenStream {
             }
         }
 
+        impl #private::Refresh for #model {
+            fn refresh(&self) {
+                // In one of its own actions (one that chose a language) the state is locked:
+                // that action's own change tells the stores.
+                if let ::std::result::Result::Err(#private::TryLockError::WouldBlock) = self.state.try_lock() {
+                    return;
+                }
+                let names: ::std::vec::Vec<::std::string::String> = ::std::vec![#(::std::string::String::from(#all_names)),*];
+                let observers = self.observers.lock().unwrap_or_else(#private::PoisonError::into_inner).clone();
+                for observer in observers {
+                    observer.changed(names.clone());
+                }
+            }
+        }
+
         static #shared: #private::OnceLock<#private::Arc<#model>> = #private::OnceLock::new(); 
         impl #name {
             /// This screen's route: `twinui::navigation::push(…::ROUTE)`.
@@ -327,7 +348,12 @@ pub fn emit(screen: &Screen) -> TokenStream {
             /// other screens' actions update.
             #[uniffi::constructor]
             pub fn shared() -> #private::Arc<Self> {
-                #private::Arc::clone(#shared.get_or_init(Self::new))
+                #private::Arc::clone(#shared.get_or_init(|| {
+                    let model = Self::new();
+                    // A new language re-reads everything the screen shows.
+                    #private::refresh_on_language(model.clone());
+                    model
+                }))
             }
 
             /// A model of its own (tests); the app's screens use [`Self::shared`].
