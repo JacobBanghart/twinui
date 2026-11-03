@@ -119,7 +119,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.draw.alpha",
     "androidx.compose.ui.graphics.SolidColor",
     "androidx.compose.ui.text.input.KeyboardCapitalization",
-    "uniffi.twinui.translate",
+    "dev.twinui.runtime.translated",
     "androidx.compose.foundation.layout.WindowInsets",
     "androidx.compose.foundation.layout.WindowInsetsSides",
     "androidx.compose.foundation.layout.asPaddingValues",
@@ -338,7 +338,8 @@ fn words(source: &TextSource) -> String {
     match source {
         TextSource::Literal(text) => kotlin_str(text),
         TextSource::Bound(bound) => binding(bound),
-        TextSource::Translated(key) => format!("translate({})", kotlin_str(key)),
+        // Through the runtime, which re-reads it when the language changes.
+        TextSource::Translated(key) => format!("translated({})", kotlin_str(key)),
     }
 }
 
