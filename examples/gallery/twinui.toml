@@ -1,0 +1,12 @@
+# The coverage app: not something to ship. crates/twinui-dsl/tests/coverage.rs fails when the
+# checker accepts an element, attribute or keyword this crate doesn't use, so every construct
+# the Kotlin and Swift emitters can write is compiled whenever this app is built.
+
+[app]
+id = "dev.twinui.gallery"
+name = "twinui Gallery"
+version = "0.1.0"
+build = 1
+root = "Gallery"
+start = "start"
+links = ["twinui-gallery"]
