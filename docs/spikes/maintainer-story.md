@@ -145,8 +145,8 @@ changelog, an escape hatch, and split view bodies so apps can't hit method-size 
 | 6d7a019 | `scripts/swift-check-linux`: parse all Swift, typecheck bindings and stores, Swift 5 and 6 |
 | 411b12b | Goldens for every example app's generated Compose, SwiftUI and Tokens |
 | cea1ae9 | `twinui doctor`; generate/build/run refuse a CLI that isn't the app's twinui |
-| (CI) | `.github/workflows/ci.yml`: rust, android ×4, swift-linux, ios ×3 (macOS) — actionlint-clean, never run |
-| (docs) | docs/upgrading.md; this report |
+| cb979a9 | `.github/workflows/ci.yml`: rust, android ×4, swift-linux, ios ×3 (macOS) — actionlint-clean, never run |
+| e1a5d2a | docs/upgrading.md; this report; README lists the gallery and `twinui doctor` |
 
 ## Open questions
 
