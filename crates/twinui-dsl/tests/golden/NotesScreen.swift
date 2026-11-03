@@ -84,7 +84,6 @@ extension NotesCanvas0: TwinSurfaceTarget {}
 
 struct NotesScreen: View {
     var store: NotesStore = .shared
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         List {
@@ -203,7 +202,9 @@ struct NotesScreen: View {
             }
         }
             .listStyle(.plain)
-            .onAppear { store.model.appeared() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.model.appeared() } }
+            .twinLifecycle(
+                route: "Notes",
+                onResume: { store.model.appeared() }
+            )
     }
 }

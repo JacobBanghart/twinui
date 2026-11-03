@@ -361,7 +361,7 @@ fn app_module(project: &Project, options: &Options, dir: &Path) -> Result<(), St
         deps.push("implementation(\"androidx.compose.material:material-icons-extended:1.7.8\")".into());
     }
     deps.push(format!("implementation(\"androidx.activity:activity-compose:{ACTIVITY_COMPOSE}\")"));
-    // LifecycleResumeEffect: screens' on_appear.
+    // The lifecycle in composition (the runtime's TwinScreenLifecycle).
     deps.push(format!("implementation(\"androidx.lifecycle:lifecycle-runtime-compose:{LIFECYCLE}\")"));
     let abis: Vec<String> = options.abis.iter().map(|a| kotlin_str(a)).collect();
     write(&dir.join("build.gradle.kts"), format!(

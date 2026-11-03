@@ -129,13 +129,6 @@ pub fn emit(screen: &Screen) -> String {
     code.line("");
     code.block(format!("struct {name}Screen: View"), "", |code| {
         code.line(format!("var store: {store} = .shared"));
-        if screen.on_appear.is_some() || screen.on_leave.is_some() {
-            code.line("@Environment(\\.scenePhase) private var scenePhase");
-        }
-        if screen.every_second.is_some() {
-            // Kept across renders: one made in `body` would start over at each one.
-            code.line("@State private var ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()");
-        }
         code.line("");
         code.block("var body: some View", "", |code| {
             element(code, &screen.root, Parent::Root);
@@ -156,32 +149,24 @@ pub fn emit(screen: &Screen) -> String {
                     });
                 });
             }
-            if let Some(action) = &screen.on_appear {
-                let call = format!("store.model.{}()", camel(&action.to_string()));
-                // When the screen shows, and every time the app comes back to the front.
+            if screen.hooks.any() {
+                // When each action runs is the runtime's (TwinLifecycle.swift), the same as on Android.
                 code.indent(|code| {
-                    code.line(format!(".onAppear {{ {call} }}"));
-                    code.line(format!(".onChange(of: scenePhase) {{ _, phase in if phase == .active {{ {call} }} }}"));
-                });
-            }
-            if let Some(action) = &screen.on_leave {
-                let call = format!("store.model.{}()", camel(&action.to_string()));
-                code.indent(|code| {
-                    code.line(format!(".onDisappear {{ {call} }}"));
-                    code.line(format!(".onChange(of: scenePhase) {{ _, phase in if phase == .background {{ {call} }} }}"));
+                    code.line(".twinLifecycle(");
+                    code.indent(|code| {
+                        let hooks = screen.hooks.named();
+                        code.line(format!("route: {}{}", swift_str(&name), if hooks.is_empty() { "" } else { "," }));
+                        for (i, (param, action)) in hooks.iter().enumerate() {
+                            let comma = if i + 1 < hooks.len() { "," } else { "" };
+                            code.line(format!("{param}: {{ store.model.{}() }}{comma}", camel(&action.to_string())));
+                        }
+                    });
+                    code.line(")");
                 });
             }
             if let Some(action) = &screen.on_back {
                 // The screen handles back itself: its own back button, no swipe.
                 code.indent(|code| code.line(format!(".navigationBarBackButtonHidden(true) // back: store.model.{}()", camel(&action.to_string()))));
-            }
-            if let Some(action) = &screen.every_second {
-                code.indent(|code| {
-                    code.line(format!(
-                        ".onReceive(ticker) {{ _ in store.model.{}() }}",
-                        camel(&action.to_string())
-                    ));
-                });
             }
         });
     });
