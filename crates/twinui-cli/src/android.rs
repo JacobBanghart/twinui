@@ -14,19 +14,19 @@ use camino::Utf8PathBuf;
 use crate::project::Project;
 use crate::util::{kotlin_str, mirror, run, write, xml};
 
-const AGP: &str = "9.4.1";
-const KOTLIN: &str = "2.4.20";
-const COMPOSE_BOM: &str = "2026.09.00";
-const ACTIVITY_COMPOSE: &str = "1.13.0";
-const CORE_KTX: &str = "1.18.0";
-const LIFECYCLE: &str = "2.9.4";
-const JNA: &str = "5.17.0";
-const COMPILE_SDK: u32 = 37;
-const TARGET_SDK: u32 = 36;
+pub(crate) const AGP: &str = "9.4.1";
+pub(crate) const KOTLIN: &str = "2.4.20";
+pub(crate) const COMPOSE_BOM: &str = "2026.09.00";
+pub(crate) const ACTIVITY_COMPOSE: &str = "1.13.0";
+pub(crate) const CORE_KTX: &str = "1.18.0";
+pub(crate) const LIFECYCLE: &str = "2.9.4";
+pub(crate) const JNA: &str = "5.17.0";
+pub(crate) const COMPILE_SDK: u32 = 37;
+pub(crate) const TARGET_SDK: u32 = 36;
 
 const GRADLEW: &[u8] = include_bytes!("../templates/android/gradlew");
 const WRAPPER_JAR: &[u8] = include_bytes!("../templates/android/gradle/wrapper/gradle-wrapper.jar");
-const WRAPPER_PROPERTIES: &[u8] = include_bytes!("../templates/android/gradle/wrapper/gradle-wrapper.properties");
+pub(crate) const WRAPPER_PROPERTIES: &[u8] = include_bytes!("../templates/android/gradle/wrapper/gradle-wrapper.properties");
 
 pub struct Options {
     pub abis: Vec<String>,

@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# What of the iOS side can be checked without a Mac: generates each app's iOS project, then with
+# the open-source Swift compiler (swiftc on the PATH, else the swift:latest container):
+#
+#   1. parses every Swift file twinui writes or ships (generated screens, App.swift, the runtime's
+#      and capabilities' ios/ sources, UniFFI's bindings): syntax only;
+#   2. typechecks each app's UniFFI bindings with their C headers (Foundation only), in Swift 5
+#      and Swift 6 language modes: this is where a C header clang rejects, or two crates' types
+#      sharing a name in the one app module, show up;
+#   3. typechecks each screen's store and observer relay (the half of a generated screen above
+#      `struct …Screen: View`) against those bindings, in both modes: every model call, type and
+#      Equatable the store relies on.
+#
+# Not checked: anything that imports SwiftUI or UIKit (the views, the runtime, the adapters).
+# Those exist only in Apple's SDKs; that needs xcodebuild on macOS (.github/workflows/ci.yml).
+#
+#   scripts/swift-check-linux [app …]      (default: every examples/* with a twinui.toml)
+
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+apps=("$@")
+if [ ${#apps[@]} -eq 0 ]; then
+  for dir in examples/*/; do
+    [ -f "$dir/twinui.toml" ] && apps+=("$(basename "$dir")")
+  done
+fi
+
+for app in "${apps[@]}"; do
+  nice -n 10 mise exec -- cargo run -q -p twinui-cli -- generate ios --app "examples/$app" >/dev/null
+done
+
+check=$(mktemp)
+trap 'rm -f "$check"' EXIT
+cat > "$check" <<'EOF'
+set -u
+fail=0
+work=$(mktemp -d)
+echo "swiftc: $(swiftc --version 2>&1 | head -1)"
+files=$(find target/twinui/*/ios/Sources crates/*/ios -name '*.swift' | sort)
+parsed=0
+for f in $files; do
+  if out=$(swiftc -parse "$f" 2>&1); then parsed=$((parsed + 1)); else echo "parse: $f"; echo "$out" | head -5; fail=1; fi
+done
+echo "parse: $parsed files ok"
+for app in "$@"; do
+  d=target/twinui/$app/ios
+  rm -rf "$work"/* && mkdir -p "$work/stores" && cp -r "$d/include" "$work/inc"
+  # The module map's `use "Darwin"` names a module Linux doesn't have.
+  sed -i '/use "Darwin"/d' "$work/inc/module.modulemap"
+  for f in "$d"/Sources/Screens/*Screen.swift; do
+    awk '/^struct [A-Za-z0-9_]+Screen: View/ {exit} {print}' "$f" \
+      | sed 's/^import SwiftUI$/import Foundation\nimport Observation/' > "$work/stores/$(basename "$f")"
+  done
+  # A canvas's store holds the runtime's frame gate and surface protocol: the real declarations.
+  awk '/^protocol TwinSurfaceTarget/,/^}/ {print} /^final class TwinFrameGate/,/^}/ {print}' \
+    crates/twinui/ios/TwinCanvas.swift | sed 's/fileprivate var/var/' > "$work/stores/TwinCanvasTypes.swift"
+  for mode in 5 6; do
+    if out=$(swiftc -typecheck -swift-version $mode -I "$work/inc" "$d"/Sources/Bindings/*.swift 2>&1); then
+      echo "$app: bindings typecheck (Swift $mode)"
+    else
+      echo "$app: bindings FAIL (Swift $mode)"; echo "$out" | grep -E 'error:' | head -10; fail=1
+    fi
+    if out=$(swiftc -typecheck -swift-version $mode -I "$work/inc" "$d"/Sources/Bindings/*.swift "$work"/stores/*.swift 2>&1); then
+      echo "$app: stores typecheck (Swift $mode, $(cat "$work"/stores/*.swift | wc -l) lines)"
+    else
+      echo "$app: stores FAIL (Swift $mode)"; echo "$out" | grep -E 'error:' | head -10; fail=1
+    fi
+  done
+done
+rm -rf "$work"
+exit $fail
+EOF
+
+if command -v swiftc >/dev/null; then
+  bash "$check" "${apps[@]}"
+else
+  docker run --rm -v "$root:/work:ro" -v "$check:/check.sh:ro" -w /work swift:latest bash /check.sh "${apps[@]}"
+fi

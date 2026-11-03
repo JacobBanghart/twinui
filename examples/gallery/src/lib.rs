@@ -1,0 +1,285 @@
+//! The coverage app: every element, attribute and keyword value `screen!` accepts, used at least
+//! once, in the parents that change what the emitters write (a Column, a Row, a rigid Card, a
+//! List row, a Modal). It's not a demo: it exists so that `twinui build android` (Gradle) and
+//! `twinui build ios` (xcodebuild) compile every construct the Kotlin and Swift emitters can
+//! produce. crates/twinui-dsl/tests/coverage.rs fails when the checker learns an attribute this
+//! file doesn't use yet.
+
+uniffi::setup_scaffolding!();
+
+/// twinui.toml `start`: a translator that shows a key's last part ("gallery:hello" → "hello").
+#[uniffi::export]
+pub fn start() {
+    twinui::i18n::set_translator(|key| key.rsplit(':').next().unwrap_or(key).to_owned());
+}
+
+twinui::screen! {
+    /// Every element but List (a List can't be inside a Scroll; Rows has it).
+    pub struct Gallery {
+        name: String,
+        nickname: Option<String>,
+        count: i32,
+        ratio: f64,
+        on: bool,
+        scrolled: bool,
+        open: bool,
+        strict: bool,
+        role: String,
+        photo: String,
+        symbol: String,
+        tag: String,
+        tiles: Vec<Tile>,
+        words: Vec<String>,
+        form: Form,
+        ticks: i32,
+    }
+
+    /// A listed record: every field type a record can have.
+    pub struct Tile {
+        pub title: String,
+        pub note: Option<String>,
+        pub done: bool,
+        pub score: i32,
+        pub weight: f64,
+    }
+
+    /// A held record: bound field by field, compared in Rust.
+    pub struct Form {
+        pub email: String,
+        pub agree: bool,
+        pub plan: String,
+    }
+
+    impl Gallery {
+        fn appeared(&mut self) {
+            if self.tiles.is_empty() {
+                self.name = "Gallery".into();
+                self.symbol = "star.fill".into();
+                self.tag = "gallery-bound-id".into();
+                self.words = vec!["one".into(), "two".into()];
+                self.tiles = vec![
+                    Tile { title: "First".into(), note: Some("a note".into()), done: true, score: 3, weight: 0.5 },
+                    Tile { title: "Second".into(), note: None, done: false, score: 7, weight: 1.5 },
+                ];
+            }
+        }
+        fn left(&mut self) {}
+        fn tick(&mut self) {
+            self.ticks += 1;
+        }
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+        fn submit(&mut self) {}
+        fn reformat(&mut self) {
+            self.name = self.name.trim_start().to_owned();
+        }
+        fn show(&mut self) {
+            self.open = true;
+        }
+        fn dismiss(&mut self) {
+            self.open = false;
+        }
+        fn remove(&mut self, index: u32) {
+            if (index as usize) < self.tiles.len() {
+                self.tiles.remove(index as usize);
+            }
+        }
+        fn moved(&mut self, from: u32, to: u32) {
+            let (from, to) = (from as usize, to as usize);
+            if from < self.tiles.len() && to < self.tiles.len() {
+                let tile = self.tiles.remove(from);
+                self.tiles.insert(to, tile);
+            }
+        }
+        fn rows(&mut self) {
+            twinui::navigation::push(Rows::ROUTE);
+        }
+        fn has_tiles(&self) -> bool {
+            !self.tiles.is_empty()
+        }
+        fn progress(&self) -> f64 {
+            (self.ticks % 10) as f64 / 10.0
+        }
+        fn summary(&self) -> String {
+            format!("{} tiles", self.tiles.len())
+        }
+        fn label(&self) -> String {
+            format!("{} ticks", self.ticks)
+        }
+        fn animating(&self) -> bool {
+            self.on
+        }
+        pub fn uniforms(&self) -> [f32; 4] {
+            [self.ticks as f32, 0.0, 0.0, 0.0]
+        }
+    }
+
+    // A screen-local component, with an optional parameter.
+    component Pill(words, tap, chosen, tint?) {
+        if chosen {
+            Button(words, action: tap, style: prominent)
+        } else {
+            Button(words, action: tap, style: plain, label: tint)
+        }
+    }
+
+    view(on_appear: appeared, on_leave: left, every_second: tick, on_back: back) {
+        Scroll(spacing: md, padding: 0, padding_x: lg, padding_y: sm, align: start, background: card,
+               scrolled: scrolled, id: "gallery-scroll") {
+            Caption(words: "Text")
+            Text("Literal", style: title, color: accent, weight: regular, id: "gallery-text")
+            Text(t("gallery:translated"), style: headline, weight: medium)
+            Text(name, style: body, weight: semibold, upper: true, lines: 1, tracking: 1.5, align: center)
+            Text(nickname, style: caption, weight: bold, italic: true, strike: true)
+            Text(count, style: label)
+            Text(ratio, align: start)
+            Text(summary)
+            if !scrolled { Caption(words: "Scroll for more", lines: 2) }
+
+            Caption(words: "Rows, stacks and flows")
+            Row(spacing: sm, align: start, id: "gallery-row") {
+                Text("Fills the row")
+                Text("Natural width", style: caption)
+                TextField(name, placeholder: "In a row")
+                Divider(color: muted, thickness: 2, id: "gallery-vertical-rule")
+                Spacer()
+            }
+            Row(spacing: 0, align: center) { Text("Centered") }
+            Row(align: top) {
+                Text("Top")
+                Column(spacing: 2, padding: 4, align: center, background: card, id: "gallery-column") {
+                    Text("A")
+                    Text("B")
+                }
+                Column(align: start) { Text("C") }
+            }
+            Stack(align: center, id: "gallery-stack") { Image(asset: "swatch.png", decorative: true) Text("Center") }
+            Stack(align: top_start) { Text("Top start") }
+            Stack(align: top_end) { Text("Top end") }
+            Stack(align: bottom_start) { Text("Bottom start") }
+            Stack(align: bottom_end, fill: true) { Text("Bottom end, filling") }
+            Flow(spacing: sm, id: "gallery-flow") {
+                for word, index in words {
+                    Pill(words: "Chip", tap: set(role, "chip"), chosen: role == "chip", id: "gallery-chip")
+                    Text(word)
+                }
+            }
+
+            Caption(words: "Cards")
+            Card(spacing: sm, padding: md, radius: card, action: show, background: card, border: card_border,
+                 border_width: 2, border_style: solid, progress: ratio, progress_color: accent, shadow: 4,
+                 align: start, padding_x: lg, padding_y: sm, min_width: 120, height: 80, opacity: 0.9,
+                 label: summary, dimmed: strict, enabled: on, id: "gallery-card") {
+                Text("Card")
+            }
+            Row {
+                Card(size: 64, radius: 32, border_style: dashed, padding: 0, rigid: true, label: "Dashed",
+                     progress: progress) {
+                    Icon("camera.fill", size: 24, color: muted, decorative: true)
+                }
+                Card(width: 100, align: center) { Text("Fixed width") }
+                Card(rigid: true, label: t("gallery:card")) { Text("Rigid") }
+            }
+
+            Caption(words: "Inputs")
+            TextField(name, placeholder: "Plain", on_submit: submit, id: "gallery-plain-field")
+            TextField(form.email, placeholder: t("gallery:email"), style: field, color: accent,
+                      placeholder_color: muted, background: card, border: card_border, radius: card,
+                      height: 48, padding_x: md, capitalize: words, keyboard: email, on_change: reformat,
+                      on_submit: submit, id: "gallery-styled-field")
+            TextField(name, placeholder: "Number", background: card, keyboard: number, capitalize: sentences)
+            TextField(name, placeholder: "Phone", border: card_border, keyboard: phone)
+            TextField(name, placeholder: "Area", style: field, lines: 4, height: 120)
+            Toggle("Plain toggle", bind: on, id: "gallery-toggle")
+            Toggle(t("gallery:agree"), bind: form.agree)
+            if form.agree { Text("Agreed") } else { Text("Not yet") }
+            Pill(words: "Monthly", tap: set(form.plan, "monthly"), chosen: form.plan == "monthly", tint: "Monthly plan")
+            Pill(words: "Yearly", tap: set(form.plan, ""), chosen: form.plan == "")
+            Button("Prominent", action: show, style: prominent, id: "gallery-button")
+            Button(t("gallery:plain"), action: rows, style: plain, label: t("gallery:open-rows"))
+            Button("Destructive", action: dismiss, style: destructive, label: "Close")
+
+            Caption(words: "Pictures")
+            Row {
+                Icon("info.circle.fill", label: "Info", id: "gallery-icon")
+                Icon("paintbrush.fill", size: 28, color: accent, label: t("gallery:brush"))
+                Icon(symbol, decorative: true)
+                Image(asset: "swatch.png", label: "Swatch", size: 40, shape: square, id: "gallery-image")
+                Image(asset: "swatch.png", label: t("gallery:swatch"), shape: rounded)
+                Image(asset: "swatch.png", decorative: true, shape: circle)
+            }
+            Row {
+                Photo(photo, label: "Photo", size: 56, shape: circle, id: "gallery-photo")
+                Photo(photo, label: t("gallery:photo"), shape: rounded)
+                Photo(photo, decorative: true, shape: square)
+            }
+            Canvas(shader: "shaders/flat.wgsl", uniforms: uniforms, animate: animating, height: 120,
+                   label: "Pulse", value: label, id: "gallery-canvas")
+            Canvas(shader: "shaders/flat.wgsl", uniforms: uniforms, animate: on, label: "Pulse, on")
+            Progress(ratio, height: 8, radius: 4, color: accent, track: card_border, id: "gallery-progress")
+            Progress(progress)
+            Divider()
+            Spacer(size: lg, id: "gallery-gap")
+
+            Caption(words: "Rows of records")
+            if has_tiles {
+                for tile, index in tiles, reorder: moved {
+                    Row(id: tile.title) {
+                        Text(tile.title)
+                        Text(tile.note)
+                        Text(tile.score)
+                        Text(tile.weight)
+                        if tile.done { Icon("checkmark", label: "Done") }
+                        Button("✕", action: remove(index), style: plain, label: "Remove")
+                    }
+                }
+            }
+            for word in words { Text(word, id: word) }
+            Text(ticks, id: tag)
+
+            Modal(shown: open, on_dismiss: dismiss, scrim: scrim, max_width: 340, padding: lg,
+                  dismiss_outside: false, id: "gallery-modal") {
+                Text("A modal that keeps taps outside", id: "gallery-modal-text")
+                Button("Close", action: dismiss)
+            }
+            Modal(shown: strict, dismiss_outside: true) {
+                // A dialog is its own window, so a scroll in it doesn't nest in the screen's.
+                Scroll(align: center) { Text("A plain modal") }
+            }
+        }
+    }
+}
+
+twinui::screen! {
+    /// List, its header and its rows: the one element that can't go in Gallery's Scroll.
+    pub struct Rows {
+        items: Vec<String>,
+        picked: i32,
+    }
+
+    impl Rows {
+        fn appeared(&mut self) {
+            if self.items.is_empty() {
+                self.items = vec!["alpha".into(), "beta".into()];
+            }
+        }
+        fn pick(&mut self, index: u32) {
+            self.picked = index as i32;
+        }
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+    }
+
+    view(on_appear: appeared) {
+        List(items, padding: lg, on_select: pick, id: "rows-list") |item, index| {
+            header(spacing: sm) {
+                Button("‹ Back", action: back, style: plain)
+                Text(picked)
+            }
+            Text(item, id: item)
+            Button("Pick", action: pick(index), style: plain)
+        }
+    }
+}

@@ -1,0 +1,20 @@
+# Tokens of every kind, so the generated Tokens.kt / Tokens.swift carry each one.
+
+[spacing]
+sm = 8
+md = 12
+lg = 16
+
+[radius]
+card = 16
+
+[colors]
+accent = { light = "#4C2A85", dark = "#C4B5FD" }
+card = { light = "#F3EEFC", dark = "#2A2140" }
+card_border = { light = "#D9CCF5", dark = "#4C3B73" }
+muted = { light = "#6B6880", dark = "#A8A4BD" }
+scrim = { light = "#66000000", dark = "#99000000" }
+
+[text]
+label = { size = 12, line = 16, weight = "semibold", tracking = 0.8 }
+field = { size = 18, line = 22, font_padding = true }
