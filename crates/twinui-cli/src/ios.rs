@@ -15,8 +15,8 @@ use camino::Utf8PathBuf;
 use crate::project::Project;
 use crate::util::{mirror, run, write, xml};
 
-const DEPLOYMENT_TARGET: &str = "17.0";
-const TARGETS: [&str; 2] = ["aarch64-apple-ios", "aarch64-apple-ios-sim"];
+pub(crate) const DEPLOYMENT_TARGET: &str = "17.0";
+pub(crate) const TARGETS: [&str; 2] = ["aarch64-apple-ios", "aarch64-apple-ios-sim"];
 
 pub fn generate(project: &Project) -> Result<PathBuf, String> {
     let out = project.out_dir("ios");
@@ -243,6 +243,7 @@ fn bindings(project: &Project, out: &Path) -> Result<(), String> {
         }
     }
     write(&include.join("module.modulemap"), module_map)?;
+    duplicate_types(&wanted_swift)?;
     let mut existing = Vec::new();
     if swift.is_dir() {
         crate::util::files(&swift, &mut existing).map_err(|e| format!("{}: {e}", swift.display()))?;
@@ -251,6 +252,38 @@ fn bindings(project: &Project, out: &Path) -> Result<(), String> {
         let _ = std::fs::remove_file(stale);
     }
     Ok(())
+}
+
+/// Every crate's bindings go into the one app module, where Kotlin keeps each in its own package
+/// (`uniffi.<crate>`): two crates exporting the same type name (a screen's record and its core's
+/// `MobilityOption`) build on Android and fail only in Xcode ("ambiguous for type lookup").
+fn duplicate_types(files: &[PathBuf]) -> Result<(), String> {
+    let mut seen: Vec<(String, String)> = Vec::new();
+    let mut clashes = Vec::new();
+    for file in files {
+        let crate_name = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+        for line in text.lines() {
+            let Some(rest) = ["public struct ", "public enum ", "public class ", "public protocol "].iter().find_map(|p| line.strip_prefix(p)) else { continue };
+            let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            // UniFFI's FfiConverterType<Name> clashes along with <Name>: say it once.
+            if name.is_empty() || name.starts_with("FfiConverter") {
+                continue;
+            }
+            match seen.iter().find(|(n, _)| *n == name) {
+                Some((_, other)) if *other != crate_name => clashes.push(format!("`{name}` ({other}.swift and {crate_name}.swift)")),
+                Some(_) => {}
+                None => seen.push((name, crate_name.clone())),
+            }
+        }
+    }
+    if clashes.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "two crates export the same type name, and on iOS every crate's bindings share the app's Swift module: {}; rename one",
+        clashes.join(", ")
+    ))
 }
 
 /// `notes` → `Notes`: the Xcode target and scheme.
