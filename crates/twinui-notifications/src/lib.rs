@@ -84,6 +84,7 @@ pub trait NotificationsPlatform: Send + Sync {
     fn enabled(&self) -> bool;
     /// Whether alarms ring on the minute (Android 12+ asks); none where there's no such thing (iOS).
     fn exact_alarms(&self) -> Option<bool>;
+    /// Shows the prompt; the answer comes back through [`notifications_permission_answered`].
     fn request_permission(&self);
     fn create_channel(&self, channel: Channel);
     fn schedule(&self, alert: Alert);
@@ -95,6 +96,7 @@ pub trait NotificationsPlatform: Send + Sync {
 
 static PLATFORM: RwLock<Option<Arc<dyn NotificationsPlatform>>> = RwLock::new(None);
 static OPENED: Mutex<Option<u32>> = Mutex::new(None);
+static PERMISSION_ANSWER: Mutex<Option<Box<dyn FnOnce(bool) + Send>>> = Mutex::new(None);
 
 /// Called by the native adapter at startup, and by tests with a fake.
 #[uniffi::export]
@@ -127,11 +129,23 @@ pub fn exact_alarms() -> Option<bool> {
     platform().and_then(|p| p.exact_alarms())
 }
 
-/// Asks the user to allow notifications, if the platform asks and they haven't answered.
-/// Check [`enabled`] later (on the next appear) for the answer.
-pub fn request_permission() {
-    if let Some(p) = platform() {
-        p.request_permission();
+/// Asks the user to allow notifications (where the platform asks, and they haven't answered);
+/// `answer` gets whether they're allowed now, later, on the UI thread (at once when nothing was
+/// asked).
+pub fn request_permission(answer: impl FnOnce(bool) + Send + 'static) {
+    *PERMISSION_ANSWER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(answer));
+    match platform() {
+        Some(p) => p.request_permission(),
+        None => notifications_permission_answered(false),
+    }
+}
+
+/// The native adapter, with the answer to [`request_permission`].
+#[uniffi::export]
+pub fn notifications_permission_answered(granted: bool) {
+    let answer = PERMISSION_ANSWER.lock().unwrap_or_else(PoisonError::into_inner).take();
+    if let Some(answer) = answer {
+        answer(granted);
     }
 }
 

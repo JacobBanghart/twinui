@@ -5,9 +5,8 @@ only when its "done when" holds and is committed. The scheduled auto-resume job 
 
 ## Rules for every run (including unattended ones)
 
-- An interactive session working in the repo disables this scheduled task while it works and
-  re-enables it when its turn ends; it also touches `.interactive` (gitignored), and a scheduled
-  run skips while that is under 60 minutes old.
+- The scheduled auto-resume job is retired (2026-11-02): the nijii port is done (PR #1). Don't
+  re-enable it; interactive sessions no longer toggle it.
 - Start with `claude-usage`; if it exits 2 (5-hour ≥ 90% or 7-day ≥ 85%), stop.
 - If `git status` shows uncommitted changes, a run was cut off (usage limit): read the diff,
   finish or discard it, and only then go on.

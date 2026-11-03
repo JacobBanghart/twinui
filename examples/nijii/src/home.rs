@@ -28,6 +28,7 @@ twinui::screen! {
     impl Home {
         /// Every time Home shows (nijii: the screen's resume effect).
         fn appeared(&mut self) {
+            ask_for_notifications();
             let store = store();
             let profile = store.profile().ok().flatten();
             self.has_profile = profile.as_ref().is_some_and(|p| !p.name.is_empty());
@@ -251,4 +252,23 @@ twinui::screen! {
             }
         }
     }
+}
+
+/// Notifications for the countdown alerts: asked for once, on Home after onboarding (Android 13
+/// up; iOS), as App.kt does. Not in debuggable builds, nijii's test builds, where the system's
+/// dialog would sit over the flows.
+fn ask_for_notifications() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static ASKING: AtomicBool = AtomicBool::new(false);
+    if twinui::platform::debuggable() || !crate::away().should_ask_for_notifications().unwrap_or(false) {
+        return;
+    }
+    // Home appears again when the system's dialog closes, before the answer arrives.
+    if ASKING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    twinui_notifications::request_permission(|granted| {
+        let _ = crate::away().notifications_answered(granted);
+        ASKING.store(false, Ordering::SeqCst);
+    });
 }
