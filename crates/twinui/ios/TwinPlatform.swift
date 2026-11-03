@@ -6,6 +6,7 @@ enum TwinPlatform {
     /// At launch, before any screen: the Documents directory, the locale and the appearance.
     @MainActor
     static func start() {
+        datePlatform(platform: TwinDates())
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         platformStarted(dataDir: documents.path, locale: Locale.current.identifier(.bcp47), darkMode: dark, utcOffsetMinutes: offset, debuggable: debuggable)
         // The locale, the time zone, and the UTC offset (daylight saving time starts or ends, or
@@ -57,4 +58,14 @@ enum TwinPlatform {
 
     @MainActor
     private static var dark: Bool { UITraitCollection.current.userInterfaceStyle == .dark }
+}
+
+/// twinui::platform::format_date: the skeleton as a localized template, in the current locale
+/// and time zone.
+final class TwinDates: DatePlatform, @unchecked Sendable {
+    func formatDate(epochMs: Int64, skeleton: String) -> String {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate(skeleton)
+        return formatter.string(from: Date(timeIntervalSince1970: Double(epochMs) / 1000))
+    }
 }

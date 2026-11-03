@@ -118,7 +118,8 @@ TextField placeholders, Toggle titles, Icon and Image labels): the generated vie
 
 What only the platform knows is in `twinui::platform`: the app's data directory, the locale and
 language, and whether the system is in dark mode (the runtime sets them at launch and when they
-change). twinui.toml's `start = "fn_name"` names a `#[uniffi::export] fn` the app calls once at
+change), and `format_date(epoch_ms, "yMdjms")`: a date as the phone writes it, from an ICU
+skeleton. twinui.toml's `start = "fn_name"` names a `#[uniffi::export] fn` the app calls once at
 launch, before any screen (to open a database, install a translator).
 
 An app can have a `theme.toml` of design tokens (`[spacing]`, `[radius]`, `[colors]` with
