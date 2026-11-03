@@ -147,8 +147,6 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
     var categories: List<Category> by mutableStateOf(emptyList())
         private set
     private var categoriesVersion: ULong = 0uL
-    var empty: Boolean by mutableStateOf(model.empty())
-        private set
     var count: String by mutableStateOf(model.count())
         private set
     var emptyBody: String by mutableStateOf(model.emptyBody())
@@ -158,10 +156,6 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
     var formTitle: String by mutableStateOf(model.formTitle())
         private set
     var saveWords: String by mutableStateOf(model.saveWords())
-        private set
-    var isEditing: Boolean by mutableStateOf(model.isEditing())
-        private set
-    var hasDetail: Boolean by mutableStateOf(model.hasDetail())
         private set
     var detailName: String by mutableStateOf(model.detailName())
         private set
@@ -194,6 +188,22 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
     var formRiskIsMedium: Boolean by mutableStateOf(model.formRiskIsMedium())
         private set
     var formRiskIsLow: Boolean by mutableStateOf(model.formRiskIsLow())
+        private set
+    var exprEditingIsSome: Boolean by mutableStateOf(model.exprEditingIsSome())
+        private set
+    var exprPlacesIsEmpty: Boolean by mutableStateOf(model.exprPlacesIsEmpty())
+        private set
+    var exprFormatDestinationsItemIndex: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndex())
+        private set
+    var exprFormatDestinationsItemIndexName: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndexName())
+        private set
+    var exprFormatDestinationsItemIndexEdit: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndexEdit())
+        private set
+    var exprPlaceAddressIsEmpty: List<Boolean> by mutableStateOf(model.exprPlaceAddressIsEmpty())
+        private set
+    var exprFormatDestinationsItemIndexMaps: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndexMaps())
+        private set
+    var exprViewingIsSome: Boolean by mutableStateOf(model.exprViewingIsSome())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -273,14 +283,11 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
                 "form_distance" -> this.formDistance = model.formDistance()
                 "form_notes" -> this.formNotes = model.formNotes()
                 "categories" -> applyCategories()
-                "empty" -> this.empty = model.empty()
                 "count" -> this.count = model.count()
                 "empty_body" -> this.emptyBody = model.emptyBody()
                 "heading" -> this.heading = model.heading()
                 "form_title" -> this.formTitle = model.formTitle()
                 "save_words" -> this.saveWords = model.saveWords()
-                "is_editing" -> this.isEditing = model.isEditing()
-                "has_detail" -> this.hasDetail = model.hasDetail()
                 "detail_name" -> this.detailName = model.detailName()
                 "detail_icon" -> this.detailIcon = model.detailIcon()
                 "detail_category" -> this.detailCategory = model.detailCategory()
@@ -297,6 +304,14 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
                 "form_risk_is_high" -> this.formRiskIsHigh = model.formRiskIsHigh()
                 "form_risk_is_medium" -> this.formRiskIsMedium = model.formRiskIsMedium()
                 "form_risk_is_low" -> this.formRiskIsLow = model.formRiskIsLow()
+                "expr_editing_is_some" -> this.exprEditingIsSome = model.exprEditingIsSome()
+                "expr_places_is_empty" -> this.exprPlacesIsEmpty = model.exprPlacesIsEmpty()
+                "expr_format_destinations_item_index" -> this.exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
+                "expr_format_destinations_item_index_name" -> this.exprFormatDestinationsItemIndexName = model.exprFormatDestinationsItemIndexName()
+                "expr_format_destinations_item_index_edit" -> this.exprFormatDestinationsItemIndexEdit = model.exprFormatDestinationsItemIndexEdit()
+                "expr_place_address_is_empty" -> this.exprPlaceAddressIsEmpty = model.exprPlaceAddressIsEmpty()
+                "expr_format_destinations_item_index_maps" -> this.exprFormatDestinationsItemIndexMaps = model.exprFormatDestinationsItemIndexMaps()
+                "expr_viewing_is_some" -> this.exprViewingIsSome = model.exprViewingIsSome()
             }
         }
     }
@@ -390,7 +405,7 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
             PlacesPart5(store)
             PlacesPart8(store)
         }
-        if (store.hasDetail) {
+        if (store.exprViewingIsSome) {
             Dialog(onDismissRequest = { store.model.closeDetail() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
                     PlacesPart9(store)
@@ -869,7 +884,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             )
             Spacer(Modifier.height(12.dp))
         }
-        if (store.isEditing) {
+        if (store.exprEditingIsSome) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1020,7 +1035,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     TwinReorderable(store.places, onMove = { from, to -> store.model.movePlace(from.toUInt(), to.toUInt()) }) { index, place ->
         Column(Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag(place.tag).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
+                modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndex.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
@@ -1047,10 +1062,10 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).testTag(place.nameTag),
+                        modifier = Modifier.weight(1f).testTag(store.exprFormatDestinationsItemIndexName.getOrElse(index) { "" }),
                     )
                     Column(
-                        modifier = Modifier.size(40.dp).testTag(place.editTag).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
+                        modifier = Modifier.size(40.dp).testTag(store.exprFormatDestinationsItemIndexEdit.getOrElse(index) { "" }).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -1118,9 +1133,9 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                         )
                     }
                 }
-                if (place.hasAddress) {
+                if (!store.exprPlaceAddressIsEmpty.getOrElse(index) { false }) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().testTag(place.mapsTag).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.maps(index.toUInt()) }.padding(0.dp),
+                        modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndexMaps.getOrElse(index) { "" }).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.maps(index.toUInt()) }.padding(0.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         Row(
@@ -1183,7 +1198,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
             }
         }
         Spacer(Modifier.height(16.dp))
-        if (store.empty) {
+        if (store.exprPlacesIsEmpty) {
             PlacesPart6(store)
         } else {
             Text(

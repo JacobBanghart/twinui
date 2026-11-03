@@ -12,6 +12,17 @@
 //! tint = { light = "#2563EB", dark = "#60A5FA" }
 //! [text]
 //! caption = { size = 13, line = 18, weight = "medium" }
+//!
+//! # What an element gets when the view doesn't say (any element):
+//! [defaults.Card]
+//! background = "card"
+//! border = "border"
+//!
+//! # A named look, given with `look: dialog_card` (what the view writes wins):
+//! [look.dialog_card]
+//! radius = "radius_xl"
+//! padding = "xl"
+//! align = "center"
 //! ```
 
 use std::collections::BTreeMap;
@@ -30,7 +41,14 @@ pub struct Theme {
     /// `[field]`: what a TextField that doesn't say gets (`style = "field"`, `background =
     /// "card"`, `radius = "radius_md"`, `height = 44`…), so an app's fields look alike.
     pub field: BTreeMap<String, toml::Value>,
+    /// `[defaults.Card]`: attributes every element of a kind gets unless the view gives them.
+    pub defaults: BTreeMap<String, Attributes>,
+    /// `[look.name]`: attributes an element gets with `look: name`, unless the view gives them.
+    pub looks: BTreeMap<String, Attributes>,
 }
+
+/// Attributes as theme.toml writes them: names (a token, a keyword, `true`) and numbers.
+pub type Attributes = BTreeMap<String, toml::Value>;
 
 #[derive(Clone)]
 pub struct TextToken {
@@ -111,7 +129,29 @@ impl Theme {
                         }
                         theme.field.insert(key.clone(), value.clone());
                     }
-                    other => return Err(format!("{}: unknown section [{other}] (spacing, radius, colors, text, field)", path.display())),
+                    "defaults" | "look" => {
+                        let table = value.as_table().ok_or_else(|| format!("{}: [{section}.{key}] is a table of attributes", path.display()))?;
+                        if section == "defaults" && !crate::check::ELEMENTS.contains(&key.as_str()) {
+                            return Err(format!("{}: [defaults.{key}]: no element `{key}` (elements: {})", path.display(), crate::check::ELEMENTS.join(", ")));
+                        }
+                        if section == "look" && syn::parse_str::<syn::Ident>(key).is_err() {
+                            return Err(format!("{}: [look.{key}]: a look's name is a Rust-style name", path.display()));
+                        }
+                        let mut attributes = Attributes::new();
+                        for (attribute, value) in table {
+                            let ok = match value {
+                                toml::Value::String(name) => syn::parse_str::<syn::Ident>(name).is_ok(),
+                                toml::Value::Integer(_) | toml::Value::Float(_) | toml::Value::Boolean(_) => true,
+                                _ => false,
+                            };
+                            if !ok || attribute == "id" || attribute == "look" {
+                                return Err(format!("{}: [{section}.{key}] {attribute} = {value}: an attribute (not id or look) and a theme name (\"card\"), a number or true/false", path.display()));
+                            }
+                            attributes.insert(attribute.clone(), value.clone());
+                        }
+                        if section == "defaults" { &mut theme.defaults } else { &mut theme.looks }.insert(key.clone(), attributes);
+                    }
+                    other => return Err(format!("{}: unknown section [{other}] (spacing, radius, colors, text, field, defaults, look)", path.display())),
                 }
             }
         }

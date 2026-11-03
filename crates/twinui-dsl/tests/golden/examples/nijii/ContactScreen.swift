@@ -13,8 +13,8 @@ final class ContactStore {
     private(set) var phone: String
     private(set) var relationship: String
     private(set) var error: String
-    private(set) var incomplete: Bool
-    private(set) var hasError: Bool
+    private(set) var exprErrorIsEmpty: Bool
+    private(set) var exprSelfComplete: Bool
 
     init(model: ContactModel = ContactModel.shared()) {
         self.model = model
@@ -22,8 +22,8 @@ final class ContactStore {
         phone = model.phone()
         relationship = model.relationship()
         error = model.error()
-        incomplete = model.incomplete()
-        hasError = model.hasError()
+        exprErrorIsEmpty = model.exprErrorIsEmpty()
+        exprSelfComplete = model.exprSelfComplete()
         model.observe(observer: ContactObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -42,12 +42,12 @@ final class ContactStore {
             case "error":
                 let error = model.error()
                 if error != self.error { self.error = error }
-            case "incomplete":
-                let incomplete = model.incomplete()
-                if incomplete != self.incomplete { self.incomplete = incomplete }
-            case "has_error":
-                let hasError = model.hasError()
-                if hasError != self.hasError { self.hasError = hasError }
+            case "expr_error_is_empty":
+                let exprErrorIsEmpty = model.exprErrorIsEmpty()
+                if exprErrorIsEmpty != self.exprErrorIsEmpty { self.exprErrorIsEmpty = exprErrorIsEmpty }
+            case "expr_self_complete":
+                let exprSelfComplete = model.exprSelfComplete()
+                if exprSelfComplete != self.exprSelfComplete { self.exprSelfComplete = exprSelfComplete }
             default:
                 break
             }
@@ -103,7 +103,7 @@ struct ContactScreen: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
-                    .opacity(store.incomplete ? 0.5 : 1)
+                    .opacity(store.exprSelfComplete ? 0.5 : 1)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.save() }
                     .accessibilityElement(children: .combine)
@@ -232,7 +232,7 @@ private struct ContactPart2: View {
                     .accessibilityIdentifier("onboarding-contact-relationship")
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if store.hasError {
+            if !store.exprErrorIsEmpty {
                 Text(store.error)
                     .font(Tokens.note)
                     .foregroundStyle(Tokens.error)

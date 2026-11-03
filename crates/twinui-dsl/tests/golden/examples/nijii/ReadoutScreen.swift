@@ -23,8 +23,6 @@ final class ReadoutStore {
     private(set) var contacts: [ContactRow] = []
     private var contactsVersion: UInt64 = 0
     private(set) var photo: String
-    private(set) var hasPhoto: Bool
-    private(set) var noPhoto: Bool
     private(set) var script: String
     private(set) var hasMissing: Bool
     private(set) var missing: String
@@ -33,28 +31,27 @@ final class ReadoutStore {
     private(set) var goesBy: String
     private(set) var hasDob: Bool
     private(set) var dob: String
-    private(set) var hasLastSeen: Bool
     private(set) var lastSeenText: String
-    private(set) var showAppearance: Bool
-    private(set) var hasChips: Bool
     private(set) var needsVehicle: Bool
     private(set) var vehicleNote: String
-    private(set) var hasMedical: Bool
-    private(set) var hasCommunication: Bool
     private(set) var hasHotline: Bool
     private(set) var hotline: String
-    private(set) var showDevices: Bool
-    private(set) var hasContacts: Bool
     private(set) var silverBody: String
     private(set) var copiedIsScript: Bool
     private(set) var copiedIsAll: Bool
+    private(set) var exprSelfPhotoIsEmpty: Bool
+    private(set) var exprLastSeenIsSome: Bool
+    private(set) var exprChipsIsEmptyMarksIsEmpty: Bool
+    private(set) var exprChipsIsEmpty: Bool
+    private(set) var exprMedicalIsEmpty: Bool
+    private(set) var exprCommunicationIsEmpty: Bool
+    private(set) var exprDevicesIsEmptySelfHasHotline: Bool
+    private(set) var exprContactsIsEmpty: Bool
 
     init(model: ReadoutModel = ReadoutModel.shared()) {
         self.model = model
         expanded = model.expanded()
         photo = model.photo()
-        hasPhoto = model.hasPhoto()
-        noPhoto = model.noPhoto()
         script = model.script()
         hasMissing = model.hasMissing()
         missing = model.missing()
@@ -63,21 +60,22 @@ final class ReadoutStore {
         goesBy = model.goesBy()
         hasDob = model.hasDob()
         dob = model.dob()
-        hasLastSeen = model.hasLastSeen()
         lastSeenText = model.lastSeenText()
-        showAppearance = model.showAppearance()
-        hasChips = model.hasChips()
         needsVehicle = model.needsVehicle()
         vehicleNote = model.vehicleNote()
-        hasMedical = model.hasMedical()
-        hasCommunication = model.hasCommunication()
         hasHotline = model.hasHotline()
         hotline = model.hotline()
-        showDevices = model.showDevices()
-        hasContacts = model.hasContacts()
         silverBody = model.silverBody()
         copiedIsScript = model.copiedIsScript()
         copiedIsAll = model.copiedIsAll()
+        exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
+        exprLastSeenIsSome = model.exprLastSeenIsSome()
+        exprChipsIsEmptyMarksIsEmpty = model.exprChipsIsEmptyMarksIsEmpty()
+        exprChipsIsEmpty = model.exprChipsIsEmpty()
+        exprMedicalIsEmpty = model.exprMedicalIsEmpty()
+        exprCommunicationIsEmpty = model.exprCommunicationIsEmpty()
+        exprDevicesIsEmptySelfHasHotline = model.exprDevicesIsEmptySelfHasHotline()
+        exprContactsIsEmpty = model.exprContactsIsEmpty()
         applyChips()
         applyMarks()
         applyMedical()
@@ -108,12 +106,6 @@ final class ReadoutStore {
             case "photo":
                 let photo = model.photo()
                 if photo != self.photo { self.photo = photo }
-            case "has_photo":
-                let hasPhoto = model.hasPhoto()
-                if hasPhoto != self.hasPhoto { self.hasPhoto = hasPhoto }
-            case "no_photo":
-                let noPhoto = model.noPhoto()
-                if noPhoto != self.noPhoto { self.noPhoto = noPhoto }
             case "script":
                 let script = model.script()
                 if script != self.script { self.script = script }
@@ -138,42 +130,21 @@ final class ReadoutStore {
             case "dob":
                 let dob = model.dob()
                 if dob != self.dob { self.dob = dob }
-            case "has_last_seen":
-                let hasLastSeen = model.hasLastSeen()
-                if hasLastSeen != self.hasLastSeen { self.hasLastSeen = hasLastSeen }
             case "last_seen_text":
                 let lastSeenText = model.lastSeenText()
                 if lastSeenText != self.lastSeenText { self.lastSeenText = lastSeenText }
-            case "show_appearance":
-                let showAppearance = model.showAppearance()
-                if showAppearance != self.showAppearance { self.showAppearance = showAppearance }
-            case "has_chips":
-                let hasChips = model.hasChips()
-                if hasChips != self.hasChips { self.hasChips = hasChips }
             case "needs_vehicle":
                 let needsVehicle = model.needsVehicle()
                 if needsVehicle != self.needsVehicle { self.needsVehicle = needsVehicle }
             case "vehicle_note":
                 let vehicleNote = model.vehicleNote()
                 if vehicleNote != self.vehicleNote { self.vehicleNote = vehicleNote }
-            case "has_medical":
-                let hasMedical = model.hasMedical()
-                if hasMedical != self.hasMedical { self.hasMedical = hasMedical }
-            case "has_communication":
-                let hasCommunication = model.hasCommunication()
-                if hasCommunication != self.hasCommunication { self.hasCommunication = hasCommunication }
             case "has_hotline":
                 let hasHotline = model.hasHotline()
                 if hasHotline != self.hasHotline { self.hasHotline = hasHotline }
             case "hotline":
                 let hotline = model.hotline()
                 if hotline != self.hotline { self.hotline = hotline }
-            case "show_devices":
-                let showDevices = model.showDevices()
-                if showDevices != self.showDevices { self.showDevices = showDevices }
-            case "has_contacts":
-                let hasContacts = model.hasContacts()
-                if hasContacts != self.hasContacts { self.hasContacts = hasContacts }
             case "silver_body":
                 let silverBody = model.silverBody()
                 if silverBody != self.silverBody { self.silverBody = silverBody }
@@ -183,6 +154,30 @@ final class ReadoutStore {
             case "copied_is_all":
                 let copiedIsAll = model.copiedIsAll()
                 if copiedIsAll != self.copiedIsAll { self.copiedIsAll = copiedIsAll }
+            case "expr_self_photo_is_empty":
+                let exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
+                if exprSelfPhotoIsEmpty != self.exprSelfPhotoIsEmpty { self.exprSelfPhotoIsEmpty = exprSelfPhotoIsEmpty }
+            case "expr_last_seen_is_some":
+                let exprLastSeenIsSome = model.exprLastSeenIsSome()
+                if exprLastSeenIsSome != self.exprLastSeenIsSome { self.exprLastSeenIsSome = exprLastSeenIsSome }
+            case "expr_chips_is_empty_marks_is_empty":
+                let exprChipsIsEmptyMarksIsEmpty = model.exprChipsIsEmptyMarksIsEmpty()
+                if exprChipsIsEmptyMarksIsEmpty != self.exprChipsIsEmptyMarksIsEmpty { self.exprChipsIsEmptyMarksIsEmpty = exprChipsIsEmptyMarksIsEmpty }
+            case "expr_chips_is_empty":
+                let exprChipsIsEmpty = model.exprChipsIsEmpty()
+                if exprChipsIsEmpty != self.exprChipsIsEmpty { self.exprChipsIsEmpty = exprChipsIsEmpty }
+            case "expr_medical_is_empty":
+                let exprMedicalIsEmpty = model.exprMedicalIsEmpty()
+                if exprMedicalIsEmpty != self.exprMedicalIsEmpty { self.exprMedicalIsEmpty = exprMedicalIsEmpty }
+            case "expr_communication_is_empty":
+                let exprCommunicationIsEmpty = model.exprCommunicationIsEmpty()
+                if exprCommunicationIsEmpty != self.exprCommunicationIsEmpty { self.exprCommunicationIsEmpty = exprCommunicationIsEmpty }
+            case "expr_devices_is_empty_self_has_hotline":
+                let exprDevicesIsEmptySelfHasHotline = model.exprDevicesIsEmptySelfHasHotline()
+                if exprDevicesIsEmptySelfHasHotline != self.exprDevicesIsEmptySelfHasHotline { self.exprDevicesIsEmptySelfHasHotline = exprDevicesIsEmptySelfHasHotline }
+            case "expr_contacts_is_empty":
+                let exprContactsIsEmpty = model.exprContactsIsEmpty()
+                if exprContactsIsEmpty != self.exprContactsIsEmpty { self.exprContactsIsEmpty = exprContactsIsEmpty }
             default:
                 break
             }
@@ -432,7 +427,7 @@ private struct ReadoutPart2: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if store.hasPhoto {
+            if !store.exprSelfPhotoIsEmpty {
                 VStack(alignment: .center, spacing: 8) {
                     TwinPhoto(path: store.photo, size: 80, shape: Rectangle(), label: nil)
                         .accessibilityIdentifier("readout-photo")
@@ -442,7 +437,7 @@ private struct ReadoutPart2: View {
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.clear, lineWidth: 0))
             }
-            if store.noPhoto {
+            if store.exprSelfPhotoIsEmpty {
                 VStack(alignment: .center, spacing: 8) {
                     Image(systemName: "person.fill")
                         .font(.system(size: 36))
@@ -505,7 +500,7 @@ private struct ReadoutPart3: View {
                     .textCase(.uppercase)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if store.hasChips {
+            if !store.exprChipsIsEmpty {
                 TwinFlow(spacing: 8) {
                     ForEach(Array(store.chips.enumerated()), id: \.offset) { _, chip in
                         VStack(alignment: .center, spacing: 0) {
@@ -821,7 +816,7 @@ private struct ReadoutPart7: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
-                if store.hasLastSeen {
+                if store.exprLastSeenIsSome {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 4) {
                             Image(systemName: "clock.fill")
@@ -858,7 +853,7 @@ private struct ReadoutPart7: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
                 }
-                if store.showAppearance {
+                if store.exprChipsIsEmptyMarksIsEmpty {
                     ReadoutPart3(store: store)
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -878,7 +873,7 @@ private struct ReadoutPart7: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.warningWash))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.warningBorder, lineWidth: 1))
-                if store.hasMedical {
+                if !store.exprMedicalIsEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 4) {
                             Image(systemName: "cross.fill")
@@ -917,7 +912,7 @@ private struct ReadoutPart7: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
                 }
-                if store.hasCommunication {
+                if !store.exprCommunicationIsEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 4) {
                             Image(systemName: "bubble.left.fill")
@@ -956,10 +951,10 @@ private struct ReadoutPart7: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
                 }
-                if store.showDevices {
+                if store.exprDevicesIsEmptySelfHasHotline {
                     ReadoutPart4(store: store)
                 }
-                if store.hasContacts {
+                if !store.exprContactsIsEmpty {
                     ReadoutPart5(store: store)
                 }
                 ReadoutPart6(store: store)

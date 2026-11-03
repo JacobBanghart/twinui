@@ -147,11 +147,9 @@ class HomeStore(val model: HomeModel) : HomeObserver {
         private set
     var contactsSubtitle: String by mutableStateOf(model.contactsSubtitle())
         private set
-    var hasInfo: Boolean by mutableStateOf(model.hasInfo())
+    var exprPhotoIsEmpty: Boolean by mutableStateOf(model.exprPhotoIsEmpty())
         private set
-    var hasPhoto: Boolean by mutableStateOf(model.hasPhoto())
-        private set
-    var noPhoto: Boolean by mutableStateOf(model.noPhoto())
+    var exprInfoIsEmpty: Boolean by mutableStateOf(model.exprInfoIsEmpty())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -205,9 +203,8 @@ class HomeStore(val model: HomeModel) : HomeObserver {
                 "button_subtitle" -> this.buttonSubtitle = model.buttonSubtitle()
                 "button_label" -> this.buttonLabel = model.buttonLabel()
                 "contacts_subtitle" -> this.contactsSubtitle = model.contactsSubtitle()
-                "has_info" -> this.hasInfo = model.hasInfo()
-                "has_photo" -> this.hasPhoto = model.hasPhoto()
-                "no_photo" -> this.noPhoto = model.noPhoto()
+                "expr_photo_is_empty" -> this.exprPhotoIsEmpty = model.exprPhotoIsEmpty()
+                "expr_info_is_empty" -> this.exprInfoIsEmpty = model.exprInfoIsEmpty()
             }
         }
     }
@@ -309,7 +306,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
 @Composable
 private fun RowScope.HomePart1(store: HomeStore) {
     Box(modifier = Modifier.testTag("home-profile"), contentAlignment = Alignment.BottomEnd) {
-        if (store.hasPhoto) {
+        if (!store.exprPhotoIsEmpty) {
             Column(
                 modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.clear).border(0.dp, Tokens.clear, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.openProfile() }.padding(0.dp),
                 verticalArrangement = Arrangement.Center,
@@ -322,7 +319,7 @@ private fun RowScope.HomePart1(store: HomeStore) {
                 )
             }
         }
-        if (store.noPhoto) {
+        if (store.exprPhotoIsEmpty) {
             Column(
                 modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.openProfile() }.padding(0.dp),
                 verticalArrangement = Arrangement.Center,
@@ -562,7 +559,7 @@ private fun ColumnScope.HomePart5(store: HomeStore) {
                 }
             }
         }
-        if (store.hasInfo) {
+        if (!store.exprInfoIsEmpty) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
             store.info.forEach { item ->
                 Column(

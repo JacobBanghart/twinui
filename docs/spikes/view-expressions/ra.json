@@ -1,0 +1,277 @@
+[
+ {
+  "spot": "diagnostics on open",
+  "diagnostics": []
+ },
+ {
+  "spot": "field in an expression: shown: modal == FOUND",
+  "line": 555,
+  "hover": "\n```rust\nlet modal: &String\n```\n\n---\n\nsize = 8, align = 0x8, no Drop\n\n---\n\n```rust\nnijii::emergency::Emergency\n```\n\n```rust\nmodal: String\n```\n\n---\n\n```rust\nlet modal: &String\n```\n\n---\n\n```rust\nbool\n```",
+  "definition": [
+   "emergency.rs:555",
+   "emergency.rs:45"
+  ]
+ },
+ {
+  "spot": "const in an expression: FOUND",
+  "line": 555,
+  "hover": "\n```rust\nnijii::emergency\n```\n\n```rust\nconst FOUND: &str = \"found\"\n```\n\n---\n\nWhich of nijii's modals shows (its `Modal` enum); none when empty.",
+  "definition": [
+   "emergency.rs:21"
+  ]
+ },
+ {
+  "spot": "a model method: self.direction()",
+  "line": 430,
+  "hover": "\n```rust\nnijii::emergency::Emergency\n```\n\n```rust\nfn direction(&self) -> Option<String>\n```",
+  "definition": [
+   "emergency.rs:345"
+  ]
+ },
+ {
+  "spot": "a std method: .is_some()",
+  "line": 430,
+  "hover": "\n```rust\ncore::option::Option\n```\n\n```rust\nimpl<T> Option<T>\npub const fn is_some(&self) -> bool\n```\n\n---\n\n`T` = `String`\n\n---\n\nReturns `true` if the option is a [`Some`](https://doc.rust-lang.org/stable/core/option/enum.Option.html#variant.Some) value.\n\n# Examples\n\n```rust\nlet x: Option<u32> = Some"
+ },
+ {
+  "spot": "a field inside format!: steps",
+  "line": 482,
+  "hover": "\n```rust\nlet steps: &Vec<Step>\n```\n\n---\n\nsize = 8, align = 0x8, no Drop\n\n---\n\n```rust\nnijii::emergency::Emergency\n```\n\n```rust\nsteps: Vec<Step, Global>\n```\n\n---\n\n```rust\nlet steps: &Vec<Step>\n```",
+  "definition": [
+   "emergency.rs:482",
+   "emergency.rs:33"
+  ]
+ },
+ {
+  "spot": "an iterator method inside format!: count",
+  "line": 482,
+  "hover": "\n```rust\ncore::iter::adapters::filter::Filter\n```\n\n```rust\nimpl<I, P> Iterator for Filter<I, P>\nfn count(self) -> usize\nwhere\n    // Bounds from impl:\n    I: Iterator,\n    P: FnMut(&I::Item) -> bool,\n```\n\n---\n\n`I` = `Iter<'_, Step>`, `P` = `impl FnMut(&&Step) -> \u2026`\n\n---\n\nConsumes the iterator, count"
+ },
+ {
+  "spot": "a closure parameter: |s| s.checked",
+  "line": 482,
+  "hover": "\n```rust\nnijii::emergency::Step\n```\n\n```rust\npub checked: bool\n```",
+  "definition": [
+   "emergency.rs:55"
+  ]
+ },
+ {
+  "spot": "the row's item in a row expression: step.id",
+  "line": 486,
+  "hover": "\n```rust\nstep: &Step\n```\n\n---\n\n```rust\nlet step: &Step\n```",
+  "definition": [
+   "emergency.rs:484"
+  ]
+ },
+ {
+  "spot": "a row record field: step.id",
+  "line": 486,
+  "hover": "\n```rust\nnijii::emergency::Step\n```\n\n```rust\npub id: String\n```",
+  "definition": [
+   "emergency.rs:50"
+  ]
+ },
+ {
+  "spot": "a row bool test: !step.hint.is_empty()",
+  "line": 516,
+  "hover": "\n```rust\nnijii::emergency::Step\n```\n\n```rust\npub hint: String\n```"
+ },
+ {
+  "spot": "references of the field modal (from its declaration)",
+  "line": 45,
+  "references": [
+   "emergency.rs:96",
+   "emergency.rs:110",
+   "emergency.rs:219",
+   "emergency.rs:245",
+   "emergency.rs:267",
+   "emergency.rs:274",
+   "emergency.rs:275",
+   "emergency.rs:282",
+   "emergency.rs:283",
+   "emergency.rs:292",
+   "emergency.rs:299",
+   "emergency.rs:367",
+   "emergency.rs:372",
+   "emergency.rs:376",
+   "emergency.rs:555",
+   "emergency.rs:565",
+   "emergency.rs:583",
+   "emergency.rs:587",
+   "emergency.rs:594"
+  ]
+ },
+ {
+  "spot": "rename modal from the view's expression",
+  "line": 555,
+  "rename": [
+   [
+    "emergency.rs",
+    [
+     [
+      45,
+      "dialog"
+     ],
+     [
+      96,
+      "dialog"
+     ],
+     [
+      110,
+      "dialog"
+     ],
+     [
+      219,
+      "dialog"
+     ],
+     [
+      245,
+      "dialog"
+     ],
+     [
+      267,
+      "dialog"
+     ],
+     [
+      274,
+      "dialog"
+     ],
+     [
+      275,
+      "dialog"
+     ],
+     [
+      282,
+      "dialog"
+     ],
+     [
+      283,
+      "dialog"
+     ],
+     [
+      292,
+      "dialog"
+     ],
+     [
+      299,
+      "dialog"
+     ],
+     [
+      367,
+      "dialog"
+     ],
+     [
+      372,
+      "dialog"
+     ],
+     [
+      376,
+      "dialog"
+     ],
+     [
+      555,
+      "dialog"
+     ],
+     [
+      565,
+      "dialog"
+     ],
+     [
+      583,
+      "dialog"
+     ],
+     [
+      587,
+      "dialog"
+     ],
+     [
+      594,
+      "dialog"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "spot": "with the typo: completion after a dot: `self.direction().is_s|`",
+  "line": 430,
+  "completion": [
+   "is_some_and",
+   "is_none_or",
+   "expect",
+   "unwrap",
+   "unwrap_or",
+   "unwrap_or_else",
+   "unwrap_or_default",
+   "unwrap_unchecked",
+   "map",
+   "inspect",
+   "map_or",
+   "map_or_else",
+   "map_or_default",
+   "ok_or",
+   "ok_or_else",
+   "and",
+   "and_then(alias flatmap)",
+   "filter",
+   "or",
+   "or_else",
+   "xor",
+   "zip",
+   "max(as Ord)",
+   "min(as Ord)",
+   "clamp(as Ord)"
+  ]
+ },
+ {
+  "spot": "with the typo: completion of a field in an expression: `Text(format!(\"{}\", sec|`",
+  "line": 482,
+  "completion": [
+   "self::",
+   "crate::",
+   "super::",
+   "modal",
+   "places",
+   "dominant_hand",
+   "techniques",
+   "name",
+   "stopped",
+   "seconds_left",
+   "show_wearing",
+   "wearing",
+   "steps",
+   "ended",
+   "active",
+   "self",
+   "Self",
+   "ModalButton",
+   "tokens::",
+   "view",
+   "ActiveEmergency",
+   "Analytics",
+   "AppClock",
+   "CATCH_UP_EXPIRED = \"catchup-expired\"",
+   "CATCH_UP_WARNING = \"catchup-warning\""
+  ]
+ },
+ {
+  "spot": "with the typo: hover in a mistyped row expression: `if step.hint.len()`",
+  "line": 516,
+  "hover": "\n```rust\nalloc::string::String\n```\n\n```rust\npub const fn len(&self) -> usize\n```\n\n---\n\nReturns the length of this `String`, in bytes, not [`char`](https://doc.rust-lang.org/nightly/core/primitive.char.html)s or\ngraphemes. In other words, it might not be what a human considers the\nlength of the strin"
+ },
+ {
+  "spot": "typo if self.direction().is_some() {=>if self.direction().is_s {;;Text(format!(\"{}/{}\", steps.iter().filter(|s| s.checked).count(), steps.len())=>Text(format!(\"{}\", sec);;if !step.hint.is_empty() {=>if step.hint.len() {",
+  "diagnostics": [
+   {
+    "line": 482,
+    "col": 43,
+    "message": "no field `sec` on Emergency (available: active, ended, steps, wearing, show_wearing, seconds_left, stopped, name, techniques, dominant_hand, places, modal); anything else an expression names needs its"
+   },
+   {
+    "line": 516,
+    "col": 57,
+    "message": "expected bool, found usize"
+   }
+  ]
+ }
+]

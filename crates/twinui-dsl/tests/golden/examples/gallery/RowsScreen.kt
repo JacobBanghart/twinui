@@ -130,6 +130,12 @@ class RowsStore(val model: RowsModel) : RowsObserver {
     private var itemsVersion: ULong = 0uL
     var picked: Int by mutableStateOf(model.picked())
         private set
+    var exprIndex: List<Boolean> by mutableStateOf(model.exprIndex())
+        private set
+    var exprFormatRowsEvenIndex: List<String> by mutableStateOf(model.exprFormatRowsEvenIndex())
+        private set
+    var exprItemToUppercase: List<String> by mutableStateOf(model.exprItemToUppercase())
+        private set
 
     /** What changed off the main thread since the last refresh posted. */
     private val pending = mutableSetOf<String>()
@@ -174,6 +180,9 @@ class RowsStore(val model: RowsModel) : RowsObserver {
             when (name) {
                 "items" -> applyItems()
                 "picked" -> this.picked = model.picked()
+                "expr_index" -> this.exprIndex = model.exprIndex()
+                "expr_format_rows_even_index" -> this.exprFormatRowsEvenIndex = model.exprFormatRowsEvenIndex()
+                "expr_item_to_uppercase" -> this.exprItemToUppercase = model.exprItemToUppercase()
             }
         }
     }
@@ -235,6 +244,13 @@ fun RowsScreen(modifier: Modifier = Modifier, store: RowsStore = RowsStore.share
                     tap = { store.model.pick(index.toUInt()) },
                     modifier = Modifier.weight(1f),
                 )
+                if (store.exprIndex.getOrElse(index) { false }) {
+                    Text(
+                        text = store.exprItemToUppercase.getOrElse(index) { "" },
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f).testTag(store.exprFormatRowsEvenIndex.getOrElse(index) { "" }),
+                    )
+                }
             }
         }
     }

@@ -20,9 +20,8 @@ final class HomeStore {
     private(set) var buttonSubtitle: String
     private(set) var buttonLabel: String
     private(set) var contactsSubtitle: String
-    private(set) var hasInfo: Bool
-    private(set) var hasPhoto: Bool
-    private(set) var noPhoto: Bool
+    private(set) var exprPhotoIsEmpty: Bool
+    private(set) var exprInfoIsEmpty: Bool
 
     init(model: HomeModel = HomeModel.shared()) {
         self.model = model
@@ -35,9 +34,8 @@ final class HomeStore {
         buttonSubtitle = model.buttonSubtitle()
         buttonLabel = model.buttonLabel()
         contactsSubtitle = model.contactsSubtitle()
-        hasInfo = model.hasInfo()
-        hasPhoto = model.hasPhoto()
-        noPhoto = model.noPhoto()
+        exprPhotoIsEmpty = model.exprPhotoIsEmpty()
+        exprInfoIsEmpty = model.exprInfoIsEmpty()
         applyInfo()
         model.observe(observer: HomeObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -74,15 +72,12 @@ final class HomeStore {
             case "contacts_subtitle":
                 let contactsSubtitle = model.contactsSubtitle()
                 if contactsSubtitle != self.contactsSubtitle { self.contactsSubtitle = contactsSubtitle }
-            case "has_info":
-                let hasInfo = model.hasInfo()
-                if hasInfo != self.hasInfo { self.hasInfo = hasInfo }
-            case "has_photo":
-                let hasPhoto = model.hasPhoto()
-                if hasPhoto != self.hasPhoto { self.hasPhoto = hasPhoto }
-            case "no_photo":
-                let noPhoto = model.noPhoto()
-                if noPhoto != self.noPhoto { self.noPhoto = noPhoto }
+            case "expr_photo_is_empty":
+                let exprPhotoIsEmpty = model.exprPhotoIsEmpty()
+                if exprPhotoIsEmpty != self.exprPhotoIsEmpty { self.exprPhotoIsEmpty = exprPhotoIsEmpty }
+            case "expr_info_is_empty":
+                let exprInfoIsEmpty = model.exprInfoIsEmpty()
+                if exprInfoIsEmpty != self.exprInfoIsEmpty { self.exprInfoIsEmpty = exprInfoIsEmpty }
             default:
                 break
             }
@@ -206,7 +201,7 @@ private struct HomePart1: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            if store.hasPhoto {
+            if !store.exprPhotoIsEmpty {
                 VStack(alignment: .center, spacing: 8) {
                     TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: nil)
                         .accessibilityIdentifier("home-photo")
@@ -220,7 +215,7 @@ private struct HomePart1: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
             }
-            if store.noPhoto {
+            if store.exprPhotoIsEmpty {
                 VStack(alignment: .center, spacing: 8) {
                     Image(systemName: "person.fill")
                         .font(.system(size: 28))
@@ -458,7 +453,7 @@ private struct HomePart5: View {
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primaryLight, lineWidth: 1))
             }
-            if store.hasInfo {
+            if !store.exprInfoIsEmpty {
                 Rectangle().fill(Tokens.border).frame(height: 1)
                 ForEach(Array(store.info.enumerated()), id: \.offset) { _, item in
                     VStack(alignment: .leading, spacing: 2) {

@@ -127,13 +127,11 @@ class PhotoStore(val model: PhotoModel) : PhotoObserver {
 
     var photo: String by mutableStateOf(model.photo())
         private set
-    var hasPhoto: Boolean by mutableStateOf(model.hasPhoto())
-        private set
-    var noPhoto: Boolean by mutableStateOf(model.noPhoto())
-        private set
     var continueWords: String by mutableStateOf(model.continueWords())
         private set
-    var canContinue: Boolean by mutableStateOf(model.canContinue())
+    var exprPhotoIsEmpty: Boolean by mutableStateOf(model.exprPhotoIsEmpty())
+        private set
+    var exprPhotoIsEmptySaving: Boolean by mutableStateOf(model.exprPhotoIsEmptySaving())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -151,10 +149,9 @@ class PhotoStore(val model: PhotoModel) : PhotoObserver {
         for (name in names) {
             when (name) {
                 "photo" -> this.photo = model.photo()
-                "has_photo" -> this.hasPhoto = model.hasPhoto()
-                "no_photo" -> this.noPhoto = model.noPhoto()
                 "continue_words" -> this.continueWords = model.continueWords()
-                "can_continue" -> this.canContinue = model.canContinue()
+                "expr_photo_is_empty" -> this.exprPhotoIsEmpty = model.exprPhotoIsEmpty()
+                "expr_photo_is_empty_saving" -> this.exprPhotoIsEmptySaving = model.exprPhotoIsEmptySaving()
             }
         }
     }
@@ -191,7 +188,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-continue").alpha(if (store.canContinue) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(enabled = store.canContinue, role = Role.Button) { store.model.keep() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-continue").alpha(if (store.exprPhotoIsEmptySaving) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(enabled = store.exprPhotoIsEmptySaving, role = Role.Button) { store.model.keep() }.padding(horizontal = 0.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -293,14 +290,14 @@ private fun ColumnScope.PhotoPart2(store: PhotoStore) {
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (store.hasPhoto) {
+            if (!store.exprPhotoIsEmpty) {
                 TwinPhoto(
                     path = store.photo,
                     contentDescription = null,
                     modifier = Modifier.size(200.dp).testTag("onboarding-photo-preview").clip(CircleShape),
                 )
             }
-            if (store.noPhoto) {
+            if (store.exprPhotoIsEmpty) {
                 Column(
                     modifier = Modifier.size(200.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.surface).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))).padding(0.dp),
                     verticalArrangement = Arrangement.Center,

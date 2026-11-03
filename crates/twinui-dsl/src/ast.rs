@@ -66,6 +66,10 @@ pub enum Value {
     Equals(Box<Value>, Box<Value>),
     /// `set(role, "family")`: an action that puts a value in a String field (or `form.role`).
     Set(Box<Value>, Box<Value>),
+    /// Any other Rust expression: `!contacts.is_empty()`, `format!("{}/{}", done, total)`,
+    /// `step.urgent && !step.checked`. The macro compiles it into a method of the state, so
+    /// rustc checks it; the view reads its value like a field's.
+    Expr(Box<syn::Expr>),
 }
 
 impl Value {
@@ -76,6 +80,7 @@ impl Value {
             Value::Ident(ident) | Value::Call(ident, _) | Value::Path(ident, _) => ident.span(),
             Value::Translated(lit) => lit.span(),
             Value::Equals(target, _) | Value::Set(target, _) => target.span(),
+            Value::Expr(expr) => syn::spanned::Spanned::span(&**expr),
         }
     }
 }
@@ -161,12 +166,21 @@ impl Parse for Node {
         }
         if input.peek(Token![if]) {
             let keyword: Token![if] = input.parse()?;
-            let negated = input.peek(Token![!]);
-            if negated {
-                input.parse::<Token![!]>()?;
-            }
-            let test: Value = input.parse()?;
+            // Anything but `name`, `!name`, `item.field` or `field == "value"` is a Rust
+            // expression; an outer `!` stays the view's, so `x` and `!x` share one method.
+            let (negated, test) = match if_expression(input)? {
+                Some(syn::Expr::Unary(syn::ExprUnary { op: syn::UnOp::Not(_), expr, .. })) => (true, Value::Expr(Box::new(unparen(*expr)))),
+                Some(other) => (false, Value::Expr(Box::new(other))),
+                None => {
+                    let negated = input.peek(Token![!]);
+                    if negated {
+                        input.parse::<Token![!]>()?;
+                    }
+                    (negated, input.parse()?)
+                }
+            };
             match &test {
+                Value::Expr(..) => {}
                 Value::Ident(_) | Value::Path(..) => {}
                 // `!a == "x"` reads as `(!a) == "x"` in Rust: say it with `else` instead.
                 Value::Equals(..) if negated => {
@@ -201,9 +215,9 @@ impl Parse for Node {
                 if args.peek(syn::Ident) && args.peek2(Token![:]) && !args.peek2(Token![::]) {
                     let name: Ident = args.parse()?;
                     args.parse::<Token![:]>()?;
-                    named.push((name, args.parse()?));
+                    named.push((name, value_or_expr(&args)?));
                 } else if named.is_empty() {
-                    positional.push(args.parse()?);
+                    positional.push(value_or_expr(&args)?);
                 } else {
                     return Err(args.error("positional arguments come before named ones"));
                 }
@@ -345,7 +359,93 @@ fn substitute_value(v: &Value, args: &[(String, Value)]) -> Value {
         },
         Value::Equals(target, value) => Value::Equals(Box::new(substitute_value(target, args)), Box::new(substitute_value(value, args))),
         Value::Set(target, value) => Value::Set(Box::new(substitute_value(target, args)), Box::new(substitute_value(value, args))),
+        // A parameter named inside an expression is replaced by its argument's tokens.
+        Value::Expr(expr) => match syn::parse2::<syn::Expr>(substitute_tokens(quote::ToTokens::to_token_stream(&**expr), args)) {
+            Ok(expr) => Value::Expr(Box::new(expr)),
+            Err(_) => v.clone(),
+        },
         other => other.clone(),
+    }
+}
+
+/// `tokens` with each identifier that's a parameter replaced by its argument, as Rust: a name,
+/// `item.field`, a literal, or (in parentheses) an expression.
+fn substitute_tokens(tokens: proc_macro2::TokenStream, args: &[(String, Value)]) -> proc_macro2::TokenStream {
+    use proc_macro2::{Group, TokenTree};
+    use quote::{ToTokens, quote};
+    let mut out = proc_macro2::TokenStream::new();
+    let mut after_dot = false;
+    for tree in tokens {
+        match &tree {
+            // `x.name` is a field or method called `name`, not the parameter.
+            TokenTree::Ident(ident) if !after_dot => match args.iter().find(|(p, _)| ident == p).map(|(_, v)| v) {
+                Some(Value::Ident(name)) => out.extend(quote!(#name)),
+                Some(Value::Path(item, field)) => out.extend(quote!(#item.#field)),
+                Some(Value::Str(lit)) => out.extend(quote!(#lit)),
+                Some(Value::Number(n, span)) => out.extend(std::iter::once(TokenTree::Literal({
+                    let mut lit = proc_macro2::Literal::f64_unsuffixed(*n);
+                    lit.set_span(*span);
+                    lit
+                }))),
+                Some(Value::Expr(expr)) => out.extend(quote!((#expr))),
+                _ => out.extend(tree.to_token_stream()),
+            },
+            TokenTree::Group(group) => {
+                let mut inner = Group::new(group.delimiter(), substitute_tokens(group.stream(), args));
+                inner.set_span(group.span());
+                out.extend(std::iter::once(TokenTree::Group(inner)));
+            }
+            _ => out.extend(tree.to_token_stream()),
+        }
+        after_dot = matches!(&tree, TokenTree::Punct(p) if p.as_char() == '.');
+    }
+    out
+}
+
+/// A value where the view's own forms end (at `,` or the end of the arguments, or the `{` of
+/// an `if`); anything longer is parsed as a Rust expression. `role == "family"` stays the
+/// view's comparison; `modal == FOUND` (not a string literal) is an expression.
+fn value_or_expr(input: ParseStream) -> syn::Result<Value> {
+    use syn::parse::discouraged::Speculative;
+    let fork = input.fork();
+    if let Ok(value) = fork.parse::<Value>() {
+        if (fork.is_empty() || fork.peek(Token![,])) && is_views_own(&value) {
+            input.advance_to(&fork);
+            return Ok(value);
+        }
+    }
+    Ok(Value::Expr(Box::new(unparen(input.parse()?))))
+}
+
+/// An `if`'s test when it's a Rust expression (None: the view's own `name`, `!name`,
+/// `item.field` or `field == "value"`, parsed by the `if`).
+fn if_expression(input: ParseStream) -> syn::Result<Option<syn::Expr>> {
+    let fork = input.fork();
+    if fork.peek(Token![!]) {
+        fork.parse::<Token![!]>()?;
+    }
+    if let Ok(value) = fork.parse::<Value>() {
+        // `if ready(x)` calls a function: Rust's, not an action.
+        if fork.peek(token::Brace) && is_views_own(&value) && !matches!(value, Value::Call(..)) {
+            return Ok(None);
+        }
+    }
+    Ok(Some(unparen(syn::Expr::parse_without_eager_brace(input)?)))
+}
+
+/// `role == "family"` is the view's comparison; `modal == FOUND` is Rust's.
+fn is_views_own(value: &Value) -> bool {
+    match value {
+        Value::Equals(_, compared) => matches!(**compared, Value::Str(_)),
+        _ => true,
+    }
+}
+
+/// `(a && b)` as `a && b`: the method's body needs no parentheses.
+fn unparen(expr: syn::Expr) -> syn::Expr {
+    match expr {
+        syn::Expr::Paren(paren) => unparen(*paren.expr),
+        other => other,
     }
 }
 
