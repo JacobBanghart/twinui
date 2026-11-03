@@ -31,4 +31,5 @@ android-namespace = "dev.twinui.runtime"
 android-compose = true
 android-install = "dev.twinui.runtime.TwinRuntime.install"
 # TwinResult: activity results capabilities ask for outside composition.
-android-dependencies = ["androidx.activity:activity-ktx:1.13.0"]
+# TwinLifecycle: the activity's lifecycle in composition.
+android-dependencies = ["androidx.activity:activity-ktx:1.13.0", "androidx.lifecycle:lifecycle-runtime-compose:2.9.4"]

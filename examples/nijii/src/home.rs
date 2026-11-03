@@ -26,7 +26,8 @@ twinui::screen! {
     }
 
     impl Home {
-        /// Every time Home shows (nijii: the screen's resume effect).
+        /// Each time Home comes to the top (nijii's mount effect, RN's useFocusEffect); not when
+        /// the app comes back to the foreground.
         fn appeared(&mut self) {
             ask_for_notifications();
             let store = store();
@@ -181,7 +182,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared, every_second: tick) {
+    view(on_enter: appeared, every_second: tick) {
         // Sections spaced by explicit gaps (xl under the header, lg under the rest), as nijii.
         Scroll(spacing: 0, padding: lg, background: background) {
             Spacer(size: xs)
@@ -267,17 +268,11 @@ twinui::screen! {
 /// up; iOS), as App.kt does. Not in debuggable builds, nijii's test builds, where the system's
 /// dialog would sit over the flows.
 fn ask_for_notifications() {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static ASKING: AtomicBool = AtomicBool::new(false);
     if twinui::platform::debuggable() || !crate::away().should_ask_for_notifications().unwrap_or(false) {
         return;
     }
-    // Home appears again when the system's dialog closes, before the answer arrives.
-    if ASKING.swap(true, Ordering::SeqCst) {
-        return;
-    }
+    // on_enter: the system's dialog closing doesn't bring Home back in, so this asks once.
     twinui_notifications::request_permission(|granted| {
         let _ = crate::away().notifications_answered(granted);
-        ASKING.store(false, Ordering::SeqCst);
     });
 }

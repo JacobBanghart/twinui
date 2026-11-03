@@ -53,7 +53,7 @@ fn notes_compose() {
 fn notes_model_exports_only_what_the_view_uses() {
     let screen = notes_screen();
     let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.writable)).collect();
-    assert_eq!(fields, [("draft".into(), true), ("notes".into(), false), ("paused".into(), true)]);
+    assert_eq!(fields, [("draft".into(), true), ("notes".into(), false), ("paused".into(), true), ("focus_minutes".into(), true)]);
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
     assert_eq!(getters, ["has_notes", "summary", "latest", "status_line"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| (a.name.to_string(), a.with_index)).collect();
@@ -323,4 +323,156 @@ fn a_modal_can_keep_taps_outside() {
     assert!(kotlin.contains("DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)"), "{kotlin}");
     let swift = twinui_dsl::swift::emit(&screen);
     assert!(swift.contains(".onTapGesture {  }") && !swift.contains(".onTapGesture { store.model.hide() }"), "{swift}");
+}
+
+#[test]
+fn lifecycle_hooks_go_to_the_runtime_in_one_call() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { n: i32 }
+            impl S { fn load(&mut self) {} fn shown(&mut self) {} fn hidden(&mut self) {} fn tick(&mut self) {} }
+            view(on_enter: load, on_start: shown, on_stop: hidden, every_second: tick) { Text(n) }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    let call = "TwinScreenLifecycle(\n        route = \"S\",\n        onEnter = { store.model.load() },\n        onStart = { store.model.shown() },\n        onStop = { store.model.hidden() },\n        onTick = { store.model.tick() },\n    )";
+    assert!(kotlin.contains(call), "{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    let modifier = ".twinLifecycle(\n                route: \"S\",\n                onEnter: { store.model.load() },\n                onStart: { store.model.shown() },\n                onStop: { store.model.hidden() },\n                onTick: { store.model.tick() }\n            )";
+    assert!(swift.contains(modifier), "{swift}");
+}
+
+/// Every screen! in examples/nijii, checked as the CLI does (with its theme and components).
+fn nijii_screens() -> Vec<twinui_dsl::Screen> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/nijii");
+    let mut screens = Vec::new();
+    for entry in std::fs::read_dir(root.join("src")).unwrap() {
+        let file = syn::parse_file(&std::fs::read_to_string(entry.unwrap().path()).unwrap()).unwrap();
+        struct Find(Vec<proc_macro2::TokenStream>);
+        impl<'a> Visit<'a> for Find {
+            fn visit_item_macro(&mut self, item: &'a syn::ItemMacro) {
+                if item.mac.path.segments.last().is_some_and(|s| s.ident == "screen") {
+                    self.0.push(item.mac.tokens.clone());
+                }
+            }
+        }
+        let mut find = Find(Vec::new());
+        find.visit_file(&file);
+        screens.extend(find.0.into_iter().map(|tokens| twinui_dsl::parse_screen(tokens, Some(&root)).unwrap()));
+    }
+    screens.sort_by_key(|s| s.name.to_string());
+    screens
+}
+
+/// The split pieces put back where they're called: `call` finds a call's name on a line, and
+/// `piece` a piece's name and the lines of its body from its first line.
+fn inline_pieces(source: &str, call: impl Fn(&str) -> Option<String>, piece: impl Fn(&str) -> Option<String>, body_indent: usize) -> String {
+    let lines: Vec<&str> = source.lines().collect();
+    // Each piece's body, without its own indentation.
+    let mut bodies = std::collections::HashMap::new();
+    let mut kept = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        if let Some(name) = piece(lines[i]) {
+            // Its comment and annotations went into `kept` before it: drop them.
+            while kept.last().is_some_and(|l: &&str| l.starts_with("/**") || l.starts_with("///") || l.starts_with('@')) {
+                kept.pop();
+            }
+            if kept.last() == Some(&"") {
+                kept.pop();
+            }
+            let pad = "    ".repeat(body_indent);
+            let mut body = Vec::new();
+            i += 1;
+            while lines[i] != "}" {
+                // (Swift's `    }` closing `var body` has less: it goes.)
+                if let Some(line) = lines[i].strip_prefix(pad.as_str()) {
+                    body.push(line.to_string());
+                } else if lines[i].is_empty() {
+                    body.push(String::new());
+                }
+                i += 1;
+            }
+            bodies.insert(name, body);
+        } else {
+            kept.push(lines[i]);
+        }
+        i += 1;
+    }
+    fn expand(line: &str, call: &dyn Fn(&str) -> Option<String>, bodies: &std::collections::HashMap<String, Vec<String>>, out: &mut String) {
+        match call(line) {
+            Some(name) => {
+                let indent = &line[..line.len() - line.trim_start().len()];
+                for body_line in &bodies[&name] {
+                    if body_line.is_empty() {
+                        out.push('\n');
+                    } else {
+                        expand(&format!("{indent}{body_line}"), call, bodies, out);
+                    }
+                }
+            }
+            None => {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    let mut out = String::new();
+    for line in kept {
+        expand(line, &call, &bodies, &mut out);
+    }
+    out
+}
+
+/// Splitting a screen into pieces changes only where its code is: with every piece put back,
+/// it's the screen emitted whole, so the same UI and the same test IDs (Maestro's flows find
+/// them). And no piece, nor what's left of the screen, is big.
+#[test]
+fn split_screens_are_the_whole_screens_cut_up() {
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let mut pieces = 0;
+    for screen in nijii_screens() {
+        let name = screen.name.to_string();
+        twinui_dsl::kotlin::split_at(usize::MAX);
+        twinui_dsl::swift::split_at(usize::MAX);
+        let (whole_kt, whole_swift) = (twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen));
+        twinui_dsl::kotlin::split_at(40);
+        twinui_dsl::swift::split_at(40);
+        let (split_kt, split_swift) = (twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen));
+
+        let part = format!("{name}Part");
+        let kt_call = |line: &str| {
+            let t = line.trim();
+            (t.starts_with(&part) && t.ends_with("(store)")).then(|| t.trim_end_matches("(store)").to_string())
+        };
+        let kt_piece = |line: &str| {
+            let rest = line.strip_prefix("private fun ")?;
+            let rest = rest.split_once('.').map_or(rest, |(_, r)| r);
+            rest.strip_suffix(&format!("(store: {name}Store) {{")).filter(|n| n.starts_with(&part)).map(str::to_string)
+        };
+        assert!(inline_pieces(&split_kt, kt_call, kt_piece, 1) == whole_kt, "{name}: Compose");
+        let swift_call = |line: &str| {
+            let t = line.trim();
+            (t.starts_with(&part) && t.ends_with("(store: store)")).then(|| t.trim_end_matches("(store: store)").to_string())
+        };
+        let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").map(str::to_string);
+        // Swift's piece starts `var store` and a blank line before its body.
+        let split_swift = split_swift.replace(&format!("    var store: {name}Store\n\n    var body: some View {{\n"), "");
+        let inlined = inline_pieces(&split_swift, swift_call, swift_piece, 2);
+        if inlined != whole_swift && std::env::var_os("SPLIT_DUMP").is_some() {
+            std::fs::write("/tmp/split-inlined.swift", &inlined).unwrap();
+            std::fs::write("/tmp/split-whole.swift", &whole_swift).unwrap();
+            std::fs::write("/tmp/split-split.swift", &split_swift).unwrap();
+        }
+        assert!(inlined == whole_swift, "{name}: SwiftUI");
+
+        pieces += split_kt.matches("private fun ").count();
+        // What's left of the screen's own composable is small too.
+        let screen_fn = split_kt.split(&format!("fun {name}Screen(")).nth(1).unwrap().split("\n}\n").next().unwrap();
+        assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
+    }
+    assert!(pieces > 50, "nijii's screens split into {pieces} pieces");
 }

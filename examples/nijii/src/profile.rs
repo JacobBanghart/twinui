@@ -19,10 +19,6 @@ twinui::screen! {
         expanded: String,
         /// The form and its mobility as loaded, to tell whether leaving loses edits.
         loaded_as: (ProfileForm, String),
-        /// The form is loaded for this visit: the screen appearing again (back from the photo
-        /// picker and its cropper, or from the phone's home screen) keeps the edits, as nijii
-        /// loads once per visit. Every way off the screen clears it.
-        loaded: bool,
     }
 
     /// Everything about the person the form edits, but mobility.
@@ -61,10 +57,9 @@ twinui::screen! {
     }
 
     impl Profile {
+        /// Each visit loads the form once (on_enter: back from the photo picker and its cropper,
+        /// or from the phone's home screen, isn't a visit), as nijii's mount effect.
         fn appeared(&mut self) {
-            if std::mem::replace(&mut self.loaded, true) {
-                return;
-            }
             let p = store().profile_entity().ok().flatten().unwrap_or_default();
             self.form = ProfileForm {
                 name: p.name,
@@ -134,7 +129,6 @@ twinui::screen! {
         /// Back: asking first if there are edits.
         fn back(&mut self) {
             if self.edits() == self.loaded_as {
-                self.loaded = false;
                 twinui::navigation::back();
                 return;
             }
@@ -145,7 +139,6 @@ twinui::screen! {
                 &tr("profile", "unsavedChanges.confirmLabel"),
                 true,
                 || {
-                    ProfileModel::shared().update(|profile| profile.loaded = false);
                     twinui::navigation::back();
                 },
             );
@@ -198,7 +191,6 @@ twinui::screen! {
                         "has_medications": !self.form.medications.is_empty(),
                     }));
                     self.loaded_as = self.edits();
-                    self.loaded = false;
                     // Home again, as nijii's onSaved.
                     twinui::navigation::reset(crate::home::Home::ROUTE);
                 }
@@ -311,7 +303,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared, on_back: back) {
+    view(on_enter: appeared, on_back: back) {
         Column(spacing: 0, background: background) {
             SaveHeader(heading: t("profile:screenTitle"), tag: "profile-title", back_tag: "profile-back",
                        save_words: t("profile:save"), save_tag: "profile-save", save: save)

@@ -19,7 +19,7 @@ twinui::screen! {
         pub fn orbit_uniforms(&self) -> [f32; 4] { … }
     }
 
-    view(on_appear: appeared) {
+    view(on_resume: appeared) {
         Column(spacing: 12, padding: 16) {
             Row(spacing: 8) {
                 TextField(draft, placeholder: "New note", on_submit: add)
@@ -104,6 +104,7 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Image` | `asset: "file.png"` (from the crate's `assets/`), `label` or `decorative: true`, `size`, `shape: square\|rounded\|circle` | `Image` (asset catalog) | `Image` + `painterResource` |
 | `Divider` | `color`; a hairline rule (down a Row) | `Divider` | `HorizontalDivider` / `VerticalDivider` |
 | `Spacer` | `size` (a fixed gap, number or spacing token); without it, takes the free space | `Spacer` / clear frame | `Spacer` |
+| `Native` | `"Name"`, then any `param: value`: state (any field or `&self` method), `bind(field)`, an action, a string or a number | the app's `struct Name: View` (its `ios/`) | the app's `@Composable fun Name` (its `android/kotlin/`) |
 
 A screen can declare `component Name(param, …) { … }` pieces between its impl and its view; a
 use (`Name(param: value, …)`) is expanded inline with the arguments in place of the parameters.
@@ -126,6 +127,21 @@ An app can have a `theme.toml` of design tokens (`[spacing]`, `[radius]`, `[colo
 light and dark, `[text]` styles). Lengths take numbers or token names (`padding: lg`), Text takes
 `color:` and token `style:`, Card takes `background:`, `border:` and `shadow:`. Names are
 checked at compile time, and the CLI generates `Tokens` for Compose and SwiftUI.
+
+A view's arguments name actions run as the screen moves through its lifecycle, with the same
+meaning on both platforms (the runtime's TwinLifecycle.kt and TwinLifecycle.swift do it):
+
+| Hook | Runs when | Android | iOS |
+|---|---|---|---|
+| `on_enter` / `on_exit` | the screen comes to / leaves the top of the navigation stack (pushed, uncovered by a pop, the first screen; popped, covered) | composed on top of TwinNavHost | on top of the Rust stack |
+| `on_start` / `on_stop` | entered and the app in the foreground / covered, popped or the app in the background | ON_START / ON_STOP | scene out of / into `.background` |
+| `on_resume` / `on_pause` | started and interactive; the shade, a permission dialog or a link pauses | ON_RESUME / ON_PAUSE | scene `.active` / `.inactive` |
+| `every_second` | each second between on_start and on_stop, the first at the start | | |
+| `on_back` | back (the button, the gesture) asks the screen instead of leaving | BackHandler | |
+
+They come in order and in pairs (enter, start, resume … pause, stop, exit); rotation calls none.
+Load what a screen shows in `on_enter`; use `on_start`/`on_stop` for what must stop while it
+isn't seen (a countdown's in-app alerts).
 
 Any element takes `id: "…"`: a Compose testTag (a resource-id for uiautomator and Maestro) and
 an iOS accessibilityIdentifier.
@@ -168,6 +184,16 @@ Everything native is generated under `target/twinui/<app>/`:
   (loads the library and installs each capability) and `MainActivity`.
 - **iOS**: an XcodeGen project with the bindings, the screens, each capability's Swift, a
   generated `App`, the entitlements the capabilities need, and one module map for the C modules.
+
+Unless it uses `Native`: what no element does, the app can write itself, once per platform,
+and keep its state in Rust. `Native("FocusSlider", minutes: bind(focus_minutes), longest: 30,
+label: "Focus length")` calls `FocusSlider(minutes = store.focusMinutes, onMinutesChange = { … },
+longest = 30.0, label = "Focus length", modifier = …)` in Compose and `FocusSlider(minutes:
+Binding(…), longest: 30, label: "Focus length")` in SwiftUI (arguments in the order written:
+Swift's memberwise init wants the View's properties in that order). The views go in the app
+crate's `android/kotlin/` (package: the app's id) and `ios/`, as a capability's native code
+does; one that's missing is a CLI error showing the signature the screen calls.
+examples/notes has one (its focus-length slider).
 
 ## Capabilities
 

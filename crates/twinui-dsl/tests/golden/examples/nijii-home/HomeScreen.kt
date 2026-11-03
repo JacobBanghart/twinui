@@ -33,7 +33,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -41,13 +40,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -109,12 +108,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
+import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.nijii_home.HomeModel
 import uniffi.nijii_home.HomeObserver
@@ -171,289 +170,27 @@ class HomeStore(val model: HomeModel) : HomeObserver {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.shared) {
-    LifecycleResumeEffect(store) {
-        store.model.appeared()
-        onPauseOrDispose {}
-    }
+    TwinScreenLifecycle(
+        route = "Home",
+        onEnter = { store.model.appeared() },
+    )
     Column(
         modifier = modifier.fillMaxSize().background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Spacer(Modifier.height(4.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                if (store.hasProfile) {
-                    Text(
-                        text = "CARING FOR",
-                        style = Tokens.caption,
-                        color = Tokens.textSecondary,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.8.sp,
-                    )
-                }
-                Text(
-                    text = store.title,
-                    style = Tokens.headline,
-                    color = Tokens.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Box(modifier = Modifier.testTag("home-profile"), contentAlignment = Alignment.BottomEnd) {
-                Column(
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.openProfile() }.padding(0.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Person,
-                        contentDescription = "Profile",
-                        tint = Tokens.textSecondary,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-                Column(
-                    modifier = Modifier.size(20.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.tint).border(2.dp, Tokens.onPrimary, RoundedCornerShape(9999.dp)).padding(0.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = null,
-                        tint = Tokens.onPrimary,
-                        modifier = Modifier.size(10.dp),
-                    )
-                }
-            }
-        }
+        HomePart1(store)
         Spacer(Modifier.height(24.dp))
         if (store.emergency) {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.emergencyActive).border(1.dp, Tokens.emergencyActive, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openEmergency() }.padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.onPrimaryWash).border(1.dp, Tokens.onPrimaryWash, RoundedCornerShape(9999.dp)).padding(0.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Warning,
-                            contentDescription = null,
-                            tint = Tokens.onPrimary,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = store.buttonTitle,
-                            style = Tokens.bodyBold,
-                            color = Tokens.onPrimary,
-                        )
-                        Text(
-                            text = store.buttonSubtitle,
-                            style = Tokens.caption,
-                            color = Tokens.onPrimarySoft,
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = Tokens.onPrimaryFaint,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            HomePart2(store)
         } else {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.emergencyIdle).border(1.dp, Tokens.emergencyIdle, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openEmergency() }.padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.onPrimaryWash).border(1.dp, Tokens.onPrimaryWash, RoundedCornerShape(9999.dp)).padding(0.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Warning,
-                            contentDescription = null,
-                            tint = Tokens.onPrimary,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = store.buttonTitle,
-                            style = Tokens.bodyBold,
-                            color = Tokens.onPrimary,
-                        )
-                        Text(
-                            text = store.buttonSubtitle,
-                            style = Tokens.caption,
-                            color = Tokens.onPrimarySoft,
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = Tokens.onPrimaryFaint,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            HomePart3(store)
         }
         Spacer(Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("home-contacts").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openContacts() }.padding(17.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Column(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "📞",
-                        style = Tokens.emoji,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Contacts",
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = store.contactsSubtitle,
-                    style = Tokens.caption,
-                    color = Tokens.textSecondary,
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f).testTag("home-places").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openPlaces() }.padding(17.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Column(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "📍",
-                        style = Tokens.emoji,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Places",
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Likely spots",
-                    style = Tokens.caption,
-                    color = Tokens.textSecondary,
-                )
-            }
-        }
+        HomePart4(store)
         Spacer(Modifier.height(16.dp))
         if (store.hasProfile) {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("home-readout").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openReadout() }.padding(17.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Emergency Info",
-                        style = Tokens.bodyBold,
-                        color = Tokens.text,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Column(
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "911 Script",
-                                style = Tokens.caption,
-                                color = Tokens.tint,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = Tokens.tint,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    }
-                }
-                if (store.hasInfo) {
-                    HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
-                    store.info.forEach { item ->
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = item.label.uppercase(),
-                                style = Tokens.small,
-                                color = Tokens.textSecondary,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp,
-                            )
-                            Text(
-                                text = item.value,
-                                style = Tokens.body,
-                                color = Tokens.text,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
+            HomePart5(store)
             Spacer(Modifier.height(16.dp))
         }
         Column(
@@ -483,6 +220,303 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
                     tint = Tokens.textSecondary,
                     modifier = Modifier.size(16.dp),
                 )
+            }
+        }
+    }
+}
+
+/** HomeScreen's piece with `home-profile`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.HomePart1(store: HomeStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            if (store.hasProfile) {
+                Text(
+                    text = "CARING FOR",
+                    style = Tokens.caption,
+                    color = Tokens.textSecondary,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp,
+                )
+            }
+            Text(
+                text = store.title,
+                style = Tokens.headline,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(modifier = Modifier.testTag("home-profile"), contentAlignment = Alignment.BottomEnd) {
+            Column(
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.openProfile() }.padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Person,
+                    contentDescription = "Profile",
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.size(20.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.tint).border(2.dp, Tokens.onPrimary, RoundedCornerShape(9999.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = null,
+                    tint = Tokens.onPrimary,
+                    modifier = Modifier.size(10.dp),
+                )
+            }
+        }
+    }
+}
+
+/** HomeScreen's piece with `home-start-emergency`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.HomePart2(store: HomeStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.emergencyActive).border(1.dp, Tokens.emergencyActive, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openEmergency() }.padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.onPrimaryWash).border(1.dp, Tokens.onPrimaryWash, RoundedCornerShape(9999.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = Tokens.onPrimary,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = store.buttonTitle,
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                )
+                Text(
+                    text = store.buttonSubtitle,
+                    style = Tokens.caption,
+                    color = Tokens.onPrimarySoft,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Tokens.onPrimaryFaint,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** HomeScreen's piece with `home-start-emergency`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.HomePart3(store: HomeStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.emergencyIdle).border(1.dp, Tokens.emergencyIdle, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openEmergency() }.padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.onPrimaryWash).border(1.dp, Tokens.onPrimaryWash, RoundedCornerShape(9999.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = Tokens.onPrimary,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = store.buttonTitle,
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                )
+                Text(
+                    text = store.buttonSubtitle,
+                    style = Tokens.caption,
+                    color = Tokens.onPrimarySoft,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Tokens.onPrimaryFaint,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** HomeScreen's piece with `home-contacts`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.HomePart4(store: HomeStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f).testTag("home-contacts").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openContacts() }.padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "📞",
+                    style = Tokens.emoji,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Contacts",
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = store.contactsSubtitle,
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f).testTag("home-places").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openPlaces() }.padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "📍",
+                    style = Tokens.emoji,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Places",
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Likely spots",
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+        }
+    }
+}
+
+/** HomeScreen's piece with `home-readout`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.HomePart5(store: HomeStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("home-readout").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openReadout() }.padding(17.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Emergency Info",
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                modifier = Modifier.weight(1f),
+            )
+            Column(
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "911 Script",
+                        style = Tokens.caption,
+                        color = Tokens.tint,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = Tokens.tint,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+        if (store.hasInfo) {
+            HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
+            store.info.forEach { item ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = item.label.uppercase(),
+                        style = Tokens.small,
+                        color = Tokens.textSecondary,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                    )
+                    Text(
+                        text = item.value,
+                        style = Tokens.body,
+                        color = Tokens.text,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

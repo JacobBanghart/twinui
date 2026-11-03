@@ -64,6 +64,10 @@ twinui::screen! {
             }
         }
         fn left(&mut self) {}
+        fn started(&mut self) {}
+        fn stopped(&mut self) {}
+        fn resumed(&mut self) {}
+        fn paused(&mut self) {}
         fn tick(&mut self) {
             self.ticks += 1;
         }
@@ -124,7 +128,8 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared, on_leave: left, every_second: tick, on_back: back) {
+    view(on_enter: appeared, on_exit: left, on_start: started, on_stop: stopped, on_resume: resumed,
+         on_pause: paused, every_second: tick, on_back: back) {
         Scroll(spacing: md, padding: 0, padding_x: lg, padding_y: sm, align: start, background: card,
                scrolled: scrolled, id: "gallery-scroll") {
             Caption(words: "Text")
@@ -219,6 +224,10 @@ twinui::screen! {
             Canvas(shader: "shaders/flat.wgsl", uniforms: uniforms, animate: on, label: "Pulse, on")
             Progress(ratio, height: 8, radius: 4, color: accent, track: card_border, id: "gallery-progress")
             Progress(progress)
+            // The app's own view (android/kotlin/GalleryBadge.kt, ios/GalleryBadge.swift): a field,
+            // a getter, a bound field, an action, a string and a number.
+            Native("GalleryBadge", value: ratio, caption: summary, on: bind(on), tap: show, words: "Badge",
+                   size: 24, id: "gallery-native")
             Divider()
             Spacer(size: lg, id: "gallery-gap")
 
@@ -232,6 +241,7 @@ twinui::screen! {
                         Text(tile.weight)
                         if tile.done { Icon("checkmark", label: "Done") }
                         Button("✕", action: remove(index), style: plain, label: "Remove")
+                        Native("GalleryRowMark", text: tile.title, tap: remove(index))
                     }
                 }
             }
@@ -272,7 +282,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared) {
+    view(on_enter: appeared) {
         List(items, padding: lg, on_select: pick, id: "rows-list") |item, index| {
             header(spacing: sm) {
                 Button("‹ Back", action: back, style: plain)
@@ -280,6 +290,7 @@ twinui::screen! {
             }
             Text(item, id: item)
             Button("Pick", action: pick(index), style: plain)
+            Native("GalleryRowMark", text: item, tap: pick(index))
         }
     }
 }

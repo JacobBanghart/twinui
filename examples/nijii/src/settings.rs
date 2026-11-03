@@ -156,7 +156,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared) {
+    view(on_enter: appeared) {
         Column(spacing: 0, background: background) {
             ScreenHeader(heading: t("settings:screenTitle"), tag: "settings-title", back_tag: "settings-back")
             Scroll(spacing: 0, padding: xl, background: background) {

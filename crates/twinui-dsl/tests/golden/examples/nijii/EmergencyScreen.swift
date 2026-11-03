@@ -163,468 +163,11 @@ private final class EmergencyObserverRelay: EmergencyObserver, @unchecked Sendab
 
 struct EmergencyScreen: View {
     var store: EmergencyStore = .shared
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                ZStack(alignment: .center) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Tokens.error)
-                            .accessibilityHidden(true)
-                        Text(translate(key: "emergency:screenTitle"))
-                            .font(Tokens.title)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.titleTracking)
-                            .lineLimit(1)
-                            .accessibilityIdentifier("emergency-title")
-                    }
-                        .frame(maxWidth: .infinity)
-                    HStack(spacing: 0) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 0) {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 22))
-                                    .foregroundStyle(Tokens.tint)
-                                    .accessibilityLabel(translate(key: "common:back"))
-                                Color.clear.frame(width: 22)
-                            }
-                        }
-                            .padding(0)
-                            .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                            .contentShape(RoundedRectangle(cornerRadius: 0))
-                            .onTapGesture { store.model.askToLeave() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("emergency-back")
-                        Spacer()
-                    }
-                }
-                    .frame(maxWidth: .infinity, alignment: .center)
-            }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if store.expired {
-                        VStack(alignment: .center, spacing: 4) {
-                            Text(store.timerLabel)
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.onPrimary75)
-                                .fontWeight(.semibold)
-                                .tracking(1)
-                                .textCase(.uppercase)
-                                .accessibilityIdentifier("emergency-timer-label")
-                            Text(store.timer)
-                                .font(Tokens.countdown)
-                                .foregroundStyle(Tokens.onPrimary)
-                                .tracking(Tokens.countdownTracking)
-                                .accessibilityIdentifier("emergency-timer")
-                            Text(store.timerHint)
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.onPrimary90)
-                                .tracking(Tokens.bodyTracking)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                            Color.clear.frame(height: 8)
-                            RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
-                                .frame(maxWidth: .infinity).frame(height: 6)
-                                .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
-                            Text(store.progressText)
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.onPrimary90)
-                                .tracking(Tokens.captionTracking)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .accessibilityIdentifier("emergency-progress")
-                        }
-                            .padding(24)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.error))
-                            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.error, lineWidth: 1))
-                            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                    } else {
-                        VStack(alignment: .center, spacing: 4) {
-                            Text(store.timerLabel)
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.onPrimary75)
-                                .fontWeight(.semibold)
-                                .tracking(1)
-                                .textCase(.uppercase)
-                                .accessibilityIdentifier("emergency-timer-label")
-                            Text(store.timer)
-                                .font(Tokens.countdown)
-                                .foregroundStyle(Tokens.onPrimary)
-                                .tracking(Tokens.countdownTracking)
-                                .accessibilityIdentifier("emergency-timer")
-                            Text(store.timerHint)
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.onPrimary90)
-                                .tracking(Tokens.bodyTracking)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                            Color.clear.frame(height: 8)
-                            RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
-                                .frame(maxWidth: .infinity).frame(height: 6)
-                                .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
-                            Text(store.progressText)
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.onPrimary90)
-                                .tracking(Tokens.captionTracking)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .accessibilityIdentifier("emergency-progress")
-                        }
-                            .padding(24)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.primary700))
-                            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.primary700, lineWidth: 1))
-                            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                    }
-                    if store.hasDirection {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(store.directionText)
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.directionText)
-                                .tracking(Tokens.bodyBoldTracking)
-                        }
-                            .padding(12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.directionBg))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.directionBorder, lineWidth: 1))
-                    }
-                    if store.showWearing {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(translate(key: "emergency:wearing.label"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                            Text(store.wearingHint)
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.captionTracking)
-                            TextField("", text: Binding(get: { store.wearing }, set: { store.model.setWearing(value: $0) }), prompt: Text(translate(key: "emergency:wearing.placeholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                                .textFieldStyle(.plain)
-                                .font(Tokens.field)
-                                .foregroundStyle(Tokens.text)
-                                .textInputAutocapitalization(.sentences)
-                                .onChange(of: store.wearing) { store.model.wearingChanged() }
-                                .padding(.horizontal, 13)
-                                .padding(.vertical, 8)
-                                .frame(minHeight: 64, alignment: .topLeading)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.wearingBg))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                .accessibilityIdentifier("emergency-wearing-input")
-                            HStack(spacing: 0) {
-                                Spacer()
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(translate(key: "emergency:wearing.dismiss"))
-                                        .font(Tokens.caption)
-                                        .foregroundStyle(Tokens.textSecondary)
-                                        .tracking(Tokens.captionTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 4)
-                                    .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                                    .contentShape(RoundedRectangle(cornerRadius: 0))
-                                    .onTapGesture { store.model.dismissWearing() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("emergency-wearing-dismiss")
-                            }
-                        }
-                            .padding(17)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 22))
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .accessibilityHidden(true)
-                                Text(translate(key: "emergency:actions.foundSafe"))
-                                    .font(Tokens.action)
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .tracking(Tokens.actionTracking)
-                            }
-                                .frame(maxWidth: .infinity)
-                        }
-                            .padding(.horizontal, 24).padding(.vertical, 16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.success))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.success, lineWidth: 1))
-                            .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
-                            .contentShape(RoundedRectangle(cornerRadius: 12))
-                            .onTapGesture { store.model.found() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("emergency-found")
-                        if store.expired {
-                            VStack(alignment: .center, spacing: 0) {
-                                Text(store.callWords)
-                                    .font(Tokens.action)
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .tracking(Tokens.actionTracking)
-                            }
-                                .padding(.horizontal, 24).padding(.vertical, 16)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.error))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 1))
-                                .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.call() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("emergency-call-911")
-                        } else {
-                            VStack(alignment: .center, spacing: 0) {
-                                Text(store.callWords)
-                                    .font(Tokens.action)
-                                    .foregroundStyle(Tokens.error)
-                                    .tracking(Tokens.actionTracking)
-                            }
-                                .padding(.horizontal, 24).padding(.vertical, 18)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 2))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.call() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("emergency-call-911")
-                        }
-                        HStack(spacing: 8) {
-                            VStack(alignment: .center, spacing: 0) {
-                                Text(translate(key: "emergency:actions.infoSheet"))
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.bodyBoldTracking)
-                            }
-                                .padding(13)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.readout() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("emergency-readout")
-                            VStack(alignment: .center, spacing: 0) {
-                                Text(translate(key: "emergency:actions.alertCircle"))
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.bodyBoldTracking)
-                            }
-                                .padding(13)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.alertCircle() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("emergency-alert-contacts")
-                        }
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 0) {
-                            Text(translate(key: "emergency:checklist.title"))
-                                .font(Tokens.title)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.titleTracking)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(store.checklistCount)
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.bodyBoldTracking)
-                        }
-                        ForEach(Array(store.steps.enumerated()), id: \.offset) { index, step in
-                            if step.checked {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    HStack(alignment: .top, spacing: 12) {
-                                        VStack(alignment: .center, spacing: 8) {
-                                            Image(systemName: "checkmark")
-                                                .font(.system(size: 14))
-                                                .foregroundStyle(Tokens.onPrimary)
-                                                .accessibilityHidden(true)
-                                        }
-                                            .padding(0)
-                                            .frame(width: 32, height: 32)
-                                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primary600))
-                                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primary600, lineWidth: 1))
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(step.title)
-                                                .font(Tokens.bodyBold)
-                                                .foregroundStyle(Tokens.textSecondary)
-                                                .tracking(Tokens.bodyBoldTracking)
-                                                .strikethrough()
-                                            Text(step.description)
-                                                .font(Tokens.stepText)
-                                                .foregroundStyle(Tokens.textSecondary)
-                                                .tracking(Tokens.stepTextTracking)
-                                        }
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                    }
-                                }
-                                    .padding(13)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary50))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary300, lineWidth: 1))
-                                    .opacity(0.75)
-                                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                                    .onTapGesture { store.model.toggle(index: UInt32(index)) }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier(step.tag)
-                            } else {
-                                if step.urgent {
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        HStack(alignment: .top, spacing: 12) {
-                                            VStack(alignment: .center, spacing: 8) {
-                                                Text(step.number)
-                                                    .font(Tokens.caption)
-                                                    .foregroundStyle(Tokens.error)
-                                                    .fontWeight(.bold)
-                                                    .tracking(Tokens.captionTracking)
-                                            }
-                                                .padding(0)
-                                                .frame(width: 32, height: 32)
-                                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.urgentWash))
-                                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.error, lineWidth: 1.5))
-                                            VStack(alignment: .leading, spacing: 4) {
-                                                HStack(spacing: 8) {
-                                                    Text(step.title)
-                                                        .font(Tokens.bodyBold)
-                                                        .foregroundStyle(Tokens.text)
-                                                        .tracking(Tokens.bodyBoldTracking)
-                                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                                    VStack(alignment: .leading, spacing: 0) {
-                                                        Text(translate(key: "emergency:checklist.priority"))
-                                                            .font(Tokens.small)
-                                                            .foregroundStyle(Tokens.onPrimary)
-                                                            .fontWeight(.bold)
-                                                            .tracking(0.5)
-                                                    }
-                                                        .padding(.horizontal, 8).padding(.vertical, 2)
-                                                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.error))
-                                                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.error, lineWidth: 1))
-                                                }
-                                                Text(step.description)
-                                                    .font(Tokens.stepText)
-                                                    .foregroundStyle(Tokens.textSecondary)
-                                                    .tracking(Tokens.stepTextTracking)
-                                                if step.hasHint {
-                                                    Text(step.hint)
-                                                        .font(Tokens.caption)
-                                                        .foregroundStyle(Tokens.primary600)
-                                                        .tracking(Tokens.captionTracking)
-                                                        .italic()
-                                                }
-                                            }
-                                                .frame(maxWidth: .infinity, alignment: .leading)
-                                        }
-                                    }
-                                        .padding(14)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 2))
-                                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                                        .onTapGesture { store.model.toggle(index: UInt32(index)) }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier(step.tag)
-                                } else {
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        HStack(alignment: .top, spacing: 12) {
-                                            VStack(alignment: .center, spacing: 8) {
-                                                Text(step.number)
-                                                    .font(Tokens.caption)
-                                                    .foregroundStyle(Tokens.stepNumber)
-                                                    .fontWeight(.bold)
-                                                    .tracking(Tokens.captionTracking)
-                                            }
-                                                .padding(0)
-                                                .frame(width: 32, height: 32)
-                                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.stepNumberBg))
-                                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.stepNumberBg, lineWidth: 1))
-                                            VStack(alignment: .leading, spacing: 4) {
-                                                Text(step.title)
-                                                    .font(Tokens.bodyBold)
-                                                    .foregroundStyle(Tokens.text)
-                                                    .tracking(Tokens.bodyBoldTracking)
-                                                Text(step.description)
-                                                    .font(Tokens.stepText)
-                                                    .foregroundStyle(Tokens.textSecondary)
-                                                    .tracking(Tokens.stepTextTracking)
-                                                if step.hasHint {
-                                                    Text(step.hint)
-                                                        .font(Tokens.caption)
-                                                        .foregroundStyle(Tokens.primary600)
-                                                        .tracking(Tokens.captionTracking)
-                                                        .italic()
-                                                }
-                                                if step.showPlaces {
-                                                    Color.clear.frame(height: 4)
-                                                    Rectangle().fill(Tokens.border).frame(height: 1)
-                                                    Text(translate(key: "emergency:checklist.savedPlaces"))
-                                                        .font(Tokens.small)
-                                                        .foregroundStyle(Tokens.textSecondary)
-                                                        .fontWeight(.semibold)
-                                                        .tracking(0.4)
-                                                        .textCase(.uppercase)
-                                                    Text(step.places)
-                                                        .font(Tokens.caption)
-                                                        .foregroundStyle(Tokens.primary600)
-                                                        .tracking(Tokens.captionTracking)
-                                                        .lineLimit(2)
-                                                }
-                                            }
-                                                .frame(maxWidth: .infinity, alignment: .leading)
-                                        }
-                                    }
-                                        .padding(13)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                                        .onTapGesture { store.model.toggle(index: UInt32(index)) }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier(step.tag)
-                                }
-                            }
-                        }
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(translate(key: "emergency:tips.title"))
-                            .font(Tokens.bodyBold)
-                            .foregroundStyle(Tokens.tipsTitle)
-                            .tracking(Tokens.bodyBoldTracking)
-                        Text(store.tips)
-                            .font(Tokens.tips)
-                            .foregroundStyle(Tokens.tipsText)
-                            .tracking(Tokens.tipsTracking)
-                            .lineLimit(5)
-                    }
-                        .padding(17)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.tipsBg))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tipsBorder, lineWidth: 1))
-                    Color.clear.frame(height: 32)
-                }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-                .background(Tokens.background)
+            EmergencyPart1(store: store)
+            EmergencyPart6(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -634,49 +177,7 @@ struct EmergencyScreen: View {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
-                            VStack(alignment: .center, spacing: 12) {
-                                VStack(alignment: .center, spacing: 8) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .font(.system(size: 40))
-                                        .foregroundStyle(Tokens.success)
-                                        .accessibilityHidden(true)
-                                }
-                                    .padding(0)
-                                    .frame(width: 72, height: 72)
-                                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.successWash))
-                                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.successWash, lineWidth: 1))
-                                Text(translate(key: "emergency:modal.found.title"))
-                                    .font(Tokens.title)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.titleTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                Text(translate(key: "emergency:modal.found.message"))
-                                    .font(Tokens.modalText)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.modalTextTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text(translate(key: "common:ok"))
-                                        .font(Tokens.bodyBold)
-                                        .foregroundStyle(Tokens.onPrimary)
-                                        .tracking(Tokens.bodyBoldTracking)
-                                }
-                                    .padding(.horizontal, 16).padding(.vertical, 12)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 1))
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                    .onTapGesture { store.model.dismiss() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("emergency-modal-found-ok")
-                            }
-                                .padding(24)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+                            EmergencyPart7(store: store)
                         }
                             .frame(maxWidth: 340)
                             .padding(.horizontal, 24)
@@ -686,70 +187,7 @@ struct EmergencyScreen: View {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
-                            VStack(alignment: .center, spacing: 12) {
-                                Text(translate(key: "emergency:modal.leave.title"))
-                                    .font(Tokens.title)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.titleTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                Text(translate(key: "emergency:modal.leave.message"))
-                                    .font(Tokens.modalText)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.modalTextTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                HStack(spacing: 12) {
-                                    VStack(alignment: .center, spacing: 0) {
-                                        Text(translate(key: "emergency:modal.leave.stay"))
-                                            .font(Tokens.bodyBold)
-                                            .foregroundStyle(Tokens.text)
-                                            .tracking(Tokens.bodyBoldTracking)
-                                    }
-                                        .padding(.horizontal, 16).padding(.vertical, 12)
-                                        .frame(maxWidth: .infinity, alignment: .center)
-                                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 8))
-                                        .onTapGesture { store.model.dismiss() }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier("emergency-modal-leave-stay")
-                                    VStack(alignment: .center, spacing: 0) {
-                                        Text(translate(key: "emergency:modal.leave.leave"))
-                                            .font(Tokens.bodyBold)
-                                            .foregroundStyle(Tokens.onPrimary)
-                                            .tracking(Tokens.bodyBoldTracking)
-                                    }
-                                        .padding(.horizontal, 16).padding(.vertical, 12)
-                                        .frame(maxWidth: .infinity, alignment: .center)
-                                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 8))
-                                        .onTapGesture { store.model.leave() }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier("emergency-modal-leave-leave")
-                                }
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(translate(key: "emergency:modal.leave.end"))
-                                        .font(Tokens.bodyBold)
-                                        .foregroundStyle(Tokens.error)
-                                        .tracking(Tokens.bodyBoldTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 12)
-                                    .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                                    .contentShape(RoundedRectangle(cornerRadius: 0))
-                                    .onTapGesture { store.model.end() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("emergency-modal-leave-end")
-                            }
-                                .padding(24)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+                            EmergencyPart8(store: store)
                         }
                             .frame(maxWidth: 340)
                             .padding(.horizontal, 24)
@@ -759,110 +197,762 @@ struct EmergencyScreen: View {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
-                            VStack(alignment: .center, spacing: 12) {
-                                Text(store.catchUpTitle)
-                                    .font(Tokens.title)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.titleTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                Text(store.catchUpBody)
-                                    .font(Tokens.modalText)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.modalTextTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                if store.catchUpExpired {
-                                    VStack(alignment: .center, spacing: 0) {
-                                        Text(translate(key: "common:ok"))
-                                            .font(Tokens.bodyBold)
-                                            .foregroundStyle(Tokens.onPrimary)
-                                            .tracking(Tokens.bodyBoldTracking)
-                                    }
-                                        .padding(.horizontal, 16).padding(.vertical, 12)
-                                        .frame(maxWidth: .infinity, alignment: .center)
-                                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 8))
-                                        .onTapGesture { store.model.dismiss() }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier("emergency-modal-catchup-ok")
-                                } else {
-                                    VStack(alignment: .center, spacing: 0) {
-                                        Text(translate(key: "common:ok"))
-                                            .font(Tokens.bodyBold)
-                                            .foregroundStyle(Tokens.onPrimary)
-                                            .tracking(Tokens.bodyBoldTracking)
-                                    }
-                                        .padding(.horizontal, 16).padding(.vertical, 12)
-                                        .frame(maxWidth: .infinity, alignment: .center)
-                                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 8))
-                                        .onTapGesture { store.model.dismiss() }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier("emergency-modal-catchup-ok")
-                                }
-                            }
-                                .padding(24)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+                            EmergencyPart9(store: store)
                         }
                             .frame(maxWidth: 340)
                             .padding(.horizontal, 24)
                     }
                 }
-                if store.modalInfo {
-                    ZStack {
-                        Tokens.overlay.ignoresSafeArea().onTapGesture {  }
-                        VStack(spacing: 0) {
-                            VStack(alignment: .center, spacing: 12) {
-                                Text(store.infoTitle)
-                                    .font(Tokens.title)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.titleTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                Text(store.infoMessage)
-                                    .font(Tokens.modalText)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.modalTextTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text(translate(key: "common:ok"))
-                                        .font(Tokens.bodyBold)
-                                        .foregroundStyle(Tokens.onPrimary)
-                                        .tracking(Tokens.bodyBoldTracking)
-                                }
-                                    .padding(.horizontal, 16).padding(.vertical, 12)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                    .onTapGesture { store.model.dismiss() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("emergency-modal-info-ok")
-                            }
-                                .padding(24)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+                EmergencyPart10(store: store)
+            }
+            .twinLifecycle(
+                route: "Emergency",
+                onEnter: { store.model.entered() },
+                onStart: { store.model.shown() },
+                onStop: { store.model.left() },
+                onTick: { store.model.tick() }
+            )
+            .navigationBarBackButtonHidden(true) // back: store.model.askToLeave()
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-title`.
+private struct EmergencyPart1: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .center) {
+                HStack(spacing: 4) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Tokens.error)
+                        .accessibilityHidden(true)
+                    Text(translate(key: "emergency:screenTitle"))
+                        .font(Tokens.title)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.titleTracking)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("emergency-title")
+                }
+                    .frame(maxWidth: .infinity)
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 0) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 22))
+                                .foregroundStyle(Tokens.tint)
+                                .accessibilityLabel(translate(key: "common:back"))
+                            Color.clear.frame(width: 22)
                         }
-                            .frame(maxWidth: 340)
-                            .padding(.horizontal, 24)
                     }
+                        .padding(0)
+                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 0))
+                        .onTapGesture { store.model.askToLeave() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("emergency-back")
+                    Spacer()
                 }
             }
-            .onAppear { store.model.appeared() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.model.appeared() } }
-            .onDisappear { store.model.left() }
-            .onChange(of: scenePhase) { _, phase in if phase == .background { store.model.left() } }
-            .navigationBarBackButtonHidden(true) // back: store.model.askToLeave()
-            .onReceive(ticker) { _ in store.model.tick() }
+                .frame(maxWidth: .infinity, alignment: .center)
+        }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-timer-label`.
+private struct EmergencyPart2: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        if store.expired {
+            VStack(alignment: .center, spacing: 4) {
+                Text(store.timerLabel)
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.onPrimary75)
+                    .fontWeight(.semibold)
+                    .tracking(1)
+                    .textCase(.uppercase)
+                    .accessibilityIdentifier("emergency-timer-label")
+                Text(store.timer)
+                    .font(Tokens.countdown)
+                    .foregroundStyle(Tokens.onPrimary)
+                    .tracking(Tokens.countdownTracking)
+                    .accessibilityIdentifier("emergency-timer")
+                Text(store.timerHint)
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.onPrimary90)
+                    .tracking(Tokens.bodyTracking)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                Color.clear.frame(height: 8)
+                RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
+                    .frame(maxWidth: .infinity).frame(height: 6)
+                    .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
+                Text(store.progressText)
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.onPrimary90)
+                    .tracking(Tokens.captionTracking)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("emergency-progress")
+            }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.error))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.error, lineWidth: 1))
+                .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+        } else {
+            VStack(alignment: .center, spacing: 4) {
+                Text(store.timerLabel)
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.onPrimary75)
+                    .fontWeight(.semibold)
+                    .tracking(1)
+                    .textCase(.uppercase)
+                    .accessibilityIdentifier("emergency-timer-label")
+                Text(store.timer)
+                    .font(Tokens.countdown)
+                    .foregroundStyle(Tokens.onPrimary)
+                    .tracking(Tokens.countdownTracking)
+                    .accessibilityIdentifier("emergency-timer")
+                Text(store.timerHint)
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.onPrimary90)
+                    .tracking(Tokens.bodyTracking)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                Color.clear.frame(height: 8)
+                RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
+                    .frame(maxWidth: .infinity).frame(height: 6)
+                    .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
+                Text(store.progressText)
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.onPrimary90)
+                    .tracking(Tokens.captionTracking)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("emergency-progress")
+            }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.primary700))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.primary700, lineWidth: 1))
+                .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+        }
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-wearing-input`.
+private struct EmergencyPart3: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(translate(key: "emergency:wearing.label"))
+                .font(Tokens.bodyBold)
+                .foregroundStyle(Tokens.text)
+                .tracking(Tokens.bodyBoldTracking)
+            Text(store.wearingHint)
+                .font(Tokens.caption)
+                .foregroundStyle(Tokens.textSecondary)
+                .tracking(Tokens.captionTracking)
+            TextField("", text: Binding(get: { store.wearing }, set: { store.model.setWearing(value: $0) }), prompt: Text(translate(key: "emergency:wearing.placeholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(Tokens.field)
+                .foregroundStyle(Tokens.text)
+                .textInputAutocapitalization(.sentences)
+                .onChange(of: store.wearing) { store.model.wearingChanged() }
+                .padding(.horizontal, 13)
+                .padding(.vertical, 8)
+                .frame(minHeight: 64, alignment: .topLeading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.wearingBg))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                .accessibilityIdentifier("emergency-wearing-input")
+            HStack(spacing: 0) {
+                Spacer()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(translate(key: "emergency:wearing.dismiss"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 0))
+                    .onTapGesture { store.model.dismissWearing() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-wearing-dismiss")
+            }
+        }
+            .padding(17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-found`.
+private struct EmergencyPart4: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 22))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .accessibilityHidden(true)
+                    Text(translate(key: "emergency:actions.foundSafe"))
+                        .font(Tokens.action)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.actionTracking)
+                }
+                    .frame(maxWidth: .infinity)
+            }
+                .padding(.horizontal, 24).padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.success))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.success, lineWidth: 1))
+                .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.found() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("emergency-found")
+            if store.expired {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(store.callWords)
+                        .font(Tokens.action)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.actionTracking)
+                }
+                    .padding(.horizontal, 24).padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.error))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 1))
+                    .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .onTapGesture { store.model.call() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-call-911")
+            } else {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(store.callWords)
+                        .font(Tokens.action)
+                        .foregroundStyle(Tokens.error)
+                        .tracking(Tokens.actionTracking)
+                }
+                    .padding(.horizontal, 24).padding(.vertical, 18)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .onTapGesture { store.model.call() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-call-911")
+            }
+            HStack(spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "emergency:actions.infoSheet"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(13)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .onTapGesture { store.model.readout() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-readout")
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "emergency:actions.alertCircle"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(13)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .onTapGesture { store.model.alertCircle() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-alert-contacts")
+            }
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// EmergencyScreen's piece.
+private struct EmergencyPart5: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        ForEach(Array(store.steps.enumerated()), id: \.offset) { index, step in
+            if step.checked {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .center, spacing: 8) {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Tokens.onPrimary)
+                                .accessibilityHidden(true)
+                        }
+                            .padding(0)
+                            .frame(width: 32, height: 32)
+                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primary600))
+                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primary600, lineWidth: 1))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(step.title)
+                                .font(Tokens.bodyBold)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .tracking(Tokens.bodyBoldTracking)
+                                .strikethrough()
+                            Text(step.description)
+                                .font(Tokens.stepText)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .tracking(Tokens.stepTextTracking)
+                        }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                    .padding(13)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary50))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary300, lineWidth: 1))
+                    .opacity(0.75)
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .onTapGesture { store.model.toggle(index: UInt32(index)) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier(step.tag)
+            } else {
+                if step.urgent {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(alignment: .center, spacing: 8) {
+                                Text(step.number)
+                                    .font(Tokens.caption)
+                                    .foregroundStyle(Tokens.error)
+                                    .fontWeight(.bold)
+                                    .tracking(Tokens.captionTracking)
+                            }
+                                .padding(0)
+                                .frame(width: 32, height: 32)
+                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.urgentWash))
+                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.error, lineWidth: 1.5))
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 8) {
+                                    Text(step.title)
+                                        .font(Tokens.bodyBold)
+                                        .foregroundStyle(Tokens.text)
+                                        .tracking(Tokens.bodyBoldTracking)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        Text(translate(key: "emergency:checklist.priority"))
+                                            .font(Tokens.small)
+                                            .foregroundStyle(Tokens.onPrimary)
+                                            .fontWeight(.bold)
+                                            .tracking(0.5)
+                                    }
+                                        .padding(.horizontal, 8).padding(.vertical, 2)
+                                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.error))
+                                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.error, lineWidth: 1))
+                                }
+                                Text(step.description)
+                                    .font(Tokens.stepText)
+                                    .foregroundStyle(Tokens.textSecondary)
+                                    .tracking(Tokens.stepTextTracking)
+                                if step.hasHint {
+                                    Text(step.hint)
+                                        .font(Tokens.caption)
+                                        .foregroundStyle(Tokens.primary600)
+                                        .tracking(Tokens.captionTracking)
+                                        .italic()
+                                }
+                            }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 2))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        .onTapGesture { store.model.toggle(index: UInt32(index)) }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier(step.tag)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(alignment: .center, spacing: 8) {
+                                Text(step.number)
+                                    .font(Tokens.caption)
+                                    .foregroundStyle(Tokens.stepNumber)
+                                    .fontWeight(.bold)
+                                    .tracking(Tokens.captionTracking)
+                            }
+                                .padding(0)
+                                .frame(width: 32, height: 32)
+                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.stepNumberBg))
+                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.stepNumberBg, lineWidth: 1))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(step.title)
+                                    .font(Tokens.bodyBold)
+                                    .foregroundStyle(Tokens.text)
+                                    .tracking(Tokens.bodyBoldTracking)
+                                Text(step.description)
+                                    .font(Tokens.stepText)
+                                    .foregroundStyle(Tokens.textSecondary)
+                                    .tracking(Tokens.stepTextTracking)
+                                if step.hasHint {
+                                    Text(step.hint)
+                                        .font(Tokens.caption)
+                                        .foregroundStyle(Tokens.primary600)
+                                        .tracking(Tokens.captionTracking)
+                                        .italic()
+                                }
+                                if step.showPlaces {
+                                    Color.clear.frame(height: 4)
+                                    Rectangle().fill(Tokens.border).frame(height: 1)
+                                    Text(translate(key: "emergency:checklist.savedPlaces"))
+                                        .font(Tokens.small)
+                                        .foregroundStyle(Tokens.textSecondary)
+                                        .fontWeight(.semibold)
+                                        .tracking(0.4)
+                                        .textCase(.uppercase)
+                                    Text(step.places)
+                                        .font(Tokens.caption)
+                                        .foregroundStyle(Tokens.primary600)
+                                        .tracking(Tokens.captionTracking)
+                                        .lineLimit(2)
+                                }
+                            }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                        .padding(13)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        .onTapGesture { store.model.toggle(index: UInt32(index)) }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier(step.tag)
+                }
+            }
+        }
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-timer-label`.
+private struct EmergencyPart6: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                EmergencyPart2(store: store)
+                if store.hasDirection {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(store.directionText)
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.directionText)
+                            .tracking(Tokens.bodyBoldTracking)
+                    }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.directionBg))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.directionBorder, lineWidth: 1))
+                }
+                if store.showWearing {
+                    EmergencyPart3(store: store)
+                }
+                EmergencyPart4(store: store)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 0) {
+                        Text(translate(key: "emergency:checklist.title"))
+                            .font(Tokens.title)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.titleTracking)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(store.checklistCount)
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .tracking(Tokens.bodyBoldTracking)
+                    }
+                    EmergencyPart5(store: store)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(translate(key: "emergency:tips.title"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.tipsTitle)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Text(store.tips)
+                        .font(Tokens.tips)
+                        .foregroundStyle(Tokens.tipsText)
+                        .tracking(Tokens.tipsTracking)
+                        .lineLimit(5)
+                }
+                    .padding(17)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.tipsBg))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tipsBorder, lineWidth: 1))
+                Color.clear.frame(height: 32)
+            }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .background(Tokens.background)
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-modal-found-ok`.
+private struct EmergencyPart7: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .center, spacing: 8) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 40))
+                    .foregroundStyle(Tokens.success)
+                    .accessibilityHidden(true)
+            }
+                .padding(0)
+                .frame(width: 72, height: 72)
+                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.successWash))
+                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.successWash, lineWidth: 1))
+            Text(translate(key: "emergency:modal.found.title"))
+                .font(Tokens.title)
+                .foregroundStyle(Tokens.text)
+                .tracking(Tokens.titleTracking)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Text(translate(key: "emergency:modal.found.message"))
+                .font(Tokens.modalText)
+                .foregroundStyle(Tokens.textSecondary)
+                .tracking(Tokens.modalTextTracking)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            VStack(alignment: .center, spacing: 0) {
+                Text(translate(key: "common:ok"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.onPrimary)
+                    .tracking(Tokens.bodyBoldTracking)
+            }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 8))
+                .onTapGesture { store.model.dismiss() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("emergency-modal-found-ok")
+        }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-modal-leave-stay`.
+private struct EmergencyPart8: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 12) {
+            Text(translate(key: "emergency:modal.leave.title"))
+                .font(Tokens.title)
+                .foregroundStyle(Tokens.text)
+                .tracking(Tokens.titleTracking)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Text(translate(key: "emergency:modal.leave.message"))
+                .font(Tokens.modalText)
+                .foregroundStyle(Tokens.textSecondary)
+                .tracking(Tokens.modalTextTracking)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            HStack(spacing: 12) {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "emergency:modal.leave.stay"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.dismiss() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-modal-leave-stay")
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "emergency:modal.leave.leave"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.leave() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-modal-leave-leave")
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(translate(key: "emergency:modal.leave.end"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.error)
+                    .tracking(Tokens.bodyBoldTracking)
+            }
+                .padding(.horizontal, 0).padding(.vertical, 12)
+                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .onTapGesture { store.model.end() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("emergency-modal-leave-end")
+        }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-modal-catchup-ok`.
+private struct EmergencyPart9: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 12) {
+            Text(store.catchUpTitle)
+                .font(Tokens.title)
+                .foregroundStyle(Tokens.text)
+                .tracking(Tokens.titleTracking)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Text(store.catchUpBody)
+                .font(Tokens.modalText)
+                .foregroundStyle(Tokens.textSecondary)
+                .tracking(Tokens.modalTextTracking)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            if store.catchUpExpired {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "common:ok"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.dismiss() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-modal-catchup-ok")
+            } else {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "common:ok"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.dismiss() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-modal-catchup-ok")
+            }
+        }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-modal-info-ok`.
+private struct EmergencyPart10: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        if store.modalInfo {
+            ZStack {
+                Tokens.overlay.ignoresSafeArea().onTapGesture {  }
+                VStack(spacing: 0) {
+                    VStack(alignment: .center, spacing: 12) {
+                        Text(store.infoTitle)
+                            .font(Tokens.title)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.titleTracking)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                        Text(store.infoMessage)
+                            .font(Tokens.modalText)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .tracking(Tokens.modalTextTracking)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                        VStack(alignment: .center, spacing: 0) {
+                            Text(translate(key: "common:ok"))
+                                .font(Tokens.bodyBold)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .tracking(Tokens.bodyBoldTracking)
+                        }
+                            .padding(.horizontal, 16).padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
+                            .onTapGesture { store.model.dismiss() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("emergency-modal-info-ok")
+                    }
+                        .padding(24)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+                }
+                    .frame(maxWidth: 340)
+                    .padding(.horizontal, 24)
+            }
+        }
     }
 }

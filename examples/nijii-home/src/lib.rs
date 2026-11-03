@@ -176,7 +176,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared) {
+    view(on_enter: appeared) {
         // nijii's Home spaces its sections with bottom padding (xl under the header, lg under
         // the rest), so the column has no spacing of its own.
         Scroll(spacing: 0, padding: lg, background: background) {
@@ -381,7 +381,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared) {
+    view(on_enter: appeared) {
         Column(spacing: 0, background: background) {
             ScreenHeader(heading: "Settings", tag: "settings-title", back_tag: "settings-back")
             Scroll(spacing: 0, padding: xl, background: background) {
@@ -525,7 +525,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared) {
+    view(on_enter: appeared) {
         Column(spacing: 0, background: background) {
             ScreenHeader(heading: "Contacts", tag: "contacts-title", back_tag: "contacts-back")
             Scroll(spacing: 0, padding: lg, background: background) {
