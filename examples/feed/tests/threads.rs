@@ -56,11 +56,11 @@ fn update_from_a_thread_notifies_on_that_thread() {
     assert_ne!(from_thread.0, ui, "the change came on the loading thread");
 }
 
-/// update()'s guard against an action updating its own screen (`try_lock`) can't tell another
-/// thread's action from its own: a load finishing while the UI thread runs any of the screen's
-/// actions panics.
+/// update() from another thread while the UI thread runs one of the screen's actions waits
+/// for it to finish. (Its guard used to be a try_lock, which couldn't tell another thread's
+/// action from its own, and panicked.)
 #[test]
-fn update_from_a_thread_panics_if_an_action_is_running() {
+fn update_from_a_thread_waits_for_a_running_action() {
     quick();
     let model = FeedModel::new();
     let ui = {
@@ -68,20 +68,20 @@ fn update_from_a_thread_panics_if_an_action_is_running() {
         thread::spawn(move || model.load_blocking())
     };
     thread::sleep(Duration::from_millis(50));
-    let finished = {
+    let start = Instant::now();
+    {
         let model = model.clone();
-        thread::spawn(move || model.update(Feed::bump)).join()
-    };
+        thread::spawn(move || model.update(Feed::bump)).join().expect("update waited, without a panic");
+    }
+    assert!(start.elapsed() >= Duration::from_millis(200), "it waited for the action");
     ui.join().unwrap();
-    let panic = finished.expect_err("update panicked");
-    let message = panic.downcast_ref::<&str>().copied().unwrap_or_default();
-    assert!(message.contains("called while one of Feed's own actions runs"), "{message}");
+    assert_eq!(model.count(), 1);
 }
 
-/// The same guard trips on two threads updating at once: neither runs an action, but each
-/// finds the lock taken by the other's update.
+/// Two threads updating at once take turns, and lose nothing. (The try_lock guard panicked
+/// here too: each found the lock taken by the other's update.)
 #[test]
-fn two_threads_updating_at_once_panic() {
+fn two_threads_updating_at_once_take_turns() {
     let model = FeedModel::new();
     let threads: Vec<_> = (0..2)
         .map(|_| {
@@ -93,11 +93,25 @@ fn two_threads_updating_at_once_panic() {
             })
         })
         .collect();
-    let panicked = threads.into_iter().map(|t| t.join()).filter(Result::is_err).count();
-    assert!(panicked > 0, "neither thread panicked (a race: rerun)");
+    threads.into_iter().for_each(|t| t.join().expect("no update panicked"));
+    assert_eq!(model.count(), 2 * RACE);
 }
 
-/// What the generated Compose store does today: on the notifying thread, read the value back
+/// update() from inside one of the screen's own actions still panics, loudly, rather than
+/// deadlocking on the lock the action holds.
+#[test]
+fn update_from_the_screens_own_action_panics() {
+    let model = FeedModel::new();
+    let inner = model.clone();
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        model.update(|_| inner.update(Feed::bump));
+    }));
+    let panic = result.expect_err("update panicked");
+    let message = panic.downcast_ref::<&str>().copied().unwrap_or_default();
+    assert!(message.contains("called while one of Feed's own actions runs"), "{message}");
+}
+
+/// What the generated Compose store did before it posted to the main thread: on the notifying thread, read the value back
 /// over FFI and then write it to the snapshot state. Two threads notifying at once can write
 /// their reads in the other order, and the screen keeps a stale value. (Typing's setter, which
 /// has no guard, stands in for update() here.)

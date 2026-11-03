@@ -1,9 +1,12 @@
 //! The async spike's app: a feed that takes a while to load, loaded three ways. On the UI
-//! thread (the whole app freezes), and on a thread of its own that updates the model when it's
-//! done. A clock ticks every second and a field takes typing, so a frozen UI shows.
+//! thread (the whole app freezes); on a thread of its own that updates the model when it's
+//! done; and with twinui::task, into a `Loadable` the view shows loading and failing from. A
+//! clock ticks every second and a field takes typing, so a frozen UI shows.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
+
+use twinui::task::{Loadable, blocking};
 
 uniffi::setup_scaffolding!();
 
@@ -21,10 +24,16 @@ pub fn fetch(page: i32, slow: Duration) -> Vec<String> {
     (1..=5).map(|i| format!("Page {page}, item {i}")).collect()
 }
 
+/// [`fetch`] as a server that refuses every third page.
+pub fn fetch_page(page: i32, slow: Duration) -> Result<Vec<String>, String> {
+    let items = fetch(page, slow);
+    if page % 3 == 0 { Err(format!("The server refused page {page}")) } else { Ok(items) }
+}
+
 twinui::screen! {
     /// A feed that takes a while to load.
     pub struct Feed {
-        items: Vec<String>,
+        items: Loadable<Vec<String>>,
         status: String,
         /// Typed while a load runs: does the field still take keys?
         draft: String,
@@ -44,7 +53,7 @@ twinui::screen! {
         fn load_blocking(&mut self) {
             self.page += 1;
             self.status = "Loading (UI thread)…".into();
-            self.items = fetch(self.page, slow());
+            self.items.value = fetch(self.page, slow());
             self.status = format!("Loaded page {} on the UI thread", self.page);
         }
 
@@ -56,10 +65,32 @@ twinui::screen! {
             std::thread::spawn(move || {
                 let items = fetch(page, slow());
                 FeedModel::shared().update(|feed| {
-                    feed.items = items;
+                    feed.items.value = items;
                     feed.status = format!("Loaded page {page} on a thread");
                 });
             });
+        }
+
+        /// The slow work with twinui::task: off the UI thread, and back on it into `items`. A
+        /// load started while one runs replaces it.
+        fn load(&mut self) {
+            self.page += 1;
+            let page = self.page;
+            self.status = format!("Page {page} (task)");
+            self.items.load(blocking(move || fetch_page(page, slow())), |feed: &mut Feed| &mut feed.items);
+        }
+
+        /// Two loads, the first slower: without cancelling, the first would land last.
+        fn load_twice(&mut self) {
+            self.page += 2;
+            let (first, second) = (self.page - 1, self.page);
+            self.status = format!("Pages {first} then {second} (task)");
+            self.items.load(blocking(move || fetch_page(first, slow())), |feed: &mut Feed| &mut feed.items);
+            self.items.load(blocking(move || fetch_page(second, slow() / 4)), |feed: &mut Feed| &mut feed.items);
+        }
+
+        fn stop(&mut self) {
+            self.items.cancel();
         }
 
         /// Two threads each add RACE to `count`, one update at a time.
@@ -79,7 +110,7 @@ twinui::screen! {
         }
 
         fn has_items(&self) -> bool {
-            !self.items.is_empty()
+            !self.items.value.is_empty()
         }
     }
 
@@ -93,10 +124,19 @@ twinui::screen! {
                 Button("Thread", action: load_thread, id: "feed-thread")
             }
             Row(spacing: 8) {
+                Button("Task", action: load, id: "feed-task")
+                Button("Twice", action: load_twice, id: "feed-twice")
+                Button("Stop", action: stop, id: "feed-stop")
+            }
+            Row(spacing: 8) {
                 Button("Race", action: race, id: "feed-race")
                 Text(count, id: "feed-count")
             }
             Text(status, style: caption, id: "feed-status")
+            if items.loading {
+                Text("Loading…", id: "feed-loading")
+            }
+            Text(items.error, id: "feed-error")
             if has_items {
                 for item in items {
                     Text(item)
