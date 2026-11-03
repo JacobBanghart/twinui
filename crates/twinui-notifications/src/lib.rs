@@ -130,8 +130,9 @@ pub fn exact_alarms() -> Option<bool> {
 }
 
 /// Asks the user to allow notifications (where the platform asks, and they haven't answered);
-/// `answer` gets whether they're allowed now, later, on the UI thread (at once when nothing was
-/// asked).
+/// `answer` gets whether they're allowed now, on the UI thread: once they answer, or before this
+/// returns when nothing was asked (already answered, no prompt on this version), so don't hold
+/// a lock it takes.
 pub fn request_permission(answer: impl FnOnce(bool) + Send + 'static) {
     *PERMISSION_ANSWER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(answer));
     match platform() {
