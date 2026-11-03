@@ -115,10 +115,6 @@ twinui::screen! {
             }
         }
 
-        fn has_info(&self) -> bool {
-            !self.info.is_empty()
-        }
-
         fn open_contacts(&mut self) {
             analytics::screen_viewed("contacts", "home");
             twinui::navigation::push(crate::contacts::Contacts::ROUTE);
@@ -128,9 +124,6 @@ twinui::screen! {
             analytics::screen_viewed("settings", "home");
             twinui::navigation::push(crate::settings::Settings::ROUTE);
         }
-
-        fn has_photo(&self) -> bool { !self.photo.is_empty() }
-        fn no_photo(&self) -> bool { self.photo.is_empty() }
 
         fn open_profile(&mut self) {
             analytics::screen_viewed("profile", "home");
@@ -193,13 +186,13 @@ twinui::screen! {
                     Text(title, style: headline, color: text, lines: 1)
                 }
                 Stack(id: "home-profile", align: bottom_end) {
-                    if has_photo {
+                    if !photo.is_empty() {
                         Card(action: open_profile, size: 56, radius: round, background: clear, border: clear, border_width: 0,
                              padding: 0) {
                             Photo(photo, size: 56, shape: circle, id: "home-photo", decorative: true)
                         }
                     }
-                    if no_photo {
+                    if photo.is_empty() {
                         Card(action: open_profile, size: 56, radius: round, background: primary_light, padding: 0) {
                             Icon("person.fill", size: 28, color: text_secondary, decorative: true)
                         }
@@ -235,7 +228,7 @@ twinui::screen! {
                             }
                         }
                     }
-                    if has_info {
+                    if !info.is_empty() {
                         Divider(color: border)
                         for item in info {
                             Column(spacing: xxs) {

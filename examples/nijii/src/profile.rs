@@ -250,10 +250,6 @@ twinui::screen! {
             self.rebuild_options();
         }
 
-        fn other_chosen(&self) -> bool {
-            self.mobility.iter().any(|m| m == "Other")
-        }
-
         fn take_photo(&mut self) {
             analytics::event(Event::ProfilePhotoTaken);
             Self::pick(twinui_photos::Source::Camera);
@@ -272,7 +268,6 @@ twinui::screen! {
         }
         fn photo(&self) -> String { self.form.photo_uri.clone().unwrap_or_default() }
         fn has_photo(&self) -> bool { self.form.photo_uri.as_deref().is_some_and(|p| !p.is_empty()) }
-        fn no_photo(&self) -> bool { !self.has_photo() }
     }
 
     component HandChoice(words, tag, chosen, tap) {
@@ -321,7 +316,7 @@ twinui::screen! {
                 if has_photo {
                     Photo(photo, size: 120, shape: circle, id: "profile-photo", decorative: true)
                 }
-                if no_photo {
+                if !has_photo {
                     Card(size: 120, radius: round, border_width: 2, border_style: dashed, padding: 0) {
                         Icon("camera.fill", size: 38, color: text_secondary, decorative: true)
                     }
@@ -470,7 +465,7 @@ twinui::screen! {
                                 }
                             }
                         }
-                        if other_chosen {
+                        if mobility.iter().any(|m| m == "Other") {
                             Spacer(size: sm)
                             TextField(mobility_other, placeholder: t("profile:fields.mobilityOtherPlaceholder"),
                                       id: "profile-mobility-other-text", height: 44, capitalize: sentences)

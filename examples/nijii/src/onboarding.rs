@@ -134,10 +134,6 @@ twinui::screen! {
             twinui::navigation::back();
         }
 
-        fn has_name(&self) -> bool {
-            !self.name.trim().is_empty()
-        }
-
         fn save(&mut self) {
             let (name, nickname) = (self.name.trim().to_owned(), self.nickname.trim().to_owned());
             let store = store();
@@ -177,7 +173,7 @@ twinui::screen! {
                 Text(t("onboarding:name.nicknameHint"), color: text_disabled)
             }
             Column(spacing: md, padding: lg) {
-                Card(action: save, enabled: has_name, id: "onboarding-name-continue", background: primary,
+                Card(action: save, enabled: !name.trim().is_empty(), id: "onboarding-name-continue", background: primary,
                      border: primary, padding_x: 0, padding_y: md, spacing: 0, align: center) {
                     Text(t("onboarding:name.continue"), style: body_large, weight: semibold, color: on_primary)
                 }
@@ -213,12 +209,9 @@ twinui::screen! {
                 }
             });
         }
-        fn has_photo(&self) -> bool { !self.photo.is_empty() }
-        fn no_photo(&self) -> bool { self.photo.is_empty() }
         fn continue_words(&self) -> String {
             crate::tr(if self.saving { "common" } else { "onboarding" }, if self.saving { "saving" } else { "photo.continue" })
         }
-        fn can_continue(&self) -> bool { !self.photo.is_empty() && !self.saving }
 
         fn skip(&mut self) {
             analytics::step(false, "profile_photo");
@@ -257,10 +250,10 @@ twinui::screen! {
                 Text(t("onboarding:photo.subtitle"), color: text_secondary)
                 Spacer(size: xl)
                 Row(spacing: 0, justify: center) {
-                    if has_photo {
+                    if !photo.is_empty() {
                         Photo(photo, size: 200, shape: circle, id: "onboarding-photo-preview", decorative: true)
                     }
-                    if no_photo {
+                    if photo.is_empty() {
                         Card(size: 200, radius: round, background: surface, border_width: 2, border_style: dashed,
                              padding: 0) {
                             Text("📷", style: icon_large)
@@ -279,7 +272,7 @@ twinui::screen! {
             }
             Column(spacing: md, padding: lg) {
                 SkipButton(words: t("onboarding:photo.skip"), tag: "onboarding-photo-skip", tap: skip)
-                Card(action: keep, enabled: can_continue, id: "onboarding-photo-continue", background: primary,
+                Card(action: keep, enabled: !photo.is_empty() && !saving, id: "onboarding-photo-continue", background: primary,
                      border: primary, padding_x: 0, padding_y: md, spacing: 0, align: center) {
                     Text(continue_words, style: button, color: on_primary)
                 }
@@ -418,14 +411,6 @@ twinui::screen! {
             !self.name.trim().is_empty() && !self.phone.trim().is_empty()
         }
 
-        fn incomplete(&self) -> bool {
-            !self.complete()
-        }
-
-        fn has_error(&self) -> bool {
-            !self.error.is_empty()
-        }
-
         fn skip(&mut self) {
             analytics::step(false, "emergency_contact");
             let _ = store().complete_step("emergency_contact");
@@ -493,7 +478,7 @@ twinui::screen! {
                                   background: input_background, border: input_border, radius: radius_lg, height: 48,
                                   padding_x: lg, capitalize: words)
                     }
-                    if has_error {
+                    if !error.is_empty() {
                         Text(error, style: note, color: error)
                     }
                 }
@@ -508,7 +493,7 @@ twinui::screen! {
             Column(spacing: md, padding: lg) {
                 SkipButton(words: t("onboarding:contact.skip"), tag: "onboarding-contact-skip", tap: skip)
                 // Dimmed until both are there, but still tappable: a tap says what's missing.
-                Card(action: save, dimmed: incomplete, id: "onboarding-contact-continue", background: primary,
+                Card(action: save, dimmed: !self.complete(), id: "onboarding-contact-continue", background: primary,
                      border: primary, padding_x: 0, padding_y: md, spacing: 0, align: center) {
                     Text(t("onboarding:contact.continue"), style: button, color: on_primary)
                 }
