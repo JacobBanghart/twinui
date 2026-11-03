@@ -21,9 +21,6 @@ twinui::screen! {
             self.theme = store().setting(Store::THEME_PREFERENCE).ok().flatten().unwrap_or_else(|| "system".into());
         }
 
-        fn theme_light(&self) -> bool { self.theme == "light" }
-        fn theme_dark(&self) -> bool { self.theme == "dark" }
-        fn theme_system(&self) -> bool { self.theme == "system" }
         fn choose_light(&mut self) { self.choose("light"); }
         fn choose_dark(&mut self) { self.choose("dark"); }
         fn choose_system(&mut self) { self.choose("system"); }
@@ -103,11 +100,11 @@ twinui::screen! {
                 Spacer(size: md)
                 Row(spacing: md) {
                     ThemeChoice(symbol: "☀️", name: t("onboarding:welcome.themeOptions.light"),
-                                tag: "onboarding-welcome-theme-light", chosen: theme_light, tap: choose_light)
+                                tag: "onboarding-welcome-theme-light", chosen: theme == "light", tap: choose_light)
                     ThemeChoice(symbol: "🌙", name: t("onboarding:welcome.themeOptions.dark"),
-                                tag: "onboarding-welcome-theme-dark", chosen: theme_dark, tap: choose_dark)
+                                tag: "onboarding-welcome-theme-dark", chosen: theme == "dark", tap: choose_dark)
                     ThemeChoice(symbol: "📱", name: t("onboarding:welcome.themeOptions.auto"),
-                                tag: "onboarding-welcome-theme-system", chosen: theme_system, tap: choose_system)
+                                tag: "onboarding-welcome-theme-system", chosen: theme == "system", tap: choose_system)
                 }
             }
             // The footer stays put under the scrolling content.

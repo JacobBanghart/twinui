@@ -10,6 +10,23 @@ use crate::{store, tr};
 
 twinui::screen! {
     pub struct Profile {
+        form: ProfileForm,
+        /// The chosen mobility options (nijii's labels), "Other" among them for a custom one.
+        mobility: Vec<String>,
+        mobility_other: String,
+        mobility_options: Vec<MobilityOption>,
+        /// The open section: personal, medical, communication or devices; none when empty.
+        expanded: String,
+        /// The form and its mobility as loaded, to tell whether leaving loses edits.
+        loaded_as: (ProfileForm, String),
+        /// The form is loaded for this visit: the screen appearing again (back from the photo
+        /// picker and its cropper, or from the phone's home screen) keeps the edits, as nijii
+        /// loads once per visit. Every way off the screen clears it.
+        loaded: bool,
+    }
+
+    /// Everything about the person the form edits, but mobility.
+    struct ProfileForm {
         name: String,
         nickname: String,
         date_of_birth: String,
@@ -35,18 +52,6 @@ twinui::screen! {
         medic_alert_hotline: String,
         photo_uri: Option<String>,
         dominant_hand: String,
-        /// The chosen mobility options (nijii's labels), "Other" among them for a custom one.
-        mobility: Vec<String>,
-        mobility_other: String,
-        mobility_options: Vec<MobilityOption>,
-        /// The open section: personal, medical, communication or devices; none when empty.
-        expanded: String,
-        /// The form as loaded, to tell whether leaving loses edits.
-        loaded_as: String,
-        /// The form is loaded for this visit: the screen appearing again (back from the photo
-        /// picker and its cropper, or from the phone's home screen) keeps the edits, as nijii
-        /// loads once per visit. Every way off the screen clears it.
-        loaded: bool,
     }
 
     pub struct MobilityOption {
@@ -61,31 +66,33 @@ twinui::screen! {
                 return;
             }
             let p = store().profile_entity().ok().flatten().unwrap_or_default();
-            self.name = p.name.clone();
-            self.nickname = p.nickname.clone().unwrap_or_default();
-            self.date_of_birth = p.date_of_birth.clone().unwrap_or_default();
-            self.height = p.height.clone().unwrap_or_default();
-            self.weight = p.weight.clone().unwrap_or_default();
-            self.hair_color = p.hair_color.clone().unwrap_or_default();
-            self.eye_color = p.eye_color.clone().unwrap_or_default();
-            self.identifying_marks = p.identifying_marks.clone().unwrap_or_default();
-            self.medical_conditions = p.medical_conditions.clone().unwrap_or_default();
-            self.medications = p.medications.clone().unwrap_or_default();
-            self.allergies = p.allergies.clone().unwrap_or_default();
-            self.cognitive_status = p.cognitive_status.clone().unwrap_or_default();
-            self.communication_preference = p.communication_preference.clone().unwrap_or_default();
-            self.escalation_signs = p.escalation_signs.clone().unwrap_or_default();
-            self.deescalation_techniques = p.deescalation_techniques.clone().unwrap_or_default();
-            self.approach_guidance = p.approach_guidance.clone().unwrap_or_default();
-            self.likes = p.likes.clone().unwrap_or_default();
-            self.dislikes_triggers = p.dislikes_triggers.clone().unwrap_or_default();
-            self.safe_word = p.safe_word.clone().unwrap_or_default();
-            self.locative_device_info = p.locative_device_info.clone().unwrap_or_default();
-            self.id_bracelets = p.id_bracelets.clone().unwrap_or_default();
-            self.medic_alert_id = p.medic_alert_id.clone().unwrap_or_default();
-            self.medic_alert_hotline = p.medic_alert_hotline.clone().unwrap_or_default();
-            self.photo_uri = p.photo_uri.clone();
-            self.dominant_hand = p.dominant_hand.clone().filter(|h| !h.is_empty()).unwrap_or_else(|| "unknown".into());
+            self.form = ProfileForm {
+                name: p.name,
+                nickname: p.nickname.unwrap_or_default(),
+                date_of_birth: p.date_of_birth.unwrap_or_default(),
+                height: p.height.unwrap_or_default(),
+                weight: p.weight.unwrap_or_default(),
+                hair_color: p.hair_color.unwrap_or_default(),
+                eye_color: p.eye_color.unwrap_or_default(),
+                identifying_marks: p.identifying_marks.unwrap_or_default(),
+                medical_conditions: p.medical_conditions.unwrap_or_default(),
+                medications: p.medications.unwrap_or_default(),
+                allergies: p.allergies.unwrap_or_default(),
+                cognitive_status: p.cognitive_status.unwrap_or_default(),
+                communication_preference: p.communication_preference.unwrap_or_default(),
+                escalation_signs: p.escalation_signs.unwrap_or_default(),
+                deescalation_techniques: p.deescalation_techniques.unwrap_or_default(),
+                approach_guidance: p.approach_guidance.unwrap_or_default(),
+                likes: p.likes.unwrap_or_default(),
+                dislikes_triggers: p.dislikes_triggers.unwrap_or_default(),
+                safe_word: p.safe_word.unwrap_or_default(),
+                locative_device_info: p.locative_device_info.unwrap_or_default(),
+                id_bracelets: p.id_bracelets.unwrap_or_default(),
+                medic_alert_id: p.medic_alert_id.unwrap_or_default(),
+                medic_alert_hotline: p.medic_alert_hotline.unwrap_or_default(),
+                photo_uri: p.photo_uri,
+                dominant_hand: p.dominant_hand.filter(|h| !h.is_empty()).unwrap_or_else(|| "unknown".into()),
+            };
             let tokens: Vec<String> = p.mobility_level.unwrap_or_default().split(',').map(|t| t.trim().to_owned()).filter(|t| !t.is_empty()).collect();
             let known = |t: &str| MOBILITY_OPTION_KEYS.iter().any(|(label, _)| *label == t);
             let custom: Vec<String> = tokens.iter().filter(|t| !known(t)).cloned().collect();
@@ -96,7 +103,7 @@ twinui::screen! {
             self.mobility_other = custom.join(", ");
             self.expanded = "personal".into();
             self.rebuild_options();
-            self.loaded_as = self.snapshot();
+            self.loaded_as = self.edits();
         }
 
         fn rebuild_options(&mut self) {
@@ -119,13 +126,14 @@ twinui::screen! {
             out.join(", ")
         }
 
-        fn snapshot(&self) -> String {
-            self.name.clone() + "\n" + &self.nickname + "\n" + &self.date_of_birth + "\n" + &self.height + "\n" + &self.weight + "\n" + &self.hair_color + "\n" + &self.eye_color + "\n" + &self.identifying_marks + "\n" + &self.medical_conditions + "\n" + &self.medications + "\n" + &self.allergies + "\n" + &self.cognitive_status + "\n" + &self.communication_preference + "\n" + &self.escalation_signs + "\n" + &self.deescalation_techniques + "\n" + &self.approach_guidance + "\n" + &self.likes + "\n" + &self.dislikes_triggers + "\n" + &self.safe_word + "\n" + &self.locative_device_info + "\n" + &self.id_bracelets + "\n" + &self.medic_alert_id + "\n" + &self.medic_alert_hotline + "\n" + &self.dominant_hand + "\n" + &self.resolved_mobility() + "\n" + self.photo_uri.as_deref().unwrap_or("")
+        /// The form and its mobility, as `loaded_as` keeps them.
+        fn edits(&self) -> (ProfileForm, String) {
+            (self.form.clone(), self.resolved_mobility())
         }
 
         /// Back: asking first if there are edits.
         fn back(&mut self) {
-            if self.snapshot() == self.loaded_as {
+            if self.edits() == self.loaded_as {
                 self.loaded = false;
                 twinui::navigation::back();
                 return;
@@ -145,37 +153,38 @@ twinui::screen! {
 
         fn save(&mut self) {
             // name is NOT NULL: an empty one is refused (nijii's F-38).
-            if self.name.trim().is_empty() {
+            let f = &self.form;
+            if f.name.trim().is_empty() {
                 twinui::dialog::alert(&tr("common", "required"), &tr("profile", "errors.nameRequired"), &tr("common", "ok"));
                 return;
             }
             let v = |s: &str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
-            let name = self.name.trim().to_owned();
-            let (hand, mobility, photo) = (self.dominant_hand.clone(), v(&self.resolved_mobility()), self.photo_uri.clone());
+            let name = f.name.trim().to_owned();
+            let (hand, mobility, photo) = (f.dominant_hand.clone(), v(&self.resolved_mobility()), f.photo_uri.clone());
             let saved = store().save_profile(|p| ProfileEntity {
                 name,
-                nickname: v(&self.nickname),
-                date_of_birth: v(&self.date_of_birth),
-                height: v(&self.height),
-                weight: v(&self.weight),
-                hair_color: v(&self.hair_color),
-                eye_color: v(&self.eye_color),
-                identifying_marks: v(&self.identifying_marks),
-                medical_conditions: v(&self.medical_conditions),
-                medications: v(&self.medications),
-                allergies: v(&self.allergies),
-                cognitive_status: v(&self.cognitive_status),
-                communication_preference: v(&self.communication_preference),
-                escalation_signs: v(&self.escalation_signs),
-                deescalation_techniques: v(&self.deescalation_techniques),
-                approach_guidance: v(&self.approach_guidance),
-                likes: v(&self.likes),
-                dislikes_triggers: v(&self.dislikes_triggers),
-                safe_word: v(&self.safe_word),
-                locative_device_info: v(&self.locative_device_info),
-                id_bracelets: v(&self.id_bracelets),
-                medic_alert_id: v(&self.medic_alert_id),
-                medic_alert_hotline: v(&self.medic_alert_hotline),
+                nickname: v(&f.nickname),
+                date_of_birth: v(&f.date_of_birth),
+                height: v(&f.height),
+                weight: v(&f.weight),
+                hair_color: v(&f.hair_color),
+                eye_color: v(&f.eye_color),
+                identifying_marks: v(&f.identifying_marks),
+                medical_conditions: v(&f.medical_conditions),
+                medications: v(&f.medications),
+                allergies: v(&f.allergies),
+                cognitive_status: v(&f.cognitive_status),
+                communication_preference: v(&f.communication_preference),
+                escalation_signs: v(&f.escalation_signs),
+                deescalation_techniques: v(&f.deescalation_techniques),
+                approach_guidance: v(&f.approach_guidance),
+                likes: v(&f.likes),
+                dislikes_triggers: v(&f.dislikes_triggers),
+                safe_word: v(&f.safe_word),
+                locative_device_info: v(&f.locative_device_info),
+                id_bracelets: v(&f.id_bracelets),
+                medic_alert_id: v(&f.medic_alert_id),
+                medic_alert_hotline: v(&f.medic_alert_hotline),
                 photo_uri: photo,
                 dominant_hand: Some(hand),
                 mobility_level: mobility,
@@ -184,11 +193,11 @@ twinui::screen! {
             match saved {
                 Ok(()) => {
                     analytics::track(Event::ProfileSaved, serde_json::json!({
-                        "has_photo": self.photo_uri.as_deref().is_some_and(|p| !p.is_empty()),
-                        "has_medical": !self.medical_conditions.is_empty(),
-                        "has_medications": !self.medications.is_empty(),
+                        "has_photo": self.has_photo(),
+                        "has_medical": !self.form.medical_conditions.is_empty(),
+                        "has_medications": !self.form.medications.is_empty(),
                     }));
-                    self.loaded_as = self.snapshot();
+                    self.loaded_as = self.edits();
                     self.loaded = false;
                     // Home again, as nijii's onSaved.
                     twinui::navigation::reset(crate::home::Home::ROUTE);
@@ -204,21 +213,21 @@ twinui::screen! {
         fn pick_dob(&mut self) {
             use chrono::Datelike;
             let day = |d: chrono::NaiveDate| twinui::dialog::Day { year: d.year(), month: d.month(), day: d.day() };
-            let initial = nijii_core::age::parse_dob(&self.date_of_birth).or_else(|| chrono::NaiveDate::from_ymd_opt(1940, 1, 1));
+            let initial = nijii_core::age::parse_dob(&self.form.date_of_birth).or_else(|| chrono::NaiveDate::from_ymd_opt(1940, 1, 1));
             let Some(initial) = initial else { return };
             let latest = day(crate::today());
             twinui::dialog::date(day(initial), Some(latest), &tr("profile", "dateModal.apply"), &tr("profile", "dateModal.cancel"), |picked| {
                 if let Some(date) = chrono::NaiveDate::from_ymd_opt(picked.year, picked.month, picked.day) {
-                    ProfileModel::shared().update(|p| p.date_of_birth = nijii_core::age::format_dob(date));
+                    ProfileModel::shared().update(|p| p.form.date_of_birth = nijii_core::age::format_dob(date));
                 }
             });
         }
 
-        fn format_dob(&mut self) { self.date_of_birth = nijii_core::formatters::format_dob_input(&self.date_of_birth); }
-        fn format_height(&mut self) { self.height = nijii_core::formatters::format_height_input(&self.height); }
-        fn format_weight(&mut self) { self.weight = nijii_core::formatters::format_weight_input(&self.weight); }
-        fn format_medic_alert_id(&mut self) { self.medic_alert_id = nijii_core::formatters::format_medic_alert_id_input(&self.medic_alert_id); }
-        fn format_hotline(&mut self) { self.medic_alert_hotline = nijii_core::phone::format_phone_input(&self.medic_alert_hotline); }
+        fn format_dob(&mut self) { self.form.date_of_birth = nijii_core::formatters::format_dob_input(&self.form.date_of_birth); }
+        fn format_height(&mut self) { self.form.height = nijii_core::formatters::format_height_input(&self.form.height); }
+        fn format_weight(&mut self) { self.form.weight = nijii_core::formatters::format_weight_input(&self.form.weight); }
+        fn format_medic_alert_id(&mut self) { self.form.medic_alert_id = nijii_core::formatters::format_medic_alert_id_input(&self.form.medic_alert_id); }
+        fn format_hotline(&mut self) { self.form.medic_alert_hotline = nijii_core::phone::format_phone_input(&self.form.medic_alert_hotline); }
 
         fn toggle(&mut self, key: &str) {
             self.expanded = if self.expanded == key { String::new() } else { key.into() };
@@ -227,17 +236,6 @@ twinui::screen! {
         fn toggle_medical(&mut self) { self.toggle("medical"); }
         fn toggle_communication(&mut self) { self.toggle("communication"); }
         fn toggle_devices(&mut self) { self.toggle("devices"); }
-        fn open_personal(&self) -> bool { self.expanded == "personal" }
-        fn open_medical(&self) -> bool { self.expanded == "medical" }
-        fn open_communication(&self) -> bool { self.expanded == "communication" }
-        fn open_devices(&self) -> bool { self.expanded == "devices" }
-
-        fn hand_left(&self) -> bool { self.dominant_hand == "left" }
-        fn hand_right(&self) -> bool { self.dominant_hand == "right" }
-        fn hand_unknown(&self) -> bool { self.dominant_hand == "unknown" }
-        fn choose_left(&mut self) { self.dominant_hand = "left".into(); }
-        fn choose_right(&mut self) { self.dominant_hand = "right".into(); }
-        fn choose_unknown(&mut self) { self.dominant_hand = "unknown".into(); }
 
         fn toggle_mobility(&mut self, index: u32) {
             let Some((label, _)) = MOBILITY_OPTION_KEYS.get(index as usize) else { return };
@@ -268,12 +266,12 @@ twinui::screen! {
         fn pick(source: twinui_photos::Source) {
             twinui_photos::pick(source, |photo| {
                 if let Some(uri) = crate::keep_photo(photo) {
-                    ProfileModel::shared().update(|profile| profile.photo_uri = Some(uri));
+                    ProfileModel::shared().update(|profile| profile.form.photo_uri = Some(uri));
                 }
             });
         }
-        fn photo(&self) -> String { self.photo_uri.clone().unwrap_or_default() }
-        fn has_photo(&self) -> bool { self.photo_uri.as_deref().is_some_and(|p| !p.is_empty()) }
+        fn photo(&self) -> String { self.form.photo_uri.clone().unwrap_or_default() }
+        fn has_photo(&self) -> bool { self.form.photo_uri.as_deref().is_some_and(|p| !p.is_empty()) }
         fn no_photo(&self) -> bool { !self.has_photo() }
     }
 
@@ -350,19 +348,19 @@ twinui::screen! {
                             Icon("person.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.personal"), style: body_bold, color: text)
-                        if open_personal {
+                        if expanded == "personal" {
                             Icon("chevron.up", size: 16, color: text_secondary, decorative: true)
                         } else {
                             Icon("chevron.down", size: 16, color: text_secondary, decorative: true)
                         }
                     }
                 }
-                if open_personal {
+                if expanded == "personal" {
                     Column(spacing: 0, padding: lg) {
-                    ProfileField(label: t("profile:fields.name"), value: name,
+                    ProfileField(label: t("profile:fields.name"), value: form.name,
                                  hint: t("profile:fields.namePlaceholder"), tag: "profile-field-name", height: 44,
                                  capitalize: words)
-                    ProfileField(label: t("profile:fields.nickname"), value: nickname,
+                    ProfileField(label: t("profile:fields.nickname"), value: form.nickname,
                                  hint: t("profile:fields.nicknamePlaceholder"), tag: "profile-field-nickname",
                                  height: 44, capitalize: words)
                     Column(spacing: 0) {
@@ -371,7 +369,7 @@ twinui::screen! {
                         // The field and the calendar button share one border, as nijii's.
                         Card(radius: radius_md, background: card, border: border, padding_x: md, padding_y: 0, spacing: 0) {
                             Row(spacing: 0, align: center) {
-                                TextField(date_of_birth, placeholder: "MM/DD/YYYY", id: "profile-field-dateOfBirth",
+                                TextField(form.date_of_birth, placeholder: "MM/DD/YYYY", id: "profile-field-dateOfBirth",
                                           background: clear, border: clear, radius: 0, height: 42, padding_x: 0,
                                           keyboard: number, on_change: format_dob)
                                 Card(action: pick_dob, id: "profile-dob-calendar", background: clear, border: clear, padding: 0,
@@ -387,23 +385,23 @@ twinui::screen! {
                         Spacer(size: lg)
                     }
                     Row(spacing: md) {
-                        ProfileField(label: t("profile:fields.height"), value: height,
+                        ProfileField(label: t("profile:fields.height"), value: form.height,
                                      hint: t("profile:fields.heightPlaceholder"), tag: "profile-field-height",
                                      height: 44, keyboard: number, on_change: format_height)
-                        ProfileField(label: t("profile:fields.weight"), value: weight,
+                        ProfileField(label: t("profile:fields.weight"), value: form.weight,
                                      hint: t("profile:fields.weightPlaceholder"), tag: "profile-field-weight",
                                      height: 44, keyboard: number, on_change: format_weight)
                     }
                     Row(spacing: md) {
-                        ProfileField(label: t("profile:fields.hairColor"), value: hair_color,
+                        ProfileField(label: t("profile:fields.hairColor"), value: form.hair_color,
                                      hint: t("profile:fields.hairColorPlaceholder"), tag: "profile-field-hairColor",
                                      height: 44, capitalize: sentences)
-                        ProfileField(label: t("profile:fields.eyeColor"), value: eye_color,
+                        ProfileField(label: t("profile:fields.eyeColor"), value: form.eye_color,
                                      hint: t("profile:fields.eyeColorPlaceholder"), tag: "profile-field-eyeColor",
                                      height: 44, capitalize: sentences)
                     }
                     ProfileNoteField(label: t("profile:fields.identifyingMarks"),
-                                     aside: t("profile:fields.identifyingMarksHint"), value: identifying_marks,
+                                     aside: t("profile:fields.identifyingMarksHint"), value: form.identifying_marks,
                                      hint: t("profile:fields.identifyingMarksPlaceholder"),
                                      tag: "profile-field-identifyingMarks", lines: 4, capitalize: sentences)
                     }
@@ -418,26 +416,26 @@ twinui::screen! {
                             Icon("cross.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.medical"), style: body_bold, color: text)
-                        if open_medical {
+                        if expanded == "medical" {
                             Icon("chevron.up", size: 16, color: text_secondary, decorative: true)
                         } else {
                             Icon("chevron.down", size: 16, color: text_secondary, decorative: true)
                         }
                     }
                 }
-                if open_medical {
+                if expanded == "medical" {
                     Column(spacing: 0, padding: lg) {
-                    ProfileField(label: t("profile:fields.medicalConditions"), value: medical_conditions,
+                    ProfileField(label: t("profile:fields.medicalConditions"), value: form.medical_conditions,
                                  hint: t("profile:fields.medicalConditionsPlaceholder"),
                                  tag: "profile-field-medicalConditions", lines: 4, capitalize: sentences)
-                    ProfileField(label: t("profile:fields.medications"), value: medications,
+                    ProfileField(label: t("profile:fields.medications"), value: form.medications,
                                  hint: t("profile:fields.medicationsPlaceholder"), tag: "profile-field-medications",
                                  lines: 4, capitalize: sentences)
-                    ProfileField(label: t("profile:fields.allergies"), value: allergies,
+                    ProfileField(label: t("profile:fields.allergies"), value: form.allergies,
                                  hint: t("profile:fields.allergiesPlaceholder"), tag: "profile-field-allergies",
                                  lines: 4, capitalize: sentences)
                     ProfileNoteField(label: t("profile:fields.cognitiveStatus"),
-                                     aside: t("profile:fields.cognitiveStatusHint"), value: cognitive_status,
+                                     aside: t("profile:fields.cognitiveStatusHint"), value: form.cognitive_status,
                                      hint: t("profile:fields.cognitiveStatusPlaceholder"),
                                      tag: "profile-field-cognitiveStatus", lines: 4, capitalize: sentences)
                     Column(spacing: 0) {
@@ -446,9 +444,12 @@ twinui::screen! {
                         Text(t("profile:fields.dominantHandHint"), style: caption, color: text_secondary)
                         Spacer(size: xs)
                         Row(spacing: sm) {
-                            HandChoice(words: t("profile:fields.dominantHandLeft"), tag: "profile-hand-left", chosen: hand_left, tap: choose_left)
-                            HandChoice(words: t("profile:fields.dominantHandRight"), tag: "profile-hand-right", chosen: hand_right, tap: choose_right)
-                            HandChoice(words: t("profile:fields.dominantHandUnknown"), tag: "profile-hand-unknown", chosen: hand_unknown, tap: choose_unknown)
+                            HandChoice(words: t("profile:fields.dominantHandLeft"), tag: "profile-hand-left",
+                                       chosen: form.dominant_hand == "left", tap: set(form.dominant_hand, "left"))
+                            HandChoice(words: t("profile:fields.dominantHandRight"), tag: "profile-hand-right",
+                                       chosen: form.dominant_hand == "right", tap: set(form.dominant_hand, "right"))
+                            HandChoice(words: t("profile:fields.dominantHandUnknown"), tag: "profile-hand-unknown",
+                                       chosen: form.dominant_hand == "unknown", tap: set(form.dominant_hand, "unknown"))
                         }
                         Spacer(size: lg)
                     }
@@ -489,39 +490,39 @@ twinui::screen! {
                             Icon("bubble.left.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.communication"), style: body_bold, color: text)
-                        if open_communication {
+                        if expanded == "communication" {
                             Icon("chevron.up", size: 16, color: text_secondary, decorative: true)
                         } else {
                             Icon("chevron.down", size: 16, color: text_secondary, decorative: true)
                         }
                     }
                 }
-                if open_communication {
+                if expanded == "communication" {
                     Column(spacing: 0, padding: lg) {
-                    ProfileField(label: t("profile:fields.communicationPreference"), value: communication_preference,
+                    ProfileField(label: t("profile:fields.communicationPreference"), value: form.communication_preference,
                                  hint: t("profile:fields.communicationPreferencePlaceholder"),
                                  tag: "profile-field-communicationPreference", lines: 4, capitalize: sentences)
                     ProfileNoteField(label: t("profile:fields.escalationSigns"),
-                                     aside: t("profile:fields.escalationSignsHint"), value: escalation_signs,
+                                     aside: t("profile:fields.escalationSignsHint"), value: form.escalation_signs,
                                      hint: t("profile:fields.escalationSignsPlaceholder"),
                                      tag: "profile-field-escalationSigns", lines: 4, capitalize: sentences)
                     ProfileNoteField(label: t("profile:fields.deescalationTechniques"),
                                      aside: t("profile:fields.deescalationTechniquesHint"),
-                                     value: deescalation_techniques,
+                                     value: form.deescalation_techniques,
                                      hint: t("profile:fields.deescalationTechniquesPlaceholder"),
                                      tag: "profile-field-deescalationTechniques", lines: 4, capitalize: sentences)
-                    ProfileField(label: t("profile:fields.approachGuidance"), value: approach_guidance,
+                    ProfileField(label: t("profile:fields.approachGuidance"), value: form.approach_guidance,
                                  hint: t("profile:fields.approachGuidancePlaceholder"),
                                  tag: "profile-field-approachGuidance", lines: 4, capitalize: sentences)
                     ProfileNoteField(label: t("profile:fields.likes"), aside: t("profile:fields.likesHint"),
-                                     value: likes, hint: t("profile:fields.likesPlaceholder"),
+                                     value: form.likes, hint: t("profile:fields.likesPlaceholder"),
                                      tag: "profile-field-likes", lines: 4, capitalize: sentences)
                     ProfileNoteField(label: t("profile:fields.dislikesTriggers"),
-                                     aside: t("profile:fields.dislikesTriggersHint"), value: dislikes_triggers,
+                                     aside: t("profile:fields.dislikesTriggersHint"), value: form.dislikes_triggers,
                                      hint: t("profile:fields.dislikesTriggersPlaceholder"),
                                      tag: "profile-field-dislikesTriggers", lines: 4, capitalize: sentences)
                     ProfileNoteField(label: t("profile:fields.safeWord"), aside: t("profile:fields.safeWordHint"),
-                                     value: safe_word, hint: t("profile:fields.safeWordPlaceholder"),
+                                     value: form.safe_word, hint: t("profile:fields.safeWordPlaceholder"),
                                      tag: "profile-field-safeWord", height: 44, capitalize: sentences)
                     }
                 }
@@ -535,29 +536,29 @@ twinui::screen! {
                             Icon("location.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.devices"), style: body_bold, color: text)
-                        if open_devices {
+                        if expanded == "devices" {
                             Icon("chevron.up", size: 16, color: text_secondary, decorative: true)
                         } else {
                             Icon("chevron.down", size: 16, color: text_secondary, decorative: true)
                         }
                     }
                 }
-                if open_devices {
+                if expanded == "devices" {
                     Column(spacing: 0, padding: lg) {
                     ProfileNoteField(label: t("profile:fields.locativeDeviceInfo"),
-                                     aside: t("profile:fields.locativeDeviceInfoHint"), value: locative_device_info,
+                                     aside: t("profile:fields.locativeDeviceInfoHint"), value: form.locative_device_info,
                                      hint: t("profile:fields.locativeDeviceInfoPlaceholder"),
                                      tag: "profile-field-locativeDeviceInfo", lines: 4, capitalize: sentences)
                     ProfileNoteField(label: t("profile:fields.idBracelets"),
-                                     aside: t("profile:fields.idBraceletsHint"), value: id_bracelets,
+                                     aside: t("profile:fields.idBraceletsHint"), value: form.id_bracelets,
                                      hint: t("profile:fields.idBraceletsPlaceholder"),
                                      tag: "profile-field-idBracelets", lines: 4, capitalize: sentences)
-                    ProfileField(label: t("profile:fields.medicAlertId"), value: medic_alert_id,
+                    ProfileField(label: t("profile:fields.medicAlertId"), value: form.medic_alert_id,
                                  hint: t("profile:fields.medicAlertIdPlaceholder"),
                                  tag: "profile-field-medicAlertId", height: 44, capitalize: sentences,
                                  on_change: format_medic_alert_id)
                     ProfileNoteField(label: t("profile:fields.medicAlertHotline"),
-                                     aside: t("profile:fields.medicAlertHotlineHint"), value: medic_alert_hotline,
+                                     aside: t("profile:fields.medicAlertHotlineHint"), value: form.medic_alert_hotline,
                                      hint: t("profile:fields.medicAlertHotlinePlaceholder"),
                                      tag: "profile-field-medicAlertHotline", height: 44, keyboard: phone,
                                      on_change: format_hotline)

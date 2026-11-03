@@ -78,18 +78,27 @@ pub struct Record {
     pub name: Ident,
     pub item: ItemStruct,
     pub fields: Vec<(Ident, ValueType)>,
+    /// A field of the state holds one (a form, bound as `form.name`): it stays in Rust rather
+    /// than being a UniFFI record, and derives Default.
+    pub held: bool,
 }
 
 pub struct Field {
+    /// The exported name: the field's, or `form_name` for `form.name`.
     pub name: Ident,
     pub ty: ValueType,
     /// Bound by an input (TextField, Toggle), so it gets a setter.
     pub writable: bool,
+    /// Where it is in the state: `[name]`, or `[form, name]` for a field of a held record.
+    pub path: Vec<Ident>,
 }
 
 pub struct Getter {
     pub name: Ident,
     pub ty: ValueType,
+    /// `role == "family"` in the view: not a method, but this comparison of a String field (by
+    /// its path in the state) with a value, made in Rust.
+    pub equals: Option<(Vec<Ident>, String)>,
 }
 
 pub struct Action {
@@ -98,6 +107,9 @@ pub struct Action {
     pub with_index: bool,
     /// `fn …(&mut self, from: u32, to: u32)`: a `for … reorder:` row dropped somewhere else.
     pub moves: bool,
+    /// `set(role, "family")` in the view: not a method, but this value put in a String field
+    /// (by its path in the state).
+    pub assigns: Option<(Vec<Ident>, String)>,
 }
 
 pub struct Canvas {
@@ -510,6 +522,9 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         used_fields: Vec::new(),
         used_getters: Vec::new(),
         used_actions: Vec::new(),
+        held: Vec::new(),
+        compares: Vec::new(),
+        assigns: Vec::new(),
         canvases: Vec::new(),
         scopes: Vec::new(),
         scrolls: 0,
@@ -570,36 +585,39 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
 
     // Declaration order, so the generated code doesn't depend on the view's layout order.
     let fields = checker
-        .fields
-        .iter()
-        .filter_map(|(name, _)| {
-            let uses: Vec<_> = checker.used_fields.iter().filter(|u| u.0 == *name).collect();
+        .bindable()
+        .into_iter()
+        .filter_map(|(name, path)| {
+            let uses: Vec<_> = checker.used_fields.iter().filter(|u| u.0 == name).collect();
             let first = uses.first()?;
-            Some(Field { name: name.clone(), ty: first.1, writable: uses.iter().any(|u| u.2) })
+            Some(Field { ty: first.1, writable: uses.iter().any(|u| u.2), name, path })
         })
         .collect();
+    // Then the comparisons and assignments the view wrote, in the order it first used them.
     let getters = checker
         .methods
         .iter()
         .filter_map(|m| match m.kind {
             MethodKind::Getter(ty) if checker.used_getters.contains(&m.name) => {
-                Some(Getter { name: m.name.clone(), ty })
+                Some(Getter { name: m.name.clone(), ty, equals: None })
             }
             _ => None,
         })
+        .chain(checker.compares.iter().map(|c| Getter { name: c.name.clone(), ty: ValueType::Bool, equals: Some((c.path.clone(), c.value.clone())) }))
         .collect();
     let actions = checker
         .methods
         .iter()
         .filter_map(|m| match m.kind {
             MethodKind::Action { with_index } if checker.used_actions.contains(&m.name) => {
-                Some(Action { name: m.name.clone(), with_index, moves: false })
+                Some(Action { name: m.name.clone(), with_index, moves: false, assigns: None })
             }
             MethodKind::Move if checker.used_actions.contains(&m.name) => {
-                Some(Action { name: m.name.clone(), with_index: false, moves: true })
+                Some(Action { name: m.name.clone(), with_index: false, moves: true, assigns: None })
             }
             _ => None,
         })
+        .chain(checker.assigns.iter().map(|a| Action { name: a.name.clone(), with_index: false, moves: false, assigns: Some((a.path.clone(), a.value.clone())) }))
         .collect();
 
     Ok(Screen {
@@ -637,6 +655,14 @@ enum MethodKind {
     Other(&'static str),
 }
 
+/// `role == "family"` or `set(role, "family")`: a method the model gets for a view's comparison
+/// or assignment of a String field.
+struct Choice {
+    name: Ident,
+    path: Vec<Ident>,
+    value: String,
+}
+
 struct Scope {
     item: Ident,
     index: Option<Ident>,
@@ -657,6 +683,10 @@ struct Checker<'a> {
     used_fields: Vec<(Ident, ValueType, bool)>,
     used_getters: Vec<Ident>,
     used_actions: Vec<Ident>,
+    /// Fields of the state that hold a record (`form: ContactForm`), with the record.
+    held: Vec<(Ident, usize)>,
+    compares: Vec<Choice>,
+    assigns: Vec<Choice>,
     canvases: Vec<Canvas>,
     scopes: Vec<Scope>,
     /// How many Scrolls the element being checked is in.
@@ -688,7 +718,7 @@ impl Checker<'_> {
                 }
                 _ => self.error(item.ident.span(), "a record needs named fields"),
             }
-            self.records.push(Record { name: item.ident.clone(), item: item.clone(), fields });
+            self.records.push(Record { name: item.ident.clone(), item: item.clone(), fields, held: false });
         }
     }
 
@@ -705,10 +735,26 @@ impl Checker<'_> {
                 for field in &named.named {
                     let name = field.ident.clone().expect("named field");
                     let ty = value_type(&field.ty, &self.record_names());
+                    // `form: ContactForm`: a record held whole, its fields bound as `form.name`.
+                    if let Type::Path(path) = &field.ty {
+                        if let Some(record) = path.path.get_ident().and_then(|t| self.records.iter().position(|r| r.name == *t)) {
+                            self.records[record].held = true;
+                            self.held.push((name.clone(), record));
+                        }
+                    }
                     self.fields.push((name, ty));
                 }
             }
             _ => self.error(item.ident.span(), "a screen's state struct needs named fields"),
+        }
+        // A held record stays in Rust, so the platforms can't be given a list of them.
+        for (name, ty) in self.fields.clone() {
+            if let Some(ValueType::RecordList(record)) = ty {
+                if let Some((holder, _)) = self.held.iter().find(|(_, r)| *r == record) {
+                    let message = format!("{} is held whole by `{holder}`, so it stays in Rust; `{name}` can't list it: declare another record", self.records[record].name);
+                    self.error(name.span(), message);
+                }
+            }
         }
     }
 
@@ -761,6 +807,159 @@ impl Checker<'_> {
         self.fields.iter().filter(|(_, ty)| *ty == Some(want)).map(|(f, _)| f.to_string()).collect()
     }
 
+    /// Every field the view can bind, by exported name, with its path in the state: the
+    /// struct's own, each held record's after its holder (`form_name` for `form.name`).
+    fn bindable(&self) -> Vec<(Ident, Vec<Ident>)> {
+        let mut out = Vec::new();
+        for (name, _) in &self.fields {
+            out.push((name.clone(), vec![name.clone()]));
+            if let Some((_, record)) = self.held.iter().find(|(h, _)| h == name) {
+                for (field, _) in &self.records[*record].fields {
+                    out.push((held_name(name, field), vec![name.clone(), field.clone()]));
+                }
+            }
+        }
+        out
+    }
+
+    /// `form.name`, where `form` is a field of the state holding a record (not a row's item):
+    /// the exported name (`form_name`) and the field's type. None when `holder` is no such
+    /// field; Some(None) when its record has no such field (reported).
+    fn held_path(&mut self, holder: &Ident, field: &Ident) -> Option<Option<(Ident, ValueType)>> {
+        if self.scopes.iter().any(|s| s.item == *holder) {
+            return None;
+        }
+        let record = &self.records[self.held.iter().find(|(h, _)| h == holder)?.1];
+        match record.fields.iter().find(|(f, _)| f == field) {
+            Some((_, ty)) => Some(Some((held_name(holder, field), *ty))),
+            None => {
+                let fields: Vec<String> = record.fields.iter().map(|(f, _)| f.to_string()).collect();
+                let message = format!("{} has no field `{field}`{}", record.name, hint(&fields));
+                self.error(field.span(), message);
+                Some(None)
+            }
+        }
+    }
+
+    /// [`Self::bind_field`] for `form.name`, a field of a record the state holds.
+    fn bind_held(&mut self, holder: &Ident, field: &Ident, want: ValueType, writable: bool, element: &str) -> Option<Ident> {
+        match self.held_path(holder, field) {
+            Some(Some((name, ty))) if ty == want => {
+                self.used_fields.push((name.clone(), ty, writable));
+                Some(name)
+            }
+            Some(Some((_, ty))) => {
+                self.error(field.span(), format!("{element} binds a {} field, but `{holder}.{field}` is {}", want.rust_name(), ty.rust_name()));
+                None
+            }
+            Some(None) => None,
+            None => {
+                self.error(holder.span(), format!("{element} binds a field of the screen's struct, or of a record it holds (`form.name`); `{holder}` is neither"));
+                None
+            }
+        }
+    }
+
+    /// What a bool attribute (`if`, `shown:`, `enabled:`, `dimmed:`) reads: a bool field or
+    /// method, a bool field of a held record (`form.notify`), or `role == "family"`. Its
+    /// exported name; with `rows`, `item.field` on a row's record too, as (item, field).
+    fn condition(&mut self, value: &Value, what: &str, rows: bool) -> Option<(Ident, Option<Ident>)> {
+        match value {
+            Value::Ident(name) => {
+                match (self.field(name), self.method(name)) {
+                    (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
+                    (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
+                    _ => self.error(name.span(), format!("{what} takes a bool field or `fn {name}(&self) -> bool`")),
+                }
+                Some((name.clone(), None))
+            }
+            Value::Path(item, field) => match self.held_path(item, field) {
+                Some(Some((name, ValueType::Bool))) => {
+                    self.used_fields.push((name.clone(), ValueType::Bool, false));
+                    Some((name, None))
+                }
+                Some(Some((_, ty))) => {
+                    self.error(field.span(), format!("{what} takes a bool; `{item}.{field}` is {}", ty.rust_name()));
+                    None
+                }
+                Some(None) => None,
+                None if rows => {
+                    self.bool_item_field(item, field);
+                    Some((item.clone(), Some(field.clone())))
+                }
+                None => {
+                    self.error(item.span(), format!("{what} takes a bool field or method"));
+                    None
+                }
+            },
+            Value::Equals(target, compared) => self.choice(target, compared, "==").map(|name| (name, None)),
+            other => {
+                self.error(other.span(), format!("{what} takes a bool field or method"));
+                None
+            }
+        }
+    }
+
+    /// `role == "family"` (`op` "==") or `set(role, "family")` (`op` "set"): the method the
+    /// model gets for it, `role_is_family` or `set_role_to_family`.
+    fn choice(&mut self, target: &Value, value: &Value, op: &str) -> Option<Ident> {
+        let shown = match target {
+            Value::Path(item, field) => format!("{item}.{field}"),
+            Value::Ident(name) => name.to_string(),
+            _ => "…".to_string(),
+        };
+        let usage = if op == "==" { format!("`{shown} == \"…\"`") } else { format!("`set({shown}, \"…\")`") };
+        let (name, path, ty) = match target {
+            Value::Ident(name) if !self.scopes.iter().any(|s| s.item == *name || s.index.as_ref() == Some(name)) => match self.field(name) {
+                Some(ty) => (name.clone(), vec![name.clone()], ty),
+                None => {
+                    let candidates = self.names_of_type(ValueType::String);
+                    self.error(name.span(), format!("no field `{name}` on the screen's struct for {usage}{}", hint(&candidates)));
+                    return None;
+                }
+            },
+            Value::Path(holder, field) => match self.held_path(holder, field) {
+                Some(Some((name, ty))) => (name, vec![holder.clone(), field.clone()], Some(ty)),
+                Some(None) => return None,
+                None => {
+                    self.error(holder.span(), format!("{usage} takes a String field of the screen's struct, or of a record it holds (`form.role`)"));
+                    return None;
+                }
+            },
+            other => {
+                self.error(other.span(), format!("{usage} takes a String field of the screen's struct, or of a record it holds (`form.role`)"));
+                return None;
+            }
+        };
+        if ty != Some(ValueType::String) {
+            let actual = ty.map_or("a type views can't bind", ValueType::rust_name);
+            self.error(target.span(), format!("{usage} takes a String field, but `{shown}` is {actual}"));
+            return None;
+        }
+        let Value::Str(lit) = value else {
+            self.error(value.span(), format!("{usage} takes a string literal"));
+            return None;
+        };
+        let value = lit.value();
+        let slug: String = value.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect();
+        let slug = if slug.is_empty() { "empty".to_string() } else { slug };
+        let (method, list) = if op == "==" {
+            (format!("{name}_is_{slug}"), &mut self.compares)
+        } else {
+            (format!("set_{name}_to_{slug}"), &mut self.assigns)
+        };
+        match list.iter().find(|c| c.name == method) {
+            Some(c) if c.path == path && c.value == value => {}
+            Some(c) => {
+                let message = format!("{usage} with \"{value}\" and with \"{}\" would both be the model's `{method}`; use values that differ in letters or digits", c.value);
+                self.error(lit.span(), message);
+                return None;
+            }
+            None => list.push(Choice { name: Ident::new(&method, lit.span()), path, value }),
+        }
+        Some(Ident::new(&method, lit.span()))
+    }
+
     /// What Text or a Canvas's value shows: a field or `&self` method of a shown type
     /// (String, Option<String>, i32, f64), a List row's String item, or a field of its record.
     /// A test ID: a string literal, or a String to bind (a field, getter, or row item field).
@@ -784,7 +983,20 @@ impl Checker<'_> {
     fn text_binding(&mut self, value: &Value) -> Option<Binding> {
         let name = match value {
             Value::Ident(name) => name,
-            Value::Path(item, field) => return self.item_field(item, field),
+            Value::Path(item, field) => {
+                return match self.held_path(item, field) {
+                    Some(Some((name, ty))) if ty.is_shown() => {
+                        self.used_fields.push((name.clone(), ty, false));
+                        Some(Binding::Field(name, ty))
+                    }
+                    Some(Some((_, ty))) => {
+                        self.error(field.span(), format!("`{item}.{field}` is {}; Text shows a String, Option<String>, i32 or f64", ty.rust_name()));
+                        None
+                    }
+                    Some(None) => None,
+                    None => self.item_field(item, field),
+                };
+            }
             other => {
                 self.error(other.span(), "expected a string literal or something to show");
                 return None;
@@ -892,6 +1104,7 @@ impl Checker<'_> {
         let (name, args) = match value {
             Value::Ident(name) => (name, &[][..]),
             Value::Call(name, args) => (name, &args[..]),
+            Value::Set(target, assigned) => return self.choice(target, assigned, "set").map(ActionRef::Plain),
             other => {
                 self.error(other.span(), "expected an action: the name of a `fn …(&mut self)` method");
                 return None;
@@ -983,15 +1196,8 @@ impl Checker<'_> {
         let id = args.named("id").and_then(|value| self.test_id(&value));
         let element = match kind.as_str() {
             "if" => {
-                let (negated, name, field) = node.condition.clone().expect("if has a condition");
-                match &field {
-                    Some(field) => self.bool_item_field(&name, field),
-                    None => match (self.field(&name), self.method(&name)) {
-                        (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
-                        (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
-                        _ => self.error(name.span(), format!("`if` takes a bool field or `fn {name}(&self) -> bool`")),
-                    },
-                }
+                let (negated, test) = node.condition.clone().expect("if has a condition");
+                let (name, field) = self.condition(&test, "`if`", true).unwrap_or_else(|| (node.kind.clone(), None));
                 let then = self.children(node);
                 let otherwise = node.else_children.iter().map(|c| self.element(c)).collect();
                 Element::If { condition: name, field, negated, then, otherwise }
@@ -1104,36 +1310,8 @@ impl Checker<'_> {
                     Some(other) => self.text_binding(&other).map(TextSource::Bound),
                     None => None,
                 };
-                let dimmed = match args.named("dimmed") {
-                    Some(Value::Ident(name)) => {
-                        match (self.field(&name), self.method(&name)) {
-                            (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
-                            (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
-                            _ => self.error(name.span(), format!("`dimmed:` takes a bool field or `fn {name}(&self) -> bool`")),
-                        }
-                        Some(name)
-                    }
-                    Some(other) => {
-                        self.error(other.span(), "`dimmed:` takes a bool field or method");
-                        None
-                    }
-                    None => None,
-                };
-                let enabled = match args.named("enabled") {
-                    Some(Value::Ident(name)) => {
-                        match (self.field(&name), self.method(&name)) {
-                            (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
-                            (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
-                            _ => self.error(name.span(), format!("`enabled:` takes a bool field or `fn {name}(&self) -> bool`")),
-                        }
-                        Some(name)
-                    }
-                    Some(other) => {
-                        self.error(other.span(), "`enabled:` takes a bool field or method");
-                        None
-                    }
-                    None => None,
-                };
+                let dimmed = args.named("dimmed").and_then(|v| self.condition(&v, "`dimmed:`", false)).map(|(name, _)| name);
+                let enabled = args.named("enabled").and_then(|v| self.condition(&v, "`enabled:`", false)).map(|(name, _)| name);
                 let children = self.children(node);
                 Element::Card { spacing, padding, radius, action, background, border, border_width, dashed, progress, progress_color, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
             }
@@ -1189,15 +1367,8 @@ impl Checker<'_> {
             }
             "Modal" => {
                 let shown = match args.named("shown") {
-                    Some(Value::Ident(name)) => {
-                        match (self.field(&name), self.method(&name)) {
-                            (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
-                            (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
-                            _ => self.error(name.span(), format!("`shown:` takes a bool field or `fn {name}(&self) -> bool`")),
-                        }
-                        name
-                    }
-                    _ => {
+                    Some(value) => self.condition(&value, "`shown:`", false).map_or_else(|| node.kind.clone(), |(name, _)| name),
+                    None => {
                         self.error(node.kind.span(), "Modal needs `shown: bool_field_or_method`");
                         node.kind.clone()
                     }
@@ -1286,10 +1457,18 @@ impl Checker<'_> {
                 Element::Text { source, style, options: TextOptions { color, weight, upper, lines, tracking, center, italic, strike } }
             }
             "TextField" => {
-                let field = args.ident(self, "the String field it edits");
-                if let Some(field) = &field {
-                    self.bind_field(field, ValueType::String, true, "TextField");
-                }
+                let field = match args.positional(self, "the String field it edits") {
+                    Some(Value::Ident(field)) => {
+                        self.bind_field(&field, ValueType::String, true, "TextField");
+                        Some(field)
+                    }
+                    Some(Value::Path(holder, field)) => self.bind_held(&holder, &field, ValueType::String, true, "TextField"),
+                    Some(other) => {
+                        self.error(other.span(), "expected the String field it edits");
+                        None
+                    }
+                    None => None,
+                };
                 let placeholder = args.words(self, "placeholder").unwrap_or(TextSource::Literal(String::new()));
                 let on_submit = args.named("on_submit").and_then(|v| self.action(&v));
                 let style = match args.named("style") {
@@ -1362,6 +1541,9 @@ impl Checker<'_> {
                     Some(Value::Ident(field)) => {
                         self.bind_field(&field, ValueType::Bool, true, "Toggle");
                         field
+                    }
+                    Some(Value::Path(holder, field)) => {
+                        self.bind_held(&holder, &field, ValueType::Bool, true, "Toggle").unwrap_or_else(|| node.kind.clone())
                     }
                     Some(other) => {
                         self.error(other.span(), "`bind:` takes a bool field");
@@ -1722,8 +1904,8 @@ impl Checker<'_> {
                 exported.push(name);
             }
         };
-        for (name, _) in &self.fields {
-            let uses: Vec<_> = self.used_fields.iter().filter(|u| u.0 == *name).collect();
+        for (name, _) in self.bindable() {
+            let uses: Vec<_> = self.used_fields.iter().filter(|u| u.0 == name).collect();
             if !uses.is_empty() {
                 add(name.to_string(), &mut exported);
                 if uses.iter().any(|u| u.2) {
@@ -1740,6 +1922,9 @@ impl Checker<'_> {
         }
         for name in methods {
             add(name, &mut exported);
+        }
+        for choice in self.compares.iter().chain(&self.assigns) {
+            add(choice.name.to_string(), &mut exported);
         }
         for canvas in 0..self.canvases.len() {
             add(format!("canvas_{canvas}"), &mut exported);
@@ -1916,7 +2101,13 @@ fn clone_value(value: &Value) -> Value {
         Value::Call(ident, args) => Value::Call(ident.clone(), args.clone()),
         Value::Path(item, field) => Value::Path(item.clone(), field.clone()),
         Value::Translated(key) => Value::Translated(key.clone()),
+        Value::Equals(..) | Value::Set(..) => value.clone(),
     }
+}
+
+/// The exported name of `holder.field`, a field of a record the state holds.
+fn held_name(holder: &Ident, field: &Ident) -> Ident {
+    Ident::new(&format!("{holder}_{field}"), field.span())
 }
 
 fn hint(candidates: &[String]) -> String {
