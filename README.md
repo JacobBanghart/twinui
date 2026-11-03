@@ -157,6 +157,7 @@ twinui run android --app examples/notes      # build, install and start on a dev
 twinui build android | generate android
 twinui build android --release               # R8-shrunk APK + AAB; signed with TWINUI_KEYSTORE…
 twinui generate ios                          # anywhere; twinui build ios needs a Mac
+twinui doctor                                # this CLI vs the app's twinui, pinned versions, tools
 ```
 
 Everything native is generated under `target/twinui/<app>/`:
@@ -234,6 +235,7 @@ known differences go in its `accepted` list and stay out of the summary's worst 
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
 | `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics` | capabilities |
 | `examples/notes` | the example app |
+| `examples/gallery` | every element, attribute and keyword once (tests/coverage.rs holds it to the checker): building it compiles every construct the emitters write |
 | `examples/nijii` | nijii (Back to Safety) on its own Rust core (`nijii-core`, a path dependency on the rust-port worktree at ../nijii-rust), screen by screen: PLAN.md items 16–21 |
 
 ## Status (2026-11-02)
