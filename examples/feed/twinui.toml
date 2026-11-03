@@ -1,0 +1,6 @@
+[app]
+id = "dev.twinui.feed"
+name = "twinui Feed"
+version = "0.1.0"
+build = 1
+root = "Feed"

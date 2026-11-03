@@ -1,0 +1,27 @@
+[package]
+name = "feed"
+description = "The networking spike: posts from a public JSON API, through the Rust client or the platform's"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "feed"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[features]
+# Both clients, switchable in the app. For the size comparison in docs/spikes/networking.md:
+# `default = ["http"]` is the platform's client alone, `default = []` no HTTP at all.
+default = ["rust-client"]
+http = ["dep:twinui-http"]
+rust-client = ["http", "twinui-http/rust"]
+
+[dependencies]
+twinui.workspace = true
+twinui-http = { path = "../../crates/twinui-http", default-features = false, optional = true }
+uniffi.workspace = true
+serde_json = "1"
+
+[dev-dependencies]
+twinui-http = { path = "../../crates/twinui-http" }
