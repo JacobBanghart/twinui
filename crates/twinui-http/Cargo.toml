@@ -1,0 +1,41 @@
+[package]
+name = "twinui-http"
+description = "HTTP from Rust, through a Rust client (ureq + rustls) or the platform's (HttpURLConnection, URLSession)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[features]
+# The platform's client only, by default: the Rust client is opt-in (docs/spikes/networking.md's
+# recommendation, accepted in docs/decisions.md), as it adds ~1 MB of download per ABI.
+default = []
+# The Rust client: ureq with rustls (ring) and Mozilla's roots (webpki-roots), gzip. Without it,
+# every request goes to the platform's client. `cargo test -p twinui-http --features rust` for
+# its tests alone (the workspace's tests get it from examples/feed).
+rust = ["dep:ureq", "dep:rustls"]
+# The Rust client checks certificates with the phone's verifier (Android's TrustManager through
+# JNI, iOS's SecTrust) instead of Mozilla's roots: the system's and MDM-installed roots,
+# revocation and the network security config's trust anchors.
+platform-verifier = ["rust", "ureq/platform-verifier", "dep:rustls-platform-verifier", "dep:jni"]
+
+[dependencies]
+log = "0.4"
+uniffi.workspace = true
+ureq = { version = "3.5", optional = true }
+# Only to recognise its errors (ureq brings it).
+rustls = { version = "0.23", default-features = false, optional = true }
+rustls-platform-verifier = { version = "0.7", optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.22", default-features = false, optional = true }
+
+[package.metadata.twinui]
+name = "http"
+android-namespace = "dev.twinui.http"
+android-install = "dev.twinui.http.TwinHttp.install"
+# rustls-platform-verifier's Kotlin half (its version is the rustls-platform-verifier-android
+# crate's), from its Maven archive. Unused without the platform-verifier feature.
+android-repositories = ["https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/"]
+android-dependencies = ["org.rustls:rustls-platform-verifier:0.2.0"]
+ios-install = "TwinHttp.install"
+ios-frameworks = ["Foundation"]

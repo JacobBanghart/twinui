@@ -1,8 +1,10 @@
-# The async spike's app: slow work from an action, on the UI thread and off it.
+# The async and networking spikes' app. Feed (the root): slow work from an action, on the UI
+# thread and off it, with twinui::task. Posts (from Feed's HTTP button): JSON from a public API
+# through twinui-http, with the platform's client or the Rust one.
 
 [app]
 id = "dev.twinui.feed"
-name = "Feed (async spike)"
+name = "twinui Feed"
 version = "0.1.0"
 build = 1
 root = "Feed"
