@@ -1,0 +1,105 @@
+screen	getter	lines	category	moved in the prototype	body (self. removed)
+contacts	empty	3	is_empty/len	yes	contacts.is_empty()
+contacts	count	3	translation		trv("common", "nContacts", &[("count", json!(contacts.len()))])
+contacts	heading	7	translation		match (show_form, editing.is_some()) { (false, _) => tr("contacts", "screenTitle"), (true, true) => tr("contacts", "form.editTitle"), (true, false) => tr("conta
+contacts	form_title	3	translation		tr("contacts", if editing.is_some() { "form.editTitle" } else { "form.newTitle" })
+contacts	save_words	3	translation		tr("common", if editing.is_some() { "update" } else { "add" })
+contacts	is_editing	3	option (field)	yes	editing.is_some()
+destinations	empty	1	is_empty/len	yes	places.is_empty()
+destinations	count	1	translation		trv("common", "nLocations", &[("count", json!(places.len()))])
+destinations	empty_body	4	translation		let name = person.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| tr("destinations", "noDestinations.nameFallback")); trv("destinations", "noDestinations.bo
+destinations	heading	7	translation		match (show_form, editing.is_some()) { (false, _) => tr("destinations", "screenTitle"), (true, true) => tr("destinations", "form.editTitle"), (true, false) => t
+destinations	form_title	3	translation		tr("destinations", if editing.is_some() { "form.editTitle" } else { "form.newTitle" })
+destinations	save_words	1	translation		tr("common", if editing.is_some() { "update" } else { "add" })
+destinations	is_editing	1	option (field)	yes	editing.is_some()
+destinations	has_detail	1	option (field)	yes	viewing.is_some()
+destinations	viewed	1	helper (not read by a view)		viewing.and_then(|i| rows.get(i))
+destinations	detail_name	1	model method		viewed().map(|d| d.name.clone()).unwrap_or_default()
+destinations	detail_icon	1	option (nested, closures)		viewing.and_then(|i| places.get(i)).map(|p| p.icon.clone()).unwrap_or_default()
+destinations	detail_category	7	app function / constant		let Some(d) = viewed() else { return String::new() }; let (label, _) = parse_other_label(d.category.as_deref(), d.notes.as_deref().unwrap_or("")); let key = d.c
+destinations	has_detail_address	1	model method		viewed().is_some_and(|d| d.address.as_deref().is_some_and(|a| !a.is_empty()))
+destinations	detail_address	1	model method		viewed().and_then(|d| d.address.clone()).unwrap_or_default()
+destinations	has_detail_distance	1	model method		viewed().is_some_and(|d| d.distance_from_home.as_deref().is_some_and(|a| !a.is_empty()))
+destinations	detail_distance	1	model method		viewed().and_then(|d| d.distance_from_home.clone()).unwrap_or_default()
+destinations	has_detail_reason	1	model method		viewed().is_some_and(|d| d.reason.as_deref().is_some_and(|a| !a.is_empty()))
+destinations	detail_reason	1	model method		viewed().and_then(|d| d.reason.clone()).unwrap_or_default()
+destinations	detail_notes	3	app function / constant		viewed().map(|d| parse_other_label(d.category.as_deref(), d.notes.as_deref().unwrap_or("")).1).unwrap_or_default()
+destinations	has_detail_notes	1	model method		!detail_notes().is_empty()
+emergency	ended_properties	4	helper (not read by a view)		let started = active.as_ref().and_then(|a| a.started_at_ms()).unwrap_or_else(AppClock::now_ms); emergency_ended_properties(started, AppClock::now_ms(), steps.it
+emergency	expired	3	comparison		seconds_left <= 0
+emergency	timer_label	7	translation		if expired() { trv("emergency", "timer.labelExpired", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))]) } else { tr("emergency", "timer.labelActiv
+emergency	timer	3	app function / constant		emergency::format_countdown(i64::from(seconds_left.max(0)))
+emergency	timer_hint	7	translation		if expired() { trv("emergency", "timer.hintExpired", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))]) } else { tr("emergency", "timer.hintActive"
+emergency	progress	4	arithmetic		let checked = steps.iter().filter(|s| s.checked).count(); if steps.is_empty() { 0.0 } else { checked as f64 / steps.len() as f64 }
+emergency	progress_text	4	translation		let checked = steps.iter().filter(|s| s.checked).count(); trv("emergency", "timer.stepsProgress", &[("checked", json!(checked)), ("total", json!(steps.len()))])
+emergency	checklist_count	3	format!	yes	format!("{}/{}", steps.iter().filter(|s| s.checked).count(), steps.len())
+emergency	has_direction	3	model method	yes	direction().is_some()
+emergency	direction_text	3	model method		direction().unwrap_or_default()
+emergency	direction	3	helper (not read by a view)		emergency::direction_hint(&translator("emergency"), dominant_hand.as_deref())
+emergency	wearing_hint	3	translation		trv("emergency", "wearing.hint", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
+emergency	call_words	3	translation		trv("emergency", "actions.call911", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
+emergency	tips	6	translation		match &techniques { Some(t) => format!("{}\n• {t}", tr("emergency", "tips.body")), None => tr("emergency", "tips.body"), }
+emergency	modal_found	1	comparison	yes	modal == FOUND
+emergency	modal_leave	1	comparison	yes	modal == LEAVE
+emergency	modal_catch_up	1	comparison	yes	modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED
+emergency	catch_up_expired	1	comparison	yes	modal == CATCH_UP_EXPIRED
+emergency	modal_info	1	comparison	yes	modal == NO_CONTACTS || modal == SMS_ERROR
+emergency	catch_up_title	1	model method		catch_up_text("title")
+emergency	catch_up_body	1	model method		catch_up_text("body")
+emergency	info_title	3	translation		tr("emergency", if modal == NO_CONTACTS { "modal.noContacts.title" } else { "modal.smsError.title" })
+emergency	info_message	3	translation		tr("emergency", if modal == NO_CONTACTS { "modal.noContacts.message" } else { "modal.smsError.message" })
+home	title	3	translation		if has_profile { name.clone() } else { tr("home", "appTitle") }
+home	expired	3	helper (not read by a view)		emergency && seconds_left == 0
+home	sweep	7	arithmetic		if !emergency || expired() { return 0.0; } let window = nijii_core::emergency::SEARCH_WINDOW_SECONDS as f64; (window - f64::from(seconds_left)) / window
+home	button_title	7	translation		match (emergency, expired()) { (false, _) => tr("home", "emergencyButton.startTitle"), (true, true) => trv("home", "emergencyButton.timerExpiredTitle", &[("emer
+home	button_subtitle	11	translation		match (emergency, expired()) { (false, _) => tr("home", "emergencyButton.startSubtitle"), (true, true) => tr("home", "emergencyButton.timerExpiredSubtitle"), (t
+home	button_label	3	model method		format!("{}, {}", button_title(), button_subtitle())
+home	contacts_subtitle	6	translation		match contacts { 0 => tr("home", "quickActions.contactsNone"), n => trv("home", "quickActions.contactsSaved", &[("count", json!(n))]), }
+home	has_info	3	is_empty/len	yes	!info.is_empty()
+home	has_photo	1	is_empty/len	yes	!photo.is_empty()
+home	no_photo	1	is_empty/len	yes	photo.is_empty()
+onboarding	has_name	3	is_empty/len	yes	!name.trim().is_empty()
+onboarding	has_photo	1	is_empty/len	yes	!photo.is_empty()
+onboarding	no_photo	1	is_empty/len	yes	photo.is_empty()
+onboarding	continue_words	3	translation		crate::tr(if saving { "common" } else { "onboarding" }, if saving { "saving" } else { "photo.continue" })
+onboarding	can_continue	1	is_empty/len	yes	!photo.is_empty() && !saving
+onboarding	complete	3	is_empty/len		!name.trim().is_empty() && !phone.trim().is_empty()
+onboarding	incomplete	3	negation	yes	!complete()
+onboarding	has_error	3	is_empty/len	yes	!error.is_empty()
+profile	resolved_mobility	7	helper (not read by a view)		let mut out: Vec<String> = mobility.iter().filter(|m| *m != "Other").cloned().collect(); if mobility.iter().any(|m| m == "Other") && !mobility_other.trim().is_e
+profile	edits	3	helper (not read by a view)		(form.clone(), resolved_mobility())
+profile	other_chosen	3	comparison	yes	mobility.iter().any(|m| m == "Other")
+profile	photo	1	option (field)		form.photo_uri.clone().unwrap_or_default()
+profile	has_photo	1	option (field)		form.photo_uri.as_deref().is_some_and(|p| !p.is_empty())
+profile	no_photo	1	negation	yes	!has_photo()
+readout	photo	1	option (nested, closures)		profile.as_ref().and_then(|p| p.photo_uri.clone()).unwrap_or_default()
+readout	has_photo	1	model method	yes	!photo().is_empty()
+readout	no_photo	1	model method	yes	photo().is_empty()
+readout	input	3	helper (not read by a view)		profile.clone().map(|profile| ReadoutInput { profile, last_seen_time: last_seen.clone(), today: today() })
+readout	script	3	app function / constant		input().map(|i| readout::build_script(&i, &translator("readout"))).unwrap_or_default()
+readout	has_missing	3	app function / constant		input().is_some_and(|i| !readout::missing_script_details(&i, &translator("readout")).is_empty())
+readout	missing	4	translation		let details = input().map(|i| readout::missing_script_details(&i, &translator("readout"))).unwrap_or_default(); trv("readout", "sections.script.missingDetails",
+readout	name	1	option (nested, closures)		profile.as_ref().map(|p| p.name.clone()).unwrap_or_default()
+readout	has_nickname	1	option (nested, closures)		profile.as_ref().is_some_and(|p| p.nickname.as_deref().is_some_and(|n| !n.is_empty()))
+readout	goes_by	4	translation		let n = profile.as_ref().and_then(|p| p.nickname.clone()).unwrap_or_default(); trv("readout", "sections.identity.goesBy", &[("nickname", json!(n))])
+readout	has_dob	1	option (nested, closures)		profile.as_ref().is_some_and(|p| p.date_of_birth.as_deref().is_some_and(|d| !d.is_empty()))
+readout	dob	4	translation		let d = profile.as_ref().and_then(|p| p.date_of_birth.clone()).unwrap_or_default(); trv("readout", "sections.identity.dob", &[("dob", json!(d))])
+readout	has_last_seen	1	option (field)	yes	last_seen.is_some()
+readout	last_seen_text	1	option (field)		last_seen.clone().unwrap_or_default()
+readout	show_appearance	1	is_empty/len	yes	!chips.is_empty() || !marks.is_empty()
+readout	has_chips	1	is_empty/len	yes	!chips.is_empty()
+readout	needs_vehicle	3	app function / constant		readout::needs_vehicle_check(profile.as_ref().and_then(|p| p.mobility_level.as_deref()))
+readout	vehicle_note	4	translation		let level = profile.as_ref().and_then(|p| p.mobility_level.clone()).unwrap_or_default(); tr("readout", &format!("vehicleCheck.{}", readout::vehicle_check_kind(&
+readout	has_medical	1	is_empty/len	yes	!medical.is_empty()
+readout	has_communication	1	is_empty/len	yes	!communication.is_empty()
+readout	has_hotline	1	option (nested, closures)		profile.as_ref().is_some_and(|p| p.medic_alert_hotline.as_deref().is_some_and(|h| !h.is_empty()))
+readout	hotline	1	option (nested, closures)		profile.as_ref().and_then(|p| p.medic_alert_hotline.clone()).unwrap_or_default()
+readout	show_devices	1	model method	yes	!devices.is_empty() || has_hotline()
+readout	has_contacts	1	is_empty/len	yes	!contacts.is_empty()
+readout	silver_body	3	translation		trv("readout", "silverAlert.body", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
+settings	delete_words	3	translation		tr("settings", if deleting { "sections.deleteAccount.deletingButton" } else { "sections.deleteAccount.button" })
+settings	schema	1	app function / constant		SCHEMA_VERSION.to_string()
+settings	app_name	1	app function / constant		"Back to Safety".into()
+settings	version	4	translation		let version = format!("{} ({})", env!("CARGO_PKG_VERSION"), BUILD); if dev_mode { version + &crate::tr("settings", "sections.about.devSuffix") } else { version 
+settings	platform	1	app function / constant		std::env::consts::OS.into()
+settings	theme_name	3	app function / constant		if twinui::platform::dark_mode() { "dark".into() } else { "light".into() }
