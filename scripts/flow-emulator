@@ -9,15 +9,17 @@
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
-export ANDROID_HOME="$SDK" ANDROID_SERIAL=emulator-5580
+# PORT runs another one beside it (5582, 5584…): each emulator takes 5 to 10 GB.
+PORT="${PORT:-5580}"
+export ANDROID_HOME="$SDK" ANDROID_SERIAL="emulator-$PORT"
 ADB="$SDK/platform-tools/adb"
 NIJII="${NIJII:-$HOME/github/nijii-rust}"
 timeout 30 "$ADB" emu kill >/dev/null 2>&1; sleep 8
 # One that lost adb (a boot that reused its port) still runs and holds memory: stop it too.
-pkill -f "qemu-syste[m].*-port 5580" 2>/dev/null && sleep 5
+pkill -f "qemu-syste[m].*-port $PORT( |$)" 2>/dev/null && sleep 5
 for try in 1 2 3; do
-  TCMALLOC_AGGRESSIVE_DECOMMIT=true nohup nice -n 10 "$SDK/emulator/emulator" -avd "${AVD:-nijii-pixel7}" -port 5580 -read-only -no-window -no-audio \
-    -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >"$root/target/flow-emulator.log" 2>&1 &
+  TCMALLOC_AGGRESSIVE_DECOMMIT=true nohup nice -n 10 "$SDK/emulator/emulator" -avd "${AVD:-nijii-pixel7}" -port "$PORT" -read-only -no-window -no-audio \
+    -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >"$root/target/flow-emulator-$PORT.log" 2>&1 &
   sleep 5
   timeout 400 "$ADB" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' && break
   [ "$try" -lt 3 ] || { echo "flow-emulator: no boot" >&2; exit 1; }
@@ -25,4 +27,4 @@ done
 "$NIJII/maestro/prepare-android.sh" >/dev/null 2>&1
 (cd "$NIJII" && timeout 300 mise exec -- maestro/seed-device.sh >/dev/null 2>&1) || echo "flow-emulator: address book not seeded" >&2
 timeout 120 "$ADB" uninstall com.backtosafety.app >/dev/null 2>&1
-cd "$root" && mise exec -- cargo run -q -p twinui-cli -- run android --app "${EXAMPLE:-examples/nijii}" --abis x86_64 --serial emulator-5580 2>&1 | tail -1
+cd "$root" && mise exec -- cargo run -q -p twinui-cli -- run android --app "${EXAMPLE:-examples/nijii}" --abis x86_64 --serial "emulator-$PORT" 2>&1 | tail -1
