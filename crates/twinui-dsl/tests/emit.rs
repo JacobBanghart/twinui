@@ -116,6 +116,39 @@ fn an_optional_component_parameter_left_out_drops_its_attribute() {
 }
 
 #[test]
+fn a_card_draws_a_dashed_border() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { started: bool }
+            view {
+                Column {
+                    Card(size: 120, radius: 60, border_width: 2, border_style: dashed, padding: 0) { Text("📷") }
+                    Card(padding: 8) { Text("Plain") }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    for expected in [
+        ".then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(60.dp)))",
+    ] {
+        assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
+    }
+    // The dashed card has no solid border; the other keeps its own.
+    assert_eq!(kotlin.matches(".border(").count(), 1, "{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    for expected in [
+        ".overlay(RoundedRectangle(cornerRadius: 60).strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 2, dash: [6, 6])))",
+    ] {
+        assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
+    }
+    assert_eq!(swift.matches("lineWidth: 1))").count(), 1, "{swift}");
+}
+
+#[test]
 fn a_scroll_sets_a_field_while_scrolled() {
     let screen = twinui_dsl::parse_screen(
         quote::quote! {

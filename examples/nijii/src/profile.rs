@@ -318,13 +318,14 @@ twinui::screen! {
             SaveHeader(heading: t("profile:screenTitle"), tag: "profile-title", back_tag: "profile-back",
                        save_words: t("profile:save"), save_tag: "profile-save", save: save)
             Scroll(spacing: 0, padding: lg, background: background) {
-            // The photo. gap: nijii's empty circle has a dashed border.
+            // The photo.
             Column(spacing: 0, align: center) {
                 if has_photo {
                     Photo(photo, size: 120, shape: circle, id: "profile-photo", decorative: true)
                 }
                 if no_photo {
-                    Card(size: 120, radius: round, background: card, border: border, border_width: 2, padding: 0) {
+                    Card(size: 120, radius: round, background: card, border: border, border_width: 2, border_style: dashed,
+                         padding: 0) {
                         Icon("camera.fill", size: 38, color: text_secondary, decorative: true)
                     }
                 }

@@ -306,7 +306,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             let id = words(id);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, dashed, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
@@ -335,7 +335,11 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                     code.line(format!(".frame(maxWidth: .infinity, alignment: {across})"));
                 }
                 code.line(format!(".background({shape}.fill({fill}))"));
-                code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", num(*border_width)));
+                if *dashed {
+                    code.line(format!(".overlay({shape}.strokeBorder({line}, style: StrokeStyle(lineWidth: {}, dash: [6, 6])))", num(*border_width)));
+                } else {
+                    code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", num(*border_width)));
+                }
                 if let Some(shadow) = shadow {
                     code.line(format!(".shadow(color: .black.opacity(0.12), radius: {}, y: {})", num(*shadow), num(*shadow / 2.0)));
                 }

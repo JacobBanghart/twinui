@@ -186,6 +186,8 @@ pub enum Element {
         border: Option<String>,
         /// The border's width in points.
         border_width: f64,
+        /// `border_style: dashed`: the border in 6-point dashes, 6 apart.
+        dashed: bool,
         /// Elevation in points; none without it.
         shadow: Option<f64>,
         /// Its natural size in a Row, instead of a share of the width.
@@ -1065,6 +1067,7 @@ impl Checker<'_> {
                 let background = args.color(self, "background");
                 let border = args.color(self, "border");
                 let border_width = args.number(self, "border_width").unwrap_or(1.0);
+                let dashed = args.keyword(self, "border_style", &["solid", "dashed"]).as_deref() == Some("dashed");
                 let shadow = args.number(self, "shadow");
                 let rigid = args.flag(self, "rigid");
                 let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
@@ -1112,7 +1115,7 @@ impl Checker<'_> {
                     None => None,
                 };
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, border_width, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
+                Element::Card { spacing, padding, radius, action, background, border, border_width, dashed, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);

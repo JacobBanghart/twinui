@@ -264,9 +264,9 @@ twinui::screen! {
                     if has_photo {
                         Photo(photo, size: 200, shape: circle, id: "onboarding-photo-preview", decorative: true)
                     }
-                    // gap: nijii's circle has a dashed border.
                     if no_photo {
-                        Card(size: 200, radius: round, background: surface, border: border, border_width: 2, padding: 0) {
+                        Card(size: 200, radius: round, background: surface, border: border, border_width: 2,
+                             border_style: dashed, padding: 0) {
                             Text("📷", style: icon_large)
                             Spacer(size: sm)
                             Text(t("onboarding:photo.noPhoto"), style: body, color: text_secondary)
