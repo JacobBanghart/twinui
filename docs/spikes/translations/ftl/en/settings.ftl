@@ -1,0 +1,33 @@
+# Generated from en/settings.json by json2ftl.py.
+
+deleteAccountError = Failed to delete account. Please try again.
+deleteAccountModal-cancel = Cancel
+deleteAccountModal-confirm = Delete Account
+deleteAccountModal-message = This will permanently delete all data stored on this device. This action cannot be undone.
+deleteAccountModal-title = Delete Account
+devModeAlert-message = Developer options are now enabled!
+devModeAlert-title = Developer Mode
+deviceIdCopied = Device ID copied to clipboard.
+languageSection-description = Spanish is experimental. Translations have not been reviewed yet.
+languageSection-title = Language
+screenTitle = Settings
+sections-about-app = App
+sections-about-dbSchema = DB Schema
+sections-about-dbSchemaUnknown = Unknown
+sections-about-devSuffix = {" "}(Dev)
+sections-about-deviceId = Device ID
+sections-about-platform = Platform
+sections-about-theme = Theme
+sections-about-title = About
+sections-about-version = Version
+sections-appearance-description = Choose your preferred color theme.
+sections-appearance-title = Appearance
+sections-deleteAccount-button = Delete Account
+sections-deleteAccount-deletingButton = Deleting...
+sections-deleteAccount-description = Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.
+sections-deleteAccount-title = Delete Account
+sections-devTools-description = These tools are for testing during development.
+sections-devTools-title = Developer Tools
+themeOptions-dark = Dark
+themeOptions-light = Light
+themeOptions-system = System
