@@ -5,7 +5,7 @@ twinui::components! {
     // ScreenHeader: md around a 44-wide back chevron, the title centered over the whole width.
     // The screen has a `back` action.
     component ScreenHeader(heading, tag, back_tag) {
-        Column(spacing: 0, padding: md) {
+        Column(padding: md) {
             Row(spacing: 0) {
                 Card(action: back, id: back_tag, background: clear, border: clear, padding: 0, radius: 0, rigid: true) {
                     Row(spacing: 0) {
@@ -23,7 +23,7 @@ twinui::components! {
 
     // A section title with its icon (SectionHeader in Settings).
     component SectionHeader(symbol, symbol_color, heading) {
-        Column(spacing: 0) {
+        Column {
             Row(spacing: sm) {
                 Icon(symbol, size: 20, color: symbol_color, decorative: true)
                 Text(heading, style: subtitle, color: text)
@@ -34,11 +34,11 @@ twinui::components! {
 
     // ListItem: a caption over a body value, sm above and below, a 1 dp rule under it.
     component ListItem(label, value) {
-        Column(spacing: 0) {
+        Column {
             Spacer(size: sm)
             Text(label, style: caption, color: text_secondary)
             Spacer(size: xxs)
-            Text(value, style: body, color: text)
+            Text(value, color: text)
             Spacer(size: sm)
             Divider(color: border)
         }
@@ -50,7 +50,7 @@ twinui::components! {
             Spacer(size: sm)
             Text(label, style: caption, color: text_secondary)
             Spacer(size: xxs)
-            Text(value, style: body, color: text, id: value_tag)
+            Text(value, color: text, id: value_tag)
             Spacer(size: sm)
             Divider(color: border)
         }
@@ -66,7 +66,7 @@ twinui::components! {
     // OnboardingStepHeader: back, the step dots (the current one 24 wide; done and current in
     // primary), a balancing 44. Each dot is a width and a color, as the step needs them.
     component StepHeader(w1, c1, w2, c2, w3, c3, w4, c4) {
-        Column(spacing: 0) {
+        Column {
             Row(spacing: 0) {
                 Card(action: back, size: 44, background: clear, border: clear, padding: 0, radius: 0) {
                     Icon("chevron.left", size: 20, color: tint, label: t("common:back"))
@@ -97,8 +97,8 @@ twinui::components! {
 
     // PrimaryButton (after Name): 18/24 semibold on primary, md above and below.
     component PrimaryButton(words, tag, tap) {
-        Card(action: tap, id: tag, radius: radius_lg, background: primary, border: primary, padding_x: 0, padding_y: md,
-             spacing: 0, align: center) {
+        Card(action: tap, id: tag, background: primary, border: primary, padding_x: 0, padding_y: md, spacing: 0,
+             align: center) {
             Text(words, style: button, color: on_primary)
         }
     }
@@ -107,14 +107,14 @@ twinui::components! {
     component SkipButton(words, tag, tap) {
         Card(action: tap, id: tag, background: clear, border: clear, radius: 0, padding_x: 0, padding_y: sm, spacing: 0,
              align: center) {
-            Text(words, style: body, color: text_disabled)
+            Text(words, color: text_disabled)
         }
     }
 
     // A form's header (ScreenHeader with headerSaveButton): back, the title centered over the
     // whole width, Save on the right.
     component SaveHeader(heading, tag, back_tag, save_words, save_tag, save) {
-        Column(spacing: 0, padding: md) {
+        Column(padding: md) {
             Stack(align: center, fill: true) {
                 Row(spacing: 0, justify: center) {
                     Text(heading, style: title, color: text, lines: 1, id: tag)
@@ -138,7 +138,7 @@ twinui::components! {
 
     // FormTextInput: a bold label, xs, a 44 field (radius md, 1 dp border), md below.
     component FormField(label, value, hint, tag) {
-        Column(spacing: 0) {
+        Column {
             Text(label, style: body_bold, color: text)
             Spacer(size: xs)
             TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
@@ -149,7 +149,7 @@ twinui::components! {
 
     // A FormTextInput text area (80 tall at least).
     component FormArea(label, value, hint, tag) {
-        Column(spacing: 0) {
+        Column {
             Text(label, style: body_bold, color: text)
             Spacer(size: xs)
             TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
@@ -189,7 +189,7 @@ twinui::components! {
                 }
             }
         } else {
-            Card(width: 50, height: 30, radius: 15, background: border, border: border, padding: 3, spacing: 0) {
+            Card(width: 50, height: 30, radius: 15, background: border, padding: 3, spacing: 0) {
                 Row(spacing: 0) {
                     Card(size: 24, radius: round, background: knob, border: knob, padding: 0) { Spacer(size: 0) }
                 }
@@ -199,7 +199,7 @@ twinui::components! {
 
     // FormDeleteButton: the outlined destructive button at the end of an edit form.
     component DeleteButton(words, tag, tap) {
-        Column(spacing: 0) {
+        Column {
             Spacer(size: md)
             Card(action: tap, id: tag, radius: radius_md, background: clear, border: error, padding_x: md, padding_y: 10,
                  spacing: 0) {
