@@ -1,0 +1,8 @@
+
+running 1 test
+rows    10: precomputed fields      5.4 us/action, row expressions     10.3 us/action (1.9x)
+rows   100: precomputed fields     52.4 us/action, row expressions     97.0 us/action (1.9x)
+rows  1000: precomputed fields    519.7 us/action, row expressions    978.2 us/action (1.9x)
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.33s
+

@@ -377,6 +377,7 @@ pub fn view_refs(name: &syn::Ident, refs: &[ViewRef], tokens: &[TokenDoc], compo
             quote!(let _ = tokens::#section::#token;)
         }
         ViewRef::Component(used) => quote!(let _ = #used;),
+        ViewRef::Expr(method) => method.clone(),
     });
     let sections = [TokenKind::Color, TokenKind::Length, TokenKind::Text, TokenKind::Look].map(|kind| {
         let section = token_section(kind);
