@@ -1,0 +1,41 @@
+Modal(shown: has_detail, on_dismiss: close_detail) {
+    Card(radius: radius_xl, padding: lg, spacing: md) {
+        Row(spacing: md) {
+            Card(size: 28, radius: radius_md, background: category_tile, border: category_tile, padding: 0) {
+                Icon(detail_icon, size: 18, color: primary_600, decorative: true)
+            }
+            Column(spacing: xs) {
+                Text(detail_name, style: headline, color: text)
+                Text(detail_category, style: small, weight: medium, color: text_secondary)
+            }
+        }
+        if has_detail_address {
+            Card(action: maps_viewed, id: "destinations-detail-maps", background: clear, border: clear, radius: 0,
+                 padding: 0, spacing: 0) {
+                Detail(symbol: "location", label: t("destinations:detail.address"), value: detail_address)
+            }
+        }
+        if has_detail_distance {
+            Detail(symbol: "figure.walk", label: t("destinations:detail.distance"), value: detail_distance)
+        }
+        if has_detail_reason {
+            Detail(symbol: "questionmark.circle", label: t("destinations:detail.why"), value: detail_reason)
+        }
+        if has_detail_notes {
+            Detail(symbol: "note.text", label: t("destinations:detail.notes"), value: detail_notes)
+        }
+        Row(spacing: md) {
+            Card(action: close_detail, id: "destinations-detail-close", radius: radius_md,
+                 background: clear, padding_x: 0, padding_y: 10, spacing: 0, align: center) {
+                Text(t("common:close"), style: body_bold, color: text_secondary)
+            }
+            Card(action: edit_viewed, id: "destinations-detail-edit", radius: radius_md, background: tint, border: tint,
+                 padding_x: 0, padding_y: 10, spacing: 0) {
+                Row(spacing: xs, justify: center) {
+                    Icon("pencil", size: 14, color: on_primary, decorative: true)
+                    Text(t("common:edit"), style: body_bold, color: on_primary)
+                }
+            }
+        }
+    }
+}
