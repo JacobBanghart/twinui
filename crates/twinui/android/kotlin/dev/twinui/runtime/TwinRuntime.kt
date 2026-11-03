@@ -48,6 +48,8 @@ object TwinRuntime {
         platformStarted(application.filesDir.absolutePath, Locale.getDefault().toLanguageTag(), dark(application.resources.configuration), offset(),
             application.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
         uniffi.twinui.datePlatform(Dates)
+        // twinui::task's results come back on the main thread.
+        uniffi.twinui.taskMainLoop(TwinMain)
         TwinDialogs.install()
         TwinAppearance.install()
         application.registerComponentCallbacks(object : ComponentCallbacks {

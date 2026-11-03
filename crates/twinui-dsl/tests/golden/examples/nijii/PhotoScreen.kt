@@ -110,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
@@ -135,11 +136,18 @@ class PhotoStore(val model: PhotoModel) : PhotoObserver {
     var canContinue: Boolean by mutableStateOf(model.canContinue())
         private set
 
+    /** What changed off the main thread since the last refresh posted. */
+    private val pending = mutableSetOf<String>()
+
     init {
         model.observe(this)
     }
 
     override fun changed(names: List<String>) {
+        if (TwinMain.isMain()) refresh(names) else TwinMain.post(pending, names, ::refresh)
+    }
+
+    private fun refresh(names: Collection<String>) {
         for (name in names) {
             when (name) {
                 "photo" -> this.photo = model.photo()

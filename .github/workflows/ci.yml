@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [gallery, notes, biglist, nijii-home, nijii]
+        app: [gallery, notes, biglist, feed, nijii-home, nijii]
     steps:
       - uses: actions/checkout@v4
         with: { path: twinui }
@@ -113,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [gallery, notes, biglist, nijii]
+        app: [gallery, notes, biglist, feed, nijii]
     steps:
       - uses: actions/checkout@v4
         with: { path: twinui }

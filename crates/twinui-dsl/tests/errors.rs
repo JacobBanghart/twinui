@@ -530,3 +530,26 @@ fn list_key_must_be_a_string_or_int_field_of_the_row() {
     });
     assert!(message.contains("`key:` names a String or i32 field of the List's record, and `done` isn't one"), "{message}");
 }
+
+#[test]
+fn loadable_has_loading_and_error() {
+    let message = errors(quote! {
+        struct S { items: Loadable<Vec<String>> }
+        view { if items.busy { Text("…") } }
+    });
+    assert!(message.contains("a Loadable has `items.loading` and `items.error`; its value is `items`"), "{message}");
+}
+
+#[test]
+fn loadable_binds_its_value_and_state() {
+    let screen = twinui_dsl::parse_screen(
+        quote! {
+            struct S { items: Loadable<Vec<String>> }
+            view { Column { if items.loading { Text("…") } Text(items.error) for item in items { Text(item) } } }
+        },
+        None,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.path.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("."))).collect();
+    assert_eq!(fields, [("items".into(), "items.value".into()), ("items_loading".into(), "items.loading".into()), ("items_error".into(), "items.error".into())]);
+}

@@ -110,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
@@ -181,6 +182,13 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var ticks: Int by mutableStateOf(model.ticks())
         private set
+    var loaded: List<String> by mutableStateOf(emptyList())
+        private set
+    private var loadedVersion: ULong = 0uL
+    var loadedLoading: Boolean by mutableStateOf(model.loadedLoading())
+        private set
+    var loadedError: String? by mutableStateOf(model.loadedError())
+        private set
     var hasTiles: Boolean by mutableStateOf(model.hasTiles())
         private set
     var progress: Double by mutableStateOf(model.progress())
@@ -196,9 +204,13 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
     var formPlanIsEmpty: Boolean by mutableStateOf(model.formPlanIsEmpty())
         private set
 
+    /** What changed off the main thread since the last refresh posted. */
+    private val pending = mutableSetOf<String>()
+
     init {
         applyTiles()
         applyWords()
+        applyLoaded()
         model.observe(this)
     }
 
@@ -254,7 +266,37 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         wordsVersion = patch.version
     }
 
+    /** Brings [loaded] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyLoaded() {
+        val patch = model.loadedPatch(loadedVersion)
+        if (patch.reset) {
+            this.loaded = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.loaded)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.loaded = list
+        }
+        loadedVersion = patch.version
+    }
+
     override fun changed(names: List<String>) {
+        if (TwinMain.isMain()) refresh(names) else TwinMain.post(pending, names, ::refresh)
+    }
+
+    private fun refresh(names: Collection<String>) {
         for (name in names) {
             when (name) {
                 "name" -> this.name = model.name()
@@ -273,6 +315,9 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "form_email" -> this.formEmail = model.formEmail()
                 "form_agree" -> this.formAgree = model.formAgree()
                 "ticks" -> this.ticks = model.ticks()
+                "loaded" -> applyLoaded()
+                "loaded_loading" -> this.loadedLoading = model.loadedLoading()
+                "loaded_error" -> this.loadedError = model.loadedError()
                 "has_tiles" -> this.hasTiles = model.hasTiles()
                 "progress" -> this.progress = model.progress()
                 "summary" -> this.summary = model.summary()
@@ -830,6 +875,33 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 text = word,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.testTag(word),
+            )
+        }
+        Text(
+            text = "LOADING",
+            style = Tokens.label,
+            color = Tokens.muted,
+        )
+        TextButton(
+            onClick = { store.model.load() },
+            modifier = Modifier.testTag("gallery-load"),
+        ) {
+            Text("Load")
+        }
+        if (store.loadedLoading) {
+            Text(
+                text = "Loading…",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Text(
+            text = (store.loadedError ?: ""),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        store.loaded.forEach { item ->
+            Text(
+                text = item,
+                style = MaterialTheme.typography.bodyLarge,
             )
         }
         Text(
