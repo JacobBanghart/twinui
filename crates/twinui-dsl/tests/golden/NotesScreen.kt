@@ -112,6 +112,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
@@ -152,11 +153,18 @@ class NotesStore(val model: NotesModel) : NotesObserver {
     var statusLine: String by mutableStateOf(model.statusLine())
         private set
 
+    /** What changed off the main thread since the last refresh posted. */
+    private val pending = mutableSetOf<String>()
+
     init {
         model.observe(this)
     }
 
     override fun changed(names: List<String>) {
+        if (TwinMain.isMain()) refresh(names) else TwinMain.post(pending, names, ::refresh)
+    }
+
+    private fun refresh(names: Collection<String>) {
         for (name in names) {
             when (name) {
                 "draft" -> this.draft = model.draft()

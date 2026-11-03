@@ -171,6 +171,7 @@ const IMPORTS: &[&str] = &[
     "androidx.lifecycle.compose.LifecycleResumeEffect",
     "dev.twinui.runtime.TwinCanvas",
     "dev.twinui.runtime.TwinFrameGate",
+    "dev.twinui.runtime.TwinMain",
     "dev.twinui.runtime.TwinNative",
     "dev.twinui.runtime.TwinPhoto",
     "dev.twinui.runtime.TwinReorderable",
@@ -229,12 +230,23 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.indent(|code| code.line("private set"));
         }
         code.line("");
+        // Before observing: a change can come from another thread as soon as it does.
+        code.line("/** What changed off the main thread since the last refresh posted. */");
+        code.line("private val pending = mutableSetOf<String>()");
+        code.line("");
         code.block("init", "", |code| {
             code.line("model.observe(this)");
         });
         code.line("");
-        // Only what changed is read back, and only what reads it recomposes.
+        // Snapshot state is written on the main thread. A change made there (an action, typing)
+        // is read back at once, so a TextField keeps its composition; one from another thread
+        // (finished work) waits its turn there, and reads back what's current by then.
         code.block("override fun changed(names: List<String>)", "", |code| {
+            code.line("if (TwinMain.isMain()) refresh(names) else TwinMain.post(pending, names, ::refresh)");
+        });
+        code.line("");
+        // Only what changed is read back, and only what reads it recomposes.
+        code.block("private fun refresh(names: Collection<String>)", "", |code| {
             if !values.is_empty() {
                 code.block("for (name in names)", "", |code| {
                     code.block("when (name)", "", |code| {
