@@ -4,6 +4,15 @@
 
 Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` token. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`: attributes it gets unless it gives them); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.
 
+## Expressions
+
+Where an element reads a bool (`if`, `shown:`, `enabled:`, `dimmed:`) or words (Text, `id:`), the view may write a Rust expression instead of a name: `if !contacts.is_empty()`, `Text(format!("{}/{}", done, total))`, and in a row `if step.urgent && !step.checked`. The macro makes each a method of the state (`expr_contacts_is_empty`), so rustc checks it where it's written, and the native screen reads its value like a field's, again whenever an action changes it.
+
+- Name the state's fields bare (`contacts`: a Copy field by value, any other by reference), its methods as `self.method()`; call functions by name (`tr(…)`), and give anything else from outside the screen its path (`crate::x`).
+- A Text expression may be a String, &str, char, number, or an Option of one (None shows nothing). Rust formats it on both platforms: `1.0` shows `1`, where a bound f64 field shows `1.0`.
+- A row expression reads the row's item or index; it's computed for every row and read at the row's index. `if` and Text/`id:` take one in `for` and List rows; `shown:`, `enabled:` and `dimmed:` take expressions of the state only.
+- An expression that panics panics in the action that changed the state, and in the screen's first read.
+
 ## Column
 
 Children top to bottom (SwiftUI `VStack`, Compose `Column`).
@@ -101,7 +110,7 @@ The app's own dialog: its children over a dimmed screen while `shown:` is true.
 
 ## Text
 
-Words: a literal, `t("ns:key")`, or a binding (String, Option<String>, i32, f64).
+Words: a literal, `t("ns:key")`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
 
 First, unnamed: the text.
 

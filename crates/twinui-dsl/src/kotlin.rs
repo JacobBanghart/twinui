@@ -327,6 +327,7 @@ fn kotlin_type(ty: ValueType, screen: &Screen) -> String {
         ValueType::Int => "Int".into(),
         ValueType::Double => "Double".into(),
         ValueType::StringList => "List<String>".into(),
+        ValueType::BoolList => "List<Boolean>".into(),
         ValueType::RecordList(record) => format!("List<{}>", screen.records[record].name),
     }
 }
@@ -346,6 +347,9 @@ fn binding(binding: &Binding) -> String {
         Binding::Field(name, ty) | Binding::Getter(name, ty) => (format!("store.{}", camel(&name.to_string())), *ty),
         Binding::Item(name) => (name.to_string(), ValueType::String),
         Binding::ItemField(item, field, ty) => (format!("{item}.{}", camel(&field.to_string())), *ty),
+        // A row expression's values arrive as their own list: read this row's, safely (the
+        // two lists are set one after the other).
+        Binding::RowExpr(getter, index) => (format!("store.{}.getOrElse({index}) {{ \"\" }}", camel(&getter.to_string())), ValueType::String),
     };
     match ty {
         ValueType::OptString => format!("({expr} ?: \"\")"),
@@ -423,11 +427,12 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             });
             code.line(")");
         }
-        Element::If { condition, field, negated, then, otherwise } => {
+        Element::If { condition, field, index, negated, then, otherwise } => {
             let not = if *negated { "!" } else { "" };
-            let value = match field {
-                Some(field) => format!("{condition}.{}", camel(&field.to_string())),
-                None => format!("store.{}", camel(&condition.to_string())),
+            let value = match (field, index) {
+                (Some(field), _) => format!("{condition}.{}", camel(&field.to_string())),
+                (None, Some(index)) => format!("store.{}.getOrElse({index}) {{ false }}", camel(&condition.to_string())),
+                (None, None) => format!("store.{}", camel(&condition.to_string())),
             };
             code.line(format!("if ({not}{value}) {{"));
             code.indent(|code| then.iter().for_each(|c| self::element(code, c, parent)));
