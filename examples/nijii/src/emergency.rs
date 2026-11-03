@@ -397,8 +397,7 @@ twinui::screen! {
 
     // A modal's full-width button.
     component ModalButton(words, tag, fill, tap) {
-        Card(action: tap, id: tag, radius: radius_md, background: fill, border: fill, padding_x: lg, padding_y: md,
-             spacing: 0, align: center) {
+        Card(action: tap, id: tag, look: dialog_button, background: fill, border: fill) {
             Text(words, style: body_bold, color: on_primary)
         }
     }
@@ -413,8 +412,7 @@ twinui::screen! {
                         Text(t("emergency:screenTitle"), style: title, color: text, lines: 1, id: "emergency-title")
                     }
                     Row(spacing: 0) {
-                        Card(action: ask_to_leave, id: "emergency-back", background: clear, border: clear, padding: 0,
-                             radius: 0, rigid: true) {
+                        Card(action: ask_to_leave, id: "emergency-back", look: tap) {
                             Row(spacing: 0) {
                                 Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
                                 Spacer(size: 22)
@@ -427,8 +425,7 @@ twinui::screen! {
             Scroll(spacing: lg, padding: lg, background: background) {
                 // The timer card.
                 if expired {
-                    Card(radius: radius_xl, background: error, border: error, shadow: 4, padding: xl, spacing: xs,
-                         align: center) {
+                    Card(look: timer, background: error, border: error) {
                         Text(timer_label, style: caption, weight: semibold, tracking: 1, upper: true, color: on_primary_75,
                              id: "emergency-timer-label")
                         Text(timer, style: countdown, color: on_primary, id: "emergency-timer")
@@ -438,8 +435,7 @@ twinui::screen! {
                         Text(progress_text, style: caption, color: on_primary_90, align: center, id: "emergency-progress")
                     }
                 } else {
-                    Card(radius: radius_xl, background: primary_700, border: primary_700, shadow: 4, padding: xl, spacing: xs,
-                         align: center) {
+                    Card(look: timer, background: primary_700, border: primary_700) {
                         Text(timer_label, style: caption, weight: semibold, tracking: 1, upper: true, color: on_primary_75,
                              id: "emergency-timer-label")
                         Text(timer, style: countdown, color: on_primary, id: "emergency-timer")
@@ -455,7 +451,7 @@ twinui::screen! {
                     }
                 }
                 if show_wearing {
-                    Card(padding: 17, spacing: sm) {
+                    Card(look: panel) {
                         Text(t("emergency:wearing.label"), style: body_bold, color: text)
                         Text(wearing_hint, style: caption, color: text_secondary)
                         TextField(wearing, placeholder: t("emergency:wearing.placeholder"),
@@ -463,8 +459,7 @@ twinui::screen! {
                                   padding_x: 13, lines: 3, height: 64, capitalize: sentences, on_change: wearing_changed)
                         Row(spacing: 0) {
                             Spacer()
-                            Card(action: dismiss_wearing, id: "emergency-wearing-dismiss", background: clear, border: clear,
-                                 radius: 0, padding_x: 0, padding_y: xs, rigid: true) {
+                            Card(action: dismiss_wearing, id: "emergency-wearing-dismiss", look: tap, padding_y: xs) {
                                 Text(t("emergency:wearing.dismiss"), style: caption, color: text_secondary)
                             }
                         }
@@ -472,16 +467,15 @@ twinui::screen! {
                 }
                 // The actions.
                 Column(spacing: sm) {
-                    Card(action: found, id: "emergency-found", background: success, border: success, shadow: 2,
-                         padding_x: xl, padding_y: lg, spacing: 0) {
+                    Card(action: found, id: "emergency-found", look: big_action, background: success, border: success) {
                         Row(spacing: sm, justify: center) {
                             Icon("checkmark.circle.fill", size: 22, color: on_primary, decorative: true)
                             Text(t("emergency:actions.foundSafe"), style: action, color: on_primary)
                         }
                     }
                     if expired {
-                        Card(action: call, id: "emergency-call-911", background: error, border: error, shadow: 2,
-                             padding_x: xl, padding_y: lg, spacing: 0, align: center) {
+                        Card(action: call, id: "emergency-call-911", look: big_action, background: error, border: error,
+                             align: center) {
                             Text(call_words, style: action, color: on_primary)
                         }
                     } else {
@@ -491,11 +485,10 @@ twinui::screen! {
                         }
                     }
                     Row(spacing: sm) {
-                        Card(action: readout, id: "emergency-readout", padding: 13, spacing: 0, align: center) {
+                        Card(action: readout, id: "emergency-readout", look: tile, align: center) {
                             Text(t("emergency:actions.infoSheet"), style: body_bold, color: text)
                         }
-                        Card(action: alert_circle, id: "emergency-alert-contacts", padding: 13, spacing: 0,
-                             align: center) {
+                        Card(action: alert_circle, id: "emergency-alert-contacts", look: tile, align: center) {
                             Text(t("emergency:actions.alertCircle"), style: body_bold, color: text)
                         }
                     }
@@ -508,10 +501,10 @@ twinui::screen! {
                     }
                     for step, index in steps {
                         if step.checked {
-                            Card(action: toggle(index), id: step.tag, background: primary_50, border: primary_300,
-                                 padding: 13, spacing: 0, opacity: 0.75) {
+                            Card(action: toggle(index), id: step.tag, look: tile, background: primary_50, border: primary_300,
+                                 opacity: 0.75) {
                                 Row(spacing: md, align: top) {
-                                    Card(size: 32, radius: round, background: primary_600, border: primary_600, padding: 0) {
+                                    Card(look: badge, background: primary_600, border: primary_600) {
                                         Icon("checkmark", size: 14, color: on_primary, decorative: true)
                                     }
                                     Column(spacing: xs) {
@@ -525,8 +518,7 @@ twinui::screen! {
                                 Card(action: toggle(index), id: step.tag, border: error, border_width: 2, padding: 14,
                                      spacing: 0) {
                                     Row(spacing: md, align: top) {
-                                        Card(size: 32, radius: round, background: urgent_wash, border: error, border_width: 1.5,
-                                             padding: 0) {
+                                        Card(look: badge, background: urgent_wash, border: error, border_width: 1.5) {
                                             Text(step.number, style: caption, weight: bold, color: error)
                                         }
                                         Column(spacing: xs) {
@@ -546,10 +538,9 @@ twinui::screen! {
                                     }
                                 }
                             } else {
-                                Card(action: toggle(index), id: step.tag, padding: 13, spacing: 0) {
+                                Card(action: toggle(index), id: step.tag, look: tile) {
                                     Row(spacing: md, align: top) {
-                                        Card(size: 32, radius: round, background: step_number_bg, border: step_number_bg,
-                                             padding: 0) {
+                                        Card(look: badge, background: step_number_bg, border: step_number_bg) {
                                             Text(step.number, style: caption, weight: bold, color: step_number)
                                         }
                                         Column(spacing: xs) {
@@ -573,49 +564,44 @@ twinui::screen! {
                     }
                 }
                 // When you find them.
-                Card(background: tips_bg, border: tips_border, padding: 17, spacing: sm) {
+                Card(look: panel, background: tips_bg, border: tips_border) {
                     Text(t("emergency:tips.title"), style: body_bold, color: tips_title)
                     Text(tips, style: tips, color: tips_text, lines: 5)
                 }
                 Spacer(size: xxl)
             }
-            Modal(shown: modal_found, on_dismiss: dismiss, scrim: overlay, max_width: 340, padding: xl,
-                  dismiss_outside: false) {
-                Card(radius: radius_xl, border: card, padding: xl, spacing: md, align: center) {
+            Modal(shown: modal_found, on_dismiss: dismiss, look: dialog) {
+                Card(look: dialog_card) {
                     Card(size: 72, radius: round, background: success_wash, border: success_wash, padding: 0) {
                         Icon("checkmark.circle.fill", size: 40, color: success, decorative: true)
                     }
-                    Text(t("emergency:modal.found.title"), style: title, color: text, align: center)
-                    Text(t("emergency:modal.found.message"), style: modal_text, color: text_secondary, align: center)
+                    Text(t("emergency:modal.found.title"), look: dialog_title)
+                    Text(t("emergency:modal.found.message"), look: dialog_message)
                     ModalButton(words: t("common:ok"), tag: "emergency-modal-found-ok", fill: success, tap: dismiss)
                 }
             }
-            Modal(shown: modal_leave, on_dismiss: dismiss, scrim: overlay, max_width: 340, padding: xl,
-                  dismiss_outside: false) {
-                Card(radius: radius_xl, border: card, padding: xl, spacing: md, align: center) {
-                    Text(t("emergency:modal.leave.title"), style: title, color: text, align: center)
-                    Text(t("emergency:modal.leave.message"), style: modal_text, color: text_secondary, align: center)
+            Modal(shown: modal_leave, on_dismiss: dismiss, look: dialog) {
+                Card(look: dialog_card) {
+                    Text(t("emergency:modal.leave.title"), look: dialog_title)
+                    Text(t("emergency:modal.leave.message"), look: dialog_message)
                     Row(spacing: md) {
-                        Card(action: dismiss, id: "emergency-modal-leave-stay", radius: radius_md, background: clear,
-                             padding_x: lg, padding_y: md, spacing: 0, align: center) {
+                        Card(action: dismiss, id: "emergency-modal-leave-stay", look: dialog_button, background: clear) {
                             Text(t("emergency:modal.leave.stay"), style: body_bold, color: text)
                         }
-                        Card(action: leave, id: "emergency-modal-leave-leave", radius: radius_md, background: primary,
-                             border: primary, padding_x: lg, padding_y: md, spacing: 0, align: center) {
+                        Card(action: leave, id: "emergency-modal-leave-leave", look: dialog_button, background: primary,
+                             border: primary) {
                             Text(t("emergency:modal.leave.leave"), style: body_bold, color: on_primary)
                         }
                     }
-                    Card(action: end, id: "emergency-modal-leave-end", background: clear, border: clear, radius: 0,
-                         padding_x: 0, padding_y: md, rigid: true, spacing: 0) {
+                    Card(action: end, id: "emergency-modal-leave-end", look: tap, padding_y: md, spacing: 0) {
                         Text(t("emergency:modal.leave.end"), style: body_bold, color: error)
                     }
                 }
             }
-            Modal(shown: modal_catch_up, on_dismiss: dismiss, scrim: overlay, max_width: 340, padding: xl,
-                  dismiss_outside: false) {
-                Card(radius: radius_xl, border: card, padding: xl, spacing: md, align: center) {
-                    Text(catch_up_title, style: title, color: text, align: center)
-                    Text(catch_up_body, style: modal_text, color: text_secondary, align: center)
+            Modal(shown: modal_catch_up, on_dismiss: dismiss, look: dialog) {
+                Card(look: dialog_card) {
+                    Text(catch_up_title, look: dialog_title)
+                    Text(catch_up_body, look: dialog_message)
                     if catch_up_expired {
                         ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok", fill: error, tap: dismiss)
                     } else {
@@ -623,11 +609,10 @@ twinui::screen! {
                     }
                 }
             }
-            Modal(shown: modal_info, on_dismiss: dismiss, scrim: overlay, max_width: 340, padding: xl,
-                  dismiss_outside: false) {
-                Card(radius: radius_xl, border: card, padding: xl, spacing: md, align: center) {
-                    Text(info_title, style: title, color: text, align: center)
-                    Text(info_message, style: modal_text, color: text_secondary, align: center)
+            Modal(shown: modal_info, on_dismiss: dismiss, look: dialog) {
+                Card(look: dialog_card) {
+                    Text(info_title, look: dialog_title)
+                    Text(info_message, look: dialog_message)
                     ModalButton(words: t("common:ok"), tag: "emergency-modal-info-ok", fill: primary, tap: dismiss)
                 }
             }
