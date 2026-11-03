@@ -130,24 +130,16 @@ pub(crate) fn translator(ns: &str) -> Translator {
     NIJII.get().expect("start() ran").translations.translator(&language(), ns)
 }
 
-/// A time as the phone shows it: "9:05:07 AM", in the phone's time zone.
-/// gap: nijii formats with the locale's own pattern (24-hour where that's usual).
+/// A time as the phone shows it, in its locale and time zone: "9:05:07 AM", "09:05:07" (JS's
+/// toLocaleTimeString, as nijii's).
 pub(crate) fn local_time(epoch_ms: i64) -> String {
-    let local = epoch_ms / 1000 + i64::from(twinui::platform::utc_offset_minutes()) * 60;
-    let day = local.rem_euclid(86_400);
-    let (h, m, s) = (day / 3600, day / 60 % 60, day % 60);
-    let (h12, half) = (if h % 12 == 0 { 12 } else { h % 12 }, if h < 12 { "AM" } else { "PM" });
-    format!("{h12}:{m:02}:{s:02} {half}")
+    twinui::platform::format_date(epoch_ms, "jms")
 }
 
-/// A date and time as the phone shows them, in its time zone: "10/6/2026, 9:00:00 AM".
-/// gap: nijii formats with the locale's own pattern.
+/// A date and time as the phone shows them, in its locale and time zone: "10/6/2026, 9:00:00 AM"
+/// (JS's toLocaleString, as nijii's).
 pub(crate) fn local_date_time(epoch_ms: i64) -> String {
-    let local = epoch_ms + i64::from(twinui::platform::utc_offset_minutes()) * 60_000;
-    match chrono::DateTime::from_timestamp_millis(local) {
-        Some(at) => format!("{}, {}", at.format("%-m/%-d/%Y"), local_time(epoch_ms)),
-        None => String::new(),
-    }
+    twinui::platform::format_date(epoch_ms, "yMdjms")
 }
 
 /// Today in the phone's time zone, on nijii's clock.

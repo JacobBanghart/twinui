@@ -47,6 +47,7 @@ object TwinRuntime {
         // What Rust can't ask the platform for itself (twinui::platform), now and on every change.
         platformStarted(application.filesDir.absolutePath, Locale.getDefault().toLanguageTag(), dark(application.resources.configuration), offset(),
             application.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
+        uniffi.twinui.datePlatform(Dates)
         TwinDialogs.install()
         TwinAppearance.install()
         application.registerComponentCallbacks(object : ComponentCallbacks {
@@ -121,6 +122,12 @@ object TwinRuntime {
 
     private fun refresh(config: Configuration) {
         platformChanged(Locale.getDefault().toLanguageTag(), dark(config), offset())
+    }
+
+    /** twinui::platform::format_date: ICU's skeletons, in the phone's locale and time zone now. */
+    private object Dates : uniffi.twinui.DatePlatform {
+        override fun formatDate(epochMs: Long, skeleton: String): String =
+            android.icu.text.DateFormat.getInstanceForSkeleton(skeleton, Locale.getDefault()).format(java.util.Date(epochMs))
     }
 
     /** Tells [listener] about every intent the app is opened with (a tapped notification, a link). */

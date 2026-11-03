@@ -9,7 +9,7 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 static DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
 static LOCALE: Mutex<String> = Mutex::new(String::new());
@@ -90,6 +90,48 @@ pub fn utc_offset_minutes() -> i32 {
     UTC_OFFSET_MINUTES.load(Ordering::Relaxed)
 }
 
+/// The runtime's date formatter: ICU's DateFormat on Android, DateFormatter on iOS.
+#[uniffi::export(with_foreign)]
+pub trait DatePlatform: Send + Sync {
+    fn format_date(&self, epoch_ms: i64, skeleton: String) -> String;
+}
+
+static DATES: RwLock<Option<Arc<dyn DatePlatform>>> = RwLock::new(None);
+
+/// The runtime, at startup.
+#[uniffi::export]
+pub fn date_platform(platform: Arc<dyn DatePlatform>) {
+    *DATES.write().unwrap_or_else(PoisonError::into_inner) = Some(platform);
+}
+
+/// `epoch_ms` as the phone writes it, in its locale and time zone, from an ICU skeleton (the
+/// fields wanted; the locale picks their order, separators and 12- or 24-hour clock): "jms" is
+/// the time ("9:05:07 AM", "09:05:07"), "yMdjms" the date and time ("10/6/2026, 9:05:07 AM",
+/// "06/10/2026, 09:05:07"). Before the runtime starts (a host test), ISO 8601 in
+/// [`utc_offset_minutes`]: "2026-10-06 09:05:07".
+pub fn format_date(epoch_ms: i64, skeleton: &str) -> String {
+    let platform = DATES.read().unwrap_or_else(PoisonError::into_inner).clone();
+    match platform {
+        Some(platform) => platform.format_date(epoch_ms, skeleton.to_owned()),
+        None => iso_local(epoch_ms / 1000 + i64::from(utc_offset_minutes()) * 60),
+    }
+}
+
+/// "2026-10-06 09:05:07" for seconds since 1970 (Howard Hinnant's days-to-civil).
+fn iso_local(secs: i64) -> String {
+    let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02} {:02}:{:02}:{:02}", rem / 3600, rem / 60 % 60, rem % 60)
+}
+
 /// Whether the app is a debuggable build (Android's debug build type, an iOS Debug build): for
 /// test seams. The Rust library itself is always built optimized, so `cfg!(debug_assertions)`
 /// can't tell.
@@ -144,6 +186,12 @@ mod tests {
         assert_eq!(SEEN.load(Ordering::SeqCst), 812);
         super::on_first_frame(|ms| SEEN.store(ms + 1, Ordering::SeqCst));
         assert_eq!(SEEN.load(Ordering::SeqCst), 813);
+    }
+
+    #[test]
+    fn dates_without_the_runtime_are_iso() {
+        assert_eq!(super::iso_local(1_791_277_507), "2026-10-06 09:05:07");
+        assert_eq!(super::iso_local(0), "1970-01-01 00:00:00");
     }
 
     #[test]
