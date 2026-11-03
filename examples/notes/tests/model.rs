@@ -150,7 +150,7 @@ mod capabilities {
     }
 
     impl LinksPlatform for Phone {
-        fn open(&self, url: String) -> bool {
+        fn open_url(&self, url: String) -> bool {
             self.opened.lock().unwrap().push(url);
             true
         }
