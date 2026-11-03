@@ -483,3 +483,15 @@ fn a_held_record_cant_be_listed() {
     });
     assert!(message.contains("Form is held whole by `form`, so it stays in Rust; `forms` can't list it"), "{message}");
 }
+
+#[test]
+fn a_method_named_like_the_kotlin_objects_own() {
+    // UniFFI's Kotlin model is AutoCloseable: a `close` action compiled in Rust and broke only the
+    // Gradle build (found by examples/gallery).
+    let message = errors(quote! {
+        struct S { open: bool }
+        impl S { fn close(&mut self) { self.open = false; } }
+        view { Button("Close", action: close) }
+    });
+    assert!(message.contains("`close` is a method the generated model already has"), "{message}");
+}
