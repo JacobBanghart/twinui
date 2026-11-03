@@ -1,0 +1,15 @@
+# The load on the UI thread: the clock stops, and a tap during it ends in an ANR.
+appId: dev.twinui.feed
+---
+- launchApp:
+    stopApp: true
+- tapOn:
+    id: feed-block
+- tapOn:
+    point: "50%,50%"
+    waitToSettleTimeoutMs: 500
+- takeScreenshot: ${OUT}-block-frozen
+- extendedWaitUntil:
+    visible: ".*(isn.t responding|Close app|Wait).*"
+    timeout: 15000
+- takeScreenshot: ${OUT}-block-anr

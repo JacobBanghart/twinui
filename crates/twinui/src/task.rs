@@ -200,7 +200,16 @@ impl<F: Future> Future for Cancellable<F> {
         }
         *this.shared.waker.lock().unwrap_or_else(PoisonError::into_inner) = Some(cx.waker().clone());
         // SAFETY: pinned along with self.
-        unsafe { Pin::new_unchecked(&mut this.work) }.poll(cx).map(Some)
+        let work = unsafe { Pin::new_unchecked(&mut this.work) };
+        // A panic in the work ends it as if cancelled, rather than taking a pool thread with it.
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work.poll(cx))) {
+            Ok(poll) => poll.map(Some),
+            Err(_) => {
+                log::error!("twinui::task: the work panicked; its result is dropped");
+                this.shared.cancel();
+                Poll::Ready(None)
+            }
+        }
     }
 }
 
@@ -443,6 +452,25 @@ mod tests {
         settle();
         assert_eq!(SHOWN.load(Ordering::SeqCst), 4, "replaced: the second request's");
         assert!(!load.is_running());
+    }
+
+    #[test]
+    fn a_panic_in_the_work_ends_only_that_task() {
+        let _serial = serial();
+        struct Probe;
+        static VALUE: AtomicI32 = AtomicI32::new(0);
+        impl Screen for Probe {
+            fn update(f: impl FnOnce(&mut Self)) {
+                f(&mut Probe);
+            }
+        }
+        let tasks: Vec<Task> = (0..4).map(|_| spawn(async { panic!("boom") }, |_: &mut Probe, ()| ())).collect();
+        settle();
+        assert!(tasks.iter().all(|t| !t.is_running()));
+        // The pool still runs work.
+        spawn(async { 5 }, |_: &mut Probe, v| VALUE.store(v, Ordering::SeqCst)).detach();
+        settle();
+        assert_eq!(VALUE.load(Ordering::SeqCst), 5);
     }
 
     #[test]
