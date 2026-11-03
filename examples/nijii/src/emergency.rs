@@ -1,11 +1,12 @@
 //! The emergency search (android/app/.../emergency/EmergencyScreen.kt): the 15-minute
 //! countdown, what they're wearing, the actions (found, call 911, the info sheet, alert the
 //! circle), the search protocol and the tips. nijii-core decides everything (the steps, the
-//! countdown, its alerts, the alert text, alerts while away); the screen shows it.
-//! gap: vibration on the countdown's alerts (a haptics capability).
+//! countdown, its alerts, the alert text, alerts while away); the screen shows it, and the
+//! phone vibrates with each alert.
 
 use nijii_core::clock::AppClock;
 use nijii_core::emergency::{self, ActiveEmergency, CountdownAlert};
+use twinui_haptics::Haptic;
 use serde_json::json;
 
 use nijii_core::alerts::{emergency_ended_properties, sms_result_properties, DialTarget, SmsResult};
@@ -82,11 +83,13 @@ twinui::screen! {
                     let incident_id = store.create_incident(&started_at).ok();
                     let new = ActiveEmergency { started_at, wearing: String::new(), checked_steps: Vec::new(), incident_id };
                     let _ = store.save_active_emergency(&new);
+                    twinui_haptics::play(Haptic::Warning);
                     new
                 }
             };
             self.wearing = active.wearing.clone();
-            if self.steps.is_empty() || self.active.as_ref().map(|a| &a.started_at) != Some(&active.started_at) {
+            let loaded = self.steps.is_empty() || self.active.as_ref().map(|a| &a.started_at) != Some(&active.started_at);
+            if loaded {
                 self.show_wearing = true;
                 self.modal.clear();
             }
@@ -94,7 +97,12 @@ twinui::screen! {
             self.rebuild_steps();
             let now = AppClock::now_ms();
             self.seconds_left = self.remaining(now) as i32;
+            // Opened on a search whose time is already up.
+            if loaded && self.seconds_left <= 0 {
+                twinui_haptics::play(Haptic::Error);
+            }
             if let Ok(Some(alert)) = away().shown(now) {
+                buzz(alert);
                 self.modal = match alert {
                     CountdownAlert::Warning => CATCH_UP_WARNING,
                     CountdownAlert::Expired => CATCH_UP_EXPIRED,
@@ -114,8 +122,9 @@ twinui::screen! {
             let now = AppClock::now_ms();
             let next = self.remaining(now);
             let prev = i64::from(self.seconds_left);
-            // gap: these alerts vibrate in nijii.
-            let _ = away().in_app_alerts(prev, next, now);
+            for alert in away().in_app_alerts(prev, next, now) {
+                buzz(alert);
+            }
             self.seconds_left = next as i32;
         }
 
@@ -615,6 +624,15 @@ twinui::screen! {
             }
         }
     }
+}
+
+/// A countdown alert's vibration, as nijii's: a short double buzz for the warning, a long one
+/// when time's up.
+fn buzz(alert: CountdownAlert) {
+    twinui_haptics::play(match alert {
+        CountdownAlert::Warning => Haptic::Warning,
+        CountdownAlert::Expired => Haptic::Alarm,
+    });
 }
 
 /// An instant as nijii stores it: RFC 3339 in UTC.

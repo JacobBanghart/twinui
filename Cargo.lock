@@ -713,6 +713,7 @@ dependencies = [
  "serde_json",
  "twinui",
  "twinui-contacts",
+ "twinui-haptics",
  "twinui-links",
  "twinui-notifications",
  "twinui-photos",
@@ -1432,6 +1433,14 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "twinui-haptics"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "uniffi",
 ]
 
 [[package]]
