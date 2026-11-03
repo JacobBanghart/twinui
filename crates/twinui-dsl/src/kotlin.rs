@@ -192,7 +192,8 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
     }
     code.line(format!("import {}.{model}", options.bindings_package));
     code.line(format!("import {}.{name}Observer", options.bindings_package));
-    for record in &screen.records {
+    // A record the state holds (a form) stays in Rust.
+    for record in screen.records.iter().filter(|r| !r.held) {
         code.line(format!("import {}.{}", options.bindings_package, record.name));
     }
     code.line("");
