@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The vibrator, for the warning and the alarm (the error is the view's own haptic). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+</manifest>

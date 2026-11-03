@@ -17,6 +17,7 @@ twinui-contacts = { path = "../../crates/twinui-contacts" }
 twinui-photos = { path = "../../crates/twinui-photos" }
 twinui-notifications = { path = "../../crates/twinui-notifications" }
 twinui-posthog = { path = "../../crates/twinui-posthog" }
+twinui-haptics = { path = "../../crates/twinui-haptics" }
 uniffi.workspace = true
 # nijii's core from its rust-port branch (a worktree next to this repo): the store, rules,
 # translations and emergency logic the hand-written apps use.
