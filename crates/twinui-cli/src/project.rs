@@ -202,6 +202,34 @@ impl Project {
         self.target_dir.join("twinui").join(&self.package).join(platform)
     }
 
+    /// The app's own native views (`Native("Name", …)` in a screen): each must be in its crate's
+    /// `android/kotlin/` (`fun Name(`) or `ios/` (`struct Name`), as `dir` names. A missing one is
+    /// an error with the stub the screen calls, rather than a compiler's later.
+    pub fn check_natives(&self, dir: &str, declares: &str, stubs: impl Fn(&twinui_dsl::Screen) -> Vec<(String, String)>) -> Result<(), String> {
+        let mut sources = String::new();
+        let mut files = Vec::new();
+        let root = self.dir.join(dir);
+        if root.is_dir() {
+            crate::util::files(&root, &mut files).map_err(|e| format!("{}: {e}", root.display()))?;
+        }
+        for file in files {
+            sources.push_str(&std::fs::read_to_string(&file).unwrap_or_default());
+        }
+        let declared = |name: &str| {
+            sources.match_indices(&format!("{declares} {name}")).any(|(at, m)| {
+                sources[at + m.len()..].starts_with(|c: char| !c.is_alphanumeric() && c != '_')
+            })
+        };
+        let missing: Vec<String> = self
+            .screens
+            .iter()
+            .flat_map(|screen| stubs(screen).into_iter().map(move |stub| (screen.name.to_string(), stub)))
+            .filter(|(_, (name, _))| !declared(name))
+            .map(|(screen, (name, stub))| format!("Native(\"{name}\") in {screen}: nothing in {} declares `{declares} {name}`; {screen} calls\n\n{stub}", root.display()))
+            .collect();
+        if missing.is_empty() { Ok(()) } else { Err(missing.join("\n\n")) }
+    }
+
     /// The app's icon (assets/icon.png in the crate): square, 1024 px, no transparency.
     pub fn icon(&self) -> Option<PathBuf> {
         Some(self.dir.join("assets/icon.png")).filter(|p| p.is_file())

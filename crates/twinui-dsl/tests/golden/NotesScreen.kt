@@ -142,6 +142,8 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         private set
     var paused: Boolean by mutableStateOf(model.paused())
         private set
+    var focusMinutes: Double by mutableStateOf(model.focusMinutes())
+        private set
     var hasNotes: Boolean by mutableStateOf(model.hasNotes())
         private set
     var summary: String by mutableStateOf(model.summary())
@@ -161,6 +163,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
                 "draft" -> this.draft = model.draft()
                 "notes" -> this.notes = model.notes()
                 "paused" -> this.paused = model.paused()
+                "focus_minutes" -> this.focusMinutes = model.focusMinutes()
                 "has_notes" -> this.hasNotes = model.hasNotes()
                 "summary" -> this.summary = model.summary()
                 "latest" -> this.latest = model.latest()
@@ -242,6 +245,13 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     Text("Pause orbits", modifier = Modifier.weight(1f))
                     Switch(checked = store.paused, onCheckedChange = null)
                 }
+                FocusSlider(
+                    minutes = store.focusMinutes,
+                    onMinutesChange = { store.model.setFocusMinutes(it) },
+                    longest = 30.0,
+                    label = "Focus length",
+                    modifier = Modifier.fillMaxWidth().testTag("notes-focus-length"),
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
@@ -255,7 +265,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     TextButton(
                         onClick = { store.model.focus() },
                     ) {
-                        Text("Focus 1 min")
+                        Text("Focus")
                     }
                     TextButton(
                         onClick = { store.model.stopFocus() },

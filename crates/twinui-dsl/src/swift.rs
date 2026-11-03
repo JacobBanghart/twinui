@@ -1,7 +1,7 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Binding, ButtonStyle, Element, Screen, StackAlign, TextSource, TextStyle, ValueType};
+use crate::check::{ActionRef, Binding, ButtonStyle, Element, NativeArg, Screen, StackAlign, TextSource, TextStyle, ValueType};
 use crate::text::{Code, camel, num, reindent, swift_str};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -271,6 +271,29 @@ fn fix_else(source: String) -> String {
     out
 }
 
+/// The View each `Native("Name", …)` in the screen makes, as a stub to start from: (name, Swift).
+pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
+    let mut stubs = Vec::new();
+    screen.root.visit(&mut |e| {
+        let Element::Native { name, args } = e else { return };
+        let props: Vec<String> = args
+            .iter()
+            .map(|(param, arg)| {
+                let param = camel(&param.to_string());
+                match arg {
+                    NativeArg::Value(bound) => format!("let {param}: {}", swift_type(bound.ty(), screen)),
+                    NativeArg::Bind(_, ty) => format!("@Binding var {param}: {}", swift_type(*ty, screen)),
+                    NativeArg::Action(_) => format!("let {param}: () -> Void"),
+                    NativeArg::Str(_) => format!("let {param}: String"),
+                    NativeArg::Number(_) => format!("let {param}: Double"),
+                }
+            })
+            .collect();
+        stubs.push((name.clone(), format!("struct {name}: View {{\n    {}\n    var body: some View {{ … }}\n}}", props.join("\n    "))));
+    });
+    stubs
+}
+
 fn swift_type(ty: ValueType, screen: &Screen) -> String {
     match ty {
         ValueType::String => "String".into(),
@@ -303,6 +326,15 @@ fn binding(binding: &Binding) -> String {
         ValueType::OptString => format!("{expr} ?? \"\""),
         ValueType::Int | ValueType::Double => format!("String({expr})"),
         _ => expr,
+    }
+}
+
+/// A binding's value as it is (not as text): what a Native view is passed.
+fn value(binding: &Binding) -> String {
+    match binding {
+        Binding::Field(name, _) | Binding::Getter(name, _) => format!("store.{}", camel(&name.to_string())),
+        Binding::Item(name) => name.to_string(),
+        Binding::ItemField(item, field, _) => format!("{item}.{}", camel(&field.to_string())),
     }
 }
 
@@ -750,6 +782,25 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 });
             });
             code.indent(|code| code.line(".listStyle(.plain)"));
+        }
+        Element::Native { name, args } => {
+            // The app's own View (its crate's ios/): each argument by label, in the order
+            // written (a memberwise init takes them in the order the View declares them).
+            let args: Vec<String> = args
+                .iter()
+                .map(|(param, arg)| {
+                    let value = match arg {
+                        NativeArg::Value(bound) => value(bound),
+                        // For a `@Binding var`.
+                        NativeArg::Bind(field, _) => setter(field),
+                        NativeArg::Action(on) => format!("{{ {} }}", action(on)),
+                        NativeArg::Str(text) => swift_str(text),
+                        NativeArg::Number(n) => num(*n),
+                    };
+                    format!("{}: {value}", camel(&param.to_string()))
+                })
+                .collect();
+            code.line(format!("{name}({})", args.join(", ")));
         }
         Element::Canvas { index, height, label, value } => {
             code.line(format!("TwinCanvas(target: store.canvas{index}, gate: store.canvas{index}Gate)"));
