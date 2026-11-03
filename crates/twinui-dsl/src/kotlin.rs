@@ -436,7 +436,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, dashed, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, dashed, progress, progress_color, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
@@ -467,6 +467,10 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 modifier.push_str(&format!(".shadow({}.dp, {shape})", num(*shadow)));
             }
             modifier.push_str(&format!(".clip({shape}).background({fill})"));
+            if let Some(progress) = progress {
+                let color = progress_color.as_ref().map_or("MaterialTheme.colorScheme.primary".into(), |c| format!("Tokens.{}", camel(c)));
+                modifier.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.sweep(store.{}.toFloat(), {color}))", camel(&progress.to_string())));
+            }
             if *dashed {
                 modifier.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.dashedBorder({}.dp, {line}, {shape}))", num(*border_width)));
             } else {

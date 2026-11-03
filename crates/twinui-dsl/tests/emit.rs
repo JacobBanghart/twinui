@@ -116,14 +116,15 @@ fn an_optional_component_parameter_left_out_drops_its_attribute() {
 }
 
 #[test]
-fn a_card_draws_a_dashed_border() {
+fn a_card_draws_a_dashed_border_and_a_progress_sweep() {
     let screen = twinui_dsl::parse_screen(
         quote::quote! {
             struct S { started: bool }
+            impl S { fn elapsed(&self) -> f64 { 0.25 } }
             view {
                 Column {
                     Card(size: 120, radius: 60, border_width: 2, border_style: dashed, padding: 0) { Text("📷") }
-                    Card(padding: 8) { Text("Plain") }
+                    Card(progress: elapsed, padding: 8) { Text("Searching") }
                 }
             }
         },
@@ -134,6 +135,7 @@ fn a_card_draws_a_dashed_border() {
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
     for expected in [
         ".then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(60.dp)))",
+        ".then(dev.twinui.runtime.TwinDraw.sweep(store.elapsed.toFloat(), MaterialTheme.colorScheme.primary))",
     ] {
         assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
     }
@@ -142,6 +144,7 @@ fn a_card_draws_a_dashed_border() {
     let swift = twinui_dsl::swift::emit(&screen);
     for expected in [
         ".overlay(RoundedRectangle(cornerRadius: 60).strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 2, dash: [6, 6])))",
+        "GeometryReader { g in Color.accentColor.frame(width: g.size.width * min(max(store.elapsed, 0), 1)) }",
     ] {
         assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
     }
