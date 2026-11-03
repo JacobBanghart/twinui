@@ -98,9 +98,41 @@ impl Code {
         self.depth -= 1;
     }
 
+    /// An empty buffer at this one's indentation: for a piece that may go in place or elsewhere.
+    pub fn nested(&self) -> Code {
+        Code { out: String::new(), depth: self.depth }
+    }
+
+    /// Another buffer's lines, as they are.
+    pub fn raw(&mut self, text: &str) {
+        self.out.push_str(text);
+    }
+
+    pub fn line_count(&self) -> usize {
+        self.out.lines().count()
+    }
+
+    pub fn depth(&self) -> usize {
+        self.depth
+    }
+
     pub fn finish(self) -> String {
         self.out
     }
+}
+
+/// Lines moved from one indentation to another (`from` and `to` in levels of four spaces).
+pub fn reindent(text: &str, from: usize, to: usize) -> String {
+    let (cut, pad) = ("    ".repeat(from), "    ".repeat(to));
+    let mut out = String::new();
+    for line in text.lines() {
+        if !line.is_empty() {
+            out.push_str(&pad);
+            out.push_str(line.strip_prefix(cut.as_str()).unwrap_or(line));
+        }
+        out.push('\n');
+    }
+    out
 }
 
 #[cfg(test)]

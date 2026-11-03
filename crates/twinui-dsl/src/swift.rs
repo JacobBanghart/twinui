@@ -2,7 +2,7 @@
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
 use crate::check::{ActionRef, Binding, ButtonStyle, Element, Screen, StackAlign, TextSource, TextStyle, ValueType};
-use crate::text::{Code, camel, num, swift_str};
+use crate::text::{Code, camel, num, reindent, swift_str};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Parent {
@@ -36,6 +36,82 @@ fn row_parents(children: &[Element]) -> Vec<Parent> {
 thread_local! {
     /// The screen's Modals are drawn over its root (an overlay), not where they sit in the layout.
     static IN_OVERLAY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// While a screen's view is emitted: the pieces of it moved into views of their own.
+    static SPLIT: std::cell::RefCell<Option<Split>> = const { std::cell::RefCell::new(None) };
+}
+
+/// From this many lines of Swift, a piece of the view (an element, or an `if` branch) is a
+/// private View of its own instead of inline in the screen's body: the type checker works on
+/// smaller expressions, and with the @Observable store, a change re-renders only the views
+/// whose body read it. As Compose's (kotlin.rs).
+const SPLIT_LINES: usize = 40;
+
+thread_local! {
+    static SPLIT_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(SPLIT_LINES) };
+}
+
+/// For tests: split from `lines` lines instead (`usize::MAX`: never).
+#[doc(hidden)]
+pub fn split_at(lines: usize) {
+    SPLIT_AT.with(|c| c.set(lines));
+}
+
+struct Split {
+    screen: String,
+    /// Inside a `for` or a List row, whose names a piece would need passed: nothing moves out.
+    in_row: usize,
+    views: Vec<String>,
+}
+
+/// Emits a row's body (`for`, a List row), where nothing moves out.
+fn in_row(body: impl FnOnce()) {
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_row += 1));
+    body();
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_row -= 1));
+}
+
+/// What a piece is called in its view's comment: the first test ID in it, to find it by.
+fn landmark(elements: &[Element]) -> String {
+    let mut id = None;
+    for element in elements {
+        element.visit(&mut |e| {
+            if let (None, Element::Tagged { id: TextSource::Literal(tag), .. }) = (&id, e) {
+                id = Some(tag.clone());
+            }
+        });
+    }
+    id.map_or("piece".into(), |id| format!("piece with `{id}`"))
+}
+
+/// Emits a piece of view in place, or, if it's big (see [`SPLIT_LINES`]), as a private View of
+/// its own over the same store.
+fn piece(code: &mut Code, what: &str, emit: impl FnOnce(&mut Code)) {
+    if !SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.in_row == 0)) {
+        return emit(code);
+    }
+    let mut body = code.nested();
+    emit(&mut body);
+    if body.line_count() < SPLIT_AT.with(|c| c.get()) {
+        code.raw(&body.finish());
+        return;
+    }
+    let call = SPLIT.with(|s| {
+        let mut s = s.borrow_mut();
+        let s = s.as_mut().expect("splitting");
+        let name = format!("{}Part{}", s.screen, s.views.len() + 1);
+        let mut v = Code::default();
+        v.line(format!("/// {}Screen's {what}.", s.screen));
+        v.line(format!("private struct {name}: View {{"));
+        v.line(format!("    var store: {}Store", s.screen));
+        v.line("");
+        v.line("    var body: some View {");
+        v.raw(&reindent(&body.finish(), code.depth(), 2));
+        v.line("    }");
+        v.line("}");
+        s.views.push(v.finish());
+        format!("{name}(store: store)")
+    });
+    code.line(call);
 }
 
 pub fn emit(screen: &Screen) -> String {
@@ -131,7 +207,9 @@ pub fn emit(screen: &Screen) -> String {
         code.line(format!("var store: {store} = .shared"));
         code.line("");
         code.block("var body: some View", "", |code| {
-            element(code, &screen.root, Parent::Root);
+            SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), in_row: 0, views: vec![] }));
+            // The root in place (a piece of it may not be); a big modal in the overlay is a view of its own.
+            inline(code, &screen.root, Parent::Root);
             // Modals over the whole screen, as Compose's Dialog window (in place they'd sit in
             // the layout, sharing its height).
             let mut modals = false;
@@ -170,6 +248,10 @@ pub fn emit(screen: &Screen) -> String {
             }
         });
     });
+    for view in SPLIT.with(|s| s.borrow_mut().take()).map(|s| s.views).unwrap_or_default() {
+        code.line("");
+        code.raw(&view);
+    }
     fix_else(code.finish())
 }
 
@@ -241,6 +323,10 @@ fn setter(field: &syn::Ident) -> String {
 }
 
 fn element(code: &mut Code, element: &Element, parent: Parent) {
+    piece(code, &landmark(std::slice::from_ref(element)), |code| inline(code, element, parent));
+}
+
+fn inline(code: &mut Code, element: &Element, parent: Parent) {
     match element {
         Element::If { condition, field, negated, then, otherwise } => {
             let not = if *negated { "!" } else { "" };
@@ -248,11 +334,15 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 Some(field) => format!("{condition}.{}", camel(&field.to_string())),
                 None => format!("store.{}", camel(&condition.to_string())),
             };
+            // Each branch is a piece: a big one is a view of its own.
+            let branch = |code: &mut Code, children: &[Element], what: String| {
+                code.indent(|code| piece(code, &what, |code| children.iter().for_each(|c| self::element(code, c, parent))));
+            };
             code.line(format!("if {not}{value} {{"));
-            code.indent(|code| then.iter().for_each(|c| self::element(code, c, parent)));
+            branch(code, then, format!("`if {not}{condition}`: {}", landmark(then)));
             if !otherwise.is_empty() {
                 code.line("} else {");
-                code.indent(|code| otherwise.iter().for_each(|c| self::element(code, c, parent)));
+                branch(code, otherwise, format!("`if {not}{condition}`'s else: {}", landmark(otherwise)));
             }
             code.line("}");
         }
@@ -261,13 +351,13 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
             let moved = format!("store.model.{}(from: UInt32(from), to: UInt32(to))", camel(&reorder.to_string()));
             code.lambda(format!("TwinReorderable(items: store.{}, onMove: {{ from, to in {moved} }}) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| children.iter().for_each(|c| self::element(code, c, Parent::Column)));
+                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| in_row(|| children.iter().for_each(|c| self::element(code, c, Parent::Column))));
             });
         }
         Element::For { field, item, index, reorder: None, children } => {
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
             code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                children.iter().for_each(|c| self::element(code, c, parent));
+                in_row(|| children.iter().for_each(|c| self::element(code, c, parent)));
             });
         }
         Element::Icon { name, bound, size, color, label, .. } => {
@@ -287,7 +377,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             });
         }
         Element::Tagged { id, inner } => {
-            self::element(code, inner, parent);
+            inline(code, inner, parent);
             let id = words(id);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
@@ -646,9 +736,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 let source = format!("store.{}", camel(&field.to_string()));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.offset) {{ {index}, {item} in"), "", |code| {
                     code.block("HStack(spacing: 8)", "", |code| {
-                        for (child, parent) in children.iter().zip(row_parents(children)) {
-                            self::element(code, child, parent);
-                        }
+                        in_row(|| children.iter().zip(row_parents(children)).for_each(|(child, parent)| self::element(code, child, parent)));
                     });
                     code.indent(|code| {
                         insets(code, 4.0, 4.0);
