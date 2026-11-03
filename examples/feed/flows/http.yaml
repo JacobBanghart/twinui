@@ -1,0 +1,28 @@
+# The networking spike's screen, from Feed's HTTP button: Load fetches the posts (the platform's
+# client, then the Rust one) and the list fills; back returns to Feed. Needs the internet.
+appId: dev.twinui.feed
+---
+- launchApp:
+    stopApp: true
+- tapOn:
+    id: feed-http
+- assertVisible:
+    id: feed-url
+- tapOn: "Platform client"
+- tapOn:
+    id: feed-load
+- extendedWaitUntil:
+    visible: "HTTP 200, .* with the platform's client"
+    timeout: 20000
+- assertVisible: "sunt aut facere.*"
+- takeScreenshot: ${OUT}-http-platform
+- tapOn: "Platform client"
+- tapOn:
+    id: feed-load
+- extendedWaitUntil:
+    visible: "HTTP 200, .* with the Rust client"
+    timeout: 20000
+- tapOn:
+    id: posts-back
+- assertVisible:
+    id: feed-seconds
