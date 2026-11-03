@@ -14,7 +14,7 @@ twinui::screen! {
         /// The chosen mobility options (nijii's labels), "Other" among them for a custom one.
         mobility: Vec<String>,
         mobility_other: String,
-        mobility_options: Vec<MobilityOption>,
+        mobility_options: Vec<MobilityChoice>,
         /// The open section: personal, medical, communication or devices; none when empty.
         expanded: String,
         /// The form and its mobility as loaded, to tell whether leaving loses edits.
@@ -54,7 +54,7 @@ twinui::screen! {
         dominant_hand: String,
     }
 
-    pub struct MobilityOption {
+    pub struct MobilityChoice {
         pub words: String,
         pub tag: String,
         pub chosen: bool,
@@ -109,7 +109,7 @@ twinui::screen! {
         fn rebuild_options(&mut self) {
             self.mobility_options = MOBILITY_OPTION_KEYS
                 .iter()
-                .map(|(label, key)| MobilityOption {
+                .map(|(label, key)| MobilityChoice {
                     words: tr("profile", key),
                     tag: format!("profile-mobility-{}", label.to_lowercase().replace(' ', "-")),
                     chosen: self.mobility.iter().any(|m| m == label),
