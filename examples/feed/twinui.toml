@@ -1,0 +1,9 @@
+# The async spike's app: slow work from an action, on the UI thread and off it.
+
+[app]
+id = "dev.twinui.feed"
+name = "Feed (async spike)"
+version = "0.1.0"
+build = 1
+root = "Feed"
+icon-background = "#1F3A55"

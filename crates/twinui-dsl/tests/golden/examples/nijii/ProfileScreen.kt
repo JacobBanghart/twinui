@@ -110,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
@@ -199,6 +200,9 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
     var expandedIsDevices: Boolean by mutableStateOf(model.expandedIsDevices())
         private set
 
+    /** What changed off the main thread since the last refresh posted. */
+    private val pending = mutableSetOf<String>()
+
     init {
         applyMobilityOptions()
         model.observe(this)
@@ -231,6 +235,10 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
     }
 
     override fun changed(names: List<String>) {
+        if (TwinMain.isMain()) refresh(names) else TwinMain.post(pending, names, ::refresh)
+    }
+
+    private fun refresh(names: Collection<String>) {
         for (name in names) {
             when (name) {
                 "form_name" -> this.formName = model.formName()

@@ -1,0 +1,15 @@
+# The load on a thread: the clock keeps ticking and the field takes typing while it runs.
+appId: dev.twinui.feed
+---
+- launchApp:
+    stopApp: true
+- tapOn:
+    id: feed-thread
+- tapOn:
+    id: feed-draft
+- inputText: "typing while it loads"
+- takeScreenshot: ${OUT}-thread-loading
+- extendedWaitUntil:
+    visible: "Loaded page 1 on a thread"
+    timeout: 10000
+- takeScreenshot: ${OUT}-thread-loaded

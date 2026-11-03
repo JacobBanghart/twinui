@@ -1,0 +1,36 @@
+# twinui::task: Loading… while it runs, then the page; Twice shows only the second page;
+# page 3 fails and keeps what was shown.
+appId: dev.twinui.feed
+---
+- launchApp:
+    stopApp: true
+- tapOn:
+    id: feed-task
+- assertVisible:
+    id: feed-loading
+- tapOn:
+    id: feed-draft
+- inputText: "typing while it loads"
+- takeScreenshot: ${OUT}-task-loading
+- extendedWaitUntil:
+    visible: "Page 1, item 1"
+    timeout: 10000
+- assertNotVisible:
+    id: feed-loading
+- tapOn:
+    id: feed-twice
+- extendedWaitUntil:
+    visible:
+      text: "The server refused page 3"
+    timeout: 10000
+- takeScreenshot: ${OUT}-task-twice-refused
+- assertVisible: "Page 1, item 1"
+- tapOn:
+    id: feed-task
+- extendedWaitUntil:
+    visible: "Page 4, item 1"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: "Page 2, item 1"
+    timeout: 8000
+- takeScreenshot: ${OUT}-task-page4

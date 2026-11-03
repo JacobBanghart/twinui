@@ -31,6 +31,10 @@ final class GalleryStore {
     private(set) var formEmail: String
     private(set) var formAgree: Bool
     private(set) var ticks: Int32
+    private(set) var loaded: [String] = []
+    private var loadedVersion: UInt64 = 0
+    private(set) var loadedLoading: Bool
+    private(set) var loadedError: String?
     private(set) var hasTiles: Bool
     private(set) var progress: Double
     private(set) var summary: String
@@ -57,6 +61,8 @@ final class GalleryStore {
         formEmail = model.formEmail()
         formAgree = model.formAgree()
         ticks = model.ticks()
+        loadedLoading = model.loadedLoading()
+        loadedError = model.loadedError()
         hasTiles = model.hasTiles()
         progress = model.progress()
         summary = model.summary()
@@ -66,6 +72,7 @@ final class GalleryStore {
         formPlanIsEmpty = model.formPlanIsEmpty()
         applyTiles()
         applyWords()
+        applyLoaded()
         model.observe(observer: GalleryObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -120,6 +127,14 @@ final class GalleryStore {
             case "ticks":
                 let ticks = model.ticks()
                 if ticks != self.ticks { self.ticks = ticks }
+            case "loaded":
+                applyLoaded()
+            case "loaded_loading":
+                let loadedLoading = model.loadedLoading()
+                if loadedLoading != self.loadedLoading { self.loadedLoading = loadedLoading }
+            case "loaded_error":
+                let loadedError = model.loadedError()
+                if loadedError != self.loadedError { self.loadedError = loadedError }
             case "has_tiles":
                 let hasTiles = model.hasTiles()
                 if hasTiles != self.hasTiles { self.hasTiles = hasTiles }
@@ -177,6 +192,22 @@ final class GalleryStore {
             }
         }
         wordsVersion = patch.version
+    }
+
+    /// Brings `loaded` up to Rust's: only the rows that changed cross over.
+    private func applyLoaded() {
+        let patch = model.loadedPatch(have: loadedVersion)
+        if patch.reset {
+            self.loaded = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.loaded.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        loadedVersion = patch.version
     }
 }
 
@@ -575,6 +606,23 @@ struct GalleryScreen: View {
                 ForEach(Array(store.words.enumerated()), id: \.offset) { _, word in
                     Text(word)
                         .accessibilityIdentifier(word)
+                }
+                Text("Loading")
+                    .font(Tokens.label)
+                    .foregroundStyle(Tokens.muted)
+                    .tracking(Tokens.labelTracking)
+                    .textCase(.uppercase)
+                Button("Load") {
+                    store.model.load()
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("gallery-load")
+                if store.loadedLoading {
+                    Text("Loading…")
+                }
+                Text(store.loadedError ?? "")
+                ForEach(Array(store.loaded.enumerated()), id: \.offset) { _, item in
+                    Text(item)
                 }
                 Text(String(store.ticks))
                     .accessibilityIdentifier(store.tag)
