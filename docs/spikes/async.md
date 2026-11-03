@@ -32,7 +32,7 @@ Commits on `spike-async`:
 - `1f3f498`: `examples/feed`, and tests of the behaviour before any change (the evidence above).
 - `4ca4e17`: the runtime and generator changes below.
 - `e1801cb`: feed uses them; the thread tests now assert waiting instead of panics.
-- the next commit: panic containment, the Maestro flows, screenshots, this document.
+- `325f845`: panic containment, the Maestro flows, screenshots, this document.
 
 ### 1. update() waits across threads; it panics only on true re-entry
 
