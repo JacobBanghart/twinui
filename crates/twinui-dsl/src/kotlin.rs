@@ -155,8 +155,6 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.runtime.Composable",
     "androidx.compose.runtime.getValue",
     "androidx.compose.runtime.mutableStateOf",
-    "androidx.compose.runtime.mutableStateListOf",
-    "androidx.compose.runtime.snapshots.SnapshotStateList",
     "androidx.compose.runtime.setValue",
     "androidx.compose.ui.Alignment",
     "androidx.compose.ui.Modifier",
@@ -228,10 +226,10 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
         }
         for (value, ty) in &values {
             if is_list_field(screen, value) {
-                // Changed in place, row by row (apply…), so Compose recomposes only the rows
-                // that changed.
-                let item = kotlin_type(*ty, screen).trim_start_matches("List<").trim_end_matches('>').to_string();
-                code.line(format!("val {}: SnapshotStateList<{item}> = mutableStateListOf()", camel(value)));
+                // Filled and patched by apply…: unchanged rows stay the same objects, so
+                // Compose skips them.
+                code.line(format!("var {}: {} by mutableStateOf(emptyList())", camel(value), kotlin_type(*ty, screen)));
+                code.indent(|code| code.line("private set"));
                 code.line(format!("private var {}Version: ULong = 0uL", camel(value)));
                 continue;
             }
@@ -254,12 +252,12 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.block(format!("private fun apply{pascal}()"), "", |code| {
                 code.line(format!("val patch = model.{field}Patch({field}Version)"));
                 code.line("if (patch.reset) {");
+                code.indent(|code| code.line(format!("this.{field} = patch.items")));
+                code.line("} else if (patch.splices.isNotEmpty()) {");
                 code.indent(|code| {
-                    code.line(format!("this.{field}.clear()"));
-                    code.line(format!("this.{field}.addAll(patch.items)"));
-                });
-                code.line("} else {");
-                code.indent(|code| {
+                    // A copy of the references (not the rows), changed, then shown at once: one
+                    // state write, however many rows changed.
+                    code.line(format!("val list = ArrayList(this.{field})"));
                     code.line("var next = 0");
                     code.block("for (splice in patch.splices)", "", |code| {
                         code.line("val at = splice.at.toInt()");
@@ -267,14 +265,15 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
                         code.line("val items = patch.items.subList(next, next + splice.insert.toInt())");
                         code.line("next += items.size");
                         code.line("if (remove == items.size) {");
-                        code.indent(|code| code.line(format!("items.forEachIndexed {{ i, item -> this.{field}[at + i] = item }}")));
+                        code.indent(|code| code.line("items.forEachIndexed { i, item -> list[at + i] = item }"));
                         code.line("} else {");
                         code.indent(|code| {
-                            code.line(format!("this.{field}.subList(at, at + remove).clear()"));
-                            code.line(format!("this.{field}.addAll(at, items)"));
+                            code.line("list.subList(at, at + remove).clear()");
+                            code.line("list.addAll(at, items)");
                         });
                         code.line("}");
                     });
+                    code.line(format!("this.{field} = list"));
                 });
                 code.line("}");
                 code.line(format!("{field}Version = patch.version"));
@@ -452,8 +451,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             // Long-press and drag a row; each row's elements stack in a column of their own.
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
             let moved = format!("store.model.{}(from.toUInt(), to.toUInt())", camel(&reorder.to_string()));
-            // A copy: TwinReorderable starts over when the list it's given differs.
-            code.lambda(format!("TwinReorderable(store.{}.toList(), onMove = {{ from, to -> {moved} }}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
+            code.lambda(format!("TwinReorderable(store.{}, onMove = {{ from, to -> {moved} }}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
                 code.lambda("Column(Modifier.fillMaxWidth()) {", "", |code| children.iter().for_each(|c| self::element(code, c, Parent::Column)));
             });
         }
