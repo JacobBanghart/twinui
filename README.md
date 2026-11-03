@@ -19,7 +19,7 @@ twinui::screen! {
         pub fn orbit_uniforms(&self) -> [f32; 4] { … }
     }
 
-    view(on_appear: appeared) {
+    view(on_resume: appeared) {
         Column(spacing: 12, padding: 16) {
             Row(spacing: 8) {
                 TextField(draft, placeholder: "New note", on_submit: add)
@@ -126,6 +126,21 @@ An app can have a `theme.toml` of design tokens (`[spacing]`, `[radius]`, `[colo
 light and dark, `[text]` styles). Lengths take numbers or token names (`padding: lg`), Text takes
 `color:` and token `style:`, Card takes `background:`, `border:` and `shadow:`. Names are
 checked at compile time, and the CLI generates `Tokens` for Compose and SwiftUI.
+
+A view's arguments name actions run as the screen moves through its lifecycle, with the same
+meaning on both platforms (the runtime's TwinLifecycle.kt and TwinLifecycle.swift do it):
+
+| Hook | Runs when | Android | iOS |
+|---|---|---|---|
+| `on_enter` / `on_exit` | the screen comes to / leaves the top of the navigation stack (pushed, uncovered by a pop, the first screen; popped, covered) | composed on top of TwinNavHost | on top of the Rust stack |
+| `on_start` / `on_stop` | entered and the app in the foreground / covered, popped or the app in the background | ON_START / ON_STOP | scene out of / into `.background` |
+| `on_resume` / `on_pause` | started and interactive; the shade, a permission dialog or a link pauses | ON_RESUME / ON_PAUSE | scene `.active` / `.inactive` |
+| `every_second` | each second between on_start and on_stop, the first at the start | | |
+| `on_back` | back (the button, the gesture) asks the screen instead of leaving | BackHandler | |
+
+They come in order and in pairs (enter, start, resume … pause, stop, exit); rotation calls none.
+Load what a screen shows in `on_enter`; use `on_start`/`on_stop` for what must stop while it
+isn't seen (a countdown's in-app alerts).
 
 Any element takes `id: "…"`: a Compose testTag (a resource-id for uiautomator and Maestro) and
 an iOS accessibilityIdentifier.

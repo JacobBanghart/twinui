@@ -29,7 +29,7 @@ pub struct RawScreen {
     pub item_impl: Option<ItemImpl>,
     pub components: Vec<Component>,
     pub view_keyword: Span,
-    /// `view(on_appear: method) { … }`
+    /// `view(on_enter: method, …) { … }`
     pub view_args: Vec<(Ident, Value)>,
     pub root: Node,
 }

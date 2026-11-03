@@ -92,7 +92,6 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.text.style.TextDecoration",
     "androidx.compose.foundation.layout.fillMaxHeight",
     "androidx.compose.runtime.LaunchedEffect",
-    "androidx.lifecycle.compose.LocalLifecycleOwner",
     "androidx.compose.ui.window.Dialog",
     "androidx.compose.ui.window.DialogProperties",
     "androidx.compose.ui.window.DialogWindowProvider",
@@ -100,10 +99,6 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.input.pointer.pointerInput",
     "androidx.compose.ui.platform.LocalView",
     "androidx.compose.runtime.SideEffect",
-    "androidx.lifecycle.Lifecycle",
-    "androidx.lifecycle.compose.LifecycleStartEffect",
-    "androidx.lifecycle.repeatOnLifecycle",
-    "kotlinx.coroutines.delay",
     "androidx.compose.foundation.layout.widthIn",
     "androidx.compose.foundation.layout.ExperimentalLayoutApi",
     "androidx.compose.foundation.layout.FlowRow",
@@ -168,12 +163,12 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.text.input.ImeAction",
     "androidx.compose.ui.unit.dp",
     "androidx.compose.ui.unit.sp",
-    "androidx.lifecycle.compose.LifecycleResumeEffect",
     "dev.twinui.runtime.TwinCanvas",
     "dev.twinui.runtime.TwinFrameGate",
     "dev.twinui.runtime.TwinNative",
     "dev.twinui.runtime.TwinPhoto",
     "dev.twinui.runtime.TwinReorderable",
+    "dev.twinui.runtime.TwinScreenLifecycle",
     "dev.twinui.runtime.TwinSurfaceTarget",
 ];
 
@@ -269,34 +264,20 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
     code.line("@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)");
     code.line("@Composable");
     code.block(format!("fun {name}Screen(modifier: Modifier = Modifier, store: {store} = {store}.shared)"), "", |code| {
-        if let Some(action) = &screen.on_appear {
-            // On first composition and every time the app comes back to the front.
-            code.block("LifecycleResumeEffect(store)", "", |code| {
-                code.line(format!("store.model.{}()", camel(&action.to_string())));
-                code.line("onPauseOrDispose {}");
+        if screen.hooks.any() {
+            // When each action runs is the runtime's (TwinLifecycle.kt), the same as on iOS.
+            code.line("TwinScreenLifecycle(");
+            code.indent(|code| {
+                code.line(format!("route = {},", kotlin_str(&name)));
+                for (param, action) in screen.hooks.named() {
+                    code.line(format!("{param} = {{ store.model.{}() }},", camel(&action.to_string())));
+                }
             });
-        }
-        if let Some(action) = &screen.on_leave {
-            // When another screen covers it or the app goes to the background.
-            code.block("LifecycleStartEffect(store)", "", |code| {
-                code.line(format!("onStopOrDispose {{ store.model.{}() }}", camel(&action.to_string())));
-            });
+            code.line(")");
         }
         if let Some(action) = &screen.on_back {
             // Deeper than the host's, so it wins: back asks the screen first.
             code.line(format!("BackHandler {{ store.model.{}() }}", camel(&action.to_string())));
-        }
-        if let Some(action) = &screen.every_second {
-            // Only while the screen shows (started); a covered or background screen doesn't tick.
-            code.line("val lifecycle = LocalLifecycleOwner.current.lifecycle");
-            code.block("LaunchedEffect(store)", "", |code| {
-                code.block("lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)", "", |code| {
-                    code.block("while (true)", "", |code| {
-                        code.line(format!("store.model.{}()", camel(&action.to_string())));
-                        code.line("delay(1000)");
-                    });
-                });
-            });
         }
         // Edge to edge: the host pads the top and sides. Scrolling content runs on under the
         // navigation bar and pads its end above it; a screen that doesn't scroll pads its bottom.

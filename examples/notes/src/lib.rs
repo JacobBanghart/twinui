@@ -76,7 +76,9 @@ twinui::screen! {
             }
         }
 
-        /// When Notes shows or comes back to the front: was it opened by tapping the reminder?
+        /// Each time Notes resumes (back to the front, or a reminder tapped while it's open): was
+        /// it opened by tapping the reminder? (Polling for an event; the open would be better
+        /// pushed. A resume is the only hook that sees the tap with the app already in front.)
         fn appeared(&mut self) {
             if twinui_notifications::take_opened() == Some(REMINDER) {
                 self.status = "Opened from the reminder".into();
@@ -145,7 +147,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared) {
+    view(on_resume: appeared) {
         // One scrolling list: everything above the notes is its header, so nothing is cut
         // off in landscape.
         List(notes, padding: lg, on_select: open) |note, index| {

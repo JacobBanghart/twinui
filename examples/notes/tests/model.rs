@@ -186,7 +186,7 @@ mod capabilities {
         assert_eq!(*phone.opened.lock().unwrap(), ["tel:+15550100"]);
         assert_eq!(model.status_line(), "Dialing support");
 
-        // The reminder tapped: the adapter reports it, and the next appear shows it, once.
+        // The reminder tapped: the adapter reports it, and the next resume shows it, once.
         twinui_notifications::notification_opened(1);
         model.appeared();
         assert_eq!(model.status_line(), "Opened from the reminder");
