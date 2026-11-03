@@ -16,13 +16,15 @@ are on the local `spike-*` branches, in `docs/spikes/`.
 | D6 | `components.rs` becomes a real module | decided | Yes, required: a loose file is an error. |
 | D7 | README's element table becomes a link to the generated reference | decided | Yes. |
 | D8 | Write down twinui's opinions | decided | `docs/opinions.md`: each rule twinui enforces on purpose, and why. |
-| D9 | Card vs shared modifiers + `Box` | researching | Card is twinui's own (a Column plus modifiers); only Button keeps the native look. Recommended: every element takes the same attributes in one fixed box model, Card becomes a look. Sub-questions D9a–j. `docs/spikes/modifiers-and-box.md` (spike-dsl). |
-| D10 | Rust expressions in views (`Text(name.len())`) | direction | Wanted. Prototyped on spike-expr: each expression becomes a hidden method, so rustc checks it. Sub-questions D10a–f. `docs/spikes/view-expressions.md` (spike-expr). |
-| D11 | Attribute creep: Android's doing or ours? What theming should mean | researching | Ours: hand-written Compose and SwiftUI carry the same styling per element; twinui's extra comes from copied branches and components without children. Sub-questions D11a–i. `docs/spikes/theming.md` (spike-dsl). |
-| D12 | Fewer brackets and Spacers | researching | Chaining vs shared attributes makes no difference; flattening wrappers does. Folded into D9. |
-| D13 | Translations | direction | Needs a fix. Recommended: keep i18next JSON, Rust formats with arguments, checked at compile time, CLI writes the OS locale files. Sub-questions D13a–h. `docs/spikes/translations.md` (spike-i18n). |
+| D9 | Card vs shared modifiers + `Box` | decided | Card is twinui's own (a Column plus modifiers); only Button keeps the native look. Recommended: every element takes the same attributes in one fixed box model, Card becomes a look. Sub-questions D9a–j. `docs/spikes/modifiers-and-box.md` (spike-dsl). |
+| D10 | Rust expressions in views (`Text(name.len())`) | decided | Wanted. Prototyped on spike-expr: each expression becomes a hidden method, so rustc checks it. Sub-questions D10a–f. `docs/spikes/view-expressions.md` (spike-expr). |
+| D11 | Attribute creep: Android's doing or ours? What theming should mean | decided | Ours: hand-written Compose and SwiftUI carry the same styling per element; twinui's extra comes from copied branches and components without children. Sub-questions D11a–i. `docs/spikes/theming.md` (spike-dsl). |
+| D12 | Fewer brackets and Spacers | decided | Chaining vs shared attributes makes no difference; flattening wrappers does. Folded into D9. |
+| D13 | Translations | decided | Needs a fix. Recommended: keep i18next JSON, Rust formats with arguments, checked at compile time, CLI writes the OS locale files. Sub-questions D13a–h. `docs/spikes/translations.md` (spike-i18n). |
 
-### Sub-questions (recommendation in brackets)
+### Sub-questions (recommendation in brackets; all accepted 2026-11-03)
+
+D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ is the source of truth, read-only here, so D13g waits.
 
 **D9, modifiers and Box**
 - D9a Normalize modifier order into one box model (margin, size, background, border, clip, padding) [yes]
@@ -69,54 +71,54 @@ are on the local `spike-*` branches, in `docs/spikes/`.
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
-| A1 | Default executor: built-in pool with tokio opt-in, or tokio always | open | |
-| A2 | Cancel a screen's tasks when it leaves, or keep them running | open | |
-| A3 | `Loadable`'s error: a string, or typed errors the view can read | open | |
-| A4 | `update()` from inside an action: keep the panic, or queue it | open | |
+| A1 | Default executor: built-in pool with tokio opt-in, or tokio always | decided | Built-in pool by default; `tokio` feature opt-in. |
+| A2 | Cancel a screen's tasks when it leaves, or keep them running | decided | Keep running; a screen cancels in `on_exit` if it wants. |
+| A3 | `Loadable`'s error: a string, or typed errors the view can read | decided | String now; typed errors later through view expressions. |
+| A4 | `update()` from inside an action: keep the panic, or queue it | decided | Keep the panic. |
 
 ## Networking (spike-network)
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
-| N1 | Certificate pinning: needed? config or code? | open | |
-| N2 | Uploads that must finish while iOS suspends the app | open | |
-| N3 | App cores that run off the phone (server, desktop) | open | |
-| N4 | OkHttp on Android, or HttpURLConnection | open | |
-| N5 | `[http] cleartext-hosts` in twinui.toml for dev servers | open | |
+| N1 | Certificate pinning: needed? config or code? | decided | Needed. Pins are platform config (network security config, Info.plist) for the platform client. |
+| N2 | Uploads that must finish while iOS suspends the app | decided | Not needed. |
+| N3 | App cores that run off the phone (server, desktop) | decided | Not needed: phone builds only. |
+| N4 | OkHttp on Android, or HttpURLConnection | decided | HttpURLConnection until HTTP/2 or a cache is needed. |
+| N5 | `[http] cleartext-hosts` in twinui.toml for dev servers | decided | Not now. |
 
 ## Big lists (spike-lists)
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
-| L1 | `List(key:)` stays opt-in | open | |
-| L2 | A dirty flag (`twinui::Rows<T>`) so untouched lists cost nothing | open | |
-| L3 | Paging (`List(source:)`) as a later, separate feature | open | |
-| L4 | Real-phone measurements before tuning | open | |
+| L1 | `List(key:)` stays opt-in | decided | Opt-in. |
+| L2 | A dirty flag (`twinui::Rows<T>`) so untouched lists cost nothing | decided | Wait for real-phone numbers. |
+| L3 | Paging (`List(source:)`) as a later, separate feature | decided | Later, separate feature. |
+| L4 | Real-phone measurements before tuning | decided | No phone available; emulator numbers only. |
 
 ## Lifecycle, escape hatch, giant screens (spike-lifecycle)
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
-| C1 | Replace `on_appear`/`on_leave` with `on_enter`/`on_exit`, `on_start`/`on_stop`, `on_resume`/`on_pause` (old names become errors) | open | |
-| C2 | The `Native("Name", …)` escape hatch, and "the app holds only Rust" becoming "unless it opts in" | open | |
-| C3 | The escape hatch's next steps: native dependencies, callbacks with values, children | open | |
-| C4 | Split threshold (40 lines), and splitting list rows too | open | |
-| C5 | Pushed events (`on_opened(callback)`) instead of polling on resume | open | |
+| C1 | Replace `on_appear`/`on_leave` with `on_enter`/`on_exit`, `on_start`/`on_stop`, `on_resume`/`on_pause` (old names become errors) | decided | Adopt now. |
+| C2 | The `Native("Name", …)` escape hatch, and "the app holds only Rust" becoming "unless it opts in" | decided | Ship, opt-in; documented in opinions.md as the one sanctioned exit. |
+| C3 | The escape hatch's next steps: native dependencies, callbacks with values, children | decided | When an app needs them; native dependencies first. |
+| C4 | Split threshold (40 lines), and splitting list rows too | decided | Adopt splitting now; tune the threshold later. |
+| C5 | Pushed events (`on_opened(callback)`) instead of polling on resume | decided | Yes, with the async work. |
 
 ## Maintainer story (spike-maintainer)
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
-| M1 | Is twinui meant for teams that don't maintain it? | open | |
-| M2 | Mac for CI: hosted runners (~$50–60/month) or a Mac mini (~$500 once) | open | |
-| M3 | Move examples/nijii out of the workspace | open | |
-| M4 | Report UniFFI's keyword-in-C-header bug | open | |
-| M5 | A declarative attribute table in the checker | open | |
-| M6 | twinui.toml overrides for targetSdk, extra Gradle deps | open | |
-| M7 | Renovate/Dependabot on the CLI's pinned versions | open | |
+| M1 | Is twinui meant for teams that don't maintain it? | decided | Yes: twinui serves separate consumers. Releases, semver, changelog, CI. |
+| M2 | Mac for CI: hosted runners (~$50–60/month) or a Mac mini (~$500 once) | decided | The owner's Mac, when available. Android first until it's at 100%, then iOS. |
+| M3 | Move examples/nijii out of the workspace | decided | Yes: nijii leaves the workspace. |
+| M4 | Report UniFFI's keyword-in-C-header bug | decided | Skip; keep the workaround and the generate-time check. |
+| M5 | A declarative attribute table in the checker | decided | Yes, with the shared modifiers (D9). |
+| M6 | twinui.toml overrides for targetSdk, extra Gradle deps | decided | Not now. |
+| M7 | Renovate/Dependabot on the CLI's pinned versions | decided | Not now. |
 
 ## Landing
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
-| X1 | Land editor support, lifecycle and splitting as a second PR after #1 | open | |
+| X1 | Land editor support, lifecycle and splitting as a second PR after #1 | decided | Fold into PR #1 (push to nijii-port). |
