@@ -111,7 +111,13 @@ and onDisappear only prompt a re-check.
 - Tests: `a_mark_passed_while_paused_alerts_once` (replaces `a_resume_keeps_the_marks_for_the_tick`:
   a link calls no hook; the tick alerts once; stop/start doesn't alert in-app), a DSL error test
   and an emit test for the runtime call. Kotlin compiles (`twinui build android --app
-  examples/nijii`). FLOWS_RESULT
+  examples/nijii`). **All 14 of nijii's Maestro flows pass** on the emulator (5584) with the
+  final build (lifecycle, split and Native together): the four emergency-* flows, profile and
+  profile-photo (picker round trips keep the form without the `loaded` flag), contacts and
+  contacts-import, alerts-and-calls, destinations, onboarding, readout, settings,
+  settings-dev-mode. In emergency-countdown the in-app `countdown_alert`s (warning, expired;
+  delivery in_app) fire across the clock links' pause/resume, without the `stopped`
+  workaround; emergency-catchup's come as catch_up.
 
 ### Migration impact
 
@@ -208,8 +214,10 @@ Native("FocusSlider", minutes: bind(focus_minutes), longest: 30, label: "Focus l
 - **Example**: Notes' focus length (`examples/notes/android/kotlin/FocusSlider.kt`,
   `examples/notes/ios/FocusSlider.swift`): a Material `Slider` / SwiftUI `Slider` bound to
   `focus_minutes: f64`, which `focus()` reads. `twinui build android --app examples/notes`
-  compiles it; the model test sets the field through its setter and checks the countdown's
-  length. Notes' golden shows the emitted calls.
+  compiles it, and on the emulator it shows ("Focus length: 1 min" over a SeekBar, test ID
+  `notes-focus-length`, TalkBack label "Focus length"); the model test sets the field through
+  its setter and checks the countdown's length. Notes' golden shows the emitted calls. Dragging
+  it on a device wasn't tried.
 
 ### What this does to "the app holds only Rust"
 
@@ -305,7 +313,12 @@ every second, and Home's countdown re-ran all of Home.
 - **Equivalence, tested**: `split_screens_are_the_whole_screens_cut_up` emits every nijii
   screen whole and split, puts each piece back at its call, and gets the whole screen
   byte-for-byte (Compose and SwiftUI): same UI, same test IDs. nijii splits into 90
-  composables. Kotlin compiles. LOGCAT_RESULT
+  composables. Kotlin compiles.
+- **The warning, on the emulator**: emergency-countdown with the unsplit build logged
+  `Method exceeds compiler instruction limit: 20193 in void
+  com.backtosafety.app.EmergencyScreenKt.EmergencyScreen(…)` five times; with the split build,
+  none, in it or any of the other 13 flows (whole logcat searched). All 14 flows pass with the
+  split build, so the test IDs they find are all still there.
 - **Recomposition** (static, from the generated code and the dex): Emergency's per-second
   `store.timer` is now read only in `EmergencyPart2` (2,405 code units, JIT-compilable), not
   in all 20,193 of `EmergencyScreen`: about an eighth of the code re-runs each second, and
