@@ -33,7 +33,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -41,13 +40,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -109,12 +108,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
+import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.nijii.AppearanceModel
 import uniffi.nijii.AppearanceObserver
@@ -167,223 +166,7 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
         modifier = modifier.fillMaxSize().background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Spacer(Modifier.height(20.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = translate("common:back"),
-                            tint = Tokens.tint,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(4.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Spacer(Modifier.height(0.dp))
-                        }
-                        Column(
-                            modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(4.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Spacer(Modifier.height(0.dp))
-                        }
-                        Column(
-                            modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(4.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Spacer(Modifier.height(0.dp))
-                        }
-                        Column(
-                            modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border).border(1.dp, Tokens.border, RoundedCornerShape(4.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Spacer(Modifier.height(0.dp))
-                        }
-                    }
-                    Spacer(Modifier.width(44.dp))
-                }
-                Spacer(Modifier.height(32.dp))
-            }
-            Text(
-                text = translate("onboarding:appearance.title"),
-                style = Tokens.title,
-                color = Tokens.text,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = translate("onboarding:appearance.subtitle"),
-                style = Tokens.body,
-                color = Tokens.textSecondaryDim,
-            )
-            Spacer(Modifier.height(32.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = translate("onboarding:appearance.heightLabel"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.text,
-                        )
-                        var heightField by remember { mutableStateOf(TextFieldValue(store.height, TextRange(store.height.length))) }
-                        if (heightField.text != store.height) heightField = TextFieldValue(store.height, TextRange(store.height.length))
-                        BasicTextField(
-                            value = heightField,
-                            onValueChange = { heightField = it; store.model.setHeight(it.text); store.model.formatHeight() },
-                            singleLine = true,
-                            textStyle = Tokens.inputSmall.copy(color = Tokens.text),
-                            cursorBrush = SolidColor(Tokens.text),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-height").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                            decorationBox = { inner ->
-                                Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                    if (store.height.isEmpty()) Text(translate("onboarding:appearance.heightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
-                                    inner()
-                                }
-                            }
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = translate("onboarding:appearance.weightLabel"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.text,
-                        )
-                        var weightField by remember { mutableStateOf(TextFieldValue(store.weight, TextRange(store.weight.length))) }
-                        if (weightField.text != store.weight) weightField = TextFieldValue(store.weight, TextRange(store.weight.length))
-                        BasicTextField(
-                            value = weightField,
-                            onValueChange = { weightField = it; store.model.setWeight(it.text); store.model.formatWeight() },
-                            singleLine = true,
-                            textStyle = Tokens.inputSmall.copy(color = Tokens.text),
-                            cursorBrush = SolidColor(Tokens.text),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-weight").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                            decorationBox = { inner ->
-                                Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                    if (store.weight.isEmpty()) Text(translate("onboarding:appearance.weightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
-                                    inner()
-                                }
-                            }
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = translate("onboarding:appearance.hairLabel"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.text,
-                        )
-                        BasicTextField(
-                            value = store.hair,
-                            onValueChange = { store.model.setHair(it) },
-                            singleLine = true,
-                            textStyle = Tokens.inputSmall.copy(color = Tokens.text),
-                            cursorBrush = SolidColor(Tokens.text),
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-hair").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                            decorationBox = { inner ->
-                                Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                    if (store.hair.isEmpty()) Text(translate("onboarding:appearance.hairPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
-                                    inner()
-                                }
-                            }
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = translate("onboarding:appearance.eyeLabel"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.text,
-                        )
-                        BasicTextField(
-                            value = store.eyes,
-                            onValueChange = { store.model.setEyes(it) },
-                            singleLine = true,
-                            textStyle = Tokens.inputSmall.copy(color = Tokens.text),
-                            cursorBrush = SolidColor(Tokens.text),
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-eyes").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                            decorationBox = { inner ->
-                                Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                    if (store.eyes.isEmpty()) Text(translate("onboarding:appearance.eyePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
-                                    inner()
-                                }
-                            }
-                        )
-                    }
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = translate("onboarding:appearance.marksLabel"),
-                        style = Tokens.bodyBold,
-                        color = Tokens.text,
-                    )
-                    BasicTextField(
-                        value = store.marks,
-                        onValueChange = { store.model.setMarks(it) },
-                        singleLine = false,
-                        textStyle = Tokens.inputSmall.copy(color = Tokens.text),
-                        cursorBrush = SolidColor(Tokens.text),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("onboarding-appearance-marks").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                        decorationBox = { inner ->
-                            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                if (store.marks.isEmpty()) Text(translate("onboarding:appearance.marksPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
-                                inner()
-                            }
-                        }
-                    )
-                }
-            }
-            Spacer(Modifier.height(20.dp))
-        }
+        AppearancePart4(store)
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -411,5 +194,249 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
                 )
             }
         }
+    }
+}
+
+/** AppearanceScreen's piece. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.AppearancePart1(store: AppearanceStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = translate("common:back"),
+                tint = Tokens.tint,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(4.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Spacer(Modifier.height(0.dp))
+            }
+            Column(
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(4.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Spacer(Modifier.height(0.dp))
+            }
+            Column(
+                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(4.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Spacer(Modifier.height(0.dp))
+            }
+            Column(
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border).border(1.dp, Tokens.border, RoundedCornerShape(4.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Spacer(Modifier.height(0.dp))
+            }
+        }
+        Spacer(Modifier.width(44.dp))
+    }
+}
+
+/** AppearanceScreen's piece with `onboarding-appearance-height`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = translate("onboarding:appearance.heightLabel"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            var heightField by remember { mutableStateOf(TextFieldValue(store.height, TextRange(store.height.length))) }
+            if (heightField.text != store.height) heightField = TextFieldValue(store.height, TextRange(store.height.length))
+            BasicTextField(
+                value = heightField,
+                onValueChange = { heightField = it; store.model.setHeight(it.text); store.model.formatHeight() },
+                singleLine = true,
+                textStyle = Tokens.inputSmall.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-height").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.height.isEmpty()) Text(translate("onboarding:appearance.heightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = translate("onboarding:appearance.weightLabel"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            var weightField by remember { mutableStateOf(TextFieldValue(store.weight, TextRange(store.weight.length))) }
+            if (weightField.text != store.weight) weightField = TextFieldValue(store.weight, TextRange(store.weight.length))
+            BasicTextField(
+                value = weightField,
+                onValueChange = { weightField = it; store.model.setWeight(it.text); store.model.formatWeight() },
+                singleLine = true,
+                textStyle = Tokens.inputSmall.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-weight").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.weight.isEmpty()) Text(translate("onboarding:appearance.weightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+        }
+    }
+}
+
+/** AppearanceScreen's piece with `onboarding-appearance-hair`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = translate("onboarding:appearance.hairLabel"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            BasicTextField(
+                value = store.hair,
+                onValueChange = { store.model.setHair(it) },
+                singleLine = true,
+                textStyle = Tokens.inputSmall.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-hair").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.hair.isEmpty()) Text(translate("onboarding:appearance.hairPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = translate("onboarding:appearance.eyeLabel"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            BasicTextField(
+                value = store.eyes,
+                onValueChange = { store.model.setEyes(it) },
+                singleLine = true,
+                textStyle = Tokens.inputSmall.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-eyes").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.eyes.isEmpty()) Text(translate("onboarding:appearance.eyePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+        }
+    }
+}
+
+/** AppearanceScreen's piece with `onboarding-appearance-height`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Spacer(Modifier.height(20.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            AppearancePart1(store)
+            Spacer(Modifier.height(32.dp))
+        }
+        Text(
+            text = translate("onboarding:appearance.title"),
+            style = Tokens.title,
+            color = Tokens.text,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = translate("onboarding:appearance.subtitle"),
+            style = Tokens.body,
+            color = Tokens.textSecondaryDim,
+        )
+        Spacer(Modifier.height(32.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            AppearancePart2(store)
+            AppearancePart3(store)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = translate("onboarding:appearance.marksLabel"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.text,
+                )
+                BasicTextField(
+                    value = store.marks,
+                    onValueChange = { store.model.setMarks(it) },
+                    singleLine = false,
+                    textStyle = Tokens.inputSmall.copy(color = Tokens.text),
+                    cursorBrush = SolidColor(Tokens.text),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("onboarding-appearance-marks").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                    decorationBox = { inner ->
+                        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                            if (store.marks.isEmpty()) Text(translate("onboarding:appearance.marksPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                            inner()
+                        }
+                    }
+                )
+            }
+        }
+        Spacer(Modifier.height(20.dp))
     }
 }

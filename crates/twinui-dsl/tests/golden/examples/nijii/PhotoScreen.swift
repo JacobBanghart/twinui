@@ -71,141 +71,7 @@ struct PhotoScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 20)
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 0) {
-                            VStack(alignment: .center, spacing: 8) {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(Tokens.tint)
-                                    .accessibilityLabel(translate(key: "common:back"))
-                            }
-                                .padding(0)
-                                .frame(width: 44, height: 44)
-                                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: 0))
-                                .onTapGesture { store.model.back() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                            HStack(spacing: 8) {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Color.clear.frame(height: 0)
-                                }
-                                    .padding(0)
-                                    .frame(width: 8, height: 8)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Color.clear.frame(height: 0)
-                                }
-                                    .padding(0)
-                                    .frame(width: 24, height: 8)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Color.clear.frame(height: 0)
-                                }
-                                    .padding(0)
-                                    .frame(width: 8, height: 8)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Color.clear.frame(height: 0)
-                                }
-                                    .padding(0)
-                                    .frame(width: 8, height: 8)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
-                            }
-                                .frame(maxWidth: .infinity)
-                            Color.clear.frame(width: 44)
-                        }
-                        Color.clear.frame(height: 32)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(translate(key: "onboarding:photo.title"))
-                        .font(Tokens.title)
-                        .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.titleTracking)
-                    Color.clear.frame(height: 8)
-                    Text(translate(key: "onboarding:photo.subtitle"))
-                        .font(Tokens.body)
-                        .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyTracking)
-                    Color.clear.frame(height: 24)
-                    HStack(spacing: 0) {
-                        if store.hasPhoto {
-                            TwinPhoto(path: store.photo, size: 200, shape: Circle(), label: nil)
-                                .accessibilityIdentifier("onboarding-photo-preview")
-                        }
-                        if store.noPhoto {
-                            VStack(alignment: .center, spacing: 8) {
-                                Text("📷")
-                                    .font(Tokens.iconLarge)
-                                    .tracking(Tokens.iconLargeTracking)
-                                Color.clear.frame(height: 8)
-                                Text(translate(key: "onboarding:photo.noPhoto"))
-                                    .font(Tokens.body)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.bodyTracking)
-                            }
-                                .padding(0)
-                                .frame(width: 200, height: 200)
-                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.surface))
-                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
-                        }
-                    }
-                        .frame(maxWidth: .infinity)
-                    Color.clear.frame(height: 24)
-                    VStack(alignment: .leading, spacing: 12) {
-                        VStack(alignment: .center, spacing: 0) {
-                            Text(translate(key: "onboarding:photo.takePhoto"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.primary)
-                                .tracking(Tokens.bodyBoldTracking)
-                        }
-                            .padding(.horizontal, 0).padding(.vertical, 15)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
-                            .contentShape(RoundedRectangle(cornerRadius: 12))
-                            .onTapGesture { store.model.take() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("onboarding-photo-take")
-                        VStack(alignment: .center, spacing: 0) {
-                            Text(translate(key: "onboarding:photo.chooseLibrary"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.primary)
-                                .tracking(Tokens.bodyBoldTracking)
-                        }
-                            .padding(.horizontal, 0).padding(.vertical, 15)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
-                            .contentShape(RoundedRectangle(cornerRadius: 12))
-                            .onTapGesture { store.model.choose() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("onboarding-photo-library")
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Color.clear.frame(height: 24)
-                    Text(translate(key: "onboarding:photo.tip"))
-                        .font(Tokens.note)
-                        .foregroundStyle(Tokens.textDisabled)
-                        .tracking(Tokens.noteTracking)
-                        .italic()
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                }
-                    .padding(.horizontal, 24).padding(.vertical, 0)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-                .background(Tokens.background)
+            PhotoPart2(store: store)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "onboarding:photo.skip"))
@@ -244,6 +110,158 @@ struct PhotoScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Tokens.background)
+    }
+}
+
+/// PhotoScreen's piece.
+private struct PhotoPart1: View {
+    var store: PhotoStore
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .center, spacing: 8) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.tint)
+                    .accessibilityLabel(translate(key: "common:back"))
+            }
+                .padding(0)
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .onTapGesture { store.model.back() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 24, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
+            }
+                .frame(maxWidth: .infinity)
+            Color.clear.frame(width: 44)
+        }
+    }
+}
+
+/// PhotoScreen's piece with `onboarding-photo-preview`.
+private struct PhotoPart2: View {
+    var store: PhotoStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: 20)
+                VStack(alignment: .leading, spacing: 0) {
+                    PhotoPart1(store: store)
+                    Color.clear.frame(height: 32)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(translate(key: "onboarding:photo.title"))
+                    .font(Tokens.title)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.titleTracking)
+                Color.clear.frame(height: 8)
+                Text(translate(key: "onboarding:photo.subtitle"))
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.bodyTracking)
+                Color.clear.frame(height: 24)
+                HStack(spacing: 0) {
+                    if store.hasPhoto {
+                        TwinPhoto(path: store.photo, size: 200, shape: Circle(), label: nil)
+                            .accessibilityIdentifier("onboarding-photo-preview")
+                    }
+                    if store.noPhoto {
+                        VStack(alignment: .center, spacing: 8) {
+                            Text("📷")
+                                .font(Tokens.iconLarge)
+                                .tracking(Tokens.iconLargeTracking)
+                            Color.clear.frame(height: 8)
+                            Text(translate(key: "onboarding:photo.noPhoto"))
+                                .font(Tokens.body)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .tracking(Tokens.bodyTracking)
+                        }
+                            .padding(0)
+                            .frame(width: 200, height: 200)
+                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.surface))
+                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
+                    }
+                }
+                    .frame(maxWidth: .infinity)
+                Color.clear.frame(height: 24)
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .center, spacing: 0) {
+                        Text(translate(key: "onboarding:photo.takePhoto"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.primary)
+                            .tracking(Tokens.bodyBoldTracking)
+                    }
+                        .padding(.horizontal, 0).padding(.vertical, 15)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        .onTapGesture { store.model.take() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("onboarding-photo-take")
+                    VStack(alignment: .center, spacing: 0) {
+                        Text(translate(key: "onboarding:photo.chooseLibrary"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.primary)
+                            .tracking(Tokens.bodyBoldTracking)
+                    }
+                        .padding(.horizontal, 0).padding(.vertical, 15)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        .onTapGesture { store.model.choose() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("onboarding-photo-library")
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear.frame(height: 24)
+                Text(translate(key: "onboarding:photo.tip"))
+                    .font(Tokens.note)
+                    .foregroundStyle(Tokens.textDisabled)
+                    .tracking(Tokens.noteTracking)
+                    .italic()
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
+                .padding(.horizontal, 24).padding(.vertical, 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
             .background(Tokens.background)
     }
 }

@@ -33,7 +33,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -41,13 +40,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -109,12 +108,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
+import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.gallery.RowsModel
 import uniffi.gallery.RowsObserver
@@ -152,10 +151,10 @@ class RowsStore(val model: RowsModel) : RowsObserver {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun RowsScreen(modifier: Modifier = Modifier, store: RowsStore = RowsStore.shared) {
-    LifecycleResumeEffect(store) {
-        store.model.appeared()
-        onPauseOrDispose {}
-    }
+    TwinScreenLifecycle(
+        route = "Rows",
+        onEnter = { store.model.appeared() },
+    )
     LazyColumn(modifier = modifier.fillMaxSize().testTag("rows-list").imePadding(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())) {
         item {
             Column(
@@ -189,6 +188,11 @@ fun RowsScreen(modifier: Modifier = Modifier, store: RowsStore = RowsStore.share
                 ) {
                     Text("Pick")
                 }
+                GalleryRowMark(
+                    text = item,
+                    tap = { store.model.pick(index.toUInt()) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

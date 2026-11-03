@@ -76,154 +76,7 @@ struct ContactScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 20)
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 0) {
-                            VStack(alignment: .center, spacing: 8) {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(Tokens.tint)
-                                    .accessibilityLabel(translate(key: "common:back"))
-                            }
-                                .padding(0)
-                                .frame(width: 44, height: 44)
-                                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: 0))
-                                .onTapGesture { store.model.back() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                            HStack(spacing: 8) {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Color.clear.frame(height: 0)
-                                }
-                                    .padding(0)
-                                    .frame(width: 8, height: 8)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Color.clear.frame(height: 0)
-                                }
-                                    .padding(0)
-                                    .frame(width: 8, height: 8)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Color.clear.frame(height: 0)
-                                }
-                                    .padding(0)
-                                    .frame(width: 8, height: 8)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Color.clear.frame(height: 0)
-                                }
-                                    .padding(0)
-                                    .frame(width: 24, height: 8)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
-                            }
-                                .frame(maxWidth: .infinity)
-                            Color.clear.frame(width: 44)
-                        }
-                        Color.clear.frame(height: 32)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(translate(key: "onboarding:contact.title"))
-                        .font(Tokens.title)
-                        .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.titleTracking)
-                    Color.clear.frame(height: 8)
-                    Text(translate(key: "onboarding:contact.subtitle"))
-                        .font(Tokens.body)
-                        .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyTracking)
-                    Color.clear.frame(height: 32)
-                    VStack(alignment: .leading, spacing: 20) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(translate(key: "onboarding:contact.nameLabel"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                            TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translate(key: "onboarding:contact.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                                .textFieldStyle(.plain)
-                                .font(Tokens.inputSmall)
-                                .foregroundStyle(Tokens.text)
-                                .textInputAutocapitalization(.words)
-                                .padding(.horizontal, 16)
-                                .frame(height: 48)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                .accessibilityIdentifier("onboarding-contact-name")
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(translate(key: "onboarding:contact.phoneLabel"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                            TextField("", text: Binding(get: { store.phone }, set: { store.model.setPhone(value: $0) }), prompt: Text(translate(key: "onboarding:contact.phonePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                                .textFieldStyle(.plain)
-                                .font(Tokens.inputSmall)
-                                .foregroundStyle(Tokens.text)
-                                .keyboardType(.phonePad)
-                                .onChange(of: store.phone) { store.model.formatPhone() }
-                                .padding(.horizontal, 16)
-                                .frame(height: 48)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                .accessibilityIdentifier("onboarding-contact-phone")
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(translate(key: "onboarding:contact.relationshipLabel"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                            TextField("", text: Binding(get: { store.relationship }, set: { store.model.setRelationship(value: $0) }), prompt: Text(translate(key: "onboarding:contact.relationshipPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                                .textFieldStyle(.plain)
-                                .font(Tokens.inputSmall)
-                                .foregroundStyle(Tokens.text)
-                                .textInputAutocapitalization(.words)
-                                .padding(.horizontal, 16)
-                                .frame(height: 48)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                .accessibilityIdentifier("onboarding-contact-relationship")
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if store.hasError {
-                            Text(store.error)
-                                .font(Tokens.note)
-                                .foregroundStyle(Tokens.error)
-                                .tracking(Tokens.noteTracking)
-                        }
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Color.clear.frame(height: 24)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(translate(key: "onboarding:contact.infoBox.title"))
-                            .font(Tokens.bodyBold)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
-                        Color.clear.frame(height: 8)
-                        Text(translate(key: "onboarding:contact.infoBox.body"))
-                            .font(Tokens.info)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.infoTracking)
-                    }
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                    Color.clear.frame(height: 20)
-                }
-                    .padding(.horizontal, 24).padding(.vertical, 0)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-                .background(Tokens.background)
+            ContactPart3(store: store)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "onboarding:contact.skip"))
@@ -261,6 +114,180 @@ struct ContactScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Tokens.background)
+    }
+}
+
+/// ContactScreen's piece.
+private struct ContactPart1: View {
+    var store: ContactStore
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .center, spacing: 8) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.tint)
+                    .accessibilityLabel(translate(key: "common:back"))
+            }
+                .padding(0)
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .onTapGesture { store.model.back() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 24, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
+            }
+                .frame(maxWidth: .infinity)
+            Color.clear.frame(width: 44)
+        }
+    }
+}
+
+/// ContactScreen's piece with `onboarding-contact-name`.
+private struct ContactPart2: View {
+    var store: ContactStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(translate(key: "onboarding:contact.nameLabel"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translate(key: "onboarding:contact.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    .textFieldStyle(.plain)
+                    .font(Tokens.inputSmall)
+                    .foregroundStyle(Tokens.text)
+                    .textInputAutocapitalization(.words)
+                    .padding(.horizontal, 16)
+                    .frame(height: 48)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .accessibilityIdentifier("onboarding-contact-name")
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(translate(key: "onboarding:contact.phoneLabel"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                TextField("", text: Binding(get: { store.phone }, set: { store.model.setPhone(value: $0) }), prompt: Text(translate(key: "onboarding:contact.phonePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    .textFieldStyle(.plain)
+                    .font(Tokens.inputSmall)
+                    .foregroundStyle(Tokens.text)
+                    .keyboardType(.phonePad)
+                    .onChange(of: store.phone) { store.model.formatPhone() }
+                    .padding(.horizontal, 16)
+                    .frame(height: 48)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .accessibilityIdentifier("onboarding-contact-phone")
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(translate(key: "onboarding:contact.relationshipLabel"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                TextField("", text: Binding(get: { store.relationship }, set: { store.model.setRelationship(value: $0) }), prompt: Text(translate(key: "onboarding:contact.relationshipPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    .textFieldStyle(.plain)
+                    .font(Tokens.inputSmall)
+                    .foregroundStyle(Tokens.text)
+                    .textInputAutocapitalization(.words)
+                    .padding(.horizontal, 16)
+                    .frame(height: 48)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .accessibilityIdentifier("onboarding-contact-relationship")
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if store.hasError {
+                Text(store.error)
+                    .font(Tokens.note)
+                    .foregroundStyle(Tokens.error)
+                    .tracking(Tokens.noteTracking)
+            }
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// ContactScreen's piece with `onboarding-contact-name`.
+private struct ContactPart3: View {
+    var store: ContactStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: 20)
+                VStack(alignment: .leading, spacing: 0) {
+                    ContactPart1(store: store)
+                    Color.clear.frame(height: 32)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(translate(key: "onboarding:contact.title"))
+                    .font(Tokens.title)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.titleTracking)
+                Color.clear.frame(height: 8)
+                Text(translate(key: "onboarding:contact.subtitle"))
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.bodyTracking)
+                Color.clear.frame(height: 32)
+                ContactPart2(store: store)
+                Color.clear.frame(height: 24)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "onboarding:contact.infoBox.title"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 8)
+                    Text(translate(key: "onboarding:contact.infoBox.body"))
+                        .font(Tokens.info)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.infoTracking)
+                }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                Color.clear.frame(height: 20)
+            }
+                .padding(.horizontal, 24).padding(.vertical, 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
             .background(Tokens.background)
     }
 }

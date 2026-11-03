@@ -33,7 +33,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -41,13 +40,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -109,12 +108,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
+import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.nijii.WelcomeModel
 import uniffi.nijii.WelcomeObserver
@@ -158,316 +157,17 @@ class WelcomeStore(val model: WelcomeModel) : WelcomeObserver {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeStore.shared) {
-    LifecycleResumeEffect(store) {
-        store.model.appeared()
-        onPauseOrDispose {}
-    }
+    TwinScreenLifecycle(
+        route = "Welcome",
+        onEnter = { store.model.appeared() },
+    )
     @Suppress("NAME_SHADOWING")
     val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
     Column(
         modifier = modifier.fillMaxSize().background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        val scrolledScroll = rememberScrollState()
-        LaunchedEffect(scrolledScroll) { androidx.compose.runtime.snapshotFlow { scrolledScroll.value > 10 }.collect { store.model.setScrolled(it) } }
-        Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(scrolledScroll).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Spacer(Modifier.height(24.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.twin_asset_logo_full),
-                    contentDescription = null,
-                    modifier = Modifier.size(180.dp),
-                    contentScale = ContentScale.Crop,
-                )
-                Spacer(Modifier.height(24.dp))
-                Text(
-                    text = translate("onboarding:welcome.title"),
-                    style = Tokens.welcomeTitle,
-                    color = Tokens.text,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = translate("onboarding:welcome.description"),
-                    style = Tokens.bodyLarge,
-                    color = Tokens.textSecondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            Spacer(Modifier.height(32.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).border(1.dp, Tokens.featureBg, RoundedCornerShape(12.dp)).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = "⏱️",
-                                style = Tokens.emoji,
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = translate("onboarding:welcome.features.timer.title"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Text(
-                                text = translate("onboarding:welcome.features.timer.description"),
-                                style = Tokens.body,
-                                color = Tokens.textSecondary,
-                            )
-                        }
-                    }
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).border(1.dp, Tokens.featureBg, RoundedCornerShape(12.dp)).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = "📋",
-                                style = Tokens.emoji,
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = translate("onboarding:welcome.features.readout.title"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Text(
-                                text = translate("onboarding:welcome.features.readout.description"),
-                                style = Tokens.body,
-                                color = Tokens.textSecondary,
-                            )
-                        }
-                    }
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).border(1.dp, Tokens.featureBg, RoundedCornerShape(12.dp)).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = "🔒",
-                                style = Tokens.emoji,
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = translate("onboarding:welcome.features.privacy.title"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Text(
-                                text = translate("onboarding:welcome.features.privacy.description"),
-                                style = Tokens.body,
-                                color = Tokens.textSecondary,
-                            )
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(32.dp))
-            Text(
-                text = translate("onboarding:welcome.themeLabel").uppercase(),
-                style = Tokens.caption,
-                color = Tokens.textDisabled,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.sp,
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (store.themeIsLight) {
-                    Column(
-                        modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "☀️",
-                                style = Tokens.emojiSmall,
-                            )
-                            Text(
-                                text = translate("onboarding:welcome.themeOptions.light"),
-                                style = Tokens.bodyLarge,
-                                color = Tokens.tint,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).border(2.dp, Tokens.clear, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "☀️",
-                                style = Tokens.emojiSmall,
-                            )
-                            Text(
-                                text = translate("onboarding:welcome.themeOptions.light"),
-                                style = Tokens.bodyLarge,
-                                color = Tokens.textSecondary,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
-                }
-                if (store.themeIsDark) {
-                    Column(
-                        modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "🌙",
-                                style = Tokens.emojiSmall,
-                            )
-                            Text(
-                                text = translate("onboarding:welcome.themeOptions.dark"),
-                                style = Tokens.bodyLarge,
-                                color = Tokens.tint,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).border(2.dp, Tokens.clear, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "🌙",
-                                style = Tokens.emojiSmall,
-                            )
-                            Text(
-                                text = translate("onboarding:welcome.themeOptions.dark"),
-                                style = Tokens.bodyLarge,
-                                color = Tokens.textSecondary,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
-                }
-                if (store.themeIsSystem) {
-                    Column(
-                        modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "📱",
-                                style = Tokens.emojiSmall,
-                            )
-                            Text(
-                                text = translate("onboarding:welcome.themeOptions.auto"),
-                                style = Tokens.bodyLarge,
-                                color = Tokens.tint,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).border(2.dp, Tokens.clear, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "📱",
-                                style = Tokens.emojiSmall,
-                            )
-                            Text(
-                                text = translate("onboarding:welcome.themeOptions.auto"),
-                                style = Tokens.bodyLarge,
-                                color = Tokens.textSecondary,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        WelcomePart5(store)
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -502,6 +202,340 @@ fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeSt
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+/** WelcomeScreen's piece. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).border(1.dp, Tokens.featureBg, RoundedCornerShape(12.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "⏱️",
+                        style = Tokens.emoji,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = translate("onboarding:welcome.features.timer.title"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.text,
+                    )
+                    Text(
+                        text = translate("onboarding:welcome.features.timer.description"),
+                        style = Tokens.body,
+                        color = Tokens.textSecondary,
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).border(1.dp, Tokens.featureBg, RoundedCornerShape(12.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "📋",
+                        style = Tokens.emoji,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = translate("onboarding:welcome.features.readout.title"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.text,
+                    )
+                    Text(
+                        text = translate("onboarding:welcome.features.readout.description"),
+                        style = Tokens.body,
+                        color = Tokens.textSecondary,
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).border(1.dp, Tokens.featureBg, RoundedCornerShape(12.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "🔒",
+                        style = Tokens.emoji,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = translate("onboarding:welcome.features.privacy.title"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.text,
+                    )
+                    Text(
+                        text = translate("onboarding:welcome.features.privacy.description"),
+                        style = Tokens.body,
+                        color = Tokens.textSecondary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** WelcomeScreen's piece with `onboarding-welcome-theme-light`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun RowScope.WelcomePart2(store: WelcomeStore) {
+    if (store.themeIsLight) {
+        Column(
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "☀️",
+                    style = Tokens.emojiSmall,
+                )
+                Text(
+                    text = translate("onboarding:welcome.themeOptions.light"),
+                    style = Tokens.bodyLarge,
+                    color = Tokens.tint,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).border(2.dp, Tokens.clear, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "☀️",
+                    style = Tokens.emojiSmall,
+                )
+                Text(
+                    text = translate("onboarding:welcome.themeOptions.light"),
+                    style = Tokens.bodyLarge,
+                    color = Tokens.textSecondary,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+/** WelcomeScreen's piece with `onboarding-welcome-theme-dark`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun RowScope.WelcomePart3(store: WelcomeStore) {
+    if (store.themeIsDark) {
+        Column(
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "🌙",
+                    style = Tokens.emojiSmall,
+                )
+                Text(
+                    text = translate("onboarding:welcome.themeOptions.dark"),
+                    style = Tokens.bodyLarge,
+                    color = Tokens.tint,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).border(2.dp, Tokens.clear, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "🌙",
+                    style = Tokens.emojiSmall,
+                )
+                Text(
+                    text = translate("onboarding:welcome.themeOptions.dark"),
+                    style = Tokens.bodyLarge,
+                    color = Tokens.textSecondary,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+/** WelcomeScreen's piece with `onboarding-welcome-theme-system`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun RowScope.WelcomePart4(store: WelcomeStore) {
+    if (store.themeIsSystem) {
+        Column(
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "📱",
+                    style = Tokens.emojiSmall,
+                )
+                Text(
+                    text = translate("onboarding:welcome.themeOptions.auto"),
+                    style = Tokens.bodyLarge,
+                    color = Tokens.tint,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).border(2.dp, Tokens.clear, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "📱",
+                    style = Tokens.emojiSmall,
+                )
+                Text(
+                    text = translate("onboarding:welcome.themeOptions.auto"),
+                    style = Tokens.bodyLarge,
+                    color = Tokens.textSecondary,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+/** WelcomeScreen's piece with `onboarding-welcome-theme-light`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.WelcomePart5(store: WelcomeStore) {
+    val scrolledScroll = rememberScrollState()
+    LaunchedEffect(scrolledScroll) { androidx.compose.runtime.snapshotFlow { scrolledScroll.value > 10 }.collect { store.model.setScrolled(it) } }
+    Column(
+        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(scrolledScroll).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Spacer(Modifier.height(24.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.twin_asset_logo_full),
+                contentDescription = null,
+                modifier = Modifier.size(180.dp),
+                contentScale = ContentScale.Crop,
+            )
+            Spacer(Modifier.height(24.dp))
+            Text(
+                text = translate("onboarding:welcome.title"),
+                style = Tokens.welcomeTitle,
+                color = Tokens.text,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = translate("onboarding:welcome.description"),
+                style = Tokens.bodyLarge,
+                color = Tokens.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Spacer(Modifier.height(32.dp))
+        WelcomePart1(store)
+        Spacer(Modifier.height(32.dp))
+        Text(
+            text = translate("onboarding:welcome.themeLabel").uppercase(),
+            style = Tokens.caption,
+            color = Tokens.textDisabled,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp,
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            WelcomePart2(store)
+            WelcomePart3(store)
+            WelcomePart4(store)
         }
     }
 }

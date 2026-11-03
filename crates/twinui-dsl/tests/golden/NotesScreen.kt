@@ -33,7 +33,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -41,13 +40,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -109,12 +108,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
+import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
 import dev.twinui.notes.core.NotesModel
 import dev.twinui.notes.core.NotesObserver
@@ -143,6 +142,8 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         private set
     var paused: Boolean by mutableStateOf(model.paused())
         private set
+    var focusMinutes: Double by mutableStateOf(model.focusMinutes())
+        private set
     var hasNotes: Boolean by mutableStateOf(model.hasNotes())
         private set
     var summary: String by mutableStateOf(model.summary())
@@ -162,6 +163,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
                 "draft" -> this.draft = model.draft()
                 "notes" -> this.notes = model.notes()
                 "paused" -> this.paused = model.paused()
+                "focus_minutes" -> this.focusMinutes = model.focusMinutes()
                 "has_notes" -> this.hasNotes = model.hasNotes()
                 "summary" -> this.summary = model.summary()
                 "latest" -> this.latest = model.latest()
@@ -180,10 +182,10 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.shared) {
-    LifecycleResumeEffect(store) {
-        store.model.appeared()
-        onPauseOrDispose {}
-    }
+    TwinScreenLifecycle(
+        route = "Notes",
+        onResume = { store.model.appeared() },
+    )
     LazyColumn(modifier = modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())) {
         item {
             Column(
@@ -243,6 +245,13 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     Text("Pause orbits", modifier = Modifier.weight(1f))
                     Switch(checked = store.paused, onCheckedChange = null)
                 }
+                FocusSlider(
+                    minutes = store.focusMinutes,
+                    onMinutesChange = { store.model.setFocusMinutes(it) },
+                    longest = 30.0,
+                    label = "Focus length",
+                    modifier = Modifier.fillMaxWidth().testTag("notes-focus-length"),
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
@@ -256,7 +265,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     TextButton(
                         onClick = { store.model.focus() },
                     ) {
-                        Text("Focus 1 min")
+                        Text("Focus")
                     }
                     TextButton(
                         onClick = { store.model.stopFocus() },

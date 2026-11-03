@@ -71,69 +71,7 @@ struct CompleteScreen: View {
                         Color.clear.frame(height: 32)
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(translate(key: "onboarding:complete.addMoreLater"))
-                            .font(Tokens.title)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.titleTracking)
-                        Color.clear.frame(height: 0)
-                        HStack(spacing: 0) {
-                            Rectangle().fill(Tokens.border).frame(width: 3)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(translate(key: "onboarding:complete.nextSteps.details"))
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.bodyBoldTracking)
-                            }
-                                .padding(8)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        HStack(spacing: 0) {
-                            Rectangle().fill(Tokens.border).frame(width: 3)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(translate(key: "onboarding:complete.nextSteps.deescalation"))
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.bodyBoldTracking)
-                            }
-                                .padding(8)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        HStack(spacing: 0) {
-                            Rectangle().fill(Tokens.border).frame(width: 3)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(translate(key: "onboarding:complete.nextSteps.destinations"))
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.bodyBoldTracking)
-                            }
-                                .padding(8)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        HStack(spacing: 0) {
-                            Rectangle().fill(Tokens.border).frame(width: 3)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(translate(key: "onboarding:complete.nextSteps.contacts"))
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.bodyBoldTracking)
-                            }
-                                .padding(8)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        HStack(spacing: 0) {
-                            Rectangle().fill(Tokens.border).frame(width: 3)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(translate(key: "onboarding:complete.nextSteps.checklist"))
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.bodyBoldTracking)
-                            }
-                                .padding(8)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    CompletePart1(store: store)
                 }
                     .padding(.horizontal, 24).padding(.vertical, 0)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,5 +100,76 @@ struct CompleteScreen: View {
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
+    }
+}
+
+/// CompleteScreen's piece.
+private struct CompletePart1: View {
+    var store: CompleteStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(translate(key: "onboarding:complete.addMoreLater"))
+                .font(Tokens.title)
+                .foregroundStyle(Tokens.text)
+                .tracking(Tokens.titleTracking)
+            Color.clear.frame(height: 0)
+            HStack(spacing: 0) {
+                Rectangle().fill(Tokens.border).frame(width: 3)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "onboarding:complete.nextSteps.details"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 0) {
+                Rectangle().fill(Tokens.border).frame(width: 3)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "onboarding:complete.nextSteps.deescalation"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 0) {
+                Rectangle().fill(Tokens.border).frame(width: 3)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "onboarding:complete.nextSteps.destinations"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 0) {
+                Rectangle().fill(Tokens.border).frame(width: 3)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "onboarding:complete.nextSteps.contacts"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 0) {
+                Rectangle().fill(Tokens.border).frame(width: 3)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "onboarding:complete.nextSteps.checklist"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

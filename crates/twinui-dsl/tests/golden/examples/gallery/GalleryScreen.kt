@@ -33,7 +33,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -41,13 +40,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -109,12 +108,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
+import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.gallery.GalleryModel
 import uniffi.gallery.GalleryObserver
@@ -299,23 +298,17 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GalleryStore.shared) {
-    LifecycleResumeEffect(store) {
-        store.model.appeared()
-        onPauseOrDispose {}
-    }
-    LifecycleStartEffect(store) {
-        onStopOrDispose { store.model.left() }
-    }
+    TwinScreenLifecycle(
+        route = "Gallery",
+        onEnter = { store.model.appeared() },
+        onExit = { store.model.left() },
+        onStart = { store.model.started() },
+        onStop = { store.model.stopped() },
+        onResume = { store.model.resumed() },
+        onPause = { store.model.paused() },
+        onTick = { store.model.tick() },
+    )
     BackHandler { store.model.back() }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(store) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                store.model.tick()
-                delay(1000)
-            }
-        }
-    }
     val scrolledScroll = rememberScrollState()
     LaunchedEffect(scrolledScroll) { androidx.compose.runtime.snapshotFlow { scrolledScroll.value > 10 }.collect { store.model.setScrolled(it) } }
     Column(
@@ -713,46 +706,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             style = Tokens.label,
             color = Tokens.muted,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Info,
-                contentDescription = "Info",
-                modifier = Modifier.size(20.dp).testTag("gallery-icon"),
-            )
-            Icon(
-                imageVector = Icons.Filled.Brush,
-                contentDescription = translate("gallery:brush"),
-                tint = Tokens.accent,
-                modifier = Modifier.size(28.dp),
-            )
-            Icon(
-                imageVector = twinIcon(store.symbol),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Image(
-                painter = painterResource(R.drawable.twin_asset_swatch),
-                contentDescription = "Swatch",
-                modifier = Modifier.size(40.dp).testTag("gallery-image"),
-                contentScale = ContentScale.Crop,
-            )
-            Image(
-                painter = painterResource(R.drawable.twin_asset_swatch),
-                contentDescription = translate("gallery:swatch"),
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
-                contentScale = ContentScale.Crop,
-            )
-            Image(
-                painter = painterResource(R.drawable.twin_asset_swatch),
-                contentDescription = null,
-                modifier = Modifier.size(48.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop,
-            )
-        }
+        GalleryPart1(store)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -795,6 +749,16 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
             Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.primary))
         }
+        GalleryBadge(
+            value = store.ratio,
+            caption = store.summary,
+            on = store.on,
+            onOnChange = { store.model.setOn(it) },
+            tap = { store.model.show() },
+            words = "Badge",
+            size = 24.0,
+            modifier = Modifier.fillMaxWidth().testTag("gallery-native"),
+        )
         HorizontalDivider(Modifier, thickness = 1.dp, color = DividerDefaults.color)
         Spacer(Modifier.height(16.dp).testTag("gallery-gap"))
         Text(
@@ -803,45 +767,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             color = Tokens.muted,
         )
         if (store.hasTiles) {
-            TwinReorderable(store.tiles, onMove = { from, to -> store.model.moved(from.toUInt(), to.toUInt()) }) { index, tile ->
-                Column(Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().testTag(tile.title),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = tile.title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = (tile.note ?: ""),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = tile.score.toString(),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = tile.weight.toString(),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        if (tile.done) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = "Done",
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        TextButton(
-                            onClick = { store.model.remove(index.toUInt()) },
-                        ) {
-                            Text("✕", modifier = Modifier.clearAndSetSemantics { contentDescription = "Remove" })
-                        }
-                    }
-                }
-            }
+            GalleryPart2(store)
         }
         store.words.forEach { word ->
             Text(
@@ -889,6 +815,102 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** GalleryScreen's piece with `gallery-icon`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart1(store: GalleryStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Info,
+            contentDescription = "Info",
+            modifier = Modifier.size(20.dp).testTag("gallery-icon"),
+        )
+        Icon(
+            imageVector = Icons.Filled.Brush,
+            contentDescription = translate("gallery:brush"),
+            tint = Tokens.accent,
+            modifier = Modifier.size(28.dp),
+        )
+        Icon(
+            imageVector = twinIcon(store.symbol),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+        Image(
+            painter = painterResource(R.drawable.twin_asset_swatch),
+            contentDescription = "Swatch",
+            modifier = Modifier.size(40.dp).testTag("gallery-image"),
+            contentScale = ContentScale.Crop,
+        )
+        Image(
+            painter = painterResource(R.drawable.twin_asset_swatch),
+            contentDescription = translate("gallery:swatch"),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+            contentScale = ContentScale.Crop,
+        )
+        Image(
+            painter = painterResource(R.drawable.twin_asset_swatch),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp).clip(CircleShape),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+/** GalleryScreen's piece. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart2(store: GalleryStore) {
+    TwinReorderable(store.tiles, onMove = { from, to -> store.model.moved(from.toUInt(), to.toUInt()) }) { index, tile ->
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().testTag(tile.title),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = tile.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = (tile.note ?: ""),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = tile.score.toString(),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = tile.weight.toString(),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (tile.done) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = "Done",
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                TextButton(
+                    onClick = { store.model.remove(index.toUInt()) },
+                ) {
+                    Text("✕", modifier = Modifier.clearAndSetSemantics { contentDescription = "Remove" })
+                }
+                GalleryRowMark(
+                    text = tile.title,
+                    tap = { store.model.remove(index.toUInt()) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

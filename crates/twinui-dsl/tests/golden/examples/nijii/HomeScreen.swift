@@ -108,8 +108,6 @@ private final class HomeObserverRelay: HomeObserver, @unchecked Sendable {
 
 struct HomeScreen: View {
     var store: HomeStore = .shared
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ScrollView {
@@ -132,264 +130,19 @@ struct HomeScreen: View {
                             .lineLimit(1)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    ZStack(alignment: .bottomTrailing) {
-                        if store.hasPhoto {
-                            VStack(alignment: .center, spacing: 8) {
-                                TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: nil)
-                                    .accessibilityIdentifier("home-photo")
-                            }
-                                .padding(0)
-                                .frame(width: 56, height: 56)
-                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.clear))
-                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.clear, lineWidth: 0))
-                                .contentShape(RoundedRectangle(cornerRadius: 9999))
-                                .onTapGesture { store.model.openProfile() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                        }
-                        if store.noPhoto {
-                            VStack(alignment: .center, spacing: 8) {
-                                Image(systemName: "person.fill")
-                                    .font(.system(size: 28))
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .accessibilityHidden(true)
-                            }
-                                .padding(0)
-                                .frame(width: 56, height: 56)
-                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: 9999))
-                                .onTapGesture { store.model.openProfile() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                        }
-                        VStack(alignment: .center, spacing: 8) {
-                            Image(systemName: "pencil")
-                                .font(.system(size: 10))
-                                .foregroundStyle(Tokens.onPrimary)
-                                .accessibilityHidden(true)
-                        }
-                            .padding(0)
-                            .frame(width: 20, height: 20)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.tint))
-                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
-                    }
-                        .accessibilityIdentifier("home-profile")
+                    HomePart1(store: store)
                 }
                 Color.clear.frame(height: 24)
                 if store.emergency {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 12) {
-                            VStack(alignment: .center, spacing: 8) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .font(.system(size: 28))
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .accessibilityHidden(true)
-                            }
-                                .padding(0)
-                                .frame(width: 44, height: 44)
-                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
-                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(store.buttonTitle)
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .tracking(Tokens.bodyBoldTracking)
-                                Text(store.buttonSubtitle)
-                                    .font(Tokens.caption)
-                                    .foregroundStyle(Tokens.onPrimarySoft)
-                                    .tracking(Tokens.captionTracking)
-                            }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 20))
-                                .foregroundStyle(Tokens.onPrimaryFaint)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                        .padding(.horizontal, 24).padding(.vertical, 16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background {
-                            ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 16).fill(Tokens.emergencyActive)
-                                GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
-                            }
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                        }
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.clear, lineWidth: 1))
-                        .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                        .contentShape(RoundedRectangle(cornerRadius: 16))
-                        .onTapGesture { store.model.openEmergency() }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(store.buttonLabel)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("home-start-emergency")
+                    HomePart2(store: store)
                 } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 12) {
-                            VStack(alignment: .center, spacing: 8) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .font(.system(size: 28))
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .accessibilityHidden(true)
-                            }
-                                .padding(0)
-                                .frame(width: 44, height: 44)
-                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
-                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(store.buttonTitle)
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .tracking(Tokens.bodyBoldTracking)
-                                Text(store.buttonSubtitle)
-                                    .font(Tokens.caption)
-                                    .foregroundStyle(Tokens.onPrimarySoft)
-                                    .tracking(Tokens.captionTracking)
-                            }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 20))
-                                .foregroundStyle(Tokens.onPrimaryFaint)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                        .padding(.horizontal, 24).padding(.vertical, 16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background {
-                            ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 16).fill(Tokens.emergencyIdle)
-                                GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
-                            }
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                        }
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.clear, lineWidth: 1))
-                        .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                        .contentShape(RoundedRectangle(cornerRadius: 16))
-                        .onTapGesture { store.model.openEmergency() }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(store.buttonLabel)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("home-start-emergency")
+                    HomePart3(store: store)
                 }
                 Color.clear.frame(height: 16)
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        VStack(alignment: .center, spacing: 8) {
-                            Text("📞")
-                                .font(Tokens.emoji)
-                                .tracking(Tokens.emojiTracking)
-                        }
-                            .padding(0)
-                            .frame(width: 44, height: 44)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                        Color.clear.frame(height: 8)
-                        Text(translate(key: "home:quickActions.contacts"))
-                            .font(Tokens.bodyBold)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
-                        Color.clear.frame(height: 4)
-                        Text(store.contactsSubtitle)
-                            .font(Tokens.caption)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.captionTracking)
-                    }
-                        .padding(17)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                        .onTapGesture { store.model.openContacts() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("home-contacts")
-                    VStack(alignment: .center, spacing: 0) {
-                        VStack(alignment: .center, spacing: 8) {
-                            Text("📍")
-                                .font(Tokens.emoji)
-                                .tracking(Tokens.emojiTracking)
-                        }
-                            .padding(0)
-                            .frame(width: 44, height: 44)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                        Color.clear.frame(height: 8)
-                        Text(translate(key: "home:quickActions.places"))
-                            .font(Tokens.bodyBold)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
-                        Color.clear.frame(height: 4)
-                        Text(translate(key: "home:quickActions.placesSubtitle"))
-                            .font(Tokens.caption)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.captionTracking)
-                    }
-                        .padding(17)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                        .onTapGesture { store.model.openPlaces() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("home-places")
-                }
+                HomePart4(store: store)
                 Color.clear.frame(height: 16)
                 if store.hasProfile {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 2) {
-                            Text(translate(key: "home:emergencyInfo.title"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack(spacing: 2) {
-                                    Text(translate(key: "home:emergencyInfo.script911"))
-                                        .font(Tokens.caption)
-                                        .foregroundStyle(Tokens.tint)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.captionTracking)
-                                    Image(systemName: "chevron.right")
-                                        .font(.system(size: 14))
-                                        .foregroundStyle(Tokens.tint)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                                .padding(.horizontal, 8).padding(.vertical, 4)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                        }
-                        if store.hasInfo {
-                            Rectangle().fill(Tokens.border).frame(height: 1)
-                            ForEach(Array(store.info.enumerated()), id: \.offset) { _, item in
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.label)
-                                        .font(Tokens.small)
-                                        .foregroundStyle(Tokens.textSecondary)
-                                        .fontWeight(.bold)
-                                        .tracking(0.6)
-                                        .textCase(.uppercase)
-                                    Text(item.value)
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.text)
-                                        .tracking(Tokens.bodyTracking)
-                                        .lineLimit(2)
-                                }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                    }
-                        .padding(17)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                        .onTapGesture { store.model.openReadout() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("home-readout")
+                    HomePart5(store: store)
                     Color.clear.frame(height: 16)
                 }
                 VStack(alignment: .leading, spacing: 8) {
@@ -423,8 +176,300 @@ struct HomeScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
             .background(Tokens.background)
-            .onAppear { store.model.appeared() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.model.appeared() } }
-            .onReceive(ticker) { _ in store.model.tick() }
+            .twinLifecycle(
+                route: "Home",
+                onEnter: { store.model.appeared() },
+                onTick: { store.model.tick() }
+            )
+    }
+}
+
+/// HomeScreen's piece with `home-profile`.
+private struct HomePart1: View {
+    var store: HomeStore
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            if store.hasPhoto {
+                VStack(alignment: .center, spacing: 8) {
+                    TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: nil)
+                        .accessibilityIdentifier("home-photo")
+                }
+                    .padding(0)
+                    .frame(width: 56, height: 56)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.clear, lineWidth: 0))
+                    .contentShape(RoundedRectangle(cornerRadius: 9999))
+                    .onTapGesture { store.model.openProfile() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+            }
+            if store.noPhoto {
+                VStack(alignment: .center, spacing: 8) {
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 28))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                    .padding(0)
+                    .frame(width: 56, height: 56)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 9999))
+                    .onTapGesture { store.model.openProfile() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+            }
+            VStack(alignment: .center, spacing: 8) {
+                Image(systemName: "pencil")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .accessibilityHidden(true)
+            }
+                .padding(0)
+                .frame(width: 20, height: 20)
+                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.tint))
+                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
+        }
+            .accessibilityIdentifier("home-profile")
+    }
+}
+
+/// HomeScreen's piece with `home-start-emergency`.
+private struct HomePart2: View {
+    var store: HomeStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                VStack(alignment: .center, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 28))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .accessibilityHidden(true)
+                }
+                    .padding(0)
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.buttonTitle)
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Text(store.buttonSubtitle)
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.onPrimarySoft)
+                        .tracking(Tokens.captionTracking)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.onPrimaryFaint)
+                    .accessibilityHidden(true)
+            }
+        }
+            .padding(.horizontal, 24).padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 16).fill(Tokens.emergencyActive)
+                    GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
+                }
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+            }
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.clear, lineWidth: 1))
+            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .onTapGesture { store.model.openEmergency() }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(store.buttonLabel)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("home-start-emergency")
+    }
+}
+
+/// HomeScreen's piece with `home-start-emergency`.
+private struct HomePart3: View {
+    var store: HomeStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                VStack(alignment: .center, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 28))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .accessibilityHidden(true)
+                }
+                    .padding(0)
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.buttonTitle)
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Text(store.buttonSubtitle)
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.onPrimarySoft)
+                        .tracking(Tokens.captionTracking)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.onPrimaryFaint)
+                    .accessibilityHidden(true)
+            }
+        }
+            .padding(.horizontal, 24).padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 16).fill(Tokens.emergencyIdle)
+                    GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
+                }
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+            }
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.clear, lineWidth: 1))
+            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .onTapGesture { store.model.openEmergency() }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(store.buttonLabel)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("home-start-emergency")
+    }
+}
+
+/// HomeScreen's piece with `home-contacts`.
+private struct HomePart4: View {
+    var store: HomeStore
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .center, spacing: 0) {
+                VStack(alignment: .center, spacing: 8) {
+                    Text("📞")
+                        .font(Tokens.emoji)
+                        .tracking(Tokens.emojiTracking)
+                }
+                    .padding(0)
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                Color.clear.frame(height: 8)
+                Text(translate(key: "home:quickActions.contacts"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                Color.clear.frame(height: 4)
+                Text(store.contactsSubtitle)
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.captionTracking)
+            }
+                .padding(17)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.openContacts() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("home-contacts")
+            VStack(alignment: .center, spacing: 0) {
+                VStack(alignment: .center, spacing: 8) {
+                    Text("📍")
+                        .font(Tokens.emoji)
+                        .tracking(Tokens.emojiTracking)
+                }
+                    .padding(0)
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                Color.clear.frame(height: 8)
+                Text(translate(key: "home:quickActions.places"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                Color.clear.frame(height: 4)
+                Text(translate(key: "home:quickActions.placesSubtitle"))
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.captionTracking)
+            }
+                .padding(17)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.openPlaces() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("home-places")
+        }
+    }
+}
+
+/// HomeScreen's piece with `home-readout`.
+private struct HomePart5: View {
+    var store: HomeStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 2) {
+                Text(translate(key: "home:emergencyInfo.title"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 2) {
+                        Text(translate(key: "home:emergencyInfo.script911"))
+                            .font(Tokens.caption)
+                            .foregroundStyle(Tokens.tint)
+                            .fontWeight(.semibold)
+                            .tracking(Tokens.captionTracking)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Tokens.tint)
+                            .accessibilityHidden(true)
+                    }
+                }
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+            }
+            if store.hasInfo {
+                Rectangle().fill(Tokens.border).frame(height: 1)
+                ForEach(Array(store.info.enumerated()), id: \.offset) { _, item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.label)
+                            .font(Tokens.small)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .fontWeight(.bold)
+                            .tracking(0.6)
+                            .textCase(.uppercase)
+                        Text(item.value)
+                            .font(Tokens.body)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.bodyTracking)
+                            .lineLimit(2)
+                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+            .padding(17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .onTapGesture { store.model.openReadout() }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("home-readout")
     }
 }

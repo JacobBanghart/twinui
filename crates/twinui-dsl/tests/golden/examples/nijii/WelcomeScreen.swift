@@ -63,282 +63,10 @@ private final class WelcomeObserverRelay: WelcomeObserver, @unchecked Sendable {
 
 struct WelcomeScreen: View {
     var store: WelcomeStore = .shared
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 24)
-                    VStack(alignment: .center, spacing: 0) {
-                        Image("twin_asset_logo_full")
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 180, height: 180)
-                            .clipped()
-                            .accessibilityHidden(true)
-                        Color.clear.frame(height: 24)
-                        Text(translate(key: "onboarding:welcome.title"))
-                            .font(Tokens.welcomeTitle)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.welcomeTitleTracking)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                        Color.clear.frame(height: 16)
-                        Text(translate(key: "onboarding:welcome.description"))
-                            .font(Tokens.bodyLarge)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.bodyLargeTracking)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                    Color.clear.frame(height: 32)
-                    VStack(alignment: .leading, spacing: 16) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 16) {
-                                VStack(alignment: .center, spacing: 8) {
-                                    Text("⏱️")
-                                        .font(Tokens.emoji)
-                                        .tracking(Tokens.emojiTracking)
-                                }
-                                    .padding(0)
-                                    .frame(width: 44, height: 44)
-                                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(translate(key: "onboarding:welcome.features.timer.title"))
-                                        .font(Tokens.bodyBold)
-                                        .foregroundStyle(Tokens.text)
-                                        .tracking(Tokens.bodyBoldTracking)
-                                    Text(translate(key: "onboarding:welcome.features.timer.description"))
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.textSecondary)
-                                        .tracking(Tokens.bodyTracking)
-                                }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                            .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.featureBg, lineWidth: 1))
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 16) {
-                                VStack(alignment: .center, spacing: 8) {
-                                    Text("📋")
-                                        .font(Tokens.emoji)
-                                        .tracking(Tokens.emojiTracking)
-                                }
-                                    .padding(0)
-                                    .frame(width: 44, height: 44)
-                                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(translate(key: "onboarding:welcome.features.readout.title"))
-                                        .font(Tokens.bodyBold)
-                                        .foregroundStyle(Tokens.text)
-                                        .tracking(Tokens.bodyBoldTracking)
-                                    Text(translate(key: "onboarding:welcome.features.readout.description"))
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.textSecondary)
-                                        .tracking(Tokens.bodyTracking)
-                                }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                            .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.featureBg, lineWidth: 1))
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 16) {
-                                VStack(alignment: .center, spacing: 8) {
-                                    Text("🔒")
-                                        .font(Tokens.emoji)
-                                        .tracking(Tokens.emojiTracking)
-                                }
-                                    .padding(0)
-                                    .frame(width: 44, height: 44)
-                                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(translate(key: "onboarding:welcome.features.privacy.title"))
-                                        .font(Tokens.bodyBold)
-                                        .foregroundStyle(Tokens.text)
-                                        .tracking(Tokens.bodyBoldTracking)
-                                    Text(translate(key: "onboarding:welcome.features.privacy.description"))
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.textSecondary)
-                                        .tracking(Tokens.bodyTracking)
-                                }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                            .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.featureBg, lineWidth: 1))
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Color.clear.frame(height: 32)
-                    Text(translate(key: "onboarding:welcome.themeLabel"))
-                        .font(Tokens.caption)
-                        .foregroundStyle(Tokens.textDisabled)
-                        .fontWeight(.semibold)
-                        .tracking(1)
-                        .textCase(.uppercase)
-                    Color.clear.frame(height: 12)
-                    HStack(spacing: 12) {
-                        if store.themeIsLight {
-                            VStack(alignment: .leading, spacing: 0) {
-                                HStack(spacing: 8) {
-                                    Text("☀️")
-                                        .font(Tokens.emojiSmall)
-                                        .tracking(Tokens.emojiSmallTracking)
-                                    Text(translate(key: "onboarding:welcome.themeOptions.light"))
-                                        .font(Tokens.bodyLarge)
-                                        .foregroundStyle(Tokens.tint)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.bodyLargeTracking)
-                                }
-                                    .frame(maxWidth: .infinity)
-                            }
-                                .padding(12)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.chooseLight() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("onboarding-welcome-theme-light")
-                        } else {
-                            VStack(alignment: .leading, spacing: 0) {
-                                HStack(spacing: 8) {
-                                    Text("☀️")
-                                        .font(Tokens.emojiSmall)
-                                        .tracking(Tokens.emojiSmallTracking)
-                                    Text(translate(key: "onboarding:welcome.themeOptions.light"))
-                                        .font(Tokens.bodyLarge)
-                                        .foregroundStyle(Tokens.textSecondary)
-                                        .fontWeight(.medium)
-                                        .tracking(Tokens.bodyLargeTracking)
-                                }
-                                    .frame(maxWidth: .infinity)
-                            }
-                                .padding(12)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.clear, lineWidth: 2))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.chooseLight() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("onboarding-welcome-theme-light")
-                        }
-                        if store.themeIsDark {
-                            VStack(alignment: .leading, spacing: 0) {
-                                HStack(spacing: 8) {
-                                    Text("🌙")
-                                        .font(Tokens.emojiSmall)
-                                        .tracking(Tokens.emojiSmallTracking)
-                                    Text(translate(key: "onboarding:welcome.themeOptions.dark"))
-                                        .font(Tokens.bodyLarge)
-                                        .foregroundStyle(Tokens.tint)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.bodyLargeTracking)
-                                }
-                                    .frame(maxWidth: .infinity)
-                            }
-                                .padding(12)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.chooseDark() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("onboarding-welcome-theme-dark")
-                        } else {
-                            VStack(alignment: .leading, spacing: 0) {
-                                HStack(spacing: 8) {
-                                    Text("🌙")
-                                        .font(Tokens.emojiSmall)
-                                        .tracking(Tokens.emojiSmallTracking)
-                                    Text(translate(key: "onboarding:welcome.themeOptions.dark"))
-                                        .font(Tokens.bodyLarge)
-                                        .foregroundStyle(Tokens.textSecondary)
-                                        .fontWeight(.medium)
-                                        .tracking(Tokens.bodyLargeTracking)
-                                }
-                                    .frame(maxWidth: .infinity)
-                            }
-                                .padding(12)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.clear, lineWidth: 2))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.chooseDark() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("onboarding-welcome-theme-dark")
-                        }
-                        if store.themeIsSystem {
-                            VStack(alignment: .leading, spacing: 0) {
-                                HStack(spacing: 8) {
-                                    Text("📱")
-                                        .font(Tokens.emojiSmall)
-                                        .tracking(Tokens.emojiSmallTracking)
-                                    Text(translate(key: "onboarding:welcome.themeOptions.auto"))
-                                        .font(Tokens.bodyLarge)
-                                        .foregroundStyle(Tokens.tint)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.bodyLargeTracking)
-                                }
-                                    .frame(maxWidth: .infinity)
-                            }
-                                .padding(12)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.chooseSystem() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("onboarding-welcome-theme-system")
-                        } else {
-                            VStack(alignment: .leading, spacing: 0) {
-                                HStack(spacing: 8) {
-                                    Text("📱")
-                                        .font(Tokens.emojiSmall)
-                                        .tracking(Tokens.emojiSmallTracking)
-                                    Text(translate(key: "onboarding:welcome.themeOptions.auto"))
-                                        .font(Tokens.bodyLarge)
-                                        .foregroundStyle(Tokens.textSecondary)
-                                        .fontWeight(.medium)
-                                        .tracking(Tokens.bodyLargeTracking)
-                                }
-                                    .frame(maxWidth: .infinity)
-                            }
-                                .padding(12)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.clear, lineWidth: 2))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.chooseSystem() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("onboarding-welcome-theme-system")
-                        }
-                    }
-                }
-                    .padding(24)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
-            }
-                .coordinateSpace(name: "scrolled")
-                .background(Tokens.background)
+            WelcomePart5(store: store)
             VStack(alignment: .leading, spacing: 16) {
                 if !store.scrolled {
                     Text(translate(key: "onboarding:welcome.scrollHint"))
@@ -378,7 +106,325 @@ struct WelcomeScreen: View {
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
-            .onAppear { store.model.appeared() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.model.appeared() } }
+            .twinLifecycle(
+                route: "Welcome",
+                onEnter: { store.model.appeared() }
+            )
+    }
+}
+
+/// WelcomeScreen's piece.
+private struct WelcomePart1: View {
+    var store: WelcomeStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 16) {
+                    VStack(alignment: .center, spacing: 8) {
+                        Text("⏱️")
+                            .font(Tokens.emoji)
+                            .tracking(Tokens.emojiTracking)
+                    }
+                        .padding(0)
+                        .frame(width: 44, height: 44)
+                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(translate(key: "onboarding:welcome.features.timer.title"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.bodyBoldTracking)
+                        Text(translate(key: "onboarding:welcome.features.timer.description"))
+                            .font(Tokens.body)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .tracking(Tokens.bodyTracking)
+                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.featureBg, lineWidth: 1))
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 16) {
+                    VStack(alignment: .center, spacing: 8) {
+                        Text("📋")
+                            .font(Tokens.emoji)
+                            .tracking(Tokens.emojiTracking)
+                    }
+                        .padding(0)
+                        .frame(width: 44, height: 44)
+                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(translate(key: "onboarding:welcome.features.readout.title"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.bodyBoldTracking)
+                        Text(translate(key: "onboarding:welcome.features.readout.description"))
+                            .font(Tokens.body)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .tracking(Tokens.bodyTracking)
+                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.featureBg, lineWidth: 1))
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 16) {
+                    VStack(alignment: .center, spacing: 8) {
+                        Text("🔒")
+                            .font(Tokens.emoji)
+                            .tracking(Tokens.emojiTracking)
+                    }
+                        .padding(0)
+                        .frame(width: 44, height: 44)
+                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(translate(key: "onboarding:welcome.features.privacy.title"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.bodyBoldTracking)
+                        Text(translate(key: "onboarding:welcome.features.privacy.description"))
+                            .font(Tokens.body)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .tracking(Tokens.bodyTracking)
+                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.featureBg, lineWidth: 1))
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// WelcomeScreen's piece with `onboarding-welcome-theme-light`.
+private struct WelcomePart2: View {
+    var store: WelcomeStore
+
+    var body: some View {
+        if store.themeIsLight {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text("☀️")
+                        .font(Tokens.emojiSmall)
+                        .tracking(Tokens.emojiSmallTracking)
+                    Text(translate(key: "onboarding:welcome.themeOptions.light"))
+                        .font(Tokens.bodyLarge)
+                        .foregroundStyle(Tokens.tint)
+                        .fontWeight(.semibold)
+                        .tracking(Tokens.bodyLargeTracking)
+                }
+                    .frame(maxWidth: .infinity)
+            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseLight() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("onboarding-welcome-theme-light")
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text("☀️")
+                        .font(Tokens.emojiSmall)
+                        .tracking(Tokens.emojiSmallTracking)
+                    Text(translate(key: "onboarding:welcome.themeOptions.light"))
+                        .font(Tokens.bodyLarge)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .fontWeight(.medium)
+                        .tracking(Tokens.bodyLargeTracking)
+                }
+                    .frame(maxWidth: .infinity)
+            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.clear, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseLight() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("onboarding-welcome-theme-light")
+        }
+    }
+}
+
+/// WelcomeScreen's piece with `onboarding-welcome-theme-dark`.
+private struct WelcomePart3: View {
+    var store: WelcomeStore
+
+    var body: some View {
+        if store.themeIsDark {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text("🌙")
+                        .font(Tokens.emojiSmall)
+                        .tracking(Tokens.emojiSmallTracking)
+                    Text(translate(key: "onboarding:welcome.themeOptions.dark"))
+                        .font(Tokens.bodyLarge)
+                        .foregroundStyle(Tokens.tint)
+                        .fontWeight(.semibold)
+                        .tracking(Tokens.bodyLargeTracking)
+                }
+                    .frame(maxWidth: .infinity)
+            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseDark() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("onboarding-welcome-theme-dark")
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text("🌙")
+                        .font(Tokens.emojiSmall)
+                        .tracking(Tokens.emojiSmallTracking)
+                    Text(translate(key: "onboarding:welcome.themeOptions.dark"))
+                        .font(Tokens.bodyLarge)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .fontWeight(.medium)
+                        .tracking(Tokens.bodyLargeTracking)
+                }
+                    .frame(maxWidth: .infinity)
+            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.clear, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseDark() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("onboarding-welcome-theme-dark")
+        }
+    }
+}
+
+/// WelcomeScreen's piece with `onboarding-welcome-theme-system`.
+private struct WelcomePart4: View {
+    var store: WelcomeStore
+
+    var body: some View {
+        if store.themeIsSystem {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text("📱")
+                        .font(Tokens.emojiSmall)
+                        .tracking(Tokens.emojiSmallTracking)
+                    Text(translate(key: "onboarding:welcome.themeOptions.auto"))
+                        .font(Tokens.bodyLarge)
+                        .foregroundStyle(Tokens.tint)
+                        .fontWeight(.semibold)
+                        .tracking(Tokens.bodyLargeTracking)
+                }
+                    .frame(maxWidth: .infinity)
+            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseSystem() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("onboarding-welcome-theme-system")
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text("📱")
+                        .font(Tokens.emojiSmall)
+                        .tracking(Tokens.emojiSmallTracking)
+                    Text(translate(key: "onboarding:welcome.themeOptions.auto"))
+                        .font(Tokens.bodyLarge)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .fontWeight(.medium)
+                        .tracking(Tokens.bodyLargeTracking)
+                }
+                    .frame(maxWidth: .infinity)
+            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.clear, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseSystem() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("onboarding-welcome-theme-system")
+        }
+    }
+}
+
+/// WelcomeScreen's piece with `onboarding-welcome-theme-light`.
+private struct WelcomePart5: View {
+    var store: WelcomeStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: 24)
+                VStack(alignment: .center, spacing: 0) {
+                    Image("twin_asset_logo_full")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 180, height: 180)
+                        .clipped()
+                        .accessibilityHidden(true)
+                    Color.clear.frame(height: 24)
+                    Text(translate(key: "onboarding:welcome.title"))
+                        .font(Tokens.welcomeTitle)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.welcomeTitleTracking)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    Color.clear.frame(height: 16)
+                    Text(translate(key: "onboarding:welcome.description"))
+                        .font(Tokens.bodyLarge)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.bodyLargeTracking)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
+                    .frame(maxWidth: .infinity, alignment: .center)
+                Color.clear.frame(height: 32)
+                WelcomePart1(store: store)
+                Color.clear.frame(height: 32)
+                Text(translate(key: "onboarding:welcome.themeLabel"))
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.textDisabled)
+                    .fontWeight(.semibold)
+                    .tracking(1)
+                    .textCase(.uppercase)
+                Color.clear.frame(height: 12)
+                HStack(spacing: 12) {
+                    WelcomePart2(store: store)
+                    WelcomePart3(store: store)
+                    WelcomePart4(store: store)
+                }
+            }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
+        }
+            .coordinateSpace(name: "scrolled")
+            .background(Tokens.background)
     }
 }

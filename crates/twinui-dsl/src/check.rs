@@ -63,15 +63,64 @@ pub struct Screen {
     pub has_theme: bool,
     /// The crate has shared components in src/components.rs (watched the same way).
     pub has_components: bool,
-    /// An action run when the screen shows and whenever the app comes back to the front.
-    pub on_appear: Option<Ident>,
-    /// When the screen stops showing (another screen on top, the app in the background).
-    pub on_leave: Option<Ident>,
-    /// Every second while the screen shows (a countdown).
-    pub every_second: Option<Ident>,
+    /// The screen's lifecycle actions (`view(on_enter: …, on_start: …)`).
+    pub hooks: Hooks,
     /// Back (the button and the system gesture) calls this instead of leaving the screen.
     pub on_back: Option<Ident>,
     pub root: Element,
+}
+
+/// When a screen's actions run, with the same meaning on both platforms (the runtime's
+/// TwinLifecycle.kt and TwinLifecycle.swift). They come in order and in pairs: enter, start,
+/// resume … pause, stop, exit. Rotation (Android recreating its activity) calls none of them.
+#[derive(Default)]
+pub struct Hooks {
+    /// The screen comes to the top of the navigation stack: pushed, uncovered by a pop, or the
+    /// first screen at launch. Not the app coming back to the foreground. Load what it shows.
+    pub on_enter: Option<Ident>,
+    /// It leaves the top: popped, or covered by another screen.
+    pub on_exit: Option<Ident>,
+    /// It shows: on top with the app in the foreground (Android's ON_START; iOS: the scene out
+    /// of the background). After on_enter, and each time the app comes back.
+    pub on_start: Option<Ident>,
+    /// It stops showing: covered, popped, or the app in the background.
+    pub on_stop: Option<Ident>,
+    /// Showing and interactive (Android's ON_RESUME; iOS: the scene active). Also after the
+    /// shade, a permission dialog, a link opened: rarely what a screen means.
+    pub on_resume: Option<Ident>,
+    pub on_pause: Option<Ident>,
+    /// Every second between on_start and on_stop (a countdown), the first at the start.
+    pub every_second: Option<Ident>,
+}
+
+impl Hooks {
+    pub const NAMES: [&str; 8] = ["on_enter", "on_exit", "on_start", "on_stop", "on_resume", "on_pause", "every_second", "on_back"];
+
+    pub fn any(&self) -> bool {
+        self.on_enter.is_some()
+            || self.on_exit.is_some()
+            || self.on_start.is_some()
+            || self.on_stop.is_some()
+            || self.on_resume.is_some()
+            || self.on_pause.is_some()
+            || self.every_second.is_some()
+    }
+
+    /// (the runtime's parameter name, the action), for the emitters.
+    pub fn named(&self) -> Vec<(&'static str, &Ident)> {
+        [
+            ("onEnter", &self.on_enter),
+            ("onExit", &self.on_exit),
+            ("onStart", &self.on_start),
+            ("onStop", &self.on_stop),
+            ("onResume", &self.on_resume),
+            ("onPause", &self.on_pause),
+            ("onTick", &self.every_second),
+        ]
+        .into_iter()
+        .filter_map(|(name, action)| action.as_ref().map(|a| (name, a)))
+        .collect()
+    }
 }
 
 pub struct Record {
@@ -269,6 +318,10 @@ pub enum Element {
         children: Vec<Element>,
     },
     Canvas { index: usize, height: f64, label: String, value: Option<Binding> },
+    /// `Native("Sparkline", values: points, on_tap: open)`: a view the app writes itself, a
+    /// @Composable in its crate's android/kotlin/ and a SwiftUI View in its ios/, for what no
+    /// element does. Each argument is passed by its name (camelCased), in the order written.
+    Native { name: String, args: Vec<(Ident, NativeArg)> },
     Spacer,
     /// A fixed gap: its height in a column, its width in a row.
     Gap(f64),
@@ -279,6 +332,30 @@ pub enum Element {
     /// A picture from a file (a path or a file:// URI) named by a String: a photo the user
     /// took. Nothing shows while it's empty or doesn't load.
     Photo { source: Binding, label: Option<TextSource>, size: f64, shape: Shape },
+}
+
+impl Binding {
+    /// The type of what it binds (a String row's item is a String).
+    pub fn ty(&self) -> ValueType {
+        match self {
+            Binding::Field(_, ty) | Binding::Getter(_, ty) | Binding::ItemField(_, _, ty) => *ty,
+            Binding::Item(_) => ValueType::String,
+        }
+    }
+}
+
+/// What a Native view is passed for one argument.
+pub enum NativeArg {
+    /// A field, a `&self` method or a row's item (or its record's field), of any type a view
+    /// binds: its value, passed again whenever it changes.
+    Value(Binding),
+    /// `bind(field)`: the value and a way to change it (Compose: `name` and `onNameChange`;
+    /// SwiftUI: a `Binding`).
+    Bind(Ident, ValueType),
+    /// An action: a callback (`() -> Unit`; with a row's index, the index bound in).
+    Action(ActionRef),
+    Str(String),
+    Number(f64),
 }
 
 /// A TextField drawn the app's way.
@@ -559,15 +636,29 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
     if let Some(item_impl) = &raw.item_impl {
         checker.read_impl(item_impl, &raw.item_struct.ident);
     }
-    let (mut on_appear, mut on_leave, mut every_second, mut on_back) = (None, None, None, None);
+    let mut hooks = Hooks::default();
+    let mut on_back = None;
     for (name, value) in &raw.view_args {
         let slot = match name.to_string().as_str() {
-            "on_appear" => &mut on_appear,
-            "on_leave" => &mut on_leave,
-            "every_second" => &mut every_second,
+            "on_enter" => &mut hooks.on_enter,
+            "on_exit" => &mut hooks.on_exit,
+            "on_start" => &mut hooks.on_start,
+            "on_stop" => &mut hooks.on_stop,
+            "on_resume" => &mut hooks.on_resume,
+            "on_pause" => &mut hooks.on_pause,
+            "every_second" => &mut hooks.every_second,
             "on_back" => &mut on_back,
+            // The old pair meant Android's resume on one platform and onAppear on the other.
+            "on_appear" => {
+                checker.error(name.span(), "`on_appear` is gone: say which you mean. `on_enter`: each time the screen comes to the top of the navigation stack (load what it shows); `on_start`: that, and each time the app comes back to the foreground; `on_resume`: also after the shade, a dialog or a link (rarely what you want)");
+                continue;
+            }
+            "on_leave" => {
+                checker.error(name.span(), "`on_leave` is gone: `on_stop` (covered by another screen, popped, or the app in the background) or `on_exit` (covered or popped only)");
+                continue;
+            }
             _ => {
-                checker.error(name.span(), format!("view has no argument `{name}` (it takes on_appear, on_leave, every_second, on_back)"));
+                checker.error(name.span(), format!("view has no argument `{name}` (it takes {})", Hooks::NAMES.join(", ")));
                 continue;
             }
         };
@@ -636,9 +727,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         canvases: checker.canvases,
         has_theme: shader_root.is_some_and(|root| root.join("theme.toml").is_file()),
         has_components,
-        on_appear,
-        on_leave,
-        every_second,
+        hooks,
         on_back,
         root,
     })
@@ -1100,6 +1189,66 @@ impl Checker<'_> {
                 let fields: Vec<String> = record.fields.iter().map(|(f, _)| f.to_string()).collect();
                 let message = format!("{} has no field `{field}`{}", record.name, hint(&fields));
                 self.error(field.span(), message);
+                None
+            }
+        }
+    }
+
+    /// One argument of a Native view: state (any type), `bind(field)`, an action, or a literal.
+    fn native_arg(&mut self, value: &Value) -> Option<NativeArg> {
+        match value {
+            Value::Str(lit) => Some(NativeArg::Str(lit.value())),
+            Value::Number(n, _) => Some(NativeArg::Number(*n)),
+            Value::Call(bind, args) if bind == "bind" => {
+                let [field] = &args[..] else {
+                    self.error(bind.span(), "`bind(field)` takes one field of the screen's struct");
+                    return None;
+                };
+                match self.field(field) {
+                    Some(Some(ty)) => {
+                        self.used_fields.push((field.clone(), ty, true));
+                        Some(NativeArg::Bind(field.clone(), ty))
+                    }
+                    _ => {
+                        self.error(field.span(), format!("`bind({field})` takes a field of the screen's struct of a type views bind"));
+                        None
+                    }
+                }
+            }
+            Value::Call(..) => self.action(value).map(NativeArg::Action),
+            Value::Path(item, field) => {
+                let scope = self.scopes.iter().rev().find(|s| s.item == *item)?;
+                let record = &self.records[scope.record?];
+                match record.fields.iter().find(|(f, _)| f == field) {
+                    Some((_, ty)) => Some(NativeArg::Value(Binding::ItemField(item.clone(), field.clone(), *ty))),
+                    None => {
+                        self.error(field.span(), format!("{} has no field `{field}`", record.name));
+                        None
+                    }
+                }
+            }
+            Value::Ident(name) => {
+                if self.scopes.iter().any(|s| s.item == *name && s.record.is_none()) {
+                    return Some(NativeArg::Value(Binding::Item(name.clone())));
+                }
+                if let Some(ty) = self.field(name) {
+                    let Some(ty) = ty else {
+                        self.error(name.span(), format!("`{name}` is of a type views can't bind"));
+                        return None;
+                    };
+                    self.used_fields.push((name.clone(), ty, false));
+                    return Some(NativeArg::Value(Binding::Field(name.clone(), ty)));
+                }
+                match self.method(name) {
+                    Some(MethodKind::Getter(ty)) => {
+                        self.used_getters.push(name.clone());
+                        Some(NativeArg::Value(Binding::Getter(name.clone(), ty)))
+                    }
+                    _ => self.action(value).map(NativeArg::Action),
+                }
+            }
+            other => {
+                self.error(other.span(), "a Native view takes state, `bind(field)`, an action, a string or a number");
                 None
             }
         }
@@ -1805,6 +1954,24 @@ impl Checker<'_> {
                 self.no_children(node);
                 Element::Divider { color, thickness }
             }
+            "Native" => {
+                let name = match args.positional(self, "the native view's name") {
+                    Some(Value::Str(lit)) if syn::parse_str::<Ident>(&lit.value()).is_ok() => lit.value(),
+                    Some(other) => {
+                        self.error(other.span(), "Native takes the view's name as a string: Native(\"Sparkline\", …)");
+                        String::new()
+                    }
+                    None => String::new(),
+                };
+                let mut passed = Vec::new();
+                for (param, value) in std::mem::take(&mut args.named) {
+                    if let Some(arg) = self.native_arg(value) {
+                        passed.push((param.clone(), arg));
+                    }
+                }
+                self.no_children(node);
+                Element::Native { name, args: passed }
+            }
             "Spacer" => {
                 let size = args.number(self, "size");
                 self.no_children(node);
@@ -1816,7 +1983,7 @@ impl Checker<'_> {
             _ => {
                 self.error(
                     node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Progress, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Photo, Icon, Spacer, Divider"),
+                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Progress, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Photo, Icon, Spacer, Divider, Native"),
                 );
                 Element::Spacer
             }

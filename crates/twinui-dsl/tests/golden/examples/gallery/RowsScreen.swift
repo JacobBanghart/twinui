@@ -53,7 +53,6 @@ private final class RowsObserverRelay: RowsObserver, @unchecked Sendable {
 
 struct RowsScreen: View {
     var store: RowsStore = .shared
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         List {
@@ -75,6 +74,7 @@ struct RowsScreen: View {
                         store.model.pick(index: UInt32(index))
                     }
                         .buttonStyle(.borderless)
+                    GalleryRowMark(text: item, tap: { store.model.pick(index: UInt32(index)) })
                 }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     .contentShape(Rectangle())
@@ -84,7 +84,9 @@ struct RowsScreen: View {
         }
             .listStyle(.plain)
             .accessibilityIdentifier("rows-list")
-            .onAppear { store.model.appeared() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.model.appeared() } }
+            .twinLifecycle(
+                route: "Rows",
+                onEnter: { store.model.appeared() }
+            )
     }
 }

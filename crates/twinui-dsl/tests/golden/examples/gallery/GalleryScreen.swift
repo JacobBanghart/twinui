@@ -170,8 +170,6 @@ extension GalleryCanvas1: TwinSurfaceTarget {}
 
 struct GalleryScreen: View {
     var store: GalleryStore = .shared
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ScrollView {
@@ -507,6 +505,8 @@ struct GalleryScreen: View {
                 RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
                     .frame(maxWidth: .infinity).frame(height: 6)
                     .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Color.accentColor).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
+                GalleryBadge(value: store.ratio, caption: store.summary, on: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }), tap: { store.model.show() }, words: "Badge", size: 24)
+                    .accessibilityIdentifier("gallery-native")
                 Rectangle().fill(Color(.separator)).frame(height: 1)
                 Color.clear.frame(height: 16)
                     .accessibilityIdentifier("gallery-gap")
@@ -534,6 +534,7 @@ struct GalleryScreen: View {
                                 }
                                     .buttonStyle(.borderless)
                                     .accessibilityLabel("Remove")
+                                GalleryRowMark(text: tile.title, tap: { store.model.remove(index: UInt32(index)) })
                             }
                                 .accessibilityIdentifier(tile.title)
                         }
@@ -585,11 +586,16 @@ struct GalleryScreen: View {
                     }
                 }
             }
-            .onAppear { store.model.appeared() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.model.appeared() } }
-            .onDisappear { store.model.left() }
-            .onChange(of: scenePhase) { _, phase in if phase == .background { store.model.left() } }
+            .twinLifecycle(
+                route: "Gallery",
+                onEnter: { store.model.appeared() },
+                onExit: { store.model.left() },
+                onStart: { store.model.started() },
+                onStop: { store.model.stopped() },
+                onResume: { store.model.resumed() },
+                onPause: { store.model.paused() },
+                onTick: { store.model.tick() }
+            )
             .navigationBarBackButtonHidden(true) // back: store.model.back()
-            .onReceive(ticker) { _ in store.model.tick() }
     }
 }
