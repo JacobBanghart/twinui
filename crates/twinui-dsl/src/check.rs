@@ -160,13 +160,16 @@ pub enum ButtonStyle {
 pub enum Element {
     Column { spacing: f64, padding: f64, look: Look, children: Vec<Element> },
     /// With `center`, the children keep their natural widths and sit in the middle.
-    Row { spacing: f64, center: bool, children: Vec<Element> },
+    /// `center`: the children centered across the row; `top`: lined up at the top, not the middle.
+    Row { spacing: f64, center: bool, top: bool, children: Vec<Element> },
     /// Children layered on each other (a badge over a picture), each at its natural size and
     /// placed by `align`; as big as the largest.
     Stack { align: StackAlign, fill: bool, children: Vec<Element> },
     /// The app's own modal: its children on a dimmed window over the screen while `shown` is
     /// true; back (or a tap outside) calls `on_dismiss`.
-    Modal { shown: Ident, on_dismiss: Option<ActionRef>, children: Vec<Element> },
+    /// `scrim`: a theme color dimming the screen (the platform's own dimming without it);
+    /// `max_width`: the most the content takes; `padding`: at least this much on each side.
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<String>, max_width: Option<f64>, padding: f64, children: Vec<Element> },
     /// A bar filled to `value` (an f64 field or method, 0 to 1) of its width: a progress bar.
     Progress { value: Ident, height: f64, radius: f64, color: Option<String>, track: Option<String> },
     /// Children in rows that wrap (chips), each at its natural size.
@@ -275,8 +278,9 @@ pub struct FieldLook {
     pub keyboard: Option<String>,
     /// Called after every change (to reformat what was typed).
     pub on_change: Option<ActionRef>,
-    /// More than one: a text area that grows, from 80 tall.
+    /// More than one: a text area that grows, from `area_height` (`height:`, or 80) tall.
     pub lines: u32,
+    pub area_height: f64,
 }
 
 /// Where a Stack places its children.
@@ -1126,9 +1130,10 @@ impl Checker<'_> {
             }
             "Row" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
-                let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
+                let align = args.keyword(self, "align", &["start", "center", "top"]);
+                let (center, top) = (align.as_deref() == Some("center"), align.as_deref() == Some("top"));
                 let children = self.children(node);
-                Element::Row { spacing, center, children }
+                Element::Row { spacing, center, top, children }
             }
             "Stack" => {
                 let align = match args.keyword(self, "align", &["center", "top_start", "top_end", "bottom_start", "bottom_end"]).as_deref() {
@@ -1160,8 +1165,11 @@ impl Checker<'_> {
                     }
                 };
                 let on_dismiss = args.named("on_dismiss").and_then(|v| self.action(&v));
+                let scrim = args.color(self, "scrim");
+                let max_width = args.number(self, "max_width");
+                let padding = args.number(self, "padding").unwrap_or(20.0);
                 let children = self.children(node);
-                Element::Modal { shown, on_dismiss, children }
+                Element::Modal { shown, on_dismiss, scrim, max_width, padding, children }
             }
             "Progress" => {
                 let value = match args.positional.next().cloned() {
@@ -1276,6 +1284,7 @@ impl Checker<'_> {
                     background,
                     border,
                     radius: radius.unwrap_or(12.0),
+                    area_height: height.unwrap_or(80.0),
                     height: height.unwrap_or(48.0),
                     padding_x: padding_x.unwrap_or(16.0),
                     capitalize: capitalize.clone(),

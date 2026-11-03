@@ -95,6 +95,9 @@ const IMPORTS: &[&str] = &[
     "androidx.lifecycle.compose.LocalLifecycleOwner",
     "androidx.compose.ui.window.Dialog",
     "androidx.compose.ui.window.DialogProperties",
+    "androidx.compose.ui.window.DialogWindowProvider",
+    "androidx.compose.ui.platform.LocalView",
+    "androidx.compose.runtime.SideEffect",
     "androidx.lifecycle.Lifecycle",
     "androidx.lifecycle.compose.LifecycleStartEffect",
     "androidx.lifecycle.repeatOnLifecycle",
@@ -524,7 +527,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 }
             });
         }
-        Element::Row { spacing, center, children } => {
+        Element::Row { spacing, center, top, children } => {
             code.line("Row(");
             code.indent(|code| {
                 // A rule down the row stretches to the row's height (its tallest neighbour).
@@ -536,7 +539,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 } else {
                     code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
                 }
-                code.line("verticalAlignment = Alignment.CenterVertically,");
+                code.line(if *top { "verticalAlignment = Alignment.Top," } else { "verticalAlignment = Alignment.CenterVertically," });
             });
             code.block(")", "", |code| {
                 // Inside a container at its natural size, or centered, nothing in the row fills.
@@ -546,14 +549,37 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 }
             });
         }
-        Element::Modal { shown, on_dismiss, children } => {
+        Element::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, padding, children } => {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
+            code.block(format!("if (store.{})", camel(&shown.to_string())), "", |code| {
+                code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {{"), "", |code| {
+                    // The app's own dimming over the whole screen: the window's is off, and
+                    // the window fills the screen.
+                    code.line("val window = (LocalView.current.parent as? DialogWindowProvider)?.window");
+                    code.line("SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }");
+                    code.block(format!(
+                        "Box(Modifier.fillMaxSize().background(Tokens.{}).clickable(interactionSource = null, indication = null) {{ {dismiss} }}.padding(horizontal = {}.dp), contentAlignment = Alignment.Center)",
+                        camel(scrim), num(*padding)
+                    ), "", |code| {
+                        let width = max_width.map_or(String::new(), |w| format!(".widthIn(max = {}.dp)", num(w)));
+                        // A dialog is a window of its own: its test tags need exposing as
+                        // resource ids again (the activity's root does it for the screen).
+                        code.block(format!("Column(Modifier{width}.fillMaxWidth().semantics {{ testTagsAsResourceId = true }})"), "", |code| {
+                            children.iter().for_each(|c| self::element(code, c, Parent::Column));
+                        });
+                    });
+                });
+            });
+        }
+        Element::Modal { shown, on_dismiss, padding, max_width, children, .. } => {
+            let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
+            let width = max_width.map_or(String::new(), |w| format!(".widthIn(max = {}.dp)", num(w)));
             code.block(format!("if (store.{})", camel(&shown.to_string())), "", |code| {
                 // A window of its own (as RN's Modal), so TalkBack and UI tests see only it.
                 code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false)) {{"), "", |code| {
                     // A dialog is a window of its own: its test tags need exposing as resource ids
                     // again (the activity's root does it for the screen).
-                    code.block("Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true })", "", |code| {
+                    code.block(format!("Column(Modifier{width}.fillMaxWidth().padding(horizontal = {}.dp).semantics {{ testTagsAsResourceId = true }})", num(*padding)), "", |code| {
                         children.iter().for_each(|c| self::element(code, c, Parent::Column));
                     });
                 });
@@ -656,7 +682,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             let color = look.color.as_ref().map_or("MaterialTheme.colorScheme.onSurface".into(), |c| format!("Tokens.{}", camel(c)));
             let multiline = look.lines > 1;
             let mut modifier = if multiline {
-                format!("{}.heightIn(min = 80.dp)", base(parent, "fillMaxWidth()"))
+                format!("{}.heightIn(min = {}.dp)", base(parent, "fillMaxWidth()"), num(look.area_height))
             } else {
                 format!("{}.height({}.dp)", base(parent, "fillMaxWidth()"), num(look.height))
             };
