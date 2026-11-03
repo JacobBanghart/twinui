@@ -96,6 +96,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,8 +141,8 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 
     var draft: String by mutableStateOf(model.draft())
         private set
-    var notes: List<Note> by mutableStateOf(model.notes())
-        private set
+    val notes: SnapshotStateList<Note> = mutableStateListOf()
+    private var notesVersion: ULong = 0uL
     var paused: Boolean by mutableStateOf(model.paused())
         private set
     var hasNotes: Boolean by mutableStateOf(model.hasNotes())
@@ -153,14 +155,40 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         private set
 
     init {
+        applyNotes()
         model.observe(this)
+    }
+
+    /** Brings [notes] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyNotes() {
+        val patch = model.notesPatch(notesVersion)
+        if (patch.reset) {
+            this.notes.clear()
+            this.notes.addAll(patch.items)
+        } else {
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> this.notes[at + i] = item }
+                } else {
+                    this.notes.subList(at, at + remove).clear()
+                    this.notes.addAll(at, items)
+                }
+            }
+        }
+        notesVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
         for (name in names) {
             when (name) {
                 "draft" -> this.draft = model.draft()
-                "notes" -> this.notes = model.notes()
+                "notes" -> applyNotes()
                 "paused" -> this.paused = model.paused()
                 "has_notes" -> this.hasNotes = model.hasNotes()
                 "summary" -> this.summary = model.summary()

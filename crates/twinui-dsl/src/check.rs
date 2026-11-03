@@ -29,7 +29,8 @@ impl ValueType {
         matches!(self, ValueType::String | ValueType::OptString | ValueType::Int | ValueType::Double)
     }
 
-    fn is_list(self) -> bool {
+    /// A `Vec` the view lists; the stores get its changes as splices (twinui::list).
+    pub fn is_list(self) -> bool {
         matches!(self, ValueType::StringList | ValueType::RecordList(_))
     }
 
@@ -266,6 +267,9 @@ pub enum Element {
         header_spacing: f64,
         /// Tapping a row calls this action with the row's index.
         on_select: Option<Ident>,
+        /// `key: id`: a String or i32 field of the record that names each row for good (Compose
+        /// `items(key =)`, SwiftUI `ForEach(id:)`); without it, rows are known by position.
+        key: Option<Ident>,
         children: Vec<Element>,
     },
     Canvas { index: usize, height: f64, label: String, value: Option<Binding> },
@@ -1609,6 +1613,23 @@ impl Checker<'_> {
                         }
                     }
                 }
+                let key = match args.named("key") {
+                    Some(Value::Ident(key)) => {
+                        let ty = record.and_then(|r| self.records[r].fields.iter().find(|(f, _)| *f == key).map(|(_, ty)| *ty));
+                        match ty {
+                            Some(ValueType::String | ValueType::Int) => Some(key),
+                            _ => {
+                                self.error(key.span(), format!("`key:` names a String or i32 field of the List's record, and `{key}` isn't one"));
+                                None
+                            }
+                        }
+                    }
+                    Some(other) => {
+                        self.error(other.span(), "`key:` takes a field of the row's record: `key: id`");
+                        None
+                    }
+                    None => None,
+                };
                 let (item, index) = match &node.bindings[..] {
                     [item] => (item.clone(), None),
                     [item, index] => (item.clone(), Some(index.clone())),
@@ -1652,6 +1673,7 @@ impl Checker<'_> {
                     header,
                     header_spacing,
                     on_select,
+                    key,
                     children,
                 }
             }
@@ -1920,6 +1942,9 @@ impl Checker<'_> {
                 add(name.to_string(), &mut exported);
                 if uses.iter().any(|u| u.2) {
                     add(format!("set_{name}"), &mut exported);
+                }
+                if uses[0].1.is_list() {
+                    add(format!("{name}_patch"), &mut exported);
                 }
             }
         }

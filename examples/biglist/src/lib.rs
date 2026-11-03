@@ -105,7 +105,7 @@ twinui::screen! {
     }
 
     view(every_second: tick) {
-        List(rows, padding: 12) |row, index| {
+        List(rows, padding: 12, key: id) |row, index| {
             header(spacing: 8) {
                 Row(spacing: 4) {
                     Button("100", action: load_100, style: plain, id: "load-100")
