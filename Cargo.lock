@@ -708,6 +708,7 @@ name = "nijii"
 version = "1.3.3"
 dependencies = [
  "chrono",
+ "log",
  "nijii-core",
  "serde_json",
  "twinui",
@@ -715,6 +716,7 @@ dependencies = [
  "twinui-links",
  "twinui-notifications",
  "twinui-photos",
+ "twinui-posthog",
  "uniffi",
 ]
 
@@ -1460,6 +1462,15 @@ name = "twinui-photos"
 version = "0.1.0"
 dependencies = [
  "log",
+ "uniffi",
+]
+
+[[package]]
+name = "twinui-posthog"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde_json",
  "uniffi",
 ]
 

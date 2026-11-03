@@ -13,15 +13,16 @@ offline for this whole port (PLAN item 0).
 
 | Screen | twinui source | rust-port Kotlin / Swift (lines) |
 |---|---|---|
-| Home (live countdown when a search is on, profile photo) | `home.rs` 248 | 322 / 232 |
-| Onboarding: Welcome, Name, Photo, Appearance, Contact, Complete | `onboarding.rs` 552 | 871 / 439 |
-| Contacts: list, form, import from the address book, call, delete | `contacts.rs` 430 | 500 / 406 |
-| Emergency: countdown, checklist, wearing, alerts on screen and while away, four modals, outcomes | `emergency.rs` 605 | 871 / 659 |
-| Readout (911 script, copy, identity, medical, contacts) | `readout.rs` 425 | 491 / 374 |
-| Profile: four sections, 23 fields, hand, mobility, photo, unsaved-changes guard | `profile.rs` 630 | 476 / 447 |
-| Places: list, form, categories, risk, detail sheet, maps | `destinations.rs` 591 | 587 / 498 |
-| Settings: theme, delete account, device ID, developer mode, language | `settings.rs` 225 | 262 / 212 |
-| Shared components; startup, store, alerts adapter | `components.rs` 216, `lib.rs` 201 | `ui/` 1,063 + `core/` 384 / `UI/` 1,242 + `Core/` 274 |
+| Home (live countdown when a search is on, profile photo) | `home.rs` 274 | 322 / 232 |
+| Onboarding: Welcome, Name, Photo, Appearance, Contact, Complete | `onboarding.rs` 579 | 871 / 439 |
+| Contacts: list (drag to reorder), form, import from the address book, call, delete | `contacts.rs` 461 | 500 / 406 |
+| Emergency: countdown, checklist, wearing, alerts on screen and while away, four modals, outcomes | `emergency.rs` 640 | 871 / 659 |
+| Readout (911 script, copy, identity, medical, contacts) | `readout.rs` 434 | 491 / 374 |
+| Profile: four sections, 23 fields, date picker, hand, mobility, photo, unsaved-changes guard | `profile.rs` 571 | 476 / 447 |
+| Places: list (drag to reorder), form, categories, risk, detail sheet, maps | `destinations.rs` 626 | 587 / 498 |
+| Settings: theme (applied app-wide), delete account, device ID, developer mode, language | `settings.rs` 231 | 262 / 212 |
+| Analytics: PostHog, every event and screen view nijii sends | `analytics.rs` 149 | `core/Analytics.kt`, `PostHogSetup.swift`, the calls in each screen |
+| Shared components; startup, store, alerts adapter | `components.rs` 213, `lib.rs` 228 | `ui/` 1,063 + `core/` 384 / `UI/` 1,242 + `Core/` 274 |
 
 ## Lines of code
 
@@ -30,15 +31,33 @@ offline for this whole port (PLAN item 0).
 | rust-port Android UI (Kotlin, `android/app/src/main`) | 6,239 | 5,545 |
 | rust-port iOS UI (Swift, `ios/BackToSafety`) | 5,046 | 4,420 |
 | **rust-port, both UIs** | **11,285** | **9,965** |
-| **twinui app (Rust, `examples/nijii/src`)** | **4,123** | **3,670** |
-| twinui app config (`theme.toml`, `twinui.toml`, `build.rs`, `Cargo.toml`) | 204 | |
+| **twinui app (Rust, `examples/nijii/src`)** | **4,406** | **3,897** |
+| twinui app config (`theme.toml`, `twinui.toml`, `build.rs`, `Cargo.toml`) | 218 | |
 
-One twinui app is 37% of rust-port's two UIs, and smaller than either one of them. Both count
-only the app: the shared core, generated code, and on twinui's side the framework are left
-out. The port added about 2,300 lines of general-purpose framework to `crates/`. That covers
-elements, text-field styling, modals, bound icons and photos, screen hooks, dialogs, the
-clipboard, links, the contacts and photos capabilities, and the CLI's Info.plist and library
-handling. Any app gets these.
+One twinui app is 39% of rust-port's two UIs, and smaller than either one. Both count only the
+app: the shared core, generated code, and twinui's framework are left out. The framework grew
+by about 3,800 lines in `crates/` over the port (elements, modals, photos, contacts,
+analytics, reorder, dialogs, the CLI's Info.plist, library and Swift package handling); any app
+gets them.
+
+What the app's lines are:
+
+- **Layout, about 1,800 lines** (`screen!` views and components), 190 of them `Spacer`s that
+  copy nijii's exact rhythm.
+- **nijii's own behavior, about 1,000:** the emergency's countdown, steps, alerts and
+  outcomes; import with its duplicate check; the 911 script; validation; mobility parsing;
+  photos; analytics calls.
+- **Plumbing twinui could still absorb, about 250:** form fields copied to and from a store
+  row with a `snapshot()` dirty check (Profile alone: 25 lines in, 22 out), one-line getter and
+  setter pairs for each choice (`fn role_family(&self) -> bool`, `fn choose_family`, 54
+  lines), and dialog boilerplate. The next DSL steps would be binding fields into a record with
+  `PartialEq` dirty checks, and `chosen: role == "family"` / `tap: set(role, "family")`.
+- No JNI or Swift glue: the app crate holds none.
+
+Absorbed already in this round: optional component parameters (`param?`, an attribute left
+out when not passed) and a theme `[field]` look for text fields. Profile went from 630 to 571
+lines with the date picker added; the generated Kotlin and Swift were byte-identical before
+and after.
 
 ## nijii's own Maestro flows, unchanged
 
@@ -64,8 +83,34 @@ handling. Any app gets these.
 
 **14 of 14.** The flows drive the real UI: system pickers (contacts, photo, cropper),
 notifications, the clock test seam over `backtosafety://` links, and cold restarts. They check
-what lands in the database and on other screens. Not run: `maestro/upgrade/` (installs from
-the RN and KMP apps first) and `maestro/gestures/`.
+what lands in the database and on other screens. The final build passes all 14.
+
+Also unchanged from nijii's harness:
+
+- **Upgrades** (`maestro/upgrade/upgrade.sh`): the twinui app installed over nijii's KMP app
+  (`nijii-app` 9fb6bff) and over the rust-port app, each after `fill.yaml`: data, device ID,
+  theme and the running emergency survive. And `restore` of the committed fixture: it reads
+  back, and opening it runs the schema migration (v1 to v2, `data_migrated`).
+- **Gestures** (`maestro/gestures/reorder.sh`): drag to reorder contacts and places, kept
+  across a restart. 3 of 4 runs passed; the one miss was the first drag after a fresh install
+  of the debug build, not seen again. Two drags in a row work too.
+
+## Analytics
+
+nijii-core defines the events; the screens send them. twinui-posthog drives PostHog's own
+Android and iOS SDKs with nijii's options (lifecycle events, session replay with masking, crash
+reports), the key from `POSTHOG_KEY` at build time; without one nothing is sent.
+
+- `tests/analytics_parity.rs`, nijii's AnalyticsParityTest for this app: every event in
+  `spec/analytics-events.json` is sent (by the app or by nijii-core), nothing else is, and the
+  same two named screens are reported.
+- On the device: debug builds log each event to logcat, and `scripts/nijii-flows` keeps each
+  flow's log. Across the 14 flows, an extra flow for copy, calls, maps, the camera and the
+  language, and the upgrade fixture, every spec event fired except the two failure events
+  (`dial_failed`, `save_failed`) and `notifications_permission`, which release builds send
+  (the prompt and its recorded answer were checked on a release build). The onboarding flow's
+  sequence matches the Kotlin app's call sites one for one: route screen views, each step
+  viewed and completed or skipped, `onboarding_completed`, the named `home` view, `app_ready`.
 
 ## Visual diff: every state, mode and dataset
 
@@ -96,7 +141,10 @@ worst test-ID bounds difference in dp.
 Excluding it, Profile's worst offset is 11.4 dp (the photo buttons, under a header 8 dp
 shorter).
 
-What the numbers are made of:
+What the numbers are made of. The reference is nijii's Kotlin app, and it stays the reference;
+but that app was written to match the React Native app's pixels, so part of the difference is
+its imitation of RN, which twinui doesn't copy (twinui generates Compose's and SwiftUI's
+defaults). Those differences are accepted, not targets:
 
 - **Light and dark, 1.3–10%**: mostly text rendering and vertical rhythm. nijii's hand-written
   Compose imitates React Native on purpose (unhinted glyph advances, line heights and borders
@@ -104,8 +152,9 @@ What the numbers are made of:
   twinui keeps Android's 48 dp minimum touch target where nijii turns it off (listed in
   `examples/nijii/ui-states/accepted`). Readout's script toggle and copy buttons are 11–14 dp
   apart for that reason.
-- **Large text, up to 25%**: at font scale 1.3, twinui's line heights grow with the text, and
-  nijii's grow less. Each paragraph is a little taller in twinui, and the offsets add up down
+- **Large text, up to 25%**: at font scale 1.3, twinui's line heights grow with the text (as
+  Compose and Android's TextView scale an sp line height, keeping its ratio to the font size),
+  and nijii's grow less (RN converts each size on its own). Each paragraph is a little taller in twinui, and the offsets add up down
   the screen (Settings' version row is 47.6 dp lower).
 - **The datasets** move the numbers inside each row (more text, more difference). The
   `extreme` and `special` captures above show long text wrapping and non-Latin text in both
@@ -120,10 +169,25 @@ What the numbers are made of:
 ![Settings, large text](images/large-text-settings@typical.webp)
 ![Onboarding name, first launch](images/light-onboarding-name@_fresh.webp)
 
-The contacts form and the emergency screens aren't in the diff. A state replays taps from Home
-on top of the seeded data. The empty and extreme datasets have no contact to reach the form
-through. An emergency changes the data for every state after it. Their behavior is covered by
-the contacts and five emergency flows above.
+The contacts form and the emergency screens, added after review (the same modes and datasets;
+the numbers are the same in every dataset):
+
+| screen | light | dark | large text | worst bounds Δ (dp), light / large text |
+|---|---|---|---|---|
+| contacts form | 8.4% | 8.4% | 13.6% | 13.0 / 38.4 |
+| emergency | 9.2% | 8.2% | 21.0% | 13.8 / 37.8 |
+| emergency, timer expired | 9.2% | 8.1% | 24.5% | 13.8 / 37.8 |
+| emergency, leave dialog | 7.6% | 6.6% | 16.7% | 5.0 / 5.0 |
+
+The capture got `a|b` IDs (the form's Add button differs when the list is empty), `link` steps
+(the clock test seam: each emergency starts at a frozen time) and `reseed` (a state that
+changes the data starts from the dataset and puts it back). Their first run found real
+differences, fixed in twinui: dialogs dimmed by the platform's default instead of nijii's
+overlay (40% black in light, 60% in dark) and wider than its 340 dp card (the leave dialog was
+57% changed); the step rows' numbers centered where nijii's sit at the top; the wearing field
+80 tall instead of 64. `Modal` has `scrim:`, `max_width:` and `padding:` now, `Row` has
+`align: top`, and a text area takes its minimum from `height:`. One behavior differs still:
+twinui's dialog closes on a tap outside it, nijii's ignores the tap.
 
 ## Release size (Android, arm64-v8a)
 
@@ -142,20 +206,41 @@ The comparison found a fix: cargo-ndk was also copying nijii-core's own cdylib i
 2.3 MB per ABI that nothing used. The CLI now ships only the app's library and points every
 dependency's UniFFI bindings at it (`uniffi.component.<name>.libraryOverride`).
 
+## Closed after review
+
+- **Analytics:** above.
+- **Date picker:** `twinui::dialog::date` (Android's DatePickerDialog; a wheel UIDatePicker in a
+  sheet on iOS), from Profile's calendar button, up to today.
+- **The theme, app-wide:** `twinui::appearance` (Android 12+'s app night mode, and the
+  configuration's night bits under `TwinTheme`; iOS's `overrideUserInterfaceStyle`). Dark
+  covers the whole app and the status bar with the system light, and survives a restart.
+- **Pickers when the activity is recreated:** the photo and contact pickers (and the
+  notification prompt) are `TwinResult`s, registered under the same key in every activity as
+  it's created, so an answer that comes back for the old activity reaches the new one. Proof:
+  rotating while the cropper is open lost the photo before and keeps it now (from a fresh app,
+  both ways). Process death still loses it: Rust's waiting answer goes with the process.
+- **iOS group texts:** `twinui_links::compose_text` uses MFMessageComposeViewController and
+  reports sent, cancelled or failed (Android hands off to the messages app); nijii's
+  `emergency_sms_result` goes with it.
+- **Drag to reorder:** `for row, index in rows, reorder: moved { … }`, in contacts and places.
+- **Notifications permission** (found by the analytics check): the port never asked, so on
+  Android 13+ the countdown's alerts had no permission. It asks once on Home after onboarding,
+  outside test builds, as nijii does, and the answer goes to nijii-core.
+- **Upgrade and gesture tests:** run, above.
+
+## Found in the hand-written app
+
+- [BackToSafety#3](https://github.com/JacobBanghart/BackToSafety/issues/3): a photo taken with
+  the camera is lost if Android kills the app while the camera is open (`cameraTarget` is a
+  plain `remember`; the KMP app on main uses `rememberSaveable`). Reproduced on the emulator,
+  with a control run.
+
 ## Gaps
 
-- **iOS: never compiled** (the Mac was offline). The Swift is generated and was reviewed by
-  reading, not by building.
-- **Analytics**: nijii-core's analytics sink (PostHog in nijii's apps) isn't wired. There's no
-  PostHog capability yet, so nothing is sent.
-- The calendar date picker (Profile's date of birth can be typed only).
-- Applying the theme choice app-wide: it's saved, but the app follows the system.
-- Android's photo and contact pickers (each covered by a passing flow) lose their answer if
-  the activity is recreated while one is open (a rotation in the camera app), because they
-  register outside composition.
-- iOS: an alert to several contacts goes through an `sms:` URL. nijii uses
-  MFMessageComposeViewController, which takes a list of recipients.
+- **iOS: never compiled** (the Mac was offline for the whole port). The Swift is generated and
+  was reviewed by reading, not by building. That includes this round's: the message sheet,
+  the date sheet, the appearance override, reorder, PostHog through a Swift package.
 - Visual: the dashed photo circle, vibration for in-app alerts, the active button's sweep
   fill, locale date formats (twinui shows US formats), hiding the Welcome scroll hint after a
-  scroll.
-- Not run: nijii's upgrade tests (installing over the RN and KMP apps) and gesture flows.
+  scroll, a tap outside an emergency dialog closes it.
+- The rest of the plumbing above (form records, choice comparisons) is still written out.
