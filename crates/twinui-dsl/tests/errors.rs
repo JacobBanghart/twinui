@@ -370,6 +370,15 @@ fn fields_take_the_themes_look_and_unstyled_ones_say_what_they_drop() {
 }
 
 #[test]
+fn a_cards_border_style_is_checked() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Card(border_style: dotted) { Text("x") } }
+    });
+    assert!(message.contains("`border_style:` is one of: solid, dashed"), "{message}");
+}
+
+#[test]
 fn a_scrolls_scrolled_binds_a_bool() {
     let message = errors(quote! {
         struct S { offset: i32 }

@@ -436,7 +436,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, dashed, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
             let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
             let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), |c| format!("Tokens.{}", camel(c)));
@@ -466,7 +466,12 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if let Some(shadow) = shadow {
                 modifier.push_str(&format!(".shadow({}.dp, {shape})", num(*shadow)));
             }
-            modifier.push_str(&format!(".clip({shape}).background({fill}).border({}.dp, {line}, {shape})", num(*border_width)));
+            modifier.push_str(&format!(".clip({shape}).background({fill})"));
+            if *dashed {
+                modifier.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.dashedBorder({}.dp, {line}, {shape}))", num(*border_width)));
+            } else {
+                modifier.push_str(&format!(".border({}.dp, {line}, {shape})", num(*border_width)));
+            }
             if let Some(on_tap) = on_tap {
                 // Clickable merges the card's content: TalkBack reads it as one button.
                 let enabled = enabled.as_ref().map_or(String::new(), |e| format!("enabled = store.{}, ", camel(&e.to_string())));
