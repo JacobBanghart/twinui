@@ -35,39 +35,103 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 /// A catalog compiled into the app ([`crate::catalog!`] makes one from twinui.toml's `[i18n]`).
+/// Its words are a few long strings with offsets into them, not a pointer per message: an
+/// Android library pays a relocation (and 16 bytes) for every pointer.
 pub struct Catalog {
     /// The language every key is checked against, and the fallback.
     pub source: &'static str,
     /// What release builds offer.
     pub shipped: &'static [&'static str],
-    /// Each locale's entries (`ns:key`, with nested keys joined by dots and each plural or
-    /// context variant its own entry), sorted by key.
-    pub locales: &'static [(&'static str, &'static [(&'static str, &'static str)])],
+    /// Every key any locale has (`ns:key`, nested keys joined by dots, each plural or context
+    /// variant its own key), sorted and joined: key `i` ends at `key_ends[i]`.
+    #[doc(hidden)]
+    pub keys: &'static str,
+    #[doc(hidden)]
+    pub key_ends: &'static [u32],
+    #[doc(hidden)]
+    pub locales: &'static [Locale],
+}
+
+/// One locale's words: key `i`'s text ends at `ends[i]` in `text` (empty: it has none).
+#[doc(hidden)]
+pub struct Locale {
+    pub tag: &'static str,
+    pub text: &'static str,
+    pub ends: &'static [u32],
+}
+
+fn slice(text: &'static str, ends: &[u32], i: usize) -> &'static str {
+    let start = if i == 0 { 0 } else { ends[i - 1] as usize };
+    &text[start..ends[i] as usize]
 }
 
 impl Catalog {
-    /// The locales it has.
-    pub fn locales(&self) -> impl Iterator<Item = &'static str> + '_ {
-        self.locales.iter().map(|(tag, _)| *tag)
+    /// A catalog made at runtime (tests, or words from elsewhere): `locales` as (tag, entries).
+    /// It lives as long as the process.
+    pub fn build(source: &str, shipped: &[&str], locales: &[(&str, &[(&str, &str)])]) -> &'static Catalog {
+        let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+        let mut keys: Vec<&str> = locales.iter().flat_map(|(_, entries)| entries.iter().map(|(k, _)| *k)).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        let mut ends = Vec::new();
+        for key in &keys {
+            ends.push(ends.last().copied().unwrap_or(0) + key.len() as u32);
+        }
+        let built: Vec<Locale> = locales
+            .iter()
+            .map(|(tag, entries)| {
+                let (mut text, mut text_ends) = (String::new(), Vec::new());
+                for key in &keys {
+                    text.push_str(entries.iter().find(|(k, _)| k == key).map_or("", |(_, t)| t));
+                    text_ends.push(text.len() as u32);
+                }
+                Locale { tag: leak(tag.to_string()), text: leak(text), ends: Box::leak(text_ends.into_boxed_slice()) }
+            })
+            .collect();
+        Box::leak(Box::new(Catalog {
+            source: leak(source.to_owned()),
+            shipped: Box::leak(shipped.iter().map(|s| leak(s.to_string())).collect::<Vec<_>>().into_boxed_slice()),
+            keys: leak(keys.concat()),
+            key_ends: Box::leak(ends.into_boxed_slice()),
+            locales: Box::leak(built.into_boxed_slice()),
+        }))
     }
 
-    /// A locale's entries, sorted by key (empty for a locale it doesn't have).
-    pub fn entries(&self, locale: &str) -> &'static [(&'static str, &'static str)] {
-        self.locales.iter().find(|(tag, _)| same_tag(tag, locale)).map_or(&[], |(_, entries)| entries)
+    /// The locales it has.
+    pub fn locales(&self) -> impl Iterator<Item = &'static str> + '_ {
+        self.locales.iter().map(|l| l.tag)
+    }
+
+    /// A locale's entries (key, text), sorted by key; none for a locale it doesn't have.
+    pub fn entries(&self, locale: &str) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
+        let found = self.locales.iter().find(|l| same_tag(l.tag, locale));
+        (0..self.key_ends.len()).filter_map(move |i| {
+            let locale = found?;
+            let text = slice(locale.text, locale.ends, i);
+            (!text.is_empty()).then(|| (slice(self.keys, self.key_ends, i), text))
+        })
     }
 
     fn get(&self, locale: &str, key: &str) -> Option<&'static str> {
-        let entries = self.entries(locale);
-        let at = entries.binary_search_by(|(k, _)| (*k).cmp(key)).ok()?;
-        Some(entries[at].1).filter(|text| !text.is_empty())
+        let found = self.locales.iter().find(|l| same_tag(l.tag, locale))?;
+        let (mut low, mut high) = (0, self.key_ends.len());
+        while low < high {
+            let mid = (low + high) / 2;
+            match slice(self.keys, self.key_ends, mid).cmp(key) {
+                std::cmp::Ordering::Less => low = mid + 1,
+                std::cmp::Ordering::Greater => high = mid,
+                std::cmp::Ordering::Equal => return Some(slice(found.text, found.ends, mid)).filter(|t| !t.is_empty()),
+            }
+        }
+        None
     }
 
     fn has(&self, locale: &str) -> bool {
-        self.locales.iter().any(|(tag, _)| same_tag(tag, locale))
+        self.locales.iter().any(|l| same_tag(l.tag, locale))
     }
 
     fn tag(&self, locale: &str) -> Option<&'static str> {
-        self.locales.iter().map(|(tag, _)| *tag).find(|tag| same_tag(tag, locale))
+        self.locales().find(|tag| same_tag(tag, locale))
     }
 }
 
@@ -289,8 +353,9 @@ fn pseudo(text: String, pseudo: Option<Pseudo>) -> String {
                 .collect();
             format!("[{accented}]")
         }
-        // Right-to-left mark and override, as Android's ar-XB does to its resources.
-        Some(Pseudo::Bidi) => format!("\u{200F}\u{202E}{text}\u{202C}\u{200F}"),
+        // Right-to-left mark and override, as Android's ar-XB does to its resources: per line,
+        // since a line break ends an override.
+        Some(Pseudo::Bidi) => text.split('\n').map(|line| format!("\u{200F}\u{202E}{line}\u{202C}\u{200F}")).collect::<Vec<_>>().join("\n"),
     }
 }
 
