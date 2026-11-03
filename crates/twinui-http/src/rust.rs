@@ -75,6 +75,8 @@ fn error(e: ureq::Error) -> HttpError {
         ureq::Error::Tls(_) | ureq::Error::Rustls(_) => HttpError::Tls { message: e.to_string() },
         ureq::Error::Io(io) => match io.kind() {
             ErrorKind::TimedOut => HttpError::Timeout,
+            // getaddrinfo failed (offline, or no such name): std has no kind for it.
+            _ if io.to_string().starts_with("failed to lookup address") => HttpError::Unreachable { message: io.to_string() },
             // Android without the INTERNET permission: EACCES on socket().
             ErrorKind::PermissionDenied => HttpError::NotPermitted { message: io.to_string() },
             ErrorKind::ConnectionRefused
@@ -83,8 +85,8 @@ fn error(e: ureq::Error) -> HttpError {
             | ErrorKind::HostUnreachable
             | ErrorKind::NetworkDown
             | ErrorKind::NotConnected => HttpError::Unreachable { message: io.to_string() },
-            // rustls' alerts surface as InvalidData from the stream.
-            ErrorKind::InvalidData if io.get_ref().is_some_and(|inner| inner.is::<ureq::Error>()) => {
+            // A certificate rustls (or the platform verifier) refused comes as InvalidData.
+            ErrorKind::InvalidData if io.get_ref().is_some_and(|inner| inner.is::<rustls::Error>()) => {
                 HttpError::Tls { message: io.to_string() }
             }
             _ => HttpError::Other { message: io.to_string() },
@@ -135,6 +137,25 @@ mod tests {
         let response = blocking(&Request::get(&url)).unwrap();
         assert_eq!(response.status, 404);
         assert!(!response.ok());
+    }
+
+    #[test]
+    fn a_failed_handshake_is_tls() {
+        // A plain HTTP server at an https: address, answering the handshake with HTTP.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("https://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = stream.write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n");
+        });
+        let error = blocking(&Request::get(&url)).unwrap_err();
+        assert!(matches!(error, HttpError::Tls { .. }), "{error:?}");
+    }
+
+    #[test]
+    fn an_unknown_name_is_unreachable() {
+        let error = blocking(&Request::get("http://twinui-http.invalid/")).unwrap_err();
+        assert!(matches!(error, HttpError::Unreachable { .. }), "{error:?}");
     }
 
     #[test]
