@@ -86,7 +86,16 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
             deps.extend(compose_dependencies());
         }
         deps.extend(capability.meta.android_dependencies.iter().map(|d| format!("implementation({})", kotlin_str(d))));
-        write(&module.join("build.gradle.kts"), library_module(&namespace, project.config.app.min_sdk, capability.meta.android_compose, &deps))?;
+        // R8 rules the app needs for it (classes only native code reaches), kept by the app's shrinker.
+        let rules = std::fs::read(native.join("proguard-rules.pro")).ok();
+        if let Some(rules) = &rules {
+            write(&module.join("proguard-rules.pro"), rules)?;
+        }
+        let mut gradle = library_module(&namespace, project.config.app.min_sdk, capability.meta.android_compose, &deps);
+        if rules.is_some() {
+            gradle = gradle.replacen("        minSdk = ", "        consumerProguardFiles(\"proguard-rules.pro\")\n        minSdk = ", 1);
+        }
+        write(&module.join("build.gradle.kts"), gradle)?;
     }
 
     app_module(project, options, &out.join("app"))?;
@@ -96,9 +105,13 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
         .map(|m| format!("\":{m}\""))
         .chain(project.capabilities.iter().map(|c| format!("\":{}\"", c.module())))
         .collect();
+    // Capabilities' own Maven repositories, after Google's and Maven Central.
+    let mut repositories: Vec<&str> = project.capabilities.iter().flat_map(|c| &c.meta.android_repositories).map(String::as_str).collect();
+    repositories.dedup();
+    let repositories: String = repositories.iter().map(|url| format!("        maven {{ url = uri({}) }}\n", kotlin_str(url))).collect();
     write(&out.join("settings.gradle.kts"), format!(
         "{HEADER}\npluginManagement {{\n    repositories {{\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }}\n}}\n\n\
-         dependencyResolutionManagement {{\n    repositories {{\n        google()\n        mavenCentral()\n    }}\n}}\n\n\
+         dependencyResolutionManagement {{\n    repositories {{\n        google()\n        mavenCentral()\n{repositories}    }}\n}}\n\n\
          rootProject.name = {}\ninclude({})\n",
         kotlin_str(package),
         modules.join(", ")

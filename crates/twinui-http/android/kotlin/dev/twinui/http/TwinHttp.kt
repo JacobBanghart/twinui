@@ -1,6 +1,7 @@
 package dev.twinui.http
 
 import android.app.Application
+import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import java.io.IOException
@@ -30,7 +31,16 @@ import uniffi.twinui_http.installHttpPlatform
 object TwinHttp {
     fun install(application: Application) {
         installHttpPlatform(Adapter)
+        // The Rust client's platform verifier (the platform-verifier feature) reaches Android's
+        // TrustManager through the JVM; without the feature the library has no initVerifier.
+        try {
+            initVerifier(application)
+        } catch (_: UnsatisfiedLinkError) {
+        }
     }
+
+    @JvmStatic
+    private external fun initVerifier(context: Context)
 
     private object Adapter : HttpPlatform {
         private val pool = Executors.newFixedThreadPool(4) { Thread(it, "twinui-http") }
