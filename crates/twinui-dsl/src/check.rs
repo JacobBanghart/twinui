@@ -234,7 +234,9 @@ pub enum Element {
     Toggle { title: TextSource, field: Ident },
     /// A vertically scrolling column.
     /// `padding` all round, or `padding_x` / `padding_y` where they differ.
-    Scroll { spacing: f64, padding: f64, padding_x: f64, padding_y: f64, look: Look, children: Vec<Element> },
+    /// `scrolled`: a bool field, true while the content is scrolled past its top (by more than
+    /// 10 points; Android: pixels, as nijii's).
+    Scroll { spacing: f64, padding: f64, padding_x: f64, padding_y: f64, look: Look, scrolled: Option<Ident>, children: Vec<Element> },
     /// Rows for each item; the header scrolls with them, laid out as a column.
     List {
         field: Ident,
@@ -1125,10 +1127,21 @@ impl Checker<'_> {
                 let padding_x = args.number(self, "padding_x").unwrap_or(padding);
                 let padding_y = args.number(self, "padding_y").unwrap_or(padding);
                 let look = self.look(&mut args);
+                let scrolled = match args.named("scrolled") {
+                    Some(Value::Ident(field)) => {
+                        self.bind_field(&field, ValueType::Bool, true, "Scroll");
+                        Some(field)
+                    }
+                    Some(other) => {
+                        self.error(other.span(), "`scrolled:` takes a bool field");
+                        None
+                    }
+                    None => None,
+                };
                 self.scrolls += 1;
                 let children = self.children(node);
                 self.scrolls -= 1;
-                Element::Scroll { spacing, padding, padding_x, padding_y, look, children }
+                Element::Scroll { spacing, padding, padding_x, padding_y, look, scrolled, children }
             }
             "Row" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);

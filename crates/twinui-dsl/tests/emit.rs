@@ -114,3 +114,51 @@ fn an_optional_component_parameter_left_out_drops_its_attribute() {
     let swift = twinui_dsl::swift::emit(&screen);
     assert_eq!(swift.matches(".lineLimit(3)").count(), 1, "{swift}");
 }
+
+#[test]
+fn a_scroll_sets_a_field_while_scrolled() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { scrolled: bool }
+            view {
+                Column {
+                    Scroll { Text("Long") }
+                    if !scrolled { Text("Scroll for more") }
+                }
+            }
+        },
+        None,
+    );
+    // Without `scrolled:`, nothing binds it.
+    assert!(screen.is_ok());
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { scrolled: bool }
+            view {
+                Column {
+                    Scroll(scrolled: scrolled) { Text("Long") }
+                    if !scrolled { Text("Scroll for more") }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    assert_eq!(screen.fields.iter().map(|f| (f.name.to_string(), f.writable)).collect::<Vec<_>>(), [("scrolled".to_string(), true)]);
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    for expected in [
+        "val scrolledScroll = rememberScrollState()",
+        "LaunchedEffect(scrolledScroll) { androidx.compose.runtime.snapshotFlow { scrolledScroll.value > 10 }.collect { store.model.setScrolled(it) } }",
+        ".verticalScroll(scrolledScroll)",
+    ] {
+        assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
+    }
+    let swift = twinui_dsl::swift::emit(&screen);
+    for expected in [
+        ".twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: \"scrolled\")",
+        ".coordinateSpace(name: \"scrolled\")",
+    ] {
+        assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
+    }
+}

@@ -12,6 +12,8 @@ twinui::screen! {
     /// The first step (WelcomeScreen.kt): what the app does, the theme, Get Started.
     pub struct Welcome {
         theme: String,
+        /// The content has scrolled: the scroll hint goes.
+        scrolled: bool,
     }
 
     impl Welcome {
@@ -77,7 +79,7 @@ twinui::screen! {
     view(on_appear: appeared) {
         Column(spacing: 0, background: background) {
             // xl around, xxxl on top (xl + 24).
-            Scroll(spacing: 0, padding: xl, background: background) {
+            Scroll(spacing: 0, padding: xl, background: background, scrolled: scrolled) {
                 Spacer(size: xl)
                 Column(spacing: 0, align: center) {
                     Image(asset: "logo_full.png", decorative: true, size: 180)
@@ -110,9 +112,10 @@ twinui::screen! {
             }
             // The footer stays put under the scrolling content.
             Column(spacing: lg, padding: lg) {
-                // gap: nijii hides the hint once the content has scrolled (a scroll-position hook).
-                Text(t("onboarding:welcome.scrollHint"), style: caption, color: text_disabled, weight: semibold,
-                     upper: true, tracking: 1, align: center)
+                if !scrolled {
+                    Text(t("onboarding:welcome.scrollHint"), style: caption, color: text_disabled, weight: semibold,
+                         upper: true, tracking: 1, align: center)
+                }
                 Card(action: get_started, id: "onboarding-get-started", radius: radius_lg, background: primary,
                      border: primary, padding_x: 0, padding_y: md, spacing: 0, align: center) {
                     Text(t("onboarding:welcome.getStarted"), style: body_large, weight: semibold, color: on_primary)

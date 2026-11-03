@@ -817,7 +817,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 code.line(format!("Switch(checked = {value}, onCheckedChange = null)"));
             });
         }
-        Element::Scroll { spacing, padding_x, padding_y, look, children, .. } => {
+        Element::Scroll { spacing, padding_x, padding_y, look, scrolled, children, .. } => {
             let mut modifier = match parent {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
                 _ => base(parent, "fillMaxSize()"),
@@ -835,7 +835,19 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if clears {
                 modifier.push_str(".imePadding()");
             }
-            modifier.push_str(".verticalScroll(rememberScrollState())");
+            match scrolled {
+                // The bool field follows the scroll: true past 10 px.
+                Some(field) => {
+                    let state = format!("{}Scroll", camel(&field.to_string()));
+                    code.line(format!("val {state} = rememberScrollState()"));
+                    code.line(format!(
+                        "LaunchedEffect({state}) {{ androidx.compose.runtime.snapshotFlow {{ {state}.value > 10 }}.collect {{ store.model.{}(it) }} }}",
+                        setter(field)
+                    ));
+                    modifier.push_str(&format!(".verticalScroll({state})"));
+                }
+                None => modifier.push_str(".verticalScroll(rememberScrollState())"),
+            }
             if clears {
                 modifier.push_str(".windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))");
             }
