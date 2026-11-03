@@ -1,0 +1,13 @@
+# A throwaway parser for the spike's candidate syntaxes: does syn take them, and how does a
+# half-typed chain parse? Its own workspace, so it doesn't touch twinui's.
+[package]
+name = "modparse"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+proc-macro2 = "1"
+syn = { version = "2", features = ["full", "extra-traits"] }
