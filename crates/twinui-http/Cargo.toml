@@ -10,15 +10,27 @@ default = ["rust"]
 # The Rust client: ureq with rustls (ring) and Mozilla's roots (webpki-roots), gzip. Without it,
 # every request goes to the platform's client.
 rust = ["dep:ureq"]
+# The Rust client checks certificates with the phone's verifier (Android's TrustManager through
+# JNI, iOS's SecTrust) instead of Mozilla's roots: the system's and MDM-installed roots,
+# revocation and the network security config's trust anchors.
+platform-verifier = ["rust", "ureq/platform-verifier", "dep:rustls-platform-verifier", "dep:jni"]
 
 [dependencies]
 log = "0.4"
 uniffi.workspace = true
 ureq = { version = "3.5", optional = true }
+rustls-platform-verifier = { version = "0.7", optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.22", default-features = false, optional = true }
 
 [package.metadata.twinui]
 name = "http"
 android-namespace = "dev.twinui.http"
 android-install = "dev.twinui.http.TwinHttp.install"
+# rustls-platform-verifier's Kotlin half (its version is the rustls-platform-verifier-android
+# crate's), from its Maven archive. Unused without the platform-verifier feature.
+android-repositories = ["https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/"]
+android-dependencies = ["org.rustls:rustls-platform-verifier:0.2.0"]
 ios-install = "TwinHttp.install"
 ios-frameworks = ["Foundation"]

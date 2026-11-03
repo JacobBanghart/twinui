@@ -17,13 +17,31 @@ use crate::{Answer, Header, HttpError, Request, Response};
 const MAX_BODY: u64 = 64 << 20;
 
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
+    #[cfg(feature = "platform-verifier")]
+    let roots = ureq::tls::RootCerts::PlatformVerifier;
+    #[cfg(not(feature = "platform-verifier"))]
+    let roots = ureq::tls::RootCerts::WebPki;
     ureq::Agent::config_builder()
+        .tls_config(ureq::tls::TlsConfig::builder().root_certs(roots).build())
         // A 404 is a Response, as on the platform.
         .http_status_as_error(false)
         .user_agent(concat!("twinui-http/", env!("CARGO_PKG_VERSION")))
         .build()
         .new_agent()
 });
+
+/// `dev.twinui.http.TwinHttp.initVerifier(Context)`: the platform verifier's way to the JVM,
+/// called by the adapter at startup.
+#[cfg(all(target_os = "android", feature = "platform-verifier"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_twinui_http_TwinHttp_initVerifier<'local>(
+    mut env: jni::EnvUnowned<'local>,
+    _class: jni::objects::JClass<'local>,
+    context: jni::objects::JObject<'local>,
+) {
+    env.with_env(|env| rustls_platform_verifier::android::init_with_env(env, context))
+        .resolve::<jni::errors::ThrowRuntimeExAndDefault>();
+}
 
 pub(crate) fn send(request: Request, answer: Answer) {
     let spawned = std::thread::Builder::new().name("twinui-http".into()).spawn(move || answer(blocking(&request)));

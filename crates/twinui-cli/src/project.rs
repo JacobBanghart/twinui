@@ -85,6 +85,9 @@ pub struct CapabilityMeta {
     pub android_placeholders: BTreeMap<String, String>,
     #[serde(default)]
     pub android_dependencies: Vec<String>,
+    /// Maven repositories (URLs) its dependencies come from, besides Google's and Maven Central.
+    #[serde(default)]
+    pub android_repositories: Vec<String>,
     /// Called at startup.
     pub ios_install: Option<String>,
     #[serde(default)]
