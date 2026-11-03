@@ -224,6 +224,9 @@ pub fn emit(screen: &Screen) -> TokenStream {
     });
 
     let editor = view_refs(name, &screen.refs, &screen.tokens, &screen.components);
+    // The view's Rust expressions, as methods of the state: rustc checks them in place.
+    let exprs = &screen.exprs;
+    let expr_impl = (!exprs.is_empty()).then(|| quote!(impl #name { #(#exprs)* }));
 
     quote! {
         #editor
@@ -237,6 +240,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         #(#records)*
 
         #item_impl
+        #expr_impl
 
         /// Told after every change to the screen's state; the generated SwiftUI and Compose
         /// stores implement it and re-read what they show.
@@ -410,8 +414,9 @@ fn token_section(kind: TokenKind) -> syn::Ident {
 /// struct, records and impl as written and the view's names, so the screen's Rust keeps its
 /// hover and completion while the view is fixed. The compiler sees only the errors, as before.
 pub fn editor(partial: &Partial) -> TokenStream {
-    let Partial { name, item_struct, records, item_impl, refs, tokens, components } = partial;
+    let Partial { name, item_struct, records, item_impl, refs, tokens, components, exprs } = partial;
     let refs = view_refs(name, refs, tokens, components);
+    let expr_impl = (!exprs.is_empty()).then(|| quote!(#[cfg(rust_analyzer)] impl #name { #(#exprs)* }));
     quote! {
         #refs
         #[cfg(rust_analyzer)]
@@ -419,6 +424,7 @@ pub fn editor(partial: &Partial) -> TokenStream {
         #(#[cfg(rust_analyzer)] #records)*
         #[cfg(rust_analyzer)]
         #item_impl
+        #expr_impl
     }
 }
 
@@ -445,6 +451,7 @@ fn rust_type(ty: ValueType, screen: &Screen) -> TokenStream {
         ValueType::Int => quote!(i32),
         ValueType::Double => quote!(f64),
         ValueType::StringList => quote!(::std::vec::Vec<::std::string::String>),
+        ValueType::BoolList => quote!(::std::vec::Vec<bool>),
     }
 }
 

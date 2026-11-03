@@ -16,7 +16,7 @@ pub struct Column;
 impl Column {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The gap between children. Default 8.
     ///
@@ -44,7 +44,7 @@ pub struct Row;
 impl Row {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The gap between children. Default 8.
     ///
@@ -68,7 +68,7 @@ pub struct Stack;
 impl Stack {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// Where the children sit. Default center.
     ///
@@ -88,7 +88,7 @@ pub struct Flow;
 impl Flow {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The gap between chips, both ways. Default 8.
     ///
@@ -104,7 +104,7 @@ pub struct Scroll;
 impl Scroll {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The gap between children. Default 8.
     ///
@@ -144,7 +144,7 @@ pub struct Card;
 impl Card {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The gap between children. Default 8.
     ///
@@ -248,7 +248,7 @@ pub struct Modal;
 impl Modal {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// Shown while true. Required.
     ///
@@ -276,7 +276,7 @@ impl Modal {
     pub const dismiss_outside: Attribute = Attribute;
 }
 
-/// Words: a literal, `t("ns:key")`, or a binding (String, Option<String>, i32, f64).
+/// Words: a literal, `t("ns:key")`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
 ///
 /// First, unnamed: the text.
 ///
@@ -286,7 +286,7 @@ pub struct Text;
 impl Text {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The type style. Default body.
     ///
@@ -336,7 +336,7 @@ pub struct TextField;
 impl TextField {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// Shown while empty.
     ///
@@ -406,7 +406,7 @@ pub struct Button;
 impl Button {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// Tapping calls it. Required.
     ///
@@ -432,7 +432,7 @@ pub struct Toggle;
 impl Toggle {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The bool it shows and sets. Required.
     ///
@@ -450,7 +450,7 @@ pub struct List;
 impl List {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// Space around the rows. Default 0.
     ///
@@ -470,7 +470,7 @@ pub struct Canvas;
 impl Canvas {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The fragment shader, validated at compile time. Required.
     ///
@@ -506,7 +506,7 @@ pub struct Image;
 impl Image {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The picture. Required.
     ///
@@ -540,7 +540,7 @@ pub struct Photo;
 impl Photo {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// Hidden from screen readers (instead of a `label:`).
     ///
@@ -570,7 +570,7 @@ pub struct Icon;
 impl Icon {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// Its size in points. Default 20.
     ///
@@ -600,7 +600,7 @@ pub struct Progress;
 impl Progress {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The bar's height. Default 6.
     ///
@@ -628,7 +628,7 @@ pub struct Spacer;
 impl Spacer {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// A fixed gap; without it, the free space.
     ///
@@ -644,7 +644,7 @@ pub struct Divider;
 impl Divider {
     /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
     ///
-    /// Takes "literal" or a String binding.
+    /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
     /// The rule's color. The platform's without it.
     ///

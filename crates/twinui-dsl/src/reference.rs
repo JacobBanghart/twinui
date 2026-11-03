@@ -15,7 +15,7 @@ pub const ELEMENTS: &[(&str, &str, &str)] = &[
     ("Scroll", "A vertically scrolling column.", ""),
     ("Card", "A rounded, bordered column; with `action:`, tappable and read as one element.", ""),
     ("Modal", "The app's own dialog: its children over a dimmed screen while `shown:` is true.", ""),
-    ("Text", "Words: a literal, `t(\"ns:key\")`, or a binding (String, Option<String>, i32, f64).", "the text"),
+    ("Text", "Words: a literal, `t(\"ns:key\")`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).", "the text"),
     ("TextField", "An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [field]).", "the String field it edits"),
     ("Button", "The platform's button.", "the title"),
     ("Toggle", "A switch bound to a bool field.", "the title"),
@@ -33,7 +33,7 @@ pub const ELEMENTS: &[(&str, &str, &str)] = &[
 /// (element, or "*" for every element; attribute; what it takes where the checker doesn't say;
 /// what it does)
 pub const ATTRIBUTES: &[(&str, &str, &str, &str)] = &[
-    ("*", "id", "\"literal\" or a String binding", "A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier."),
+    ("*", "id", "\"literal\", a String binding, or a Rust expression", "A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier."),
     ("Column", "spacing", "", "The gap between children. Default 8."),
     ("Column", "padding", "", "Space inside, all round. Default 0."),
     ("Column", "align", "", "`center`: children centered across (horizontally). Default start."),
@@ -171,12 +171,16 @@ pub fn gaps(vocabulary: &[Vocabulary]) -> (Vec<String>, Vec<String>) {
     (undocumented, stale)
 }
 
+/// The reference's words on Rust expressions in a view.
+const EXPRESSIONS: &str = "## Expressions\n\nWhere an element reads a bool (`if`, `shown:`, `enabled:`, `dimmed:`) or words (Text, `id:`), the view may write a Rust expression instead of a name: `if !contacts.is_empty()`, `Text(format!(\"{}/{}\", done, total))`, and in a row `if step.urgent && !step.checked`. The macro makes each a method of the state (`expr_contacts_is_empty`), so rustc checks it where it's written, and the native screen reads its value like a field's, again whenever an action changes it.\n\n- Name the state's fields bare (`contacts`: a Copy field by value, any other by reference), its methods as `self.method()`; call functions by name (`tr(…)`), and give anything else from outside the screen its path (`crate::x`).\n- A Text expression may be a String, &str, char, number, or an Option of one (None shows nothing). Rust formats it on both platforms: `1.0` shows `1`, where a bound f64 field shows `1.0`.\n- A row expression reads the row's item or index; it's computed for every row and read at the row's index. `if` and Text/`id:` take one in `for` and List rows; `shown:`, `enabled:` and `dimmed:` take expressions of the state only.\n- An expression that panics panics in the action that changed the state, and in the screen's first read.\n\n";
+
 /// docs/reference/elements.md.
 pub fn markdown(vocabulary: &[Vocabulary]) -> String {
     let mut out = String::from(
         "<!-- Generated from the checker (crates/twinui-dsl/src/reference.rs); TWINUI_BLESS=1 cargo test -p twinui-dsl --test reference rewrites it. -->\n\n# The view language\n\n",
     );
     out.push_str("Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` token. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`: attributes it gets unless it gives them); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.\n\n");
+    out.push_str(EXPRESSIONS);
     for (element, what, first) in ELEMENTS.iter().filter(|(e, _, _)| *e != "header") {
         let Some((_, attributes)) = vocabulary.iter().find(|(e, _)| e == element) else { continue };
         out.push_str(&format!("## {element}\n\n{what}\n\n"));
