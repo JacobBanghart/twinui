@@ -38,7 +38,7 @@ impl Column {
 
 /// Children side by side, centered vertically; the first Text or TextField fills the space (SwiftUI `HStack`, Compose `Row`).
 ///
-/// Attributes: `id`, `spacing`, `align`.
+/// Attributes: `id`, `spacing`, `align`, `justify`.
 pub struct Row;
 
 impl Row {
@@ -50,10 +50,14 @@ impl Row {
     ///
     /// Takes a number or a spacing/radius token.
     pub const spacing: Attribute = Attribute;
-    /// `center`: children at their natural widths, centered along the row (horizontally); `top`: lined up at the top instead of the middle. Note the two values work on different axes.
+    /// Across the row: `top`, or `center` (the middle; the default).
     ///
-    /// Takes start | center | top.
+    /// Takes top | center.
     pub const align: Attribute = Attribute;
+    /// Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills).
+    ///
+    /// Takes start | center.
+    pub const justify: Attribute = Attribute;
 }
 
 /// Children layered on each other, each at its natural size (SwiftUI `ZStack`, Compose `Box`).

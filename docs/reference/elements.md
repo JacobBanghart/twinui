@@ -2,7 +2,7 @@
 
 # The view language
 
-Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` token. Any element takes `id:`.
+Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` token. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`: attributes it gets unless it gives them); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.
 
 ## Column
 
@@ -22,7 +22,8 @@ Children side by side, centered vertically; the first Text or TextField fills th
 | attribute | takes | |
 |---|---|---|
 | `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
-| `align` | start \| center \| top | `center`: children at their natural widths, centered along the row (horizontally); `top`: lined up at the top instead of the middle. Note the two values work on different axes. |
+| `align` | top \| center | Across the row: `top`, or `center` (the middle; the default). |
+| `justify` | start \| center | Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills). |
 
 ## Stack
 

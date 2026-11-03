@@ -514,7 +514,7 @@ twinui::screen! {
                         }
                         Card(action: add, id: "destinations-add", radius: radius_lg, background: primary, border: primary,
                              padding: lg, spacing: 0) {
-                            Row(spacing: sm, align: center) {
+                            Row(spacing: sm, justify: center) {
                                 Icon("plus", size: 20, color: on_primary, decorative: true)
                                 Text(t("destinations:addDestination"), style: body_bold, color: on_primary)
                             }
@@ -556,7 +556,7 @@ twinui::screen! {
                         }
                         Card(action: edit_viewed, id: "destinations-detail-edit", radius: radius_md, background: tint, border: tint,
                              padding_x: 0, padding_y: 10, spacing: 0) {
-                            Row(spacing: xs, align: center) {
+                            Row(spacing: xs, justify: center) {
                                 Icon("pencil", size: 14, color: on_primary, decorative: true)
                                 Text(t("common:edit"), style: body_bold, color: on_primary)
                             }

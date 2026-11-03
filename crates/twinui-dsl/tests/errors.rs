@@ -494,3 +494,51 @@ fn unknown_names_say_what_there_is() {
     assert!(message.contains("Card has no argument `paddin`; did you mean `padding`? (Card takes: id, spacing, padding,"), "{message}");
     assert!(message.contains("`if`: no bool field or method `shwn`; did you mean `shown`? (available: shown)"), "{message}");
 }
+
+#[test]
+fn looks_and_defaults_fill_in_what_the_view_doesnt_say() {
+    let dir = std::env::temp_dir().join(format!("twinui-looks-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("theme.toml"),
+        "[colors]\nink = \"#112233\"\npaper = \"#FFFFFF\"\n[spacing]\nlg = 16\n\
+         [defaults.Card]\nbackground = \"paper\"\nborder = \"ink\"\n\
+         [look.dialog]\nscrim = \"ink\"\nmax_width = 340\ndismiss_outside = false\n\
+         [look.panel]\npadding = \"lg\"\nradius = 4\nbackground = \"ink\"\n",
+    )
+    .unwrap();
+    let kotlin = |view: proc_macro2::TokenStream| {
+        let screen = twinui_dsl::parse_screen(quote! { struct S { shown: bool } impl S { fn close(&mut self) {} } view { #view } }, Some(&dir))
+            .unwrap_or_else(|e| panic!("{}", e.into_iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n")));
+        twinui_dsl::kotlin::emit(&screen, &twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() })
+    };
+    // A look is the same as writing its attributes; what the view writes wins; defaults come last.
+    let written = kotlin(quote! {
+        Modal(shown: shown, on_dismiss: close, scrim: ink, max_width: 340, dismiss_outside: false) {
+            Card(padding: lg, radius: 4, background: paper, border: ink) { Text("x") }
+        }
+    });
+    let looked = kotlin(quote! {
+        Modal(shown: shown, on_dismiss: close, look: dialog) { Card(look: panel, background: paper) { Text("x") } }
+    });
+    assert_eq!(written, looked);
+    let message = match twinui_dsl::parse_screen(
+        quote! { struct S { n: i32 } view { Column { Card(look: dialg) { Text("x") } Text("y", look: dialog) } } },
+        Some(&dir),
+    ) {
+        Ok(_) => panic!("expected errors"),
+        Err(e) => e.into_iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"),
+    };
+    assert!(message.contains("no look `dialg` in theme.toml; did you mean `dialog`?"), "{message}");
+    assert!(message.contains("Text has no argument `scrim` (it comes from theme.toml)"), "{message}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn a_rows_align_is_across_and_justify_along() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Row(align: center) { Text("x") } }
+    });
+    assert!(message.contains("to center them along the row, write `justify: center`"), "{message}");
+}
