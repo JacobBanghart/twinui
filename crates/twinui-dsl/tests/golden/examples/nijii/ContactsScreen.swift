@@ -18,18 +18,21 @@ final class ContactsStore {
     private(set) var formAddress: String
     private(set) var formNotify: Bool
     private(set) var formNotes: String
-    private(set) var empty: Bool
     private(set) var count: String
     private(set) var heading: String
     private(set) var formTitle: String
     private(set) var saveWords: String
-    private(set) var isEditing: Bool
     private(set) var formRoleIsPrimaryCaregiver: Bool
     private(set) var formRoleIsCaregiver: Bool
     private(set) var formRoleIsFamily: Bool
     private(set) var formRoleIsNeighbor: Bool
     private(set) var formRoleIsFriend: Bool
     private(set) var formRoleIsOther: Bool
+    private(set) var exprEditingIsSome: Bool
+    private(set) var exprContactsIsEmpty: Bool
+    private(set) var exprFormatContactsItemIndexName: [String]
+    private(set) var exprFormatContactsItemIndexCall: [String]
+    private(set) var exprFormatContactsItemIndexEdit: [String]
 
     init(model: ContactsModel = ContactsModel.shared()) {
         self.model = model
@@ -40,18 +43,21 @@ final class ContactsStore {
         formAddress = model.formAddress()
         formNotify = model.formNotify()
         formNotes = model.formNotes()
-        empty = model.empty()
         count = model.count()
         heading = model.heading()
         formTitle = model.formTitle()
         saveWords = model.saveWords()
-        isEditing = model.isEditing()
         formRoleIsPrimaryCaregiver = model.formRoleIsPrimaryCaregiver()
         formRoleIsCaregiver = model.formRoleIsCaregiver()
         formRoleIsFamily = model.formRoleIsFamily()
         formRoleIsNeighbor = model.formRoleIsNeighbor()
         formRoleIsFriend = model.formRoleIsFriend()
         formRoleIsOther = model.formRoleIsOther()
+        exprEditingIsSome = model.exprEditingIsSome()
+        exprContactsIsEmpty = model.exprContactsIsEmpty()
+        exprFormatContactsItemIndexName = model.exprFormatContactsItemIndexName()
+        exprFormatContactsItemIndexCall = model.exprFormatContactsItemIndexCall()
+        exprFormatContactsItemIndexEdit = model.exprFormatContactsItemIndexEdit()
         applyContacts()
         model.observe(observer: ContactsObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -82,9 +88,6 @@ final class ContactsStore {
             case "form_notes":
                 let formNotes = model.formNotes()
                 if formNotes != self.formNotes { self.formNotes = formNotes }
-            case "empty":
-                let empty = model.empty()
-                if empty != self.empty { self.empty = empty }
             case "count":
                 let count = model.count()
                 if count != self.count { self.count = count }
@@ -97,9 +100,6 @@ final class ContactsStore {
             case "save_words":
                 let saveWords = model.saveWords()
                 if saveWords != self.saveWords { self.saveWords = saveWords }
-            case "is_editing":
-                let isEditing = model.isEditing()
-                if isEditing != self.isEditing { self.isEditing = isEditing }
             case "form_role_is_primary_caregiver":
                 let formRoleIsPrimaryCaregiver = model.formRoleIsPrimaryCaregiver()
                 if formRoleIsPrimaryCaregiver != self.formRoleIsPrimaryCaregiver { self.formRoleIsPrimaryCaregiver = formRoleIsPrimaryCaregiver }
@@ -118,6 +118,21 @@ final class ContactsStore {
             case "form_role_is_other":
                 let formRoleIsOther = model.formRoleIsOther()
                 if formRoleIsOther != self.formRoleIsOther { self.formRoleIsOther = formRoleIsOther }
+            case "expr_editing_is_some":
+                let exprEditingIsSome = model.exprEditingIsSome()
+                if exprEditingIsSome != self.exprEditingIsSome { self.exprEditingIsSome = exprEditingIsSome }
+            case "expr_contacts_is_empty":
+                let exprContactsIsEmpty = model.exprContactsIsEmpty()
+                if exprContactsIsEmpty != self.exprContactsIsEmpty { self.exprContactsIsEmpty = exprContactsIsEmpty }
+            case "expr_format_contacts_item_index_name":
+                let exprFormatContactsItemIndexName = model.exprFormatContactsItemIndexName()
+                if exprFormatContactsItemIndexName != self.exprFormatContactsItemIndexName { self.exprFormatContactsItemIndexName = exprFormatContactsItemIndexName }
+            case "expr_format_contacts_item_index_call":
+                let exprFormatContactsItemIndexCall = model.exprFormatContactsItemIndexCall()
+                if exprFormatContactsItemIndexCall != self.exprFormatContactsItemIndexCall { self.exprFormatContactsItemIndexCall = exprFormatContactsItemIndexCall }
+            case "expr_format_contacts_item_index_edit":
+                let exprFormatContactsItemIndexEdit = model.exprFormatContactsItemIndexEdit()
+                if exprFormatContactsItemIndexEdit != self.exprFormatContactsItemIndexEdit { self.exprFormatContactsItemIndexEdit = exprFormatContactsItemIndexEdit }
             default:
                 break
             }
@@ -750,7 +765,7 @@ private struct ContactsPart9: View {
                     Color.clear.frame(height: 12)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if store.isEditing {
+                if store.exprEditingIsSome {
                     VStack(alignment: .leading, spacing: 0) {
                         Color.clear.frame(height: 12)
                         VStack(alignment: .leading, spacing: 0) {
@@ -862,7 +877,7 @@ private struct ContactsPart11: View {
                                         .fontWeight(.semibold)
                                         .tracking(Tokens.bodyLargeTracking)
                                         .lineLimit(1)
-                                        .accessibilityIdentifier(contact.nameId)
+                                        .accessibilityIdentifier((store.exprFormatContactsItemIndexName.indices.contains(index) ? store.exprFormatContactsItemIndexName[index] : ""))
                                     Color.clear.frame(height: 4)
                                     Text(contact.detail)
                                         .font(Tokens.caption)
@@ -886,7 +901,7 @@ private struct ContactsPart11: View {
                                     .onTapGesture { store.model.call(index: UInt32(index)) }
                                     .accessibilityElement(children: .combine)
                                     .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier(contact.callId)
+                                    .accessibilityIdentifier((store.exprFormatContactsItemIndexCall.indices.contains(index) ? store.exprFormatContactsItemIndexCall[index] : ""))
                                 Color.clear.frame(width: 8)
                                 VStack(alignment: .center, spacing: 8) {
                                     Image(systemName: "pencil")
@@ -902,7 +917,7 @@ private struct ContactsPart11: View {
                                     .onTapGesture { store.model.edit(index: UInt32(index)) }
                                     .accessibilityElement(children: .combine)
                                     .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier(contact.editId)
+                                    .accessibilityIdentifier((store.exprFormatContactsItemIndexEdit.indices.contains(index) ? store.exprFormatContactsItemIndexEdit[index] : ""))
                             }
                             Color.clear.frame(height: 8)
                         }
@@ -999,7 +1014,7 @@ private struct ContactsPart13: View {
     var store: ContactsStore
 
     var body: some View {
-        if store.empty {
+        if store.exprContactsIsEmpty {
             VStack(alignment: .center, spacing: 0) {
                 Color.clear.frame(height: 28)
                 VStack(alignment: .center, spacing: 8) {

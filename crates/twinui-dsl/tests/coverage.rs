@@ -168,3 +168,60 @@ fn the_gallery_uses_every_view_hook() {
     let missing: Vec<_> = names.iter().filter(|n| !given.contains(**n)).collect();
     assert!(missing.is_empty(), "examples/gallery's views don't use these hooks: {missing:?}");
 }
+
+/// What the attribute scan can't see: theme.toml's `[defaults.X]` and `[look.name]` (merged into
+/// an element before its attributes are read) and Rust expressions (a kind of value, not an
+/// attribute). The gallery has to use each, and each place an expression goes has to show in
+/// its generated Compose (tests/examples.rs keeps those goldens current), so the gallery's build
+/// compiles the code each emits.
+#[test]
+fn the_gallery_uses_looks_defaults_and_every_place_an_expression_goes() {
+    let gallery = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/gallery");
+    let theme = std::fs::read_to_string(gallery.join("theme.toml")).unwrap();
+    let source = std::fs::read_to_string(gallery.join("src/lib.rs")).unwrap();
+    let mut missing = Vec::new();
+    for (what, ok) in [
+        ("a [defaults.Element] in theme.toml", theme.contains("\n[defaults.")),
+        ("a [look.name] in theme.toml", theme.contains("\n[look.")),
+        ("`look:` on an element", source.contains("look: ")),
+    ] {
+        if !ok {
+            missing.push(what.to_string());
+        }
+    }
+    let goldens = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/examples/gallery");
+    let kotlin: Vec<String> = std::fs::read_dir(&goldens)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "kt") && !p.ends_with("Tokens.kt"))
+        .map(|p| std::fs::read_to_string(p).unwrap())
+        .collect();
+    let lists: Vec<&String> = kotlin.iter().filter(|k| k.contains("LazyColumn(")).collect();
+    // (where, a marker in the generated Kotlin, in a screen with a List only)
+    let places: &[(&str, &str, bool)] = &[
+        ("`if` on the state", "if (store.expr", false),
+        ("Text of the state", "text = store.expr", false),
+        ("`id:` of the state", "testTag(store.expr", false),
+        ("`enabled:`", "clickable(enabled = store.expr", false),
+        ("`dimmed:`", "alpha(if (store.expr", false),
+        ("`if` in a for row", ".getOrElse(index) { false }) {", false),
+        ("Text in a for row", ".getOrElse(index) { \"\" },", false),
+        ("`id:` in a for row", ".getOrElse(index) { \"\" })", false),
+        ("Text in a for row without an index", ".getOrElse(twinRow) { \"\" }", false),
+        ("`if` in a List row", ".getOrElse(index) { false }) {", true),
+        ("Text in a List row", ".getOrElse(index) { \"\" },", true),
+        ("`id:` in a List row", ".getOrElse(index) { \"\" })", true),
+    ];
+    for (place, marker, in_list) in places {
+        let found = if *in_list { lists.iter().any(|k| k.contains(marker)) } else { kotlin.iter().any(|k| k.contains(marker)) };
+        if !found {
+            missing.push(format!("an expression in {place}"));
+        }
+    }
+    // A Modal's `shown:`: a Dialog right after an `if (store.expr…) {`.
+    let modal = kotlin.iter().any(|k| k.split("if (store.expr").skip(1).any(|rest| rest.split_once('\n').is_some_and(|(_, next)| next.trim_start().starts_with("Dialog("))));
+    if !modal {
+        missing.push("an expression in Modal `shown:`".to_string());
+    }
+    assert!(missing.is_empty(), "examples/gallery doesn't use these; add each to examples/gallery:\n  {}", missing.join("\n  "));
+}

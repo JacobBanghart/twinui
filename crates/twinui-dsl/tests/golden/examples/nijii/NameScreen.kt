@@ -129,7 +129,7 @@ class NameStore(val model: NameModel) : NameObserver {
         private set
     var nickname: String by mutableStateOf(model.nickname())
         private set
-    var hasName: Boolean by mutableStateOf(model.hasName())
+    var exprNameTrimIsEmpty: Boolean by mutableStateOf(model.exprNameTrimIsEmpty())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -148,7 +148,7 @@ class NameStore(val model: NameModel) : NameObserver {
             when (name) {
                 "name" -> this.name = model.name()
                 "nickname" -> this.nickname = model.nickname()
-                "has_name" -> this.hasName = model.hasName()
+                "expr_name_trim_is_empty" -> this.exprNameTrimIsEmpty = model.exprNameTrimIsEmpty()
             }
         }
     }
@@ -174,7 +174,7 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-name-continue").alpha(if (store.hasName) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(enabled = store.hasName, role = Role.Button) { store.model.save() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-name-continue").alpha(if (store.exprNameTrimIsEmpty) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(enabled = store.exprNameTrimIsEmpty, role = Role.Button) { store.model.save() }.padding(horizontal = 0.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

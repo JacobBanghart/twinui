@@ -203,6 +203,28 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var formPlanIsEmpty: Boolean by mutableStateOf(model.formPlanIsEmpty())
         private set
+    var exprTilesIsEmptyCount: Boolean by mutableStateOf(model.exprTilesIsEmptyCount())
+        private set
+    var exprFormatGalleryCountWordsLen: String by mutableStateOf(model.exprFormatGalleryCountWordsLen())
+        private set
+    var exprFormatOfCountTilesLen: String by mutableStateOf(model.exprFormatOfCountTilesLen())
+        private set
+    var exprRatio: Boolean by mutableStateOf(model.exprRatio())
+        private set
+    var exprStrict: Boolean by mutableStateOf(model.exprStrict())
+        private set
+    var exprNameToUppercase: String by mutableStateOf(model.exprNameToUppercase())
+        private set
+    var exprTileScoreIndex: List<Boolean> by mutableStateOf(model.exprTileScoreIndex())
+        private set
+    var exprFormatGalleryTileIndex: List<String> by mutableStateOf(model.exprFormatGalleryTileIndex())
+        private set
+    var exprFormatIndexTileTitle: List<String> by mutableStateOf(model.exprFormatIndexTileTitle())
+        private set
+    var exprWordLen: List<String> by mutableStateOf(model.exprWordLen())
+        private set
+    var exprStrictOpen: Boolean by mutableStateOf(model.exprStrictOpen())
+        private set
 
     /** What changed off the main thread since the last refresh posted. */
     private val pending = mutableSetOf<String>()
@@ -325,6 +347,17 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "role_is_chip" -> this.roleIsChip = model.roleIsChip()
                 "form_plan_is_monthly" -> this.formPlanIsMonthly = model.formPlanIsMonthly()
                 "form_plan_is_empty" -> this.formPlanIsEmpty = model.formPlanIsEmpty()
+                "expr_tiles_is_empty_count" -> this.exprTilesIsEmptyCount = model.exprTilesIsEmptyCount()
+                "expr_format_gallery_count_words_len" -> this.exprFormatGalleryCountWordsLen = model.exprFormatGalleryCountWordsLen()
+                "expr_format_of_count_tiles_len" -> this.exprFormatOfCountTilesLen = model.exprFormatOfCountTilesLen()
+                "expr_ratio" -> this.exprRatio = model.exprRatio()
+                "expr_strict" -> this.exprStrict = model.exprStrict()
+                "expr_name_to_uppercase" -> this.exprNameToUppercase = model.exprNameToUppercase()
+                "expr_tile_score_index" -> this.exprTileScoreIndex = model.exprTileScoreIndex()
+                "expr_format_gallery_tile_index" -> this.exprFormatGalleryTileIndex = model.exprFormatGalleryTileIndex()
+                "expr_format_index_tile_title" -> this.exprFormatIndexTileTitle = model.exprFormatIndexTileTitle()
+                "expr_word_len" -> this.exprWordLen = model.exprWordLen()
+                "expr_strict_open" -> this.exprStrictOpen = model.exprStrictOpen()
             }
         }
         canvas0Gate.open()
@@ -863,6 +896,32 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         HorizontalDivider(Modifier, thickness = 1.dp, color = DividerDefaults.color)
         Spacer(Modifier.height(16.dp).testTag("gallery-gap"))
         Text(
+            text = "EXPRESSIONS AND LOOKS",
+            style = Tokens.label,
+            color = Tokens.muted,
+        )
+        if (store.exprTilesIsEmptyCount) {
+            Text(
+                text = "Has tiles",
+                style = Tokens.label,
+                color = Tokens.muted,
+            )
+        }
+        Text(
+            text = store.exprFormatOfCountTilesLen,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.testTag(store.exprFormatGalleryCountWordsLen),
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().alpha(if (store.exprStrict) 1f else 0.5f).alpha(if (store.exprRatio) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clearAndSetSemantics { contentDescription = "Looked"; role = Role.Button }.clickable(enabled = store.exprStrict, role = Role.Button) { store.model.show() }.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = store.exprNameToUppercase,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Text(
             text = "ROWS OF RECORDS",
             style = Tokens.label,
             color = Tokens.muted,
@@ -875,6 +934,12 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 text = word,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.testTag(word),
+            )
+        }
+        store.words.forEachIndexed { twinRow, word ->
+            Text(
+                text = store.exprWordLen.getOrElse(twinRow) { "" },
+                style = MaterialTheme.typography.bodyLarge,
             )
         }
         Text(
@@ -929,7 +994,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 }
             }
         }
-        if (store.strict) {
+        if (store.exprStrictOpen) {
             Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
                     Column(
@@ -1038,6 +1103,18 @@ private fun ColumnScope.GalleryPart2(store: GalleryStore) {
                     text = tile.title,
                     tap = { store.model.remove(index.toUInt()) },
                     modifier = Modifier.weight(1f),
+                )
+                if (store.exprTileScoreIndex.getOrElse(index) { false }) {
+                    Text(
+                        text = "High",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Text(
+                    text = store.exprFormatIndexTileTitle.getOrElse(index) { "" },
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag(store.exprFormatGalleryTileIndex.getOrElse(index) { "" }),
                 )
             }
         }

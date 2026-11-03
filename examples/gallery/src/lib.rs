@@ -150,14 +150,14 @@ twinui::screen! {
             if !scrolled { Caption(words: "Scroll for more", lines: 2) }
 
             Caption(words: "Rows, stacks and flows")
-            Row(spacing: sm, align: start, id: "gallery-row") {
+            Row(spacing: sm, justify: start, id: "gallery-row") {
                 Text("Fills the row")
                 Text("Natural width", style: caption)
                 TextField(name, placeholder: "In a row")
                 Divider(color: muted, thickness: 2, id: "gallery-vertical-rule")
                 Spacer()
             }
-            Row(spacing: 0, align: center) { Text("Centered") }
+            Row(spacing: 0, justify: center) { Text("Centered") }
             Row(align: top) {
                 Text("Top")
                 Column(spacing: 2, padding: 4, align: center, background: card, id: "gallery-column") {
@@ -238,6 +238,14 @@ twinui::screen! {
             Divider()
             Spacer(size: lg, id: "gallery-gap")
 
+            Caption(words: "Expressions and looks")
+            // Rust expressions where a bool or words go: each becomes a hidden method of the state.
+            if !tiles.is_empty() && count >= 0 { Text("Has tiles", look: note) }
+            Text(format!("{} of {}", count, tiles.len()), id: format!("gallery-count-{}", words.len()))
+            Card(look: tile, enabled: !strict, dimmed: ratio > 0.5, action: show, label: "Looked") {
+                Text(name.to_uppercase())
+            }
+
             Caption(words: "Rows of records")
             if has_tiles {
                 for tile, index in tiles, reorder: moved {
@@ -249,10 +257,13 @@ twinui::screen! {
                         if tile.done { Icon("checkmark", label: "Done") }
                         Button("✕", action: remove(index), style: plain, label: "Remove")
                         Native("GalleryRowMark", text: tile.title, tap: remove(index))
+                        if tile.score > 5 && index > 0 { Text("High") }
+                        Text(format!("{}. {}", index + 1, tile.title), id: format!("gallery-tile-{index}"))
                     }
                 }
             }
             for word in words { Text(word, id: word) }
+            for word in words { Text(word.len()) }
 
             Caption(words: "Loading")
             Button("Load", action: load, style: plain, id: "gallery-load")
@@ -266,7 +277,7 @@ twinui::screen! {
                 Text("A modal that keeps taps outside", id: "gallery-modal-text")
                 Button("Close", action: dismiss)
             }
-            Modal(shown: strict, dismiss_outside: true) {
+            Modal(shown: strict && !open, dismiss_outside: true) {
                 // A dialog is its own window, so a scroll in it doesn't nest in the screen's.
                 Scroll(align: center) { Text("A plain modal") }
             }
@@ -308,6 +319,7 @@ twinui::screen! {
             Text(item, id: item)
             Button("Pick", action: pick(index), style: plain)
             Native("GalleryRowMark", text: item, tap: pick(index))
+            if index % 2 == 0 { Text(item.to_uppercase(), id: format!("rows-even-{index}")) }
         }
     }
 }

@@ -10,18 +10,16 @@ final class PhotoStore {
 
     let model: PhotoModel
     private(set) var photo: String
-    private(set) var hasPhoto: Bool
-    private(set) var noPhoto: Bool
     private(set) var continueWords: String
-    private(set) var canContinue: Bool
+    private(set) var exprPhotoIsEmpty: Bool
+    private(set) var exprPhotoIsEmptySaving: Bool
 
     init(model: PhotoModel = PhotoModel.shared()) {
         self.model = model
         photo = model.photo()
-        hasPhoto = model.hasPhoto()
-        noPhoto = model.noPhoto()
         continueWords = model.continueWords()
-        canContinue = model.canContinue()
+        exprPhotoIsEmpty = model.exprPhotoIsEmpty()
+        exprPhotoIsEmptySaving = model.exprPhotoIsEmptySaving()
         model.observe(observer: PhotoObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -31,18 +29,15 @@ final class PhotoStore {
             case "photo":
                 let photo = model.photo()
                 if photo != self.photo { self.photo = photo }
-            case "has_photo":
-                let hasPhoto = model.hasPhoto()
-                if hasPhoto != self.hasPhoto { self.hasPhoto = hasPhoto }
-            case "no_photo":
-                let noPhoto = model.noPhoto()
-                if noPhoto != self.noPhoto { self.noPhoto = noPhoto }
             case "continue_words":
                 let continueWords = model.continueWords()
                 if continueWords != self.continueWords { self.continueWords = continueWords }
-            case "can_continue":
-                let canContinue = model.canContinue()
-                if canContinue != self.canContinue { self.canContinue = canContinue }
+            case "expr_photo_is_empty":
+                let exprPhotoIsEmpty = model.exprPhotoIsEmpty()
+                if exprPhotoIsEmpty != self.exprPhotoIsEmpty { self.exprPhotoIsEmpty = exprPhotoIsEmpty }
+            case "expr_photo_is_empty_saving":
+                let exprPhotoIsEmptySaving = model.exprPhotoIsEmptySaving()
+                if exprPhotoIsEmptySaving != self.exprPhotoIsEmptySaving { self.exprPhotoIsEmptySaving = exprPhotoIsEmptySaving }
             default:
                 break
             }
@@ -98,8 +93,8 @@ struct PhotoScreen: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
-                    .opacity(store.canContinue ? 1 : 0.5)
-                    .allowsHitTesting(store.canContinue)
+                    .opacity(store.exprPhotoIsEmptySaving ? 1 : 0.5)
+                    .allowsHitTesting(store.exprPhotoIsEmptySaving)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.keep() }
                     .accessibilityElement(children: .combine)
@@ -194,11 +189,11 @@ private struct PhotoPart2: View {
                     .tracking(Tokens.bodyTracking)
                 Color.clear.frame(height: 24)
                 HStack(spacing: 0) {
-                    if store.hasPhoto {
+                    if !store.exprPhotoIsEmpty {
                         TwinPhoto(path: store.photo, size: 200, shape: Circle(), label: nil)
                             .accessibilityIdentifier("onboarding-photo-preview")
                     }
-                    if store.noPhoto {
+                    if store.exprPhotoIsEmpty {
                         VStack(alignment: .center, spacing: 8) {
                             Text("📷")
                                 .font(Tokens.iconLarge)

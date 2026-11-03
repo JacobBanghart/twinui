@@ -143,8 +143,6 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
         private set
     var formNotes: String by mutableStateOf(model.formNotes())
         private set
-    var empty: Boolean by mutableStateOf(model.empty())
-        private set
     var count: String by mutableStateOf(model.count())
         private set
     var heading: String by mutableStateOf(model.heading())
@@ -152,8 +150,6 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
     var formTitle: String by mutableStateOf(model.formTitle())
         private set
     var saveWords: String by mutableStateOf(model.saveWords())
-        private set
-    var isEditing: Boolean by mutableStateOf(model.isEditing())
         private set
     var formRoleIsPrimaryCaregiver: Boolean by mutableStateOf(model.formRoleIsPrimaryCaregiver())
         private set
@@ -166,6 +162,16 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
     var formRoleIsFriend: Boolean by mutableStateOf(model.formRoleIsFriend())
         private set
     var formRoleIsOther: Boolean by mutableStateOf(model.formRoleIsOther())
+        private set
+    var exprEditingIsSome: Boolean by mutableStateOf(model.exprEditingIsSome())
+        private set
+    var exprContactsIsEmpty: Boolean by mutableStateOf(model.exprContactsIsEmpty())
+        private set
+    var exprFormatContactsItemIndexName: List<String> by mutableStateOf(model.exprFormatContactsItemIndexName())
+        private set
+    var exprFormatContactsItemIndexCall: List<String> by mutableStateOf(model.exprFormatContactsItemIndexCall())
+        private set
+    var exprFormatContactsItemIndexEdit: List<String> by mutableStateOf(model.exprFormatContactsItemIndexEdit())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -217,18 +223,21 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
                 "form_address" -> this.formAddress = model.formAddress()
                 "form_notify" -> this.formNotify = model.formNotify()
                 "form_notes" -> this.formNotes = model.formNotes()
-                "empty" -> this.empty = model.empty()
                 "count" -> this.count = model.count()
                 "heading" -> this.heading = model.heading()
                 "form_title" -> this.formTitle = model.formTitle()
                 "save_words" -> this.saveWords = model.saveWords()
-                "is_editing" -> this.isEditing = model.isEditing()
                 "form_role_is_primary_caregiver" -> this.formRoleIsPrimaryCaregiver = model.formRoleIsPrimaryCaregiver()
                 "form_role_is_caregiver" -> this.formRoleIsCaregiver = model.formRoleIsCaregiver()
                 "form_role_is_family" -> this.formRoleIsFamily = model.formRoleIsFamily()
                 "form_role_is_neighbor" -> this.formRoleIsNeighbor = model.formRoleIsNeighbor()
                 "form_role_is_friend" -> this.formRoleIsFriend = model.formRoleIsFriend()
                 "form_role_is_other" -> this.formRoleIsOther = model.formRoleIsOther()
+                "expr_editing_is_some" -> this.exprEditingIsSome = model.exprEditingIsSome()
+                "expr_contacts_is_empty" -> this.exprContactsIsEmpty = model.exprContactsIsEmpty()
+                "expr_format_contacts_item_index_name" -> this.exprFormatContactsItemIndexName = model.exprFormatContactsItemIndexName()
+                "expr_format_contacts_item_index_call" -> this.exprFormatContactsItemIndexCall = model.exprFormatContactsItemIndexCall()
+                "expr_format_contacts_item_index_edit" -> this.exprFormatContactsItemIndexEdit = model.exprFormatContactsItemIndexEdit()
             }
         }
     }
@@ -907,7 +916,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
             )
             Spacer(Modifier.height(12.dp))
         }
-        if (store.isEditing) {
+        if (store.exprEditingIsSome) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1083,7 +1092,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.testTag(contact.nameId),
+                                    modifier = Modifier.testTag(store.exprFormatContactsItemIndexName.getOrElse(index) { "" }),
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
@@ -1096,7 +1105,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(
-                                modifier = Modifier.size(44.dp).testTag(contact.callId).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.call(index.toUInt()) }.padding(0.dp),
+                                modifier = Modifier.size(44.dp).testTag(store.exprFormatContactsItemIndexCall.getOrElse(index) { "" }).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.call(index.toUInt()) }.padding(0.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -1109,7 +1118,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                             }
                             Spacer(Modifier.width(8.dp))
                             Column(
-                                modifier = Modifier.size(44.dp).testTag(contact.editId).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
+                                modifier = Modifier.size(44.dp).testTag(store.exprFormatContactsItemIndexEdit.getOrElse(index) { "" }).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -1225,7 +1234,7 @@ private fun ColumnScope.ContactsPart13(store: ContactsStore) {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.ContactsPart14(store: ContactsStore) {
-    if (store.empty) {
+    if (store.exprContactsIsEmpty) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(32.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),

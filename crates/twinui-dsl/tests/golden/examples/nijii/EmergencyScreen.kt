@@ -145,10 +145,6 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
         private set
     var progressText: String by mutableStateOf(model.progressText())
         private set
-    var checklistCount: String by mutableStateOf(model.checklistCount())
-        private set
-    var hasDirection: Boolean by mutableStateOf(model.hasDirection())
-        private set
     var directionText: String by mutableStateOf(model.directionText())
         private set
     var wearingHint: String by mutableStateOf(model.wearingHint())
@@ -157,16 +153,6 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
         private set
     var tips: String by mutableStateOf(model.tips())
         private set
-    var modalFound: Boolean by mutableStateOf(model.modalFound())
-        private set
-    var modalLeave: Boolean by mutableStateOf(model.modalLeave())
-        private set
-    var modalCatchUp: Boolean by mutableStateOf(model.modalCatchUp())
-        private set
-    var catchUpExpired: Boolean by mutableStateOf(model.catchUpExpired())
-        private set
-    var modalInfo: Boolean by mutableStateOf(model.modalInfo())
-        private set
     var catchUpTitle: String by mutableStateOf(model.catchUpTitle())
         private set
     var catchUpBody: String by mutableStateOf(model.catchUpBody())
@@ -174,6 +160,24 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
     var infoTitle: String by mutableStateOf(model.infoTitle())
         private set
     var infoMessage: String by mutableStateOf(model.infoMessage())
+        private set
+    var exprSelfDirectionIsSome: Boolean by mutableStateOf(model.exprSelfDirectionIsSome())
+        private set
+    var exprFormatStepsIterFilterSSChecked: String by mutableStateOf(model.exprFormatStepsIterFilterSSChecked())
+        private set
+    var exprFormatEmergencyStepStepId: List<String> by mutableStateOf(model.exprFormatEmergencyStepStepId())
+        private set
+    var exprStepHintIsEmpty: List<Boolean> by mutableStateOf(model.exprStepHintIsEmpty())
+        private set
+    var exprModalFound: Boolean by mutableStateOf(model.exprModalFound())
+        private set
+    var exprModalLeave: Boolean by mutableStateOf(model.exprModalLeave())
+        private set
+    var exprModalCatchUpWarningModal: Boolean by mutableStateOf(model.exprModalCatchUpWarningModal())
+        private set
+    var exprModalCatchUpExpired: Boolean by mutableStateOf(model.exprModalCatchUpExpired())
+        private set
+    var exprModalNoContactsModalSmsError: Boolean by mutableStateOf(model.exprModalNoContactsModalSmsError())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -226,21 +230,23 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
                 "timer_hint" -> this.timerHint = model.timerHint()
                 "progress" -> this.progress = model.progress()
                 "progress_text" -> this.progressText = model.progressText()
-                "checklist_count" -> this.checklistCount = model.checklistCount()
-                "has_direction" -> this.hasDirection = model.hasDirection()
                 "direction_text" -> this.directionText = model.directionText()
                 "wearing_hint" -> this.wearingHint = model.wearingHint()
                 "call_words" -> this.callWords = model.callWords()
                 "tips" -> this.tips = model.tips()
-                "modal_found" -> this.modalFound = model.modalFound()
-                "modal_leave" -> this.modalLeave = model.modalLeave()
-                "modal_catch_up" -> this.modalCatchUp = model.modalCatchUp()
-                "catch_up_expired" -> this.catchUpExpired = model.catchUpExpired()
-                "modal_info" -> this.modalInfo = model.modalInfo()
                 "catch_up_title" -> this.catchUpTitle = model.catchUpTitle()
                 "catch_up_body" -> this.catchUpBody = model.catchUpBody()
                 "info_title" -> this.infoTitle = model.infoTitle()
                 "info_message" -> this.infoMessage = model.infoMessage()
+                "expr_self_direction_is_some" -> this.exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
+                "expr_format_steps_iter_filter_s_s_checked" -> this.exprFormatStepsIterFilterSSChecked = model.exprFormatStepsIterFilterSSChecked()
+                "expr_format_emergency_step_step_id" -> this.exprFormatEmergencyStepStepId = model.exprFormatEmergencyStepStepId()
+                "expr_step_hint_is_empty" -> this.exprStepHintIsEmpty = model.exprStepHintIsEmpty()
+                "expr_modal_found" -> this.exprModalFound = model.exprModalFound()
+                "expr_modal_leave" -> this.exprModalLeave = model.exprModalLeave()
+                "expr_modal_catch_up_warning_modal" -> this.exprModalCatchUpWarningModal = model.exprModalCatchUpWarningModal()
+                "expr_modal_catch_up_expired" -> this.exprModalCatchUpExpired = model.exprModalCatchUpExpired()
+                "expr_modal_no_contacts_modal_sms_error" -> this.exprModalNoContactsModalSmsError = model.exprModalNoContactsModalSmsError()
             }
         }
     }
@@ -273,7 +279,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
             EmergencyPart1(store)
         }
         EmergencyPart6(store)
-        if (store.modalFound) {
+        if (store.exprModalFound) {
             Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
@@ -284,7 +290,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
                 }
             }
         }
-        if (store.modalLeave) {
+        if (store.exprModalLeave) {
             Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
@@ -295,7 +301,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
                 }
             }
         }
-        if (store.modalCatchUp) {
+        if (store.exprModalCatchUpWarningModal) {
             Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
@@ -596,7 +602,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
     store.steps.forEachIndexed { index, step ->
         if (step.checked) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag(step.tag).alpha(0.75f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary50).border(1.dp, Tokens.primary300, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(13.dp),
+                modifier = Modifier.fillMaxWidth().testTag(store.exprFormatEmergencyStepStepId.getOrElse(index) { "" }).alpha(0.75f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary50).border(1.dp, Tokens.primary300, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(13.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -637,7 +643,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
         } else {
             if (step.urgent) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().testTag(step.tag).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(2.dp, Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().testTag(store.exprFormatEmergencyStepStepId.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(2.dp, Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Row(
@@ -690,7 +696,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                                 style = Tokens.stepText,
                                 color = Tokens.textSecondary,
                             )
-                            if (step.hasHint) {
+                            if (!store.exprStepHintIsEmpty.getOrElse(index) { false }) {
                                 Text(
                                     text = step.hint,
                                     style = Tokens.caption,
@@ -703,7 +709,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                 }
             } else {
                 Column(
-                    modifier = Modifier.fillMaxWidth().testTag(step.tag).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(13.dp),
+                    modifier = Modifier.fillMaxWidth().testTag(store.exprFormatEmergencyStepStepId.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(13.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Row(
@@ -737,7 +743,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                                 style = Tokens.stepText,
                                 color = Tokens.textSecondary,
                             )
-                            if (step.hasHint) {
+                            if (!store.exprStepHintIsEmpty.getOrElse(index) { false }) {
                                 Text(
                                     text = step.hint,
                                     style = Tokens.caption,
@@ -780,7 +786,7 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         EmergencyPart2(store)
-        if (store.hasDirection) {
+        if (store.exprSelfDirectionIsSome) {
             Column(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.directionBg).border(1.dp, Tokens.directionBorder, RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -812,7 +818,7 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = store.checklistCount,
+                    text = store.exprFormatStepsIterFilterSSChecked,
                     style = Tokens.bodyBold,
                     color = Tokens.textSecondary,
                 )
@@ -976,7 +982,7 @@ private fun ColumnScope.EmergencyPart9(store: EmergencyStore) {
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (store.catchUpExpired) {
+        if (store.exprModalCatchUpExpired) {
             Column(
                 modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1008,7 +1014,7 @@ private fun ColumnScope.EmergencyPart9(store: EmergencyStore) {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.EmergencyPart10(store: EmergencyStore) {
-    if (store.modalInfo) {
+    if (store.exprModalNoContactsModalSmsError) {
         Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val window = (LocalView.current.parent as? DialogWindowProvider)?.window
             SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }

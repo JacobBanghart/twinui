@@ -11,13 +11,13 @@ final class NameStore {
     let model: NameModel
     private(set) var name: String
     private(set) var nickname: String
-    private(set) var hasName: Bool
+    private(set) var exprNameTrimIsEmpty: Bool
 
     init(model: NameModel = NameModel.shared()) {
         self.model = model
         name = model.name()
         nickname = model.nickname()
-        hasName = model.hasName()
+        exprNameTrimIsEmpty = model.exprNameTrimIsEmpty()
         model.observe(observer: NameObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -30,9 +30,9 @@ final class NameStore {
             case "nickname":
                 let nickname = model.nickname()
                 if nickname != self.nickname { self.nickname = nickname }
-            case "has_name":
-                let hasName = model.hasName()
-                if hasName != self.hasName { self.hasName = hasName }
+            case "expr_name_trim_is_empty":
+                let exprNameTrimIsEmpty = model.exprNameTrimIsEmpty()
+                if exprNameTrimIsEmpty != self.exprNameTrimIsEmpty { self.exprNameTrimIsEmpty = exprNameTrimIsEmpty }
             default:
                 break
             }
@@ -74,8 +74,8 @@ struct NameScreen: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
-                    .opacity(store.hasName ? 1 : 0.5)
-                    .allowsHitTesting(store.hasName)
+                    .opacity(store.exprNameTrimIsEmpty ? 1 : 0.5)
+                    .allowsHitTesting(store.exprNameTrimIsEmpty)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.save() }
                     .accessibilityElement(children: .combine)

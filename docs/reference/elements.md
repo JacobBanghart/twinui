@@ -1,0 +1,291 @@
+<!-- Generated from the checker (crates/twinui-dsl/src/reference.rs); TWINUI_BLESS=1 cargo test -p twinui-dsl --test reference rewrites it. -->
+
+# The view language
+
+Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` token. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`: attributes it gets unless it gives them); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.
+
+## Expressions
+
+Where an element reads a bool (`if`, `shown:`, `enabled:`, `dimmed:`) or words (Text, `id:`), the view may write a Rust expression instead of a name: `if !contacts.is_empty()`, `Text(format!("{}/{}", done, total))`, and in a row `if step.urgent && !step.checked`. The macro makes each a method of the state (`expr_contacts_is_empty`), so rustc checks it where it's written, and the native screen reads its value like a field's, again whenever an action changes it.
+
+- Name the state's fields bare (`contacts`: a Copy field by value, any other by reference), its methods as `self.method()`; call functions by name (`tr(…)`), and give anything else from outside the screen its path (`crate::x`).
+- A Text expression may be a String, &str, char, number, or an Option of one (None shows nothing). Rust formats it on both platforms: `1.0` shows `1`, where a bound f64 field shows `1.0`.
+- A row expression reads the row's item or index; it's computed for every row and read at the row's index. `if` and Text/`id:` take one in `for` and List rows; `shown:`, `enabled:` and `dimmed:` take expressions of the state only.
+- An expression that panics panics in the action that changed the state, and in the screen's first read.
+
+## The view's arguments
+
+`view(on_enter: load, every_second: tick) { … }`: each takes a `fn(&mut self)` action. Per screen they come in order and in pairs (enter, start, resume … pause, stop, exit); rotation calls none. `on_appear` and `on_leave` are gone: the checker says which to use.
+
+| argument | when |
+|---|---|
+| `on_enter` | The screen comes to the top of the navigation stack: pushed, uncovered by a pop, or the first screen at launch. Not the app coming back to the foreground. Load what it shows here. |
+| `on_exit` | It leaves the top: popped, or covered by another screen. |
+| `on_start` | It shows: on top with the app in the foreground (Android ON_START; iOS the scene out of the background). After on_enter, and each time the app comes back. |
+| `on_stop` | It stops showing: covered, popped, or the app in the background. |
+| `on_resume` | Showing and interactive (Android ON_RESUME; iOS the scene active); also after the shade, a permission dialog or a link. Rarely what a screen means. |
+| `on_pause` | No longer interactive (the shade, a dialog, a link), or on its way to on_stop. |
+| `every_second` | Each second between on_start and on_stop, the first at the start. |
+| `on_back` | Back (the button, the gesture) calls it instead of leaving the screen. |
+
+## Column
+
+Children top to bottom (SwiftUI `VStack`, Compose `Column`).
+
+| attribute | takes | |
+|---|---|---|
+| `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
+| `padding` | a number or a spacing/radius token | Space inside, all round. Default 0. |
+| `align` | start \| center | `center`: children centered across (horizontally). Default start. |
+| `background` | a color token | A color behind it and its padding. |
+
+## Row
+
+Children side by side, centered vertically; the first Text or TextField fills the space (SwiftUI `HStack`, Compose `Row`).
+
+| attribute | takes | |
+|---|---|---|
+| `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
+| `align` | top | Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.) |
+| `justify` | start \| center | Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills). |
+
+## Stack
+
+Children layered on each other, each at its natural size (SwiftUI `ZStack`, Compose `Box`).
+
+| attribute | takes | |
+|---|---|---|
+| `align` | center \| top_start \| top_end \| bottom_start \| bottom_end | Where the children sit. Default center. |
+| `fill` | true or false | As wide as its parent, and so are its children. |
+
+## Flow
+
+Children in rows that wrap (chips), each at its natural size.
+
+| attribute | takes | |
+|---|---|---|
+| `spacing` | a number or a spacing/radius token | The gap between chips, both ways. Default 8. |
+
+## Scroll
+
+A vertically scrolling column.
+
+| attribute | takes | |
+|---|---|---|
+| `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
+| `padding` | a number or a spacing/radius token | Space inside the scrolled content, all round. Default 0. |
+| `padding_x` | a number or a spacing/radius token | Horizontal padding, where it differs from `padding`. |
+| `padding_y` | a number or a spacing/radius token | Vertical padding, where it differs from `padding`. |
+| `align` | start \| center | `center`: children centered across. Default start. |
+| `background` | a color token | A color behind it. |
+| `scrolled` | a bool field | Set true while the content is scrolled past its top (by more than 10 points). |
+
+## Card
+
+A rounded, bordered column; with `action:`, tappable and read as one element.
+
+| attribute | takes | |
+|---|---|---|
+| `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
+| `padding` | a number or a spacing/radius token | Space inside, all round. Default 16. |
+| `radius` | a number or a spacing/radius token | Corner radius. Default 12; `round` (9999) for a circle or pill. |
+| `action` | an action | Tapping calls it; the card is read as one element. |
+| `background` | a color token | Fill color. The platform's surface without it. |
+| `border` | a color token | Border color. The platform's outline without it. |
+| `border_width` | a number or a spacing/radius token | Border width in points. Default 1. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `progress` | an f64 field or method | That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content. |
+| `progress_color` | a color token | The `progress:` fill. |
+| `shadow` | a number or a spacing/radius token | Elevation in points. |
+| `rigid` | true or false | Its natural size in a Row, instead of a share of the width. |
+| `align` | start \| center | `center`: children centered across. Default start. |
+| `padding_x` | a number or a spacing/radius token | Horizontal padding, where it differs from `padding`. |
+| `padding_y` | a number or a spacing/radius token | Vertical padding, where it differs from `padding`. |
+| `size` | a number or a spacing/radius token | A fixed square, its content centered (a circle with `radius: round`). |
+| `width` | a number or a spacing/radius token | A fixed width. |
+| `min_width` | a number or a spacing/radius token | At least this wide. |
+| `height` | a number or a spacing/radius token | A fixed height. |
+| `opacity` | a number or a spacing/radius token | Drawn at this opacity (0 to 1). |
+| `label` | words or a String binding | What screen readers and UI tests read for the whole card, instead of its children's words. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+
+## Modal
+
+The app's own dialog: its children over a dimmed screen while `shown:` is true.
+
+| attribute | takes | |
+|---|---|---|
+| `shown` | a bool field or method, or `field == "value"` | Shown while true. Required. |
+| `on_dismiss` | an action | Back, or a tap outside, calls it. |
+| `scrim` | a color token | A color dimming the screen (the platform's dimming without it). |
+| `max_width` | a number or a spacing/radius token | The most the content takes. |
+| `padding` | a number or a spacing/radius token | At least this much space on each side. Default 20. |
+| `dismiss_outside` | true or false | `false`: a tap outside does nothing. Default true. |
+
+## Text
+
+Words: a literal, `t("ns:key")`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
+
+First, unnamed: the text.
+
+| attribute | takes | |
+|---|---|---|
+| `style` | title \| headline \| body \| caption, or a theme.toml [text] style | The type style. Default body. |
+| `color` | a color token | Its color. The platform's text color without it. |
+| `weight` | regular \| medium \| semibold \| bold | Overrides the style's weight. |
+| `upper` | true or false | Upper-cased. |
+| `lines` | a number or a spacing/radius token | At most this many lines, ending in an ellipsis. |
+| `tracking` | a number or a spacing/radius token | Extra space between letters, in points. |
+| `align` | start \| center | `center`: centered across the available width (the text's own alignment). |
+| `italic` | true or false | Italic. |
+| `strike` | true or false | Struck through. |
+
+## TextField
+
+An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [field]).
+
+First, unnamed: the String field it edits.
+
+| attribute | takes | |
+|---|---|---|
+| `placeholder` | words: "…" or t("ns:key") | Shown while empty. |
+| `on_submit` | an action | The keyboard's return calls it. |
+| `style` | a theme.toml [text] style | The text's style; makes it a styled field (the app's look, not the platform's). |
+| `color` | a color token | The text's color (styled fields). |
+| `placeholder_color` | a color token | The placeholder's color (styled fields). |
+| `background` | a color token | Fill color; makes it a styled field. |
+| `border` | a color token | Border color; makes it a styled field. |
+| `radius` | a number or a spacing/radius token | Corner radius (styled fields). Default 12. |
+| `height` | a number or a spacing/radius token | Its height; makes it a styled field. Default 48 (80 for a text area). |
+| `padding_x` | a number or a spacing/radius token | Space before and after the text (styled fields). Default 16. |
+| `capitalize` | words \| sentences | The keyboard's capitalization (styled fields). |
+| `keyboard` | number \| phone \| email | Which keyboard (styled fields). |
+| `on_change` | an action | Called after every change, to reformat what was typed (styled fields). |
+| `lines` | a number or a spacing/radius token | More than one: a text area that grows (styled fields). |
+
+## Button
+
+The platform's button.
+
+First, unnamed: the title.
+
+| attribute | takes | |
+|---|---|---|
+| `action` | an action | Tapping calls it. Required. |
+| `style` | prominent \| plain \| destructive | The platform's button style. Default prominent. |
+| `label` | words: "…" or t("ns:key") | What screen readers read, instead of the title. |
+
+## Toggle
+
+A switch bound to a bool field.
+
+First, unnamed: the title.
+
+| attribute | takes | |
+|---|---|---|
+| `bind` | a bool field | The bool it shows and sets. Required. |
+
+## List
+
+A lazy list of rows over a Vec field; `|item, index|` names the row; an optional `header(spacing) { … }` scrolls with it.
+
+First, unnamed: the Vec field.
+
+| attribute | takes | |
+|---|---|---|
+| `padding` | a number or a spacing/radius token | Space around the rows. Default 0. |
+| `on_select` | an indexed action | Tapping a row calls it with the row's index. |
+| `key` | a String or i32 field of the row's record | Each row's identity (Compose `key`, SwiftUI `ForEach(id:)`): rows keep their state and scroll position across inserts above them. Must be unique; opt-in. |
+| `header(spacing)` | a number or a spacing/radius token | The gap between the header's children. Default 12. |
+
+## Canvas
+
+A wgpu surface drawing a WGSL shader.
+
+| attribute | takes | |
+|---|---|---|
+| `shader` | a path to a .wgsl file | The fragment shader, validated at compile time. Required. |
+| `uniforms` | `fn …(&self) -> [f32; 4]` | Read every frame, passed as `twin.user`. Required. |
+| `animate` | a bool field or method | Draw every frame only while true; otherwise once per change. |
+| `height` | a number or a spacing/radius token | Its height. Default 200. |
+| `label` | a string literal | What screen readers read. Required. |
+| `value` | a binding | What changes, read after the label. |
+
+## Image
+
+A picture from the crate's assets/.
+
+| attribute | takes | |
+|---|---|---|
+| `asset` | "file.png" in assets/ | The picture. Required. |
+| `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
+| `label` | words: "…" or t("ns:key") | What screen readers read. |
+| `size` | a number or a spacing/radius token | Width and height. Default 48. |
+| `shape` | square \| rounded \| circle | Its clip. Default square. |
+
+## Photo
+
+A picture from a file named by a String (a photo the user took).
+
+First, unnamed: the String holding the path or file:// URI.
+
+| attribute | takes | |
+|---|---|---|
+| `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
+| `label` | words: "…" or t("ns:key") | What screen readers read. |
+| `size` | a number or a spacing/radius token | Width and height. Default 48. |
+| `shape` | square \| rounded \| circle | Its clip. Default square. |
+
+## Icon
+
+An SF Symbols name (Android shows the mapped Material icon), or a String binding.
+
+First, unnamed: the symbol's name.
+
+| attribute | takes | |
+|---|---|---|
+| `size` | a number or a spacing/radius token | Its size in points. Default 20. |
+| `color` | a color token | Its color. The platform's without it. |
+| `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
+| `label` | words: "…" or t("ns:key") | What screen readers read. |
+
+## Progress
+
+A bar filled to an f64 (0 to 1).
+
+First, unnamed: the f64 field or method.
+
+| attribute | takes | |
+|---|---|---|
+| `height` | a number or a spacing/radius token | The bar's height. Default 6. |
+| `radius` | a number or a spacing/radius token | Corner radius. Default half the height. |
+| `color` | a color token | The filled part. |
+| `track` | a color token | The unfilled part. |
+
+## Spacer
+
+With `size:`, a fixed gap (height in a column, width in a row); without, the free space.
+
+| attribute | takes | |
+|---|---|---|
+| `size` | a number or a spacing/radius token | A fixed gap; without it, the free space. |
+
+## Divider
+
+A hairline rule across a column (down a row).
+
+| attribute | takes | |
+|---|---|---|
+| `color` | a color token | The rule's color. The platform's without it. |
+| `thickness` | a number or a spacing/radius token | In points. Default 1. |
+
+## Native
+
+The app's own @Composable and SwiftUI View (in its crate's android/kotlin/ and ios/), for what no element does. Each named argument is passed by name: a field, `&self` method, row item or `item.field` as its value; `bind(field)` as a value and its setter (Compose `name` + `onNameChange`, SwiftUI `@Binding`); an action as a callback; a string or a number. `twinui generate` prints the signature it calls when the app hasn't written it.
+
+First, unnamed: the view's name, a string.
+
+| attribute | takes | |
+|---|---|---|
+

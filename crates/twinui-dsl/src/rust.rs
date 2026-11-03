@@ -6,7 +6,7 @@
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 
-use crate::check::{Getter, Screen, ValueType};
+use crate::check::{Getter, Partial, Screen, TokenDoc, TokenKind, ValueType, ViewRef};
 
 pub fn emit(screen: &Screen) -> TokenStream {
     let name = &screen.name;
@@ -295,7 +295,13 @@ pub fn emit(screen: &Screen) -> TokenStream {
         quote! { const _: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), #path)); }
     });
 
+    let editor = view_refs(name, &screen.refs, &screen.tokens, &screen.components);
+    // The view's Rust expressions, as methods of the state: rustc checks them in place.
+    let exprs = &screen.exprs;
+    let expr_impl = (!exprs.is_empty()).then(|| quote!(impl #name { #(#exprs)* }));
+
     quote! {
+        #editor
         #theme_watch
         #components_watch
         #(#asset_watch)*
@@ -308,6 +314,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         #(#patch_records)*
 
         #item_impl
+        #expr_impl
 
         /// Told after every change to the screen's state; the generated SwiftUI and Compose
         /// stores implement it and re-read what they show.
@@ -450,6 +457,80 @@ pub fn emit(screen: &Screen) -> TokenStream {
     }
 }
 
+/// For the editor alone (`cfg(rust_analyzer)`; the compiler never sees it): a use of
+/// everything the view names, each spanned where the view wrote it, so rust-analyzer can hover
+/// it (a field's type and docs, an element's or attribute's docs from `twinui::view`, a token's
+/// values), jump to it and rename it with the Rust around it. A name that doesn't resolve is
+/// still used where it's written (`state.tim`, `Card::rad`), so completion at a half-typed name
+/// has a place to complete. It comes first in the expansion, the same whether the screen checks
+/// or not, which completion also relies on (it compares the two expansions).
+pub fn view_refs(name: &syn::Ident, refs: &[ViewRef], tokens: &[TokenDoc], components: &[syn::Ident]) -> TokenStream {
+    let view = quote!(::twinui::view);
+    let uses = refs.iter().map(|r| match r {
+        ViewRef::StateField(field) => quote!(let _ = &state.#field;),
+        ViewRef::Method(method) => quote!(let _ = #name::#method;),
+        ViewRef::Unknown(n) => quote!(let _ = &state.#n;),
+        ViewRef::Field(holder, field) => quote!(let _ = &state.#holder.#field;),
+        ViewRef::RecordField(record, field) => quote!(let _ = |row: &#record| { let _ = &row.#field; };),
+        ViewRef::Element(element) => quote!(let _ = #view::#element;),
+        ViewRef::Attribute(element, attribute) => quote!(let _ = #view::#element::#attribute;),
+        ViewRef::Token(kind, token) => {
+            let section = token_section(*kind);
+            quote!(let _ = tokens::#section::#token;)
+        }
+        ViewRef::Component(used) => quote!(let _ = #used;),
+        ViewRef::Expr(method) => method.clone(),
+    });
+    let sections = [TokenKind::Color, TokenKind::Length, TokenKind::Text, TokenKind::Look].map(|kind| {
+        let section = token_section(kind);
+        let items = tokens.iter().filter(|t| t.kind == kind).map(|t| {
+            let (token, doc) = (format_ident!("{}", t.name), &t.doc);
+            quote!(#[doc = #doc] pub const #token: () = ();)
+        });
+        quote!(pub mod #section { #(#items)* })
+    });
+    // A component's name, declared where the screen declares it: go to definition lands there.
+    let declared = components.iter().map(|c| quote!(fn #c() {}));
+    quote! {
+        #[cfg(rust_analyzer)]
+        #[allow(dead_code, unused, non_snake_case, non_upper_case_globals, clippy::all)]
+        const _: () = {
+            fn view(state: &#name) {
+                #(#uses)*
+            }
+            mod tokens { #(#sections)* }
+            #(#declared)*
+        };
+    }
+}
+
+fn token_section(kind: TokenKind) -> syn::Ident {
+    format_ident!("{}", match kind {
+        TokenKind::Color => "colors",
+        TokenKind::Length => "lengths",
+        TokenKind::Text => "text",
+        TokenKind::Look => "looks",
+    })
+}
+
+/// What a screen that doesn't check expands to besides its errors: for the editor alone, its
+/// struct, records and impl as written and the view's names, so the screen's Rust keeps its
+/// hover and completion while the view is fixed. The compiler sees only the errors, as before.
+pub fn editor(partial: &Partial) -> TokenStream {
+    let Partial { name, item_struct, records, item_impl, refs, tokens, components, exprs } = partial;
+    let refs = view_refs(name, refs, tokens, components);
+    let expr_impl = (!exprs.is_empty()).then(|| quote!(#[cfg(rust_analyzer)] impl #name { #(#exprs)* }));
+    quote! {
+        #refs
+        #[cfg(rust_analyzer)]
+        #item_struct
+        #(#[cfg(rust_analyzer)] #records)*
+        #[cfg(rust_analyzer)]
+        #item_impl
+        #expr_impl
+    }
+}
+
 /// A getter's value from `state`: its method, or the view's comparison (`role == "family"`).
 fn read_getter(getter: &Getter) -> TokenStream {
     match &getter.equals {
@@ -473,6 +554,7 @@ fn rust_type(ty: ValueType, screen: &Screen) -> TokenStream {
         ValueType::Int => quote!(i32),
         ValueType::Double => quote!(f64),
         ValueType::StringList => quote!(::std::vec::Vec<::std::string::String>),
+        ValueType::BoolList => quote!(::std::vec::Vec<bool>),
     }
 }
 

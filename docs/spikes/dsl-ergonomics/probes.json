@@ -1,0 +1,160 @@
+[
+ {
+  "name": "sanity: generated EmergencyModel used in a test",
+  "needle": "let model = EmergencyModel::shared();",
+  "word": "EmergencyModel",
+  "offset": 2,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "sanity: model.update(|m| m.appeared())",
+  "needle": "model.update(|m| m.appeared());",
+  "word": "appeared",
+  "offset": 2,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "action (method) in view: Card(action: ask_to_leave",
+  "needle": "Card(action: ask_to_leave, id: \"emergency-back\"",
+  "word": "ask_to_leave",
+  "offset": 2,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "getter in view: Text(timer_label",
+  "needle": "Text(timer_label, style: caption",
+  "word": "timer_label",
+  "offset": 2,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "field in view: if show_wearing",
+  "needle": "if show_wearing {",
+  "word": "show_wearing",
+  "offset": 2,
+  "ask": [
+   "hover",
+   "definition",
+   "rename"
+  ],
+  "new": "wearing_shown"
+ },
+ {
+  "name": "bound input: TextField(wearing",
+  "needle": "TextField(wearing, placeholder",
+  "word": "wearing",
+  "offset": 2,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "indexed action: toggle(index)",
+  "needle": "Card(action: toggle(index), id: step.tag",
+  "word": "toggle",
+  "offset": 2,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "record field: step.title",
+  "needle": "Text(step.title, style: body_bold, color: text_secondary",
+  "word": "title",
+  "offset": 1,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "element name: Card",
+  "needle": "Card(radius: radius_xl, background: error",
+  "word": "Card",
+  "offset": 1,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "attribute name: radius",
+  "needle": "Card(radius: radius_xl, background: error",
+  "word": "radius",
+  "offset": 1,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "theme token: radius_xl",
+  "needle": "Card(radius: radius_xl, background: error",
+  "word": "radius_xl",
+  "offset": 8,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "component use: ModalButton",
+  "needle": "ModalButton(words: t(\"common:ok\"), tag: \"emergency-modal-found-ok\"",
+  "word": "ModalButton",
+  "offset": 2,
+  "ask": [
+   "hover",
+   "definition"
+  ]
+ },
+ {
+  "name": "completion: Text(timer_| (after `timer_`)",
+  "needle": "Text(timer_label, style: caption",
+  "word": "timer_label",
+  "offset": 6,
+  "ask": [
+   "completion"
+  ]
+ },
+ {
+  "name": "completion: attribute after `Card(` (start of `radius`)",
+  "needle": "Card(radius: radius_xl, background: error",
+  "word": "radius",
+  "offset": 3,
+  "ask": [
+   "completion"
+  ]
+ },
+ {
+  "name": "references of struct field show_wearing (declaration)",
+  "needle": "show_wearing: bool,",
+  "word": "show_wearing",
+  "offset": 2,
+  "ask": [
+   "references"
+  ]
+ },
+ {
+  "name": "references of fn ask_to_leave (declaration)",
+  "needle": "fn ask_to_leave(&mut self)",
+  "word": "ask_to_leave",
+  "offset": 2,
+  "ask": [
+   "references"
+  ]
+ }
+]

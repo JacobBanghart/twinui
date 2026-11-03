@@ -18,3 +18,19 @@ scrim = { light = "#66000000", dark = "#99000000" }
 [text]
 label = { size = 12, line = 16, weight = "semibold", tracking = 0.8 }
 field = { size = 18, line = 22, font_padding = true }
+
+# What every element of a kind gets unless it says otherwise (Flow's gap: the emitted code is the
+# same shape set or not, so no unset path goes uncompiled).
+[defaults.Flow]
+spacing = "sm"
+
+# Named looks: the attributes an element gets with `look: name`, unless it writes them.
+[look.note]
+style = "label"
+color = "muted"
+
+[look.tile]
+background = "card"
+border = "card_border"
+radius = "card"
+padding = "md"

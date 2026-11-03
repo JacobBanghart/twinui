@@ -35,10 +35,8 @@ final class ProfileStore {
     private(set) var mobilityOther: String
     private(set) var mobilityOptions: [MobilityChoice] = []
     private var mobilityOptionsVersion: UInt64 = 0
-    private(set) var otherChosen: Bool
     private(set) var photo: String
     private(set) var hasPhoto: Bool
-    private(set) var noPhoto: Bool
     private(set) var expandedIsPersonal: Bool
     private(set) var expandedIsMedical: Bool
     private(set) var formDominantHandIsLeft: Bool
@@ -46,6 +44,7 @@ final class ProfileStore {
     private(set) var formDominantHandIsUnknown: Bool
     private(set) var expandedIsCommunication: Bool
     private(set) var expandedIsDevices: Bool
+    private(set) var exprMobilityIterAnyMMOther: Bool
 
     init(model: ProfileModel = ProfileModel.shared()) {
         self.model = model
@@ -73,10 +72,8 @@ final class ProfileStore {
         formMedicAlertId = model.formMedicAlertId()
         formMedicAlertHotline = model.formMedicAlertHotline()
         mobilityOther = model.mobilityOther()
-        otherChosen = model.otherChosen()
         photo = model.photo()
         hasPhoto = model.hasPhoto()
-        noPhoto = model.noPhoto()
         expandedIsPersonal = model.expandedIsPersonal()
         expandedIsMedical = model.expandedIsMedical()
         formDominantHandIsLeft = model.formDominantHandIsLeft()
@@ -84,6 +81,7 @@ final class ProfileStore {
         formDominantHandIsUnknown = model.formDominantHandIsUnknown()
         expandedIsCommunication = model.expandedIsCommunication()
         expandedIsDevices = model.expandedIsDevices()
+        exprMobilityIterAnyMMOther = model.exprMobilityIterAnyMMOther()
         applyMobilityOptions()
         model.observe(observer: ProfileObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -165,18 +163,12 @@ final class ProfileStore {
                 if mobilityOther != self.mobilityOther { self.mobilityOther = mobilityOther }
             case "mobility_options":
                 applyMobilityOptions()
-            case "other_chosen":
-                let otherChosen = model.otherChosen()
-                if otherChosen != self.otherChosen { self.otherChosen = otherChosen }
             case "photo":
                 let photo = model.photo()
                 if photo != self.photo { self.photo = photo }
             case "has_photo":
                 let hasPhoto = model.hasPhoto()
                 if hasPhoto != self.hasPhoto { self.hasPhoto = hasPhoto }
-            case "no_photo":
-                let noPhoto = model.noPhoto()
-                if noPhoto != self.noPhoto { self.noPhoto = noPhoto }
             case "expanded_is_personal":
                 let expandedIsPersonal = model.expandedIsPersonal()
                 if expandedIsPersonal != self.expandedIsPersonal { self.expandedIsPersonal = expandedIsPersonal }
@@ -198,6 +190,9 @@ final class ProfileStore {
             case "expanded_is_devices":
                 let expandedIsDevices = model.expandedIsDevices()
                 if expandedIsDevices != self.expandedIsDevices { self.expandedIsDevices = expandedIsDevices }
+            case "expr_mobility_iter_any_m_m_other":
+                let exprMobilityIterAnyMMOther = model.exprMobilityIterAnyMMOther()
+                if exprMobilityIterAnyMMOther != self.exprMobilityIterAnyMMOther { self.exprMobilityIterAnyMMOther = exprMobilityIterAnyMMOther }
             default:
                 break
             }
@@ -341,7 +336,7 @@ private struct ProfilePart2: View {
                 TwinPhoto(path: store.photo, size: 120, shape: Circle(), label: nil)
                     .accessibilityIdentifier("profile-photo")
             }
-            if store.noPhoto {
+            if !store.hasPhoto {
                 VStack(alignment: .center, spacing: 8) {
                     Image(systemName: "camera.fill")
                         .font(.system(size: 38))
@@ -841,7 +836,7 @@ private struct ProfilePart9: View {
                     }
                 }
             }
-            if store.otherChosen {
+            if store.exprMobilityIterAnyMMOther {
                 Color.clear.frame(height: 8)
                 TextField("", text: Binding(get: { store.mobilityOther }, set: { store.model.setMobilityOther(value: $0) }), prompt: Text(translate(key: "profile:fields.mobilityOtherPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)

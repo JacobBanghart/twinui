@@ -12,10 +12,16 @@ final class RowsStore {
     private(set) var items: [String] = []
     private var itemsVersion: UInt64 = 0
     private(set) var picked: Int32
+    private(set) var exprIndex: [Bool]
+    private(set) var exprFormatRowsEvenIndex: [String]
+    private(set) var exprItemToUppercase: [String]
 
     init(model: RowsModel = RowsModel.shared()) {
         self.model = model
         picked = model.picked()
+        exprIndex = model.exprIndex()
+        exprFormatRowsEvenIndex = model.exprFormatRowsEvenIndex()
+        exprItemToUppercase = model.exprItemToUppercase()
         applyItems()
         model.observe(observer: RowsObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -28,6 +34,15 @@ final class RowsStore {
             case "picked":
                 let picked = model.picked()
                 if picked != self.picked { self.picked = picked }
+            case "expr_index":
+                let exprIndex = model.exprIndex()
+                if exprIndex != self.exprIndex { self.exprIndex = exprIndex }
+            case "expr_format_rows_even_index":
+                let exprFormatRowsEvenIndex = model.exprFormatRowsEvenIndex()
+                if exprFormatRowsEvenIndex != self.exprFormatRowsEvenIndex { self.exprFormatRowsEvenIndex = exprFormatRowsEvenIndex }
+            case "expr_item_to_uppercase":
+                let exprItemToUppercase = model.exprItemToUppercase()
+                if exprItemToUppercase != self.exprItemToUppercase { self.exprItemToUppercase = exprItemToUppercase }
             default:
                 break
             }
@@ -96,6 +111,11 @@ struct RowsScreen: View {
                     }
                         .buttonStyle(.borderless)
                     GalleryRowMark(text: item, tap: { store.model.pick(index: UInt32(index)) })
+                    if (store.exprIndex.indices.contains(index) ? store.exprIndex[index] : false) {
+                        Text((store.exprItemToUppercase.indices.contains(index) ? store.exprItemToUppercase[index] : ""))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier((store.exprFormatRowsEvenIndex.indices.contains(index) ? store.exprFormatRowsEvenIndex[index] : ""))
+                    }
                 }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     .contentShape(Rectangle())

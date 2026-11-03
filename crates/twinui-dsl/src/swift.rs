@@ -343,6 +343,7 @@ fn swift_type(ty: ValueType, screen: &Screen) -> String {
         ValueType::Int => "Int32".into(),
         ValueType::Double => "Double".into(),
         ValueType::StringList => "[String]".into(),
+        ValueType::BoolList => "[Bool]".into(),
         ValueType::RecordList(record) => format!("[{}]", screen.records[record].name),
     }
 }
@@ -362,6 +363,11 @@ fn binding(binding: &Binding) -> String {
         Binding::Field(name, ty) | Binding::Getter(name, ty) => (format!("store.{}", camel(&name.to_string())), *ty),
         Binding::Item(name) => (name.to_string(), ValueType::String),
         Binding::ItemField(item, field, ty) => (format!("{item}.{}", camel(&field.to_string())), *ty),
+        // A row expression's values arrive as their own list: read this row's.
+        Binding::RowExpr(getter, index) => {
+            let list = format!("store.{}", camel(&getter.to_string()));
+            (format!("({list}.indices.contains({index}) ? {list}[{index}] : \"\")"), ValueType::String)
+        }
     };
     match ty {
         ValueType::OptString => format!("{expr} ?? \"\""),
@@ -376,6 +382,10 @@ fn value(binding: &Binding) -> String {
         Binding::Field(name, _) | Binding::Getter(name, _) => format!("store.{}", camel(&name.to_string())),
         Binding::Item(name) => name.to_string(),
         Binding::ItemField(item, field, _) => format!("{item}.{}", camel(&field.to_string())),
+        Binding::RowExpr(getter, index) => {
+            let list = format!("store.{}", camel(&getter.to_string()));
+            format!("({list}.indices.contains({index}) ? {list}[{index}] : \"\")")
+        }
     }
 }
 
@@ -401,11 +411,15 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
 
 fn inline(code: &mut Code, element: &Element, parent: Parent) {
     match element {
-        Element::If { condition, field, negated, then, otherwise } => {
+        Element::If { condition, field, index, negated, then, otherwise } => {
             let not = if *negated { "!" } else { "" };
-            let value = match field {
-                Some(field) => format!("{condition}.{}", camel(&field.to_string())),
-                None => format!("store.{}", camel(&condition.to_string())),
+            let value = match (field, index) {
+                (Some(field), _) => format!("{condition}.{}", camel(&field.to_string())),
+                (None, Some(index)) => {
+                    let list = format!("store.{}", camel(&condition.to_string()));
+                    format!("({list}.indices.contains({index}) ? {list}[{index}] : false)")
+                }
+                (None, None) => format!("store.{}", camel(&condition.to_string())),
             };
             // Each branch is a piece: a big one is a view of its own.
             let branch = |code: &mut Code, children: &[Element], what: String| {

@@ -314,7 +314,7 @@ twinui::screen! {
                         Spacer(size: 22)
                     }
                 }
-                Row(spacing: 0, align: center) {
+                Row(spacing: 0, justify: center) {
                     Text(heading, style: title, color: text, lines: 1, id: tag)
                 }
                 Spacer(size: 44)
@@ -406,7 +406,7 @@ twinui::screen! {
                     Description(words: "Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
                     Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error,
                          border: error, padding_x: 20, padding_y: 14, spacing: 0) {
-                        Row(spacing: sm, align: center) {
+                        Row(spacing: sm, justify: center) {
                             Icon("trash.fill", size: 18, color: on_primary, decorative: true)
                             Text("Delete Account", style: body_bold, color: on_primary)
                         }
@@ -494,7 +494,7 @@ twinui::screen! {
                         Spacer(size: 22)
                     }
                 }
-                Row(spacing: 0, align: center) {
+                Row(spacing: 0, justify: center) {
                     Text(heading, style: title, color: text, lines: 1, id: tag)
                 }
                 Spacer(size: 44)
@@ -511,13 +511,13 @@ twinui::screen! {
     component AddButtons(add_tag, import_tag) {
         Row(spacing: sm) {
             Card(action: add, id: add_tag, radius: radius_lg, background: primary, border: primary, padding: lg, spacing: 0) {
-                Row(spacing: sm, align: center) {
+                Row(spacing: sm, justify: center) {
                     Icon("plus", size: 20, color: on_primary, decorative: true)
                     Text("Add Contact", style: body_bold, color: on_primary, lines: 1)
                 }
             }
             Card(action: import, id: import_tag, radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
-                Row(spacing: sm, align: center) {
+                Row(spacing: sm, justify: center) {
                     Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
                     Text("Import", style: body_bold, color: text, lines: 1)
                 }

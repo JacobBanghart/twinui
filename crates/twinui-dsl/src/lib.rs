@@ -17,7 +17,9 @@
 
 mod ast;
 mod check;
+mod expr;
 pub mod kotlin;
+pub mod reference;
 pub mod rust;
 pub mod swift;
 pub mod text;
@@ -27,19 +29,37 @@ use std::path::Path;
 
 use proc_macro2::TokenStream;
 
-pub use check::{Animate, Hooks, Screen, validate_shader};
+pub use check::{Animate, ELEMENTS, Hooks, Screen, ViewRef, validate_shader, vocabulary};
 pub use kotlin::KotlinOptions;
 
 /// Prepended to every Canvas shader: the uniforms and the full-canvas vertex shader.
 pub const SHADER_PRELUDE: &str = include_str!("prelude.wgsl");
 
-/// Parses and checks a `screen!` body. With `shader_root` (the crate's manifest directory),
-/// Canvas shaders are read and validated too.
 /// The body of a `components! { … }`, checked for syntax (screen! checks each use).
 pub fn parse_components(tokens: TokenStream) -> syn::Result<()> {
     syn::parse2::<ast::SharedComponents>(tokens).map(|_| ())
 }
 
+/// What `screen!` expands to: the Rust side of a checked screen; or its errors, with what the
+/// editor needs to keep working (see [`rust::editor`]).
+pub fn expand_screen(tokens: TokenStream, shader_root: Option<&Path>) -> TokenStream {
+    let raw: ast::RawScreen = match syn::parse2(tokens) {
+        Ok(raw) => raw,
+        Err(error) => return error.to_compile_error(),
+    };
+    match check::check_for_editor(raw, shader_root) {
+        Ok(screen) => rust::emit(&screen),
+        // The editor's part first, as on success (completion compares the two).
+        Err((error, partial)) => {
+            let mut out = rust::editor(&partial);
+            out.extend(error.to_compile_error());
+            out
+        }
+    }
+}
+
+/// Parses and checks a `screen!` body. With `shader_root` (the crate's manifest directory),
+/// Canvas shaders are read and validated too.
 pub fn parse_screen(tokens: TokenStream, shader_root: Option<&Path>) -> syn::Result<Screen> {
     let raw: ast::RawScreen = syn::parse2(tokens)?;
     check::check(raw, shader_root)
