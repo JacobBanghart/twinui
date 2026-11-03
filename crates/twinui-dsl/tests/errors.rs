@@ -370,12 +370,17 @@ fn fields_take_the_themes_look_and_unstyled_ones_say_what_they_drop() {
 }
 
 #[test]
-fn a_cards_border_style_is_checked() {
+fn a_cards_border_style_and_progress_are_checked() {
     let message = errors(quote! {
         struct S { n: i32 }
         view { Card(border_style: dotted) { Text("x") } }
     });
     assert!(message.contains("`border_style:` is one of: solid, dashed"), "{message}");
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Card(progress: n) { Text("x") } }
+    });
+    assert!(message.contains("`progress:` takes an f64 field or `fn n(&self) -> f64`"), "{message}");
 }
 
 #[test]

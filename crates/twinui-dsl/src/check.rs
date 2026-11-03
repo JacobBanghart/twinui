@@ -188,6 +188,10 @@ pub enum Element {
         border_width: f64,
         /// `border_style: dashed`: the border in 6-point dashes, 6 apart.
         dashed: bool,
+        /// `progress:` an f64 field or method (0 to 1): that much of the width, from the
+        /// leading edge, filled with `progress_color` behind the content.
+        progress: Option<Ident>,
+        progress_color: Option<String>,
         /// Elevation in points; none without it.
         shadow: Option<f64>,
         /// Its natural size in a Row, instead of a share of the width.
@@ -1068,6 +1072,22 @@ impl Checker<'_> {
                 let border = args.color(self, "border");
                 let border_width = args.number(self, "border_width").unwrap_or(1.0);
                 let dashed = args.keyword(self, "border_style", &["solid", "dashed"]).as_deref() == Some("dashed");
+                let progress = match args.named("progress") {
+                    Some(Value::Ident(name)) => {
+                        match (self.field(&name), self.method(&name)) {
+                            (Some(Some(ValueType::Double)), _) => self.used_fields.push((name.clone(), ValueType::Double, false)),
+                            (_, Some(MethodKind::Getter(ValueType::Double))) => self.used_getters.push(name.clone()),
+                            _ => self.error(name.span(), format!("`progress:` takes an f64 field or `fn {name}(&self) -> f64` (0 to 1)")),
+                        }
+                        Some(name)
+                    }
+                    Some(other) => {
+                        self.error(other.span(), "`progress:` takes an f64 field or method (0 to 1)");
+                        None
+                    }
+                    None => None,
+                };
+                let progress_color = args.color(self, "progress_color");
                 let shadow = args.number(self, "shadow");
                 let rigid = args.flag(self, "rigid");
                 let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
@@ -1115,7 +1135,7 @@ impl Checker<'_> {
                     None => None,
                 };
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, border_width, dashed, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
+                Element::Card { spacing, padding, radius, action, background, border, border_width, dashed, progress, progress_color, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);

@@ -74,6 +74,15 @@ twinui::screen! {
             self.emergency && self.seconds_left == 0
         }
 
+        /// How much of the search window has run out (0 to 1): the active button fills with it.
+        fn sweep(&self) -> f64 {
+            if !self.emergency || self.expired() {
+                return 0.0;
+            }
+            let window = nijii_core::emergency::SEARCH_WINDOW_SECONDS as f64;
+            (window - f64::from(self.seconds_left)) / window
+        }
+
         fn button_title(&self) -> String {
             match (self.emergency, self.expired()) {
                 (false, _) => tr("home", "emergencyButton.startTitle"),
@@ -156,9 +165,9 @@ twinui::screen! {
     }
 
     component EmergencyButton(fill) {
-        // gap: the active button's sweep fill as the search window runs out (item 19).
+        // The idle red sweeps across the active one as the search window runs out.
         Card(action: open_emergency, id: "home-start-emergency", label: button_label, radius: radius_xl, background: fill,
-             border: fill, shadow: 4, padding_x: xl, padding_y: lg) {
+             border: clear, progress: sweep, progress_color: emergency_idle, shadow: 4, padding_x: xl, padding_y: lg) {
             Row(spacing: md) {
                 Card(size: 44, radius: round, background: on_primary_wash, border: on_primary_wash, padding: 0) {
                     Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
