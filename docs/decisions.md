@@ -1,0 +1,122 @@
+# Decisions from the 2026-11-03 spikes
+
+One row per decision the spikes left for the owner. Status: **decided**, **direction** (decided in
+principle, a question remains), **researching**, or **open** (not yet discussed). The spike write-ups
+are on the local `spike-*` branches, in `docs/spikes/`.
+
+## View language (spike-dsl)
+
+| # | Decision | Status | Answer |
+|---|---|---|---|
+| D1 | Ship the editor support (rust-analyzer sees inside `view { }`, errors list options, generated reference) | decided | Ship it. |
+| D2 | Rely on rust-analyzer specifically, and run the editor probe in CI | decided | Yes. Alternatives considered: see the reply of 2026-11-03 (own LSP, plain-Rust builder views, `.twin` files). |
+| D3 | Theme defaults may hide values from the view | decided | Yes, and more defaults may follow (Card spacing 0, Text color). |
+| D4 | `look:` takes several looks | decided | Yes: `look: [tile, warning]`, later looks override earlier ones, and an explicit attribute overrides every look. |
+| D5 | Row `align: center` later becomes a no-op | decided | No: it stays an error that names `justify: center`. One spelling per meaning. |
+| D6 | `components.rs` becomes a real module | decided | Yes, required: a loose file is an error. |
+| D7 | README's element table becomes a link to the generated reference | decided | Yes. |
+| D8 | Write down twinui's opinions | decided | `docs/opinions.md`: each rule twinui enforces on purpose, and why. |
+| D9 | Card vs shared modifiers + `Box` | researching | Card is twinui's own (a Column plus modifiers); only Button keeps the native look. Recommended: every element takes the same attributes in one fixed box model, Card becomes a look. Sub-questions D9a–j. `docs/spikes/modifiers-and-box.md` (spike-dsl). |
+| D10 | Rust expressions in views (`Text(name.len())`) | direction | Wanted. Prototyped on spike-expr: each expression becomes a hidden method, so rustc checks it. Sub-questions D10a–f. `docs/spikes/view-expressions.md` (spike-expr). |
+| D11 | Attribute creep: Android's doing or ours? What theming should mean | researching | Ours: hand-written Compose and SwiftUI carry the same styling per element; twinui's extra comes from copied branches and components without children. Sub-questions D11a–i. `docs/spikes/theming.md` (spike-dsl). |
+| D12 | Fewer brackets and Spacers | researching | Chaining vs shared attributes makes no difference; flattening wrappers does. Folded into D9. |
+| D13 | Translations | direction | Needs a fix. Recommended: keep i18next JSON, Rust formats with arguments, checked at compile time, CLI writes the OS locale files. Sub-questions D13a–h. `docs/spikes/translations.md` (spike-i18n). |
+
+### Sub-questions (recommendation in brackets)
+
+**D9, modifiers and Box**
+- D9a Normalize modifier order into one box model (margin, size, background, border, clip, padding) [yes]
+- D9b A chained `.padding()` spelling as well [no: one spelling]
+- D9c Component parameters that clash with shared attribute names (`label`) [error: shared names are reserved]
+- D9d Fill: keep the implicit rule (containers fill, first Text in a Row fills) or explicit `fill` [explicit]
+- D9e Rename Stack to Box [yes]
+- D9f Card: a look plus an alias, or removed [look plus alias]
+- D9g nijii's 69 irregular Spacers become margins [yes]
+- D9h `frame:` for a fixed box, `size:` only for Icon, Image, Spacer [yes]
+- D9i A pressed state for tappables on iOS [yes]
+- D9j Components take children next [yes]
+
+**D10, view expressions**
+- D10a How much logic: any single Rust expression, no blocks or closures [yes]
+- D10b A panicking expression: crash with the view line in the log, or fall back [crash, with a panic hook]
+- D10c Rust formats bound numbers too, so `Text(x)` and `Text(x + 1)` agree [yes]
+- D10d Row expressions: separate value lists or one generated row record [one record]
+- D10e Accept two evaluations per action for now [yes]
+- D10f Hidden method names: readable or numbered [readable]
+
+**D11, theming**
+- D11a Fix iOS text styles ignoring Dynamic Type and line height [yes, a bug]
+- D11b Look: identical on both, native on each, or brand surfaces with native controls [brand surfaces, native controls]
+- D11c Pixel parity with the RN app stays a goal for nijii [owner]
+- D11d A fixed core set of color and type roles, apps may add [yes]
+- D11e Wallpaper (dynamic) color off when the theme sets colors [yes]
+- D11f A filled Card has no border by default [yes]
+- D11g Views name roles only, the raw palette stays in theme.toml [yes]
+- D11h Subtree overrides now [no, when an app needs them]
+- D11i Cap text scaling for display text like the countdown [yes, per style]
+
+**D13, translations**
+- D13a i18next JSON v4 or Fluent [JSON]
+- D13b nijii's catalog source of truth (nijii-app's has drifted) [owner]
+- D13c Ship only `en` in release until Spanish is reviewed, as the reference apps do [yes]
+- D13d In-app language picker uses the OS per-app language [yes]
+- D13e `t()` arguments may be expressions [yes, with D10]
+- D13f `emergencyNumber` as a default argument in code [yes]
+- D13g Add `_zero` plural forms to the shared catalog [yes, if D13b allows]
+- D13h iOS permission prompts and app name move into the catalog [yes]
+
+## Async (spike-async)
+
+| # | Decision | Status | Answer |
+|---|---|---|---|
+| A1 | Default executor: built-in pool with tokio opt-in, or tokio always | open | |
+| A2 | Cancel a screen's tasks when it leaves, or keep them running | open | |
+| A3 | `Loadable`'s error: a string, or typed errors the view can read | open | |
+| A4 | `update()` from inside an action: keep the panic, or queue it | open | |
+
+## Networking (spike-network)
+
+| # | Decision | Status | Answer |
+|---|---|---|---|
+| N1 | Certificate pinning: needed? config or code? | open | |
+| N2 | Uploads that must finish while iOS suspends the app | open | |
+| N3 | App cores that run off the phone (server, desktop) | open | |
+| N4 | OkHttp on Android, or HttpURLConnection | open | |
+| N5 | `[http] cleartext-hosts` in twinui.toml for dev servers | open | |
+
+## Big lists (spike-lists)
+
+| # | Decision | Status | Answer |
+|---|---|---|---|
+| L1 | `List(key:)` stays opt-in | open | |
+| L2 | A dirty flag (`twinui::Rows<T>`) so untouched lists cost nothing | open | |
+| L3 | Paging (`List(source:)`) as a later, separate feature | open | |
+| L4 | Real-phone measurements before tuning | open | |
+
+## Lifecycle, escape hatch, giant screens (spike-lifecycle)
+
+| # | Decision | Status | Answer |
+|---|---|---|---|
+| C1 | Replace `on_appear`/`on_leave` with `on_enter`/`on_exit`, `on_start`/`on_stop`, `on_resume`/`on_pause` (old names become errors) | open | |
+| C2 | The `Native("Name", …)` escape hatch, and "the app holds only Rust" becoming "unless it opts in" | open | |
+| C3 | The escape hatch's next steps: native dependencies, callbacks with values, children | open | |
+| C4 | Split threshold (40 lines), and splitting list rows too | open | |
+| C5 | Pushed events (`on_opened(callback)`) instead of polling on resume | open | |
+
+## Maintainer story (spike-maintainer)
+
+| # | Decision | Status | Answer |
+|---|---|---|---|
+| M1 | Is twinui meant for teams that don't maintain it? | open | |
+| M2 | Mac for CI: hosted runners (~$50–60/month) or a Mac mini (~$500 once) | open | |
+| M3 | Move examples/nijii out of the workspace | open | |
+| M4 | Report UniFFI's keyword-in-C-header bug | open | |
+| M5 | A declarative attribute table in the checker | open | |
+| M6 | twinui.toml overrides for targetSdk, extra Gradle deps | open | |
+| M7 | Renovate/Dependabot on the CLI's pinned versions | open | |
+
+## Landing
+
+| # | Decision | Status | Answer |
+|---|---|---|---|
+| X1 | Land editor support, lifecycle and splitting as a second PR after #1 | open | |
