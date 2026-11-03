@@ -386,8 +386,9 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 }
             });
         }
-        Element::Row { spacing, center, children } => {
-            code.block(format!("HStack(spacing: {})", num(*spacing)), "", |code| {
+        Element::Row { spacing, center, top, children } => {
+            let alignment = if *top { "alignment: .top, " } else { "" };
+            code.block(format!("HStack({alignment}spacing: {})", num(*spacing)), "", |code| {
                 // Inside a container at its natural size, or centered, nothing in the row fills.
                 let rigid = parent == Parent::Wrap || *center;
                 for (child, child_parent) in children.iter().zip(row_parents(children)) {
@@ -400,17 +401,23 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         }
         // In the layout, nothing: the screen draws it in its overlay.
         Element::Modal { .. } if !IN_OVERLAY.with(|c| c.get()) => {}
-        Element::Modal { shown, on_dismiss, children } => {
+        Element::Modal { shown, on_dismiss, scrim, max_width, padding, children } => {
             // Over the screen, dimmed, as RN's transparent Modal.
             let shown = camel(&shown.to_string());
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
+            let dim = scrim.as_ref().map_or("Color.black.opacity(0.5)".to_string(), |s| format!("Tokens.{}", camel(s)));
             code.block(format!("if store.{shown}"), "", |code| {
                 code.block("ZStack", "", |code| {
-                    code.line(format!("Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {{ {dismiss} }}"));
+                    code.line(format!("{dim}.ignoresSafeArea().onTapGesture {{ {dismiss} }}"));
                     code.block("VStack(spacing: 0)", "", |code| {
                         children.iter().for_each(|c| self::element(code, c, Parent::Column));
                     });
-                    code.indent(|code| code.line(".padding(.horizontal, 20)"));
+                    code.indent(|code| {
+                        if let Some(width) = max_width {
+                            code.line(format!(".frame(maxWidth: {})", num(*width)));
+                        }
+                        code.line(format!(".padding(.horizontal, {})", num(*padding)));
+                    });
                 });
             });
         }
@@ -533,7 +540,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 code.line(format!(".padding(.horizontal, {})", num(look.padding_x)));
                 if look.lines > 1 {
                     code.line(".padding(.vertical, 8)");
-                    code.line(".frame(minHeight: 80, alignment: .topLeading)");
+                    code.line(format!(".frame(minHeight: {}, alignment: .topLeading)", num(look.area_height)));
                 } else {
                     code.line(format!(".frame(height: {})", num(look.height)));
                 }
