@@ -230,17 +230,19 @@ known differences go in its `accepted` list and stay out of the summary's worst 
 | `crates/twinui-macros` | the `screen!` proc macro |
 | `crates/twinui` | runtime (Rust + `android/` + `ios/`) |
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
-| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos` | capabilities |
+| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog` | capabilities |
 | `examples/notes` | the example app |
 | `examples/nijii` | nijii (Back to Safety) on its own Rust core (`nijii-core`, a path dependency on the rust-port worktree at ../nijii-rust), screen by screen: PLAN.md items 16–21 |
 
 ## Status (2026-11-02)
 
 nijii (Back to Safety), the whole app, is ported in `examples/nijii`: every screen a
-`screen!` on nijii's own Rust core. All 14 of nijii's own Maestro flows pass against it
-unchanged, and docs/comparisons/nijii/report.md has the visual diff against the hand-written
-app, the release size and the line counts (4,123 lines of Rust against 11,285 of Kotlin and
-Swift).
+`screen!` on nijii's own Rust core, with its analytics (PostHog). All 14 of nijii's own
+Maestro flows pass against it unchanged, and so do its upgrade tests (over the KMP and
+rust-port apps, and from its fixture) and drag-to-reorder gesture tests.
+docs/comparisons/nijii/report.md has the visual diff against the hand-written app, the
+release size and the line counts (4,406 lines of Rust against 11,285 of Kotlin and Swift).
+iOS is generated but hasn't been compiled yet (the Mac was offline).
 
 Earlier (2026-10-31), with the Notes example:
 
