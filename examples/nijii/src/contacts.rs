@@ -285,13 +285,13 @@ twinui::screen! {
 
     component AddButtons(add_tag, import_tag) {
         Row(spacing: sm) {
-            Card(action: add, id: add_tag, radius: radius_lg, background: primary, border: primary, padding: lg, spacing: 0) {
+            Card(action: add, id: add_tag, background: primary, border: primary, padding: lg, spacing: 0) {
                 Row(spacing: sm, justify: center) {
                     Icon("plus", size: 20, color: on_primary, decorative: true)
                     Text(t("contacts:addContact"), style: body_bold, color: on_primary, lines: 1)
                 }
             }
-            Card(action: import, id: import_tag, radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+            Card(action: import, id: import_tag, padding: 17, spacing: 0) {
                 Row(spacing: sm, justify: center) {
                     Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
                     Text(t("contacts:importContact"), style: body_bold, color: text, lines: 1)
@@ -301,7 +301,7 @@ twinui::screen! {
     }
 
     view(on_appear: appeared, on_back: back) {
-        Column(spacing: 0, background: background) {
+        Column(background: background) {
             if show_form {
                 SaveHeader(heading: heading, tag: "contacts-title", back_tag: "contacts-back", save_words: save_words,
                            save_tag: "contacts-save", save: save)
@@ -310,7 +310,7 @@ twinui::screen! {
                     Spacer(size: xl)
                     FormField(label: t("contacts:form.nameLabel"), value: form.name, hint: t("contacts:form.namePlaceholder"),
                               tag: "contacts-form-name")
-                    Column(spacing: 0) {
+                    Column {
                         Text(t("contacts:form.phoneLabel"), style: body_bold, color: text)
                         Spacer(size: xs)
                         TextField(form.phone, placeholder: t("contacts:form.phonePlaceholder"), id: "contacts-form-phone",
@@ -340,7 +340,7 @@ twinui::screen! {
                              chosen: form.role == "other", tap: set(form.role, "other"))
                     }
                     Spacer(size: lg)
-                    Card(action: toggle_notify, id: "contacts-form-notify", radius: radius_lg, background: input_background,
+                    Card(action: toggle_notify, id: "contacts-form-notify", background: input_background,
                          border: input_border, padding: md, spacing: 0) {
                         Row(spacing: md) {
                             Column(spacing: xxs) {
@@ -364,7 +364,7 @@ twinui::screen! {
                     if empty {
                         // 60 above and below (xxl here + 28), md between, sm more under the circle
                         // and above the buttons.
-                        Column(spacing: 0, padding: xxl, align: center) {
+                        Column(padding: xxl, align: center) {
                             Spacer(size: 28)
                             Card(size: 88, radius: round, background: primary_light, border: primary_light, padding: 0) {
                                 Icon("person.2.fill", size: 40, color: primary, decorative: true)
@@ -372,23 +372,23 @@ twinui::screen! {
                             Spacer(size: 20)
                             Text(t("contacts:noContacts.title"), style: title, color: text, align: center)
                             Spacer(size: md)
-                            Text(t("contacts:noContacts.body"), style: body, color: text_secondary, align: center)
+                            Text(t("contacts:noContacts.body"), color: text_secondary, align: center)
                             Spacer(size: 20)
                             AddButtons(add_tag: "contacts-empty-add", import_tag: "contacts-empty-import")
                         }
                     } else {
-                        Text(count, style: body, color: text_secondary)
+                        Text(count, color: text_secondary)
                         Spacer(size: xxs)
                         Text(t("contacts:reorderHint"), style: caption, color: text_secondary)
                         // md to the first card, less the 10 its badge rises above it.
                         Spacer(size: xxs)
                         for contact, index in contacts, reorder: move_contact {
                             Stack(align: top_end) {
-                                Column(spacing: 0) {
+                                Column {
                                     Spacer(size: 10)
-                                    Card(radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
+                                    Card(padding: 17, spacing: 0) {
                                         Row(spacing: 0) {
-                                            Column(spacing: 0) {
+                                            Column {
                                                 Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
                                                      id: contact.name_id)
                                                 Spacer(size: xs)
