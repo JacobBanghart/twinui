@@ -23,12 +23,17 @@ ADB="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}/platform
 table="$out/results.md"
 printf '| flow | result | seconds |\n|---|---|---|\n' > "$table"
 for flow in "${flows[@]}"; do
-  "$root/scripts/flow-emulator" > "$out/$flow.setup.txt" 2>&1
-  timeout 30 "$ADB" -s "$serial" logcat -c >/dev/null 2>&1
-  start=$(date +%s)
-  (cd "$NIJII" && timeout 1200 mise exec -- maestro --device "$serial" test --no-ansi "maestro/flows/$flow.yaml") \
-    > "$out/$flow.txt" 2>&1
-  code=$?
+  # Once more on a fresh emulator if Maestro lost the device before the flow ran (seen while
+  # another port's emulator was booting or stopping): that's the harness, not the app.
+  for attempt in 1 2; do
+    "$root/scripts/flow-emulator" > "$out/$flow.setup.txt" 2>&1
+    timeout 30 "$ADB" -s "$serial" logcat -c >/dev/null 2>&1
+    start=$(date +%s)
+    (cd "$NIJII" && timeout 1200 mise exec -- maestro --device "$serial" test --no-ansi "maestro/flows/$flow.yaml") \
+      > "$out/$flow.txt" 2>&1
+    code=$?
+    [ $code -ne 0 ] && grep -q "was requested, but it is not connected" "$out/$flow.txt" || break
+  done
   # What the app logged (twinui's tag: Rust's log, e.g. nijii's analytics events in a debug build).
   timeout 60 "$ADB" -s "$serial" logcat -d -s twinui > "$out/$flow.logcat.txt" 2>&1
   result=$([ $code -eq 0 ] && echo pass || echo "**fail** ($(grep -m1 FAILED "$out/$flow.txt" | sed 's/^ *//; s/|/\\|/g'))")
