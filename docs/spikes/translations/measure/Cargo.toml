@@ -1,0 +1,40 @@
+# What each way of translating in Rust adds to an arm64 Android library: one cdylib, a
+# feature per candidate, built one at a time by measure.sh. Not part of the workspace.
+[package]
+name = "i18n-size"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# nijii's catalog as it is: i18next JSON, parsed with serde_json, `{{var}}` and _one/_other by hand.
+json = ["dep:serde_json"]
+# The same catalog as Fluent (json2ftl.py), with fluent-bundle's concurrent (Sync) bundle.
+fluent = ["dep:fluent-bundle", "dep:unic-langid"]
+# CLDR plural rules alone, for a hand-rolled format: ICU4X's (all locales, compiled data) …
+icu-plurals = ["dep:icu_plurals", "dep:icu_locale_core"]
+# … or the ones fluent-bundle uses.
+intl-pluralrules = ["dep:intl_pluralrules", "dep:unic-langid"]
+# ICU MessageFormat 1 (formatjs's Rust runtime, on ICU4X).
+icu-mf = ["dep:formatjs_icu_messageformat"]
+# Locale-aware numbers in Rust (ICU4X), for comparison with asking the platform.
+icu-decimal = ["dep:icu_decimal", "dep:icu_locale_core"]
+
+[dependencies]
+serde_json = { version = "1", optional = true }
+fluent-bundle = { version = "0.16", optional = true }
+unic-langid = { version = "0.9", optional = true }
+icu_plurals = { version = "2.4", optional = true }
+icu_locale_core = { version = "2.4", optional = true }
+intl_pluralrules = { version = "7", optional = true }
+formatjs_icu_messageformat = { version = "0.3", optional = true }
+icu_decimal = { version = "2.4", optional = true }
+
+[profile.release]
+strip = "symbols"
+panic = "abort"
