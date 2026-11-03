@@ -492,7 +492,11 @@ pub const ICONS: &[(&str, &str)] = &[
 ];
 
 /// Names the generated model object already uses.
-const RESERVED: &[&str] = &["new", "observe"];
+/// Names the generated model already has: its own (`new`, `observe`), and those of UniFFI's
+/// Kotlin object (`close`, `destroy`: AutoCloseable; `toString`, `hashCode`: Any). A screen
+/// method with one of them compiles in Rust and fails only in Gradle ("Conflicting overloads"),
+/// which the gallery example found.
+const RESERVED: &[&str] = &["new", "observe", "close", "destroy", "to_string", "hash_code"];
 
 pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> {
     // Design tokens come with the crate's files, like Canvas shaders.
@@ -1940,6 +1944,10 @@ impl Checker<'_> {
             add(format!("canvas_{canvas}"), &mut exported);
         }
         for name in collisions {
+            if RESERVED.contains(&name.as_str()) {
+                self.error(span, format!("`{name}` is a method the generated model already has (UniFFI's Kotlin object or the model itself); rename the field or method"));
+                continue;
+            }
             self.error(span, format!("the generated model would have two `{name}` methods; rename the field or method"));
         }
     }
