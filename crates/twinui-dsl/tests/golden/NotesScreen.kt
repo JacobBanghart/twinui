@@ -96,8 +96,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -141,7 +139,8 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 
     var draft: String by mutableStateOf(model.draft())
         private set
-    val notes: SnapshotStateList<Note> = mutableStateListOf()
+    var notes: List<Note> by mutableStateOf(emptyList())
+        private set
     private var notesVersion: ULong = 0uL
     var paused: Boolean by mutableStateOf(model.paused())
         private set
@@ -164,9 +163,9 @@ class NotesStore(val model: NotesModel) : NotesObserver {
     private fun applyNotes() {
         val patch = model.notesPatch(notesVersion)
         if (patch.reset) {
-            this.notes.clear()
-            this.notes.addAll(patch.items)
-        } else {
+            this.notes = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.notes)
             var next = 0
             for (splice in patch.splices) {
                 val at = splice.at.toInt()
@@ -174,12 +173,13 @@ class NotesStore(val model: NotesModel) : NotesObserver {
                 val items = patch.items.subList(next, next + splice.insert.toInt())
                 next += items.size
                 if (remove == items.size) {
-                    items.forEachIndexed { i, item -> this.notes[at + i] = item }
+                    items.forEachIndexed { i, item -> list[at + i] = item }
                 } else {
-                    this.notes.subList(at, at + remove).clear()
-                    this.notes.addAll(at, items)
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
                 }
             }
+            this.notes = list
         }
         notesVersion = patch.version
     }

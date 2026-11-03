@@ -30,7 +30,7 @@ pub struct Patch<T> {
 pub struct Shadow<T> {
     copy: Vec<T>,
     version: u64,
-    /// The last change: from which version, and its splices.
+    /// The last change: from which version, and its splices (None: it replaced everything).
     last: Option<(u64, Vec<Splice>)>,
 }
 
@@ -49,11 +49,13 @@ impl<T: Clone + PartialEq> Shadow<T> {
         for (old, new) in splices.iter().rev() {
             self.copy.splice(old.clone(), current[new.clone()].iter().cloned());
         }
-        let splices = splices
+        let splices: Vec<Splice> = splices
             .into_iter()
             .map(|(old, new)| Splice { at: new.start as u32, remove: old.len() as u32, insert: new.len() as u32 })
             .collect();
-        self.last = Some((self.version, splices));
+        // Every row changed (a new list): the stores take it whole, rather than splice it in.
+        let whole = matches!(&splices[..], [s] if s.insert as usize == current.len());
+        self.last = (!whole).then_some((self.version, splices));
         self.version += 1;
         true
     }
@@ -150,8 +152,18 @@ mod tests {
         assert_eq!(change(vec![1, 2, 3], vec![1, 3]).splices, [Splice { at: 1, remove: 1, insert: 0 }]);
         // Repeats: the common start and end don't overlap.
         assert_eq!(change(vec![1, 1], vec![1, 1, 1]).splices, [Splice { at: 2, remove: 0, insert: 1 }]);
-        assert_eq!(change(vec![1, 2], vec![]).splices, [Splice { at: 0, remove: 2, insert: 0 }]);
+        // Emptied or filled from empty: every row changed, so it's sent whole.
+        assert!(change(vec![1, 2], vec![]).reset);
         assert_eq!(change(vec![], vec![5, 6]).items, [5, 6]);
+    }
+
+    #[test]
+    fn a_new_list_is_sent_whole() {
+        let mut shadow = Shadow::new(&[1, 2, 3]);
+        shadow.sync(&[4, 5, 6]);
+        assert_eq!(shadow.patch(1), Patch { version: 2, reset: true, splices: vec![], items: vec![4, 5, 6] });
+        shadow.sync(&[7]);
+        assert!(shadow.patch(2).reset);
     }
 
     #[test]

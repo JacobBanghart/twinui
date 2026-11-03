@@ -80,7 +80,7 @@ fn options_and_numbers_show_as_text() {
     .unwrap();
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
-    for expected in ["text = (store.nickname ?: \"\")", "text = store.count.toString()", "text = store.ratio.toString()", "text = row.label", "text = (row.hint ?: \"\")", "text = row.score.toString()", "import b.Row", "val rows: SnapshotStateList<Row>"] {
+    for expected in ["text = (store.nickname ?: \"\")", "text = store.count.toString()", "text = store.ratio.toString()", "text = row.label", "text = (row.hint ?: \"\")", "text = row.score.toString()", "import b.Row", "var rows: List<Row> by mutableStateOf(emptyList())"] {
         assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
     }
     let swift = twinui_dsl::swift::emit(&screen);
