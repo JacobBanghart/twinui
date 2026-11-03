@@ -13,7 +13,8 @@ use nijii_core::alerts::{emergency_ended_properties, sms_result_properties, Dial
 use nijii_core::analytics::Analytics;
 
 use crate::analytics::{self, Event};
-use crate::{away, local_time, store, tr, translator, trv};
+use crate::{away, local_time, store, translator};
+use twinui::t;
 
 const SEARCH_WINDOW_SECONDS: i64 = 15 * 60;
 
@@ -139,7 +140,7 @@ twinui::screen! {
 
         fn rebuild_steps(&mut self) {
             let checked = self.active.as_ref().map(|a| a.checked_steps.clone()).unwrap_or_default();
-            let number = tr("common", "emergencyNumber");
+            let number = t!("common:emergencyNumber");
             let places = {
                 let shown: Vec<&str> = self.places.iter().take(5).map(String::as_str).collect();
                 let more = self.places.len().saturating_sub(5);
@@ -228,7 +229,7 @@ twinui::screen! {
             if let Some(index) = self.steps.iter().position(|s| s.id == "call_911" && !s.checked) {
                 self.toggle(index as u32);
             }
-            analytics::dial(&tr("common", "emergencyNumber"), DialTarget::Emergency, "emergency");
+            analytics::dial(&t!("common:emergencyNumber"), DialTarget::Emergency, "emergency");
             self.record(Some("911_called"), false);
         }
 
@@ -310,9 +311,9 @@ twinui::screen! {
 
         fn timer_label(&self) -> String {
             if self.expired() {
-                trv("emergency", "timer.labelExpired", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
+                t!("emergency:timer.labelExpired")
             } else {
-                tr("emergency", "timer.labelActive")
+                t!("emergency:timer.labelActive")
             }
         }
 
@@ -322,20 +323,15 @@ twinui::screen! {
 
         fn timer_hint(&self) -> String {
             if self.expired() {
-                trv("emergency", "timer.hintExpired", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
+                t!("emergency:timer.hintExpired")
             } else {
-                tr("emergency", "timer.hintActive")
+                t!("emergency:timer.hintActive")
             }
         }
 
         fn progress(&self) -> f64 {
             let checked = self.steps.iter().filter(|s| s.checked).count();
             if self.steps.is_empty() { 0.0 } else { checked as f64 / self.steps.len() as f64 }
-        }
-
-        fn progress_text(&self) -> String {
-            let checked = self.steps.iter().filter(|s| s.checked).count();
-            trv("emergency", "timer.stepsProgress", &[("checked", json!(checked)), ("total", json!(self.steps.len()))])
         }
 
         fn direction_text(&self) -> String {
@@ -346,18 +342,10 @@ twinui::screen! {
             emergency::direction_hint(&translator("emergency"), self.dominant_hand.as_deref())
         }
 
-        fn wearing_hint(&self) -> String {
-            trv("emergency", "wearing.hint", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
-        }
-
-        fn call_words(&self) -> String {
-            trv("emergency", "actions.call911", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
-        }
-
         fn tips(&self) -> String {
             match &self.techniques {
-                Some(t) => format!("{}\n• {t}", tr("emergency", "tips.body")),
-                None => tr("emergency", "tips.body"),
+                Some(t) => format!("{}\n• {t}", t!("emergency:tips.body")),
+                None => t!("emergency:tips.body"),
             }
         }
 
@@ -365,15 +353,15 @@ twinui::screen! {
         fn catch_up_body(&self) -> String { self.catch_up_text("body") }
         fn catch_up_text(&self, part: &str) -> String {
             let key = if self.modal == CATCH_UP_EXPIRED { "expired" } else { "warning" };
-            trv("emergency", &format!("alerts.{key}.{part}"), &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
+            twinui::i18n::format(&format!("emergency:alerts.{key}.{part}"), &[])
         }
 
         fn info_title(&self) -> String {
-            tr("emergency", if self.modal == NO_CONTACTS { "modal.noContacts.title" } else { "modal.smsError.title" })
+            if self.modal == NO_CONTACTS { t!("emergency:modal.noContacts.title") } else { t!("emergency:modal.smsError.title") }
         }
 
         fn info_message(&self) -> String {
-            tr("emergency", if self.modal == NO_CONTACTS { "modal.noContacts.message" } else { "modal.smsError.message" })
+            if self.modal == NO_CONTACTS { t!("emergency:modal.noContacts.message") } else { t!("emergency:modal.smsError.message") }
         }
     }
 
@@ -414,7 +402,7 @@ twinui::screen! {
                         Text(timer_hint, color: on_primary_90, align: center)
                         Spacer(size: sm)
                         Progress(progress, height: 6, radius: 3, color: on_primary, track: on_primary_25)
-                        Text(progress_text, style: caption, color: on_primary_90, align: center, id: "emergency-progress")
+                        Text(t("emergency:timer.stepsProgress", checked: steps.iter().filter(|s| s.checked).count(), total: steps.len()), style: caption, color: on_primary_90, align: center, id: "emergency-progress")
                     }
                 } else {
                     Card(look: timer, background: primary_700, border: primary_700) {
@@ -424,7 +412,7 @@ twinui::screen! {
                         Text(timer_hint, color: on_primary_90, align: center)
                         Spacer(size: sm)
                         Progress(progress, height: 6, radius: 3, color: on_primary, track: on_primary_25)
-                        Text(progress_text, style: caption, color: on_primary_90, align: center, id: "emergency-progress")
+                        Text(t("emergency:timer.stepsProgress", checked: steps.iter().filter(|s| s.checked).count(), total: steps.len()), style: caption, color: on_primary_90, align: center, id: "emergency-progress")
                     }
                 }
                 if self.direction().is_some() {
@@ -435,7 +423,7 @@ twinui::screen! {
                 if show_wearing {
                     Card(look: panel) {
                         Text(t("emergency:wearing.label"), style: body_bold, color: text)
-                        Text(wearing_hint, style: caption, color: text_secondary)
+                        Text(t("emergency:wearing.hint"), style: caption, color: text_secondary)
                         TextField(wearing, placeholder: t("emergency:wearing.placeholder"),
                                   id: "emergency-wearing-input", background: wearing_bg, border: input_border,
                                   padding_x: 13, lines: 3, height: 64, capitalize: sentences, on_change: wearing_changed)
@@ -458,12 +446,12 @@ twinui::screen! {
                     if expired {
                         Card(action: call, id: "emergency-call-911", look: big_action, background: error, border: error,
                              align: center) {
-                            Text(call_words, style: action, color: on_primary)
+                            Text(t("emergency:actions.call911"), style: action, color: on_primary)
                         }
                     } else {
                         Card(action: call, id: "emergency-call-911", background: clear, border: error, border_width: 2,
                              padding_x: xl, padding_y: 18, spacing: 0, align: center) {
-                            Text(call_words, style: action, color: error)
+                            Text(t("emergency:actions.call911"), style: action, color: error)
                         }
                     }
                     Row(spacing: sm) {
