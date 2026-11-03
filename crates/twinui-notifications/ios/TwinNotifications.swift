@@ -40,7 +40,10 @@ enum TwinNotifications {
 
         func requestPermission() {
             center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
-                DispatchQueue.main.async { self.authorized = granted }
+                DispatchQueue.main.async {
+                    self.authorized = granted
+                    notificationsPermissionAnswered(granted: granted)
+                }
             }
         }
 

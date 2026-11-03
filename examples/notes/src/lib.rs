@@ -95,7 +95,7 @@ twinui::screen! {
 
         /// A notification in 10 seconds with the newest note, also with the app closed.
         fn remind(&mut self) {
-            twinui_notifications::request_permission();
+            twinui_notifications::request_permission(|_| {});
             twinui_notifications::channel(Channel::new("reminders", "Reminders", Importance::High));
             twinui_notifications::schedule(Alert {
                 id: REMINDER,
@@ -110,7 +110,7 @@ twinui::screen! {
 
         /// A minute's countdown in an ongoing notification (Android).
         fn focus(&mut self) {
-            twinui_notifications::request_permission();
+            twinui_notifications::request_permission(|_| {});
             twinui_notifications::channel(Channel::new("focus", "Focus timer", Importance::Low));
             let shown = twinui_notifications::show_ongoing(Ongoing {
                 channel: "focus".into(),
