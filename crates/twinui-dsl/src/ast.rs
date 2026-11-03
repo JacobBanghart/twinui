@@ -8,13 +8,19 @@ syn::custom_keyword!(view);
 syn::custom_keyword!(component);
 
 /// `component Name(param, …) { node }`: a piece of view, expanded where it's used with the
-/// parameters replaced by the values given there.
+/// parameters replaced by the values given there. A parameter written `param?` may be left out:
+/// then every `attribute: param` in the body is left out too (the element's default applies).
 #[derive(Clone)]
 pub struct Component {
     pub name: Ident,
     pub params: Vec<Ident>,
+    /// The parameters written with `?`.
+    pub optional: Vec<Ident>,
     pub body: Node,
 }
+
+/// What an optional component parameter that wasn't given is replaced by: its attributes go.
+pub const OMITTED: &str = "__twinui_omitted";
 
 pub struct RawScreen {
     pub item_struct: ItemStruct,
@@ -298,7 +304,13 @@ impl Node {
             }),
             else_children: self.else_children.iter().map(|c| c.substitute(args)).collect(),
             positional: self.positional.iter().map(value).collect(),
-            named: self.named.iter().map(|(n, v)| (n.clone(), value(v))).collect(),
+            // An attribute given an optional parameter that wasn't passed isn't there at all.
+            named: self
+                .named
+                .iter()
+                .map(|(n, v)| (n.clone(), value(v)))
+                .filter(|(_, v)| !matches!(v, Value::Ident(i) if i == OMITTED))
+                .collect(),
             bindings: self.bindings.clone(),
             children: self.children.iter().map(|c| c.substitute(args)).collect(),
         }
@@ -311,16 +323,27 @@ fn parse_components(input: ParseStream) -> syn::Result<Vec<Component>> {
     while input.peek(component) {
         input.parse::<component>()?;
         let name: Ident = input.parse()?;
-        let params;
-        parenthesized!(params in input);
-        let params = params.parse_terminated(Ident::parse, Token![,])?.into_iter().collect();
+        let list;
+        parenthesized!(list in input);
+        let (mut params, mut optional) = (Vec::new(), Vec::new());
+        while !list.is_empty() {
+            let param: Ident = list.parse()?;
+            if list.peek(Token![?]) {
+                list.parse::<Token![?]>()?;
+                optional.push(param.clone());
+            }
+            params.push(param);
+            if !list.is_empty() {
+                list.parse::<Token![,]>()?;
+            }
+        }
         let body;
         braced!(body in input);
         let root: Node = body.parse()?;
         if !body.is_empty() {
             return Err(body.error("a component has one root element; wrap siblings in a Column or Row"));
         }
-        components.push(Component { name, params, body: root });
+        components.push(Component { name, params, optional, body: root });
     }
     Ok(components)
 }

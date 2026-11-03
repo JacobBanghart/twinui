@@ -3,6 +3,7 @@
 
 use serde_json::json;
 
+use crate::analytics::{self, Event};
 use crate::{store, tr, trv};
 
 twinui::screen! {
@@ -109,10 +110,12 @@ twinui::screen! {
         }
 
         fn open_contacts(&mut self) {
+            analytics::screen_viewed("contacts", "home");
             twinui::navigation::push(crate::contacts::Contacts::ROUTE);
         }
 
         fn open_settings(&mut self) {
+            analytics::screen_viewed("settings", "home");
             twinui::navigation::push(crate::settings::Settings::ROUTE);
         }
 
@@ -120,15 +123,18 @@ twinui::screen! {
         fn no_photo(&self) -> bool { self.photo.is_empty() }
 
         fn open_profile(&mut self) {
+            analytics::screen_viewed("profile", "home");
             twinui::navigation::push(crate::profile::Profile::ROUTE);
         }
         fn open_emergency(&mut self) {
             twinui::navigation::push(crate::emergency::Emergency::ROUTE);
         }
         fn open_places(&mut self) {
+            analytics::track(Event::DestinationAddTapped, json!({ "source": "home" }));
             twinui::navigation::push(crate::destinations::Places::ROUTE);
         }
         fn open_readout(&mut self) {
+            analytics::screen_viewed("readout", "home");
             twinui::navigation::push(crate::readout::Readout::ROUTE);
         }
     }

@@ -8,7 +8,7 @@ license.workspace = true
 [features]
 # GPU canvases (the Canvas element): wgpu, with Metal on Apple and Vulkan/GLES on Android.
 # Off by default: it's the one heavy dependency, and screens without a Canvas don't need it.
-canvas = ["dep:wgpu", "dep:pollster", "dep:raw-window-handle", "dep:android_logger"]
+canvas = ["dep:wgpu", "dep:pollster", "dep:raw-window-handle"]
 
 [dependencies]
 twinui-macros.workspace = true
@@ -19,8 +19,9 @@ pollster = { version = "0.4", optional = true }
 raw-window-handle = { version = "0.6", optional = true }
 wgpu = { workspace = true, optional = true, default-features = false, features = ["std", "parking_lot", "wgsl", "metal", "vulkan", "gles"] }
 
+# Rust's `log` to logcat, for every app (started with the runtime).
 [target.'cfg(target_os = "android")'.dependencies]
-android_logger = { version = "0.15", optional = true }
+android_logger = "0.15"
 
 # How the twinui CLI builds this crate's native side into an app: the runtime every screen and
 # capability uses (android/, ios/).

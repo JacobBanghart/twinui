@@ -75,6 +75,7 @@ object TwinRuntime {
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, state: Bundle?) {
                 front = WeakReference(activity)
+                reportFirstFrame(activity)
                 // Only a fresh start: a recreated activity (rotation) has seen its intent already.
                 if (state == null) activity.intent?.let(::deliver)
             }
@@ -93,6 +94,28 @@ object TwinRuntime {
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivityStopped(activity: Activity) {}
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
+        })
+    }
+
+    private var firstFrameReported = false
+
+    /** twinui::platform::on_first_frame: process start to the first frame drawn, once. */
+    private fun reportFirstFrame(activity: Activity) {
+        if (firstFrameReported) return
+        firstFrameReported = true
+        val view = activity.window.decorView
+        view.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
+            var done = false
+            override fun onDraw() {
+                if (done) return
+                done = true
+                val startup = android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()
+                // A draw listener can't be removed while drawing.
+                view.post {
+                    view.viewTreeObserver.removeOnDrawListener(this)
+                    uniffi.twinui.platformFirstFrame(startup)
+                }
+            }
         })
     }
 

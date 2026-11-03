@@ -337,3 +337,34 @@ fn shared_components_and_translations() {
     assert!(message.contains("component Heading is also in src/components.rs"), "{message}");
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn fields_take_the_themes_look_and_unstyled_ones_say_what_they_drop() {
+    let dir = std::env::temp_dir().join(format!("twinui-field-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("theme.toml"),
+        "[colors]\nink = \"#112233\"\npaper = \"#FFFFFF\"\n[text]\nfield = { size = 16 }\n[radius]\nround_md = 8\n\
+         [field]\nstyle = \"field\"\ncolor = \"ink\"\nbackground = \"paper\"\nborder = \"ink\"\nradius = \"round_md\"\nheight = 44\n",
+    )
+    .unwrap();
+    let screen = twinui_dsl::parse_screen(
+        quote! {
+            struct S { name: String, phone: String }
+            view { Column { TextField(name, placeholder: "Name") TextField(phone, placeholder: "Phone", keyboard: phone, height: 50) } }
+        },
+        Some(&dir),
+    )
+    .unwrap_or_else(|e| panic!("{}", e.into_iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n")));
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    assert_eq!(kotlin.matches("KeyboardType.Phone").count(), 1, "{kotlin}");
+    assert!(kotlin.contains("44.dp") && kotlin.contains("50.dp"), "the theme's height, and the field's own: {kotlin}");
+    std::fs::remove_dir_all(&dir).ok();
+    // Without a theme, a keyboard on an unstyled field would be dropped: an error says so.
+    let message = errors(quote! {
+        struct S { phone: String }
+        view { Column { TextField(phone, placeholder: "Phone", keyboard: phone) } }
+    });
+    assert!(message.contains("need a styled field"), "{message}");
+}

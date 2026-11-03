@@ -95,7 +95,7 @@ capture_all() { # capture_all <side: nijii|twinui> <app id> <out dir>: every dat
   for d in $datasets; do
     dataset_done "$3" "$d" && continue
     quiet "$here/ui-diff-seed" "$1" "$datadir/$d.json"
-    quiet env APP="$2" MODES="$modes" SUFFIX="@$d" RESUME=1 "$here/ui-diff-capture" "$3" "${states[@]}"
+    quiet env APP="$2" MODES="$modes" SUFFIX="@$d" RESUME=1 RESEED="$here/ui-diff-seed $1 $datadir/$d.json" "$here/ui-diff-capture" "$3" "${states[@]}"
   done
 }
 # An emulator can go away mid-run (the large ones do, now and then): boot it again, reinstall,

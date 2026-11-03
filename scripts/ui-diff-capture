@@ -5,7 +5,9 @@
 #   APP=<android id> scripts/ui-diff-capture <out-dir> [state ...]
 #
 # A state is what the app shows after launch and the steps in $STATES/<state>, one a line: a
-# test ID to tap, or `type <test id> <text>` (tap it, type, put the keyboard away). No file:
+# test ID to tap (`a|b`: whichever is there), `type <test id> <text>` (tap it, type, put the
+# keyboard away), `link <url>` (open the app with it: a test seam), or `reseed` (the state
+# changes the data: RESEED, a command, puts the dataset back before and after it). No file:
 # just launch. APP defaults to dev.twinui.nijiihome and STATES
 # to examples/nijii-home/ui-states. SUFFIX is appended to the file names (ui-diff: @<dataset>).
 #
@@ -27,7 +29,7 @@ find_id() { # the center of the node with this resource-id, if it's on screen
   timeout 90 "$ADB" shell cat /sdcard/ui.xml | python3 -Ic '
 import re, sys, xml.etree.ElementTree as ET
 for n in ET.fromstring(sys.stdin.read()).iter("node"):
-    if n.get("resource-id") == sys.argv[1]:
+    if n.get("resource-id") in sys.argv[1].split("|"):
         l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         print((l + r) // 2, (t + b) // 2)
         break
@@ -71,6 +73,11 @@ step() { # one line of a state file: "<test id>" taps it; "type <test id> <text>
         sleep 1
       fi
       ;;
+    link)
+      timeout 90 "$ADB" shell am start -W -a android.intent.action.VIEW -d "'$2'" "$APP" >/dev/null || return 1
+      sleep 2
+      ;;
+    reseed) ;;
     *) tap_id "$1" ;;
   esac
 }
@@ -88,7 +95,14 @@ capture_state() { # capture_state <mode> <state>: launch, tap to the state, save
 }
 
 capture_files() {
-  local mode="$1" state="$2" shot="$3"
+  local mode="$1" state="$2" shot="$3" reseed=""
+  [ -f "$STATES/$state" ] && grep -qx reseed "$STATES/$state" && reseed=1
+  # A state that changes the data starts from the dataset (a try that failed half-way may have
+  # changed it already) and leaves it as it found it.
+  if [ -n "$reseed" ]; then
+    [ -n "${RESEED:-}" ] || { echo "ui-diff-capture: $state changes the data, and RESEED isn't set" >&2; return 1; }
+    $RESEED >/dev/null || return 1
+  fi
   # A fresh process per state, so each starts from the sample data.
   timeout 90 "$ADB" shell am force-stop "$APP" || return 1
   timeout 90 "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null || return 1
@@ -106,6 +120,10 @@ capture_files() {
   timeout 90 "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null || return 1
   timeout 90 "$ADB" pull /sdcard/ui.xml "$shot.xml" >/dev/null || return 1
   python3 -I "$NIJII/maestro/extract_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json" || return 1
+  if [ -n "$reseed" ]; then
+    timeout 90 "$ADB" shell am force-stop "$APP" || return 1
+    $RESEED >/dev/null || return 1
+  fi
   echo "== $mode / $state${SUFFIX:-}"
 }
 

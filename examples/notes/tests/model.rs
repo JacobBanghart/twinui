@@ -128,6 +128,9 @@ mod capabilities {
         fn enabled(&self) -> bool {
             true
         }
+        fn exact_alarms(&self) -> Option<bool> {
+            None
+        }
         fn request_permission(&self) {}
         fn create_channel(&self, channel: Channel) {
             self.channels.lock().unwrap().push(channel.id);

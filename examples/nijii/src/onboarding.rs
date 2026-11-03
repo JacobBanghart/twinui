@@ -3,6 +3,9 @@
 
 use nijii_core::Store;
 
+use serde_json::json;
+
+use crate::analytics::{self, Event};
 use crate::store;
 
 twinui::screen! {
@@ -24,12 +27,14 @@ twinui::screen! {
         fn choose_system(&mut self) { self.choose("system"); }
 
         fn choose(&mut self, theme: &str) {
+            analytics::track(Event::SettingsThemeChanged, json!({ "theme": theme, "source": "onboarding_welcome" }));
             let _ = store().put_setting(Store::THEME_PREFERENCE, theme);
             self.theme = theme.into();
             crate::apply_theme(theme);
         }
 
         fn get_started(&mut self) {
+            analytics::step(true, "welcome");
             let _ = store().complete_step("welcome");
             twinui::navigation::push(Name::ROUTE);
         }
@@ -142,8 +147,12 @@ twinui::screen! {
                 .save_profile(|p| nijii_core::store::ProfileEntity { name, nickname: Some(nickname).filter(|n| !n.is_empty()), ..p })
                 .and_then(|_| store.complete_step("profile_name"));
             drop(store);
-            if saved.is_ok() {
-                twinui::navigation::push(Photo::ROUTE);
+            match saved {
+                Ok(()) => {
+                    analytics::step(true, "profile_name");
+                    twinui::navigation::push(Photo::ROUTE);
+                }
+                Err(e) => analytics::save_failed("onboarding_name", "save", &e),
             }
         }
     }
@@ -190,8 +199,14 @@ twinui::screen! {
             twinui::navigation::back();
         }
 
-        fn take(&mut self) { Self::pick(twinui_photos::Source::Camera); }
-        fn choose(&mut self) { Self::pick(twinui_photos::Source::Library); }
+        fn take(&mut self) {
+            analytics::event(Event::ProfilePhotoTaken);
+            Self::pick(twinui_photos::Source::Camera);
+        }
+        fn choose(&mut self) {
+            analytics::event(Event::ProfilePhotoChosen);
+            Self::pick(twinui_photos::Source::Library);
+        }
         fn pick(source: twinui_photos::Source) {
             twinui_photos::pick(source, |photo| {
                 if let Some(uri) = crate::keep_photo(photo) {
@@ -207,6 +222,7 @@ twinui::screen! {
         fn can_continue(&self) -> bool { !self.photo.is_empty() && !self.saving }
 
         fn skip(&mut self) {
+            analytics::step(false, "profile_photo");
             let _ = store().complete_step("profile_photo");
             twinui::navigation::push(Appearance::ROUTE);
         }
@@ -219,6 +235,7 @@ twinui::screen! {
             let _ = store.save_profile(|p| nijii_core::store::ProfileEntity { photo_uri: Some(photo), ..p });
             let _ = store.complete_step("profile_photo");
             drop(store);
+            analytics::step(true, "profile_photo");
             self.saving = false;
             twinui::navigation::push(Appearance::ROUTE);
         }
@@ -297,6 +314,7 @@ twinui::screen! {
         }
 
         fn skip(&mut self) {
+            analytics::step(false, "profile_appearance");
             let _ = store().complete_step("profile_appearance");
             twinui::navigation::push(Contact::ROUTE);
         }
@@ -316,6 +334,7 @@ twinui::screen! {
             });
             let _ = store.complete_step("profile_appearance");
             drop(store);
+            analytics::step(true, "profile_appearance");
             twinui::navigation::push(Contact::ROUTE);
         }
     }
@@ -341,18 +360,16 @@ twinui::screen! {
                         Column(spacing: sm) {
                             Text(t("onboarding:appearance.heightLabel"), style: body_bold, color: text)
                             TextField(height, placeholder: t("onboarding:appearance.heightPlaceholder"),
-                                      id: "onboarding-appearance-height", style: input_small, color: text,
-                                      placeholder_color: input_placeholder, background: input_background,
-                                      border: input_border, radius: radius_lg, height: 48, padding_x: lg,
-                                      keyboard: number, on_change: format_height)
+                                      id: "onboarding-appearance-height", style: input_small,
+                                      background: input_background, border: input_border, radius: radius_lg,
+                                      height: 48, padding_x: lg, keyboard: number, on_change: format_height)
                         }
                         Column(spacing: sm) {
                             Text(t("onboarding:appearance.weightLabel"), style: body_bold, color: text)
                             TextField(weight, placeholder: t("onboarding:appearance.weightPlaceholder"),
-                                      id: "onboarding-appearance-weight", style: input_small, color: text,
-                                      placeholder_color: input_placeholder, background: input_background,
-                                      border: input_border, radius: radius_lg, height: 48, padding_x: lg,
-                                      keyboard: number, on_change: format_weight)
+                                      id: "onboarding-appearance-weight", style: input_small,
+                                      background: input_background, border: input_border, radius: radius_lg,
+                                      height: 48, padding_x: lg, keyboard: number, on_change: format_weight)
                         }
                     }
                     Row(spacing: md) {
@@ -364,9 +381,9 @@ twinui::screen! {
                     Column(spacing: sm) {
                         Text(t("onboarding:appearance.marksLabel"), style: body_bold, color: text)
                         TextField(marks, placeholder: t("onboarding:appearance.marksPlaceholder"),
-                                  id: "onboarding-appearance-marks", style: input_small, color: text,
-                                  placeholder_color: input_placeholder, background: input_background,
-                                  border: input_border, radius: radius_lg, padding_x: lg, lines: 4)
+                                  id: "onboarding-appearance-marks", style: input_small,
+                                  background: input_background, border: input_border, radius: radius_lg,
+                                  padding_x: lg, lines: 4)
                     }
                 }
                 Spacer(size: 20)
@@ -411,6 +428,7 @@ twinui::screen! {
         }
 
         fn skip(&mut self) {
+            analytics::step(false, "emergency_contact");
             let _ = store().complete_step("emergency_contact");
             twinui::navigation::push(Complete::ROUTE);
         }
@@ -433,8 +451,14 @@ twinui::screen! {
             let saved = store.add_contact(contact, None).and_then(|_| store.complete_step("emergency_contact"));
             drop(store);
             match saved {
-                Ok(()) => twinui::navigation::push(Complete::ROUTE),
-                Err(_) => self.error = crate::tr("common", "saveFailed"),
+                Ok(()) => {
+                    analytics::step(true, "emergency_contact");
+                    twinui::navigation::push(Complete::ROUTE);
+                }
+                Err(e) => {
+                    analytics::save_failed("onboarding_contact", "save", &e);
+                    self.error = crate::tr("common", "saveFailed");
+                }
             }
         }
     }
@@ -451,24 +475,24 @@ twinui::screen! {
                 Column(spacing: 20) {
                     Column(spacing: sm) {
                         Text(t("onboarding:contact.nameLabel"), style: body_bold, color: text)
-                        TextField(name, placeholder: t("onboarding:contact.namePlaceholder"), id: "onboarding-contact-name",
-                                  style: input_small, color: text, placeholder_color: input_placeholder,
-                                  background: input_background, border: input_border, radius: radius_lg, height: 48,
-                                  padding_x: lg, capitalize: words)
+                        TextField(name, placeholder: t("onboarding:contact.namePlaceholder"),
+                                  id: "onboarding-contact-name", style: input_small, background: input_background,
+                                  border: input_border, radius: radius_lg, height: 48, padding_x: lg,
+                                  capitalize: words)
                     }
                     Column(spacing: sm) {
                         Text(t("onboarding:contact.phoneLabel"), style: body_bold, color: text)
-                        TextField(phone, placeholder: t("onboarding:contact.phonePlaceholder"), id: "onboarding-contact-phone",
-                                  style: input_small, color: text, placeholder_color: input_placeholder,
-                                  background: input_background, border: input_border, radius: radius_lg, height: 48,
-                                  padding_x: lg, keyboard: phone, on_change: format_phone)
+                        TextField(phone, placeholder: t("onboarding:contact.phonePlaceholder"),
+                                  id: "onboarding-contact-phone", style: input_small, background: input_background,
+                                  border: input_border, radius: radius_lg, height: 48, padding_x: lg,
+                                  keyboard: phone, on_change: format_phone)
                     }
                     Column(spacing: sm) {
                         Text(t("onboarding:contact.relationshipLabel"), style: body_bold, color: text)
                         TextField(relationship, placeholder: t("onboarding:contact.relationshipPlaceholder"),
-                                  id: "onboarding-contact-relationship", style: input_small, color: text,
-                                  placeholder_color: input_placeholder, background: input_background, border: input_border,
-                                  radius: radius_lg, height: 48, padding_x: lg, capitalize: words)
+                                  id: "onboarding-contact-relationship", style: input_small,
+                                  background: input_background, border: input_border, radius: radius_lg, height: 48,
+                                  padding_x: lg, capitalize: words)
                     }
                     if has_error {
                         Text(error, style: note, color: error)
@@ -500,6 +524,9 @@ twinui::screen! {
 
     impl Complete {
         fn go_home(&mut self) {
+            analytics::step(true, "complete");
+            analytics::event(Event::OnboardingCompleted);
+            analytics::screen("home", json!({ "source": "onboarding" }));
             let _ = store().complete_step("complete");
             // No way back into onboarding.
             twinui::navigation::reset(crate::home::Home::ROUTE);

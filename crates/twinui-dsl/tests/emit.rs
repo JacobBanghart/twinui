@@ -88,3 +88,29 @@ fn options_and_numbers_show_as_text() {
         assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
     }
 }
+
+#[test]
+fn an_optional_component_parameter_left_out_drops_its_attribute() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { name: String, bio: String }
+            component Line(words, lines?) {
+                Text(words, lines: lines)
+            }
+            view {
+                Column {
+                    Line(words: name)
+                    Line(words: bio, lines: 3)
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    assert_eq!(kotlin.matches("maxLines = 3").count(), 1, "{kotlin}");
+    assert_eq!(kotlin.matches("maxLines").count(), 1, "{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    assert_eq!(swift.matches(".lineLimit(3)").count(), 1, "{swift}");
+}
