@@ -2,6 +2,7 @@ package dev.twinui.runtime
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
@@ -20,5 +21,10 @@ object TwinDraw {
         inset(stroke / 2) {
             drawOutline(shape.createOutline(size, layoutDirection, this), color, style = Stroke(stroke, pathEffect = effect))
         }
+    }
+
+    /** [fraction] (0 to 1) of the width from the left, filled with [color] behind the content. */
+    fun sweep(fraction: Float, color: Color): Modifier = Modifier.drawBehind {
+        drawRect(color, size = Size(size.width * fraction.coerceIn(0f, 1f), size.height))
     }
 }

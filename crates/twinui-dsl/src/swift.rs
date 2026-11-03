@@ -306,7 +306,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             let id = words(id);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, dashed, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
+        Element::Card { spacing, radius, action: on_tap, background, border, border_width, dashed, progress, progress_color, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
             let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
             let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
@@ -334,7 +334,21 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 } else if !*rigid {
                     code.line(format!(".frame(maxWidth: .infinity, alignment: {across})"));
                 }
-                code.line(format!(".background({shape}.fill({fill}))"));
+                match progress {
+                    // The fill, and over it `progress` of the width from the leading edge.
+                    Some(progress) => {
+                        let color = progress_color.as_ref().map_or("Color.accentColor".into(), |c| format!("Tokens.{}", camel(c)));
+                        let fraction = format!("min(max(store.{}, 0), 1)", camel(&progress.to_string()));
+                        code.block(".background", "", |code| {
+                            code.block("ZStack(alignment: .leading)", "", |code| {
+                                code.line(format!("{shape}.fill({fill})"));
+                                code.line(format!("GeometryReader {{ g in {color}.frame(width: g.size.width * {fraction}) }}"));
+                            });
+                            code.indent(|code| code.line(format!(".clipShape({shape})")));
+                        });
+                    }
+                    None => code.line(format!(".background({shape}.fill({fill}))")),
+                }
                 if *dashed {
                     code.line(format!(".overlay({shape}.strokeBorder({line}, style: StrokeStyle(lineWidth: {}, dash: [6, 6])))", num(*border_width)));
                 } else {
