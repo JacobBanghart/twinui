@@ -213,7 +213,7 @@ That's the emulator, not the app. The box has no GPU, so the emulator renders on
 (Mesa's lavapipe through gfxstream) and its allocator keeps what it frees.
 `TCMALLOC_AGGRESSIVE_DECOMMIT=true` slows the growth; it doesn't stop it.
 
-Measured with `target/memprobe/run.sh`: a fresh emulator for each run, the same six of
+Measured with `scripts/emulator-memory`: a fresh emulator for each run, the same six of
 nijii's flows, and a sample every 5 seconds of the emulator's resident memory and the app's
 own (`dumpsys meminfo`, total PSS). Release builds of both apps.
 
