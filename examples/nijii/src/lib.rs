@@ -99,7 +99,7 @@ fn core_translations() -> Translations {
             let mut parts = path.split('.').peekable();
             while let Some(part) = parts.next() {
                 if parts.peek().is_none() {
-                    node.insert(part.to_owned(), Value::String((*text).to_owned()));
+                    node.insert(part.to_owned(), Value::String(text.to_owned()));
                 } else {
                     let next = node.entry(part.to_owned()).or_insert_with(|| Value::Object(Map::new()));
                     let Value::Object(next) = next else { break };

@@ -401,15 +401,31 @@ pub fn expand_catalog(tokens: proc_macro2::TokenStream, crate_dir: Option<&Path>
     });
     let source = &catalog.source;
     let shipped = &catalog.shipped;
+    // One string of every key, and per locale one string of texts in the keys' order: offsets,
+    // not a pointer (and a relocation) per message.
+    let keys: BTreeSet<&String> = catalog.locales.values().flat_map(|m| m.keys()).collect();
+    let mut joined = String::new();
+    let mut key_ends = Vec::new();
+    for key in &keys {
+        joined.push_str(key);
+        key_ends.push(joined.len() as u32);
+    }
     let locales = catalog.locales.iter().map(|(tag, messages)| {
-        let (keys, texts): (Vec<&String>, Vec<&String>) = messages.iter().unzip();
-        quote::quote!((#tag, &[#((#keys, #texts)),*]))
+        let mut text = String::new();
+        let mut ends = Vec::new();
+        for key in &keys {
+            text.push_str(messages.get(*key).map_or("", String::as_str));
+            ends.push(text.len() as u32);
+        }
+        quote::quote!(::twinui::i18n::Locale { tag: #tag, text: #text, ends: &[#(#ends),*] })
     });
     quote::quote! {{
         #(#watch)*
         static CATALOG: ::twinui::i18n::Catalog = ::twinui::i18n::Catalog {
             source: #source,
             shipped: &[#(#shipped),*],
+            keys: #joined,
+            key_ends: &[#(#key_ends),*],
             locales: &[#(#locales),*],
         };
         &CATALOG
