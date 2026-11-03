@@ -5,6 +5,7 @@
 //!   twinui generate android|ios   write the native project
 //!   twinui build android|ios      …and build it (iOS: on a Mac)
 //!   twinui run android            …and install and start it on a device or emulator
+//!   twinui doctor                 this CLI vs the app's twinui, pinned versions, tools
 //!
 //! Options:
 //!   --app <dir>           the app crate (default: the current directory)
@@ -15,6 +16,7 @@
 //!                         without them)
 
 mod android;
+mod doctor;
 mod ios;
 mod project;
 mod util;
@@ -22,7 +24,7 @@ mod util;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]";
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]\n       twinui doctor [--app <dir>]";
 
 fn main() -> ExitCode {
     match run() {
@@ -36,7 +38,9 @@ fn main() -> ExitCode {
 
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    let (Some(command), Some(platform)) = (args.next(), args.next()) else { return Err(USAGE.into()) };
+    let Some(command) = args.next() else { return Err(USAGE.into()) };
+    // `doctor` takes no platform.
+    let platform = if command == "doctor" { String::new() } else { args.next().ok_or_else(|| USAGE.to_string())? };
     let mut app = PathBuf::from(".");
     let mut abis = vec!["arm64-v8a".to_string(), "x86_64".to_string()];
     let mut serial = None;
@@ -55,7 +59,11 @@ fn run() -> Result<(), String> {
         }
     }
 
+    if command == "doctor" {
+        return doctor::run(&app);
+    }
     let project = project::Project::load(&app)?;
+    project.check_versions()?;
     // UniFFI's bindings generator reads crate configuration through cargo metadata, from here.
     std::env::set_current_dir(&project.dir).map_err(|e| format!("{}: {e}", project.dir.display()))?;
     let android = android::Options { abis, release };

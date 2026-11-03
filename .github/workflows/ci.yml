@@ -1,0 +1,132 @@
+# twinui's CI: the checks that keep three languages honest when a change is written in one.
+#
+#   rust          cargo test --workspace: the checker, emitters, goldens of every example's
+#                 generated Kotlin/Swift (tests/examples.rs), the gallery's coverage of every
+#                 element x attribute (tests/coverage.rs), the apps' model tests.
+#   android       every example generated and built with Gradle: compiles each construct the
+#                 Kotlin emitter writes (the gallery has them all), the runtime's and capabilities'
+#                 Kotlin, and UniFFI's Kotlin bindings.
+#   swift-linux   scripts/swift-check-linux: parses all Swift, typechecks the bindings and screen
+#                 stores (Swift 5 and 6 modes). Cheap, on Linux; catches C-header and name clashes.
+#   ios           every example built with xcodebuild for the simulator, on a macOS runner: the only
+#                 job that compiles SwiftUI, the runtime and the adapters. DISABLED for now: the
+#                 runner is to be the owner's Mac (decision M2), which isn't available, and it's
+#                 Android first until Android is at 100%. See the job below.
+#
+# examples/nijii is a workspace member with a path dependency on nijii's rust-port core
+# (../nijii-rust/core next to this checkout), so every job checks that out beside twinui with
+# NIJII_TOKEN (a fine-grained read-only token for JacobBanghart/BackToSafety).
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+defaults:
+  run:
+    working-directory: twinui
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: twinui }
+      - uses: actions/checkout@v4
+        with: { repository: JacobBanghart/BackToSafety, ref: rust-port, path: nijii-rust, token: "${{ secrets.NIJII_TOKEN }}" }
+      - uses: jdx/mise-action@v2
+        with: { working_directory: twinui }
+        env: { MISE_DISABLE_TOOLS: "android-sdk,java,cargo:cargo-ndk" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: twinui }
+      - run: cargo test --workspace --locked
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [gallery, notes, nijii-home, nijii]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: twinui }
+      - uses: actions/checkout@v4
+        with: { repository: JacobBanghart/BackToSafety, ref: rust-port, path: nijii-rust, token: "${{ secrets.NIJII_TOKEN }}" }
+      - uses: jdx/mise-action@v2
+        with: { working_directory: twinui }
+      - name: Android SDK packages (licenses, the NDK cargo-ndk uses, the compile SDK)
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager --install "ndk;29.0.14206865" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: twinui, key: "${{ matrix.app }}" }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('twinui/crates/twinui-cli/src/android.rs', 'twinui/crates/twinui-cli/templates/**') }}
+      - run: cargo run -q -p twinui-cli -- doctor --app examples/${{ matrix.app }}
+      - run: cargo run -q -p twinui-cli -- build android --app examples/${{ matrix.app }} --abis x86_64
+
+  swift-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: twinui }
+      - uses: actions/checkout@v4
+        with: { repository: JacobBanghart/BackToSafety, ref: rust-port, path: nijii-rust, token: "${{ secrets.NIJII_TOKEN }}" }
+      - uses: jdx/mise-action@v2
+        with: { working_directory: twinui }
+        env: { MISE_DISABLE_TOOLS: "android-sdk,java,cargo:cargo-ndk" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: twinui }
+      # No swiftc on the runner: the script uses docker's swift:latest image.
+      - run: scripts/swift-check-linux
+
+  # Disabled (2026-11-03): the owner's Mac is the iOS runner (decision M2) and isn't available,
+  # and the decision is Android first until it's at 100%, then iOS. To turn it back on, restore
+  # this condition:
+  #   github.event_name != 'pull_request' ||
+  #   contains(github.event.pull_request.labels.*.name, 'ios')
+  ios:
+    if: false
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [gallery, notes, nijii]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: twinui }
+      - uses: actions/checkout@v4
+        with: { repository: JacobBanghart/BackToSafety, ref: rust-port, path: nijii-rust, token: "${{ secrets.NIJII_TOKEN }}" }
+      - uses: jdx/mise-action@v2
+        with: { working_directory: twinui }
+        env: { MISE_DISABLE_TOOLS: "android-sdk,java,cargo:cargo-ndk" }
+      - run: brew install xcodegen
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: twinui, key: "ios-${{ matrix.app }}" }
+      - run: xcodebuild -version
+      - run: cargo run -q -p twinui-cli -- doctor --app examples/${{ matrix.app }}
+      # Generates, builds the static libraries for device and simulator, runs xcodegen, and
+      # builds for the simulator (twinui build ios); no signing needed.
+      - run: cargo run -q -p twinui-cli -- build ios --app examples/${{ matrix.app }}

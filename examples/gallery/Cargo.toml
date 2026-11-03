@@ -1,0 +1,15 @@
+[package]
+name = "gallery"
+description = "Every element, attribute and keyword the screen! language has, once each, so building it compiles every construct the emitters write (Gradle on Linux, xcodebuild on a Mac)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "gallery"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui = { workspace = true, features = ["canvas"] }
+uniffi.workspace = true
