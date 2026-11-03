@@ -286,13 +286,13 @@ twinui::screen! {
     component AddButtons(add_tag, import_tag) {
         Row(spacing: sm) {
             Card(action: add, id: add_tag, radius: radius_lg, background: primary, border: primary, padding: lg, spacing: 0) {
-                Row(spacing: sm, align: center) {
+                Row(spacing: sm, justify: center) {
                     Icon("plus", size: 20, color: on_primary, decorative: true)
                     Text(t("contacts:addContact"), style: body_bold, color: on_primary, lines: 1)
                 }
             }
             Card(action: import, id: import_tag, radius: radius_lg, background: card, border: border, padding: 17, spacing: 0) {
-                Row(spacing: sm, align: center) {
+                Row(spacing: sm, justify: center) {
                     Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
                     Text(t("contacts:importContact"), style: body_bold, color: text, lines: 1)
                 }

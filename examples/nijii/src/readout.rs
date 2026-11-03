@@ -397,7 +397,7 @@ twinui::screen! {
                 Column(spacing: sm) {
                     Card(action: copy_script, id: "readout-copy-script", radius: radius_md, background: primary, border: primary,
                          padding_x: 0, padding_y: md, spacing: 0) {
-                        Row(spacing: sm, align: center) {
+                        Row(spacing: sm, justify: center) {
                             if copied == "script" {
                                 Icon("checkmark.circle.fill", size: 18, color: on_primary, decorative: true)
                                 Text(t("readout:copiedScriptButton"), style: body, color: on_primary)
@@ -409,7 +409,7 @@ twinui::screen! {
                     }
                     Card(action: copy_all, id: "readout-copy-all", radius: radius_md, background: card, border: border,
                          padding_x: 0, padding_y: md, spacing: 0) {
-                        Row(spacing: sm, align: center) {
+                        Row(spacing: sm, justify: center) {
                             if copied == "all" {
                                 Icon("checkmark.circle.fill", size: 18, color: success, decorative: true)
                                 Text(t("readout:copiedFullButton"), style: body, color: text)

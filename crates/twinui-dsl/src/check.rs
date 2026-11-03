@@ -165,6 +165,8 @@ pub enum TokenKind {
     Color,
     Length,
     Text,
+    /// A theme.toml `[look.name]`.
+    Look,
 }
 
 /// Something shown as text, with its type (the emitters turn numbers and options into text).
@@ -823,7 +825,11 @@ impl<'a> Checker<'a> {
             parts.extend(t.weight.map(|w| format!("{w:?}").to_lowercase()));
             TokenDoc { kind: TokenKind::Text, name: name.clone(), doc: format!("Text style: {} (theme.toml [text]).", parts.join(", ")) }
         });
-        colors.chain(lengths).chain(text).collect()
+        let looks = theme.looks.iter().map(|(name, attributes)| {
+            let written: Vec<String> = attributes.iter().map(|(k, v)| format!("{k}: {}", v.as_str().map_or_else(|| v.to_string(), String::from))).collect();
+            TokenDoc { kind: TokenKind::Look, name: name.clone(), doc: format!("Look (theme.toml [look.{name}]): {}.", written.join(", ")) }
+        });
+        colors.chain(lengths).chain(text).chain(looks).collect()
     }
 
     fn error(&mut self, span: Span, message: impl std::fmt::Display) {
@@ -1326,32 +1332,10 @@ impl<'a> Checker<'a> {
         if let Some(component) = self.components.iter().find(|c| c.name == kind).cloned() {
             return self.expand(node, &component);
         }
-        // A TextField takes what it doesn't say from theme.toml's [field].
-        if kind == "TextField" {
-            let missing: Vec<(Ident, Value)> = self
-                .theme
-                .field
-                .iter()
-                .filter(|(key, _)| !node.named.iter().any(|(n, _)| n == key.as_str()))
-                // A text area (`lines:`) keeps its own height: the theme's is a single line's.
-                .filter(|(key, _)| !(key.as_str() == "height" && node.named.iter().any(|(n, _)| n == "lines")))
-                .filter_map(|(key, value)| {
-                    let span = node.kind.span();
-                    let value = match value {
-                        toml::Value::String(token) => Value::Ident(Ident::new(token, span)),
-                        toml::Value::Integer(n) => Value::Number(*n as f64, span),
-                        toml::Value::Float(n) => Value::Number(*n, span),
-                        _ => return None,
-                    };
-                    Some((Ident::new(key, span), value))
-                })
-                .collect();
-            if !missing.is_empty() {
-                let mut node = node.clone();
-                self.from_theme = missing.iter().map(|(n, _)| n.to_string()).collect();
-                node.named.extend(missing);
-                return self.element(&node);
-            }
+        // What the view doesn't say comes from theme.toml: the element's `look:`, then
+        // [defaults.<Element>] (a TextField's [field] last).
+        if let Some(node) = self.with_theme(node) {
+            return self.element(&node);
         }
         if kind != "if" && kind != "for" {
             self.refs.push(ViewRef::Element(node.kind.clone()));
@@ -1512,8 +1496,14 @@ impl<'a> Checker<'a> {
             }
             "Row" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
-                let align = args.keyword(self, "align", &["start", "center", "top"]);
-                let (center, top) = (align.as_deref() == Some("center"), align.as_deref() == Some("top"));
+                // `align:` is across, as on every other element (a row's children: top, or the
+                // middle by default); `justify:` is along the row.
+                if let Some((_, value)) = node.named.iter().find(|(n, v)| n == "align" && matches!(v, Value::Ident(i) if i == "center")) {
+                    self.error(value.span(), "a Row's `align:` places its children across it (top, or center: the default); to center them along the row, write `justify: center`");
+                }
+                let align = args.keyword(self, "align", &["top", "center"]);
+                let justify = args.keyword(self, "justify", &["start", "center"]);
+                let (center, top) = (justify.as_deref() == Some("center"), align.as_deref() == Some("top"));
                 let children = self.children(node);
                 Element::Row { spacing, center, top, children }
             }
@@ -2006,6 +1996,68 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// The node with what theme.toml gives it that the view doesn't say: its `look: name`
+    /// (`[look.name]`), then `[defaults.<Element>]`, then for a TextField `[field]`. None when
+    /// that's nothing. The attributes given are noted as the theme's (not the view's), and take
+    /// the span of the `look:` that gave them, or the element's.
+    fn with_theme(&mut self, node: &Node) -> Option<Node> {
+        let kind = node.kind.to_string();
+        let mut node = node.clone();
+        let mut sources: Vec<(Span, crate::theme::Attributes)> = Vec::new();
+        let had_look = node.named.iter().any(|(n, _)| n == "look");
+        if let Some(at) = node.named.iter().position(|(n, _)| n == "look") {
+            let (_, value) = node.named.remove(at);
+            match value {
+                Value::Ident(name) => {
+                    self.refs.push(ViewRef::Token(TokenKind::Look, name.clone()));
+                    match self.theme.looks.get(&name.to_string()) {
+                        Some(look) => sources.push((name.span(), look.clone())),
+                        None => {
+                            let looks: Vec<String> = self.theme.looks.keys().cloned().collect();
+                            self.error(name.span(), format!("no look `{name}` in theme.toml{}{}", guess(&looks, &name.to_string()), hint(&looks)));
+                        }
+                    }
+                }
+                other => self.error(other.span(), "`look:` names a theme.toml [look.name]"),
+            }
+        } else if self.theme.defaults.get(&kind).is_none_or(|d| d.is_empty()) && (kind != "TextField" || self.theme.field.is_empty()) {
+            return None;
+        }
+        if let Some(defaults) = self.theme.defaults.get(&kind) {
+            sources.push((node.kind.span(), defaults.clone()));
+        }
+        if kind == "TextField" {
+            // A text area (`lines:`) keeps its own height: the theme's is a single line's.
+            let mut field = self.theme.field.clone();
+            if node.named.iter().any(|(n, _)| n == "lines") {
+                field.remove("height");
+            }
+            sources.push((node.kind.span(), field));
+        }
+        let mut given = Vec::new();
+        for (span, attributes) in sources {
+            for (key, value) in attributes {
+                if node.named.iter().any(|(n, _)| n == key.as_str()) {
+                    continue;
+                }
+                let value = match value {
+                    toml::Value::String(name) => Value::Ident(Ident::new(&name, span)),
+                    toml::Value::Integer(n) => Value::Number(n as f64, span),
+                    toml::Value::Float(n) => Value::Number(n, span),
+                    toml::Value::Boolean(b) => Value::Ident(Ident::new(if b { "true" } else { "false" }, span)),
+                    _ => continue,
+                };
+                given.push(key.clone());
+                node.named.push((Ident::new(&key, span), value));
+            }
+        }
+        if given.is_empty() && !had_look {
+            return None;
+        }
+        self.from_theme = given;
+        Some(node)
+    }
+
     /// A component used: its body with the parameters replaced by the arguments, checked as if
     /// written there (an `id:` wraps the whole of it).
     fn expand(&mut self, node: &Node, component: &crate::ast::Component) -> Element {
@@ -2357,7 +2409,7 @@ impl<'n> Args<'n> {
         let names: Vec<&str> = self.asked.iter().map(|(n, _)| *n).collect();
         for (name, _) in &self.named {
             let written = name.to_string();
-            let guess = guess(&names, &written);
+            let guess = if self.from_theme.contains(&written) { " (it comes from theme.toml)".to_string() } else { guess(&names, &written) };
             checker.error(name.span(), format!("{kind} has no argument `{name}`{guess} ({kind} takes: {})", names.join(", ")));
         }
         // In the order written (`for … reorder:` isn't an element: nothing in twinui::view).

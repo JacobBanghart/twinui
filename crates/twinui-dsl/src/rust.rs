@@ -374,7 +374,7 @@ pub fn view_refs(name: &syn::Ident, refs: &[ViewRef], tokens: &[TokenDoc], compo
         }
         ViewRef::Component(used) => quote!(let _ = #used;),
     });
-    let sections = [TokenKind::Color, TokenKind::Length, TokenKind::Text].map(|kind| {
+    let sections = [TokenKind::Color, TokenKind::Length, TokenKind::Text, TokenKind::Look].map(|kind| {
         let section = token_section(kind);
         let items = tokens.iter().filter(|t| t.kind == kind).map(|t| {
             let (token, doc) = (format_ident!("{}", t.name), &t.doc);
@@ -402,6 +402,7 @@ fn token_section(kind: TokenKind) -> syn::Ident {
         TokenKind::Color => "colors",
         TokenKind::Length => "lengths",
         TokenKind::Text => "text",
+        TokenKind::Look => "looks",
     })
 }
 

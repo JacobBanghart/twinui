@@ -39,7 +39,8 @@ pub const ATTRIBUTES: &[(&str, &str, &str, &str)] = &[
     ("Column", "align", "", "`center`: children centered across (horizontally). Default start."),
     ("Column", "background", "", "A color behind it and its padding."),
     ("Row", "spacing", "", "The gap between children. Default 8."),
-    ("Row", "align", "", "`center`: children at their natural widths, centered along the row (horizontally); `top`: lined up at the top instead of the middle. Note the two values work on different axes."),
+    ("Row", "align", "", "Across the row: `top`, or `center` (the middle; the default)."),
+    ("Row", "justify", "", "Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills)."),
     ("Stack", "align", "", "Where the children sit. Default center."),
     ("Stack", "fill", "", "As wide as its parent, and so are its children."),
     ("Flow", "spacing", "", "The gap between chips, both ways. Default 8."),
@@ -175,7 +176,7 @@ pub fn markdown(vocabulary: &[Vocabulary]) -> String {
     let mut out = String::from(
         "<!-- Generated from the checker (crates/twinui-dsl/src/reference.rs); TWINUI_BLESS=1 cargo test -p twinui-dsl --test reference rewrites it. -->\n\n# The view language\n\n",
     );
-    out.push_str("Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` token. Any element takes `id:`.\n\n");
+    out.push_str("Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` token. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`: attributes it gets unless it gives them); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.\n\n");
     for (element, what, first) in ELEMENTS.iter().filter(|(e, _, _)| *e != "header") {
         let Some((_, attributes)) = vocabulary.iter().find(|(e, _)| e == element) else { continue };
         out.push_str(&format!("## {element}\n\n{what}\n\n"));

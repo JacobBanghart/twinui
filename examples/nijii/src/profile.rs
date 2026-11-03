@@ -328,7 +328,7 @@ twinui::screen! {
                     }
                 }
                 Spacer(size: md)
-                Row(spacing: md, align: center) {
+                Row(spacing: md, justify: center) {
                     Card(action: take_photo, id: "profile-photo-take", radius: radius_md, background: tint, border: tint,
                          padding_x: lg, padding_y: sm, rigid: true, spacing: 0) {
                         Text(t("profile:takePhoto"), style: body_bold, color: on_primary)
@@ -374,7 +374,7 @@ twinui::screen! {
                                           keyboard: number, on_change: format_dob)
                                 Card(action: pick_dob, id: "profile-dob-calendar", background: clear, border: clear, padding: 0,
                                      radius: 0, rigid: true) {
-                                    Row(spacing: 0, align: center) {
+                                    Row(spacing: 0, justify: center) {
                                         Spacer(size: sm)
                                         Icon("calendar", size: 18, color: text_secondary, label: t("profile:dateModal.title"))
                                         Spacer(size: sm)
