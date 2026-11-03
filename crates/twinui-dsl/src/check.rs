@@ -524,6 +524,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         used_getters: Vec::new(),
         used_actions: Vec::new(),
         held: Vec::new(),
+        loadables: Vec::new(),
         compares: Vec::new(),
         assigns: Vec::new(),
         canvases: Vec::new(),
@@ -686,6 +687,9 @@ struct Checker<'a> {
     used_actions: Vec<Ident>,
     /// Fields of the state that hold a record (`form: ContactForm`), with the record.
     held: Vec<(Ident, usize)>,
+    /// Fields that are a `twinui::task::Loadable<T>`: bound as their value, with `.loading`
+    /// and `.error` beside it.
+    loadables: Vec<Ident>,
     compares: Vec<Choice>,
     assigns: Vec<Choice>,
     canvases: Vec<Canvas>,
@@ -735,7 +739,12 @@ impl Checker<'_> {
             syn::Fields::Named(named) => {
                 for field in &named.named {
                     let name = field.ident.clone().expect("named field");
-                    let ty = value_type(&field.ty, &self.record_names());
+                    let mut ty = value_type(&field.ty, &self.record_names());
+                    // `items: Loadable<Vec<Item>>`: its value, bound as `items`.
+                    if let Some(inner) = loadable(&field.ty) {
+                        ty = value_type(inner, &self.record_names());
+                        self.loadables.push(name.clone());
+                    }
                     // `form: ContactForm`: a record held whole, its fields bound as `form.name`.
                     if let Type::Path(path) = &field.ty {
                         if let Some(record) = path.path.get_ident().and_then(|t| self.records.iter().position(|r| r.name == *t)) {
@@ -813,6 +822,14 @@ impl Checker<'_> {
     fn bindable(&self) -> Vec<(Ident, Vec<Ident>)> {
         let mut out = Vec::new();
         for (name, _) in &self.fields {
+            if self.loadables.contains(name) {
+                out.push((name.clone(), vec![name.clone(), Ident::new("value", name.span())]));
+                for part in ["loading", "error"] {
+                    let part = Ident::new(part, name.span());
+                    out.push((held_name(name, &part), vec![name.clone(), part]));
+                }
+                continue;
+            }
             out.push((name.clone(), vec![name.clone()]));
             if let Some((_, record)) = self.held.iter().find(|(h, _)| h == name) {
                 for (field, _) in &self.records[*record].fields {
@@ -829,6 +846,16 @@ impl Checker<'_> {
     fn held_path(&mut self, holder: &Ident, field: &Ident) -> Option<Option<(Ident, ValueType)>> {
         if self.scopes.iter().any(|s| s.item == *holder) {
             return None;
+        }
+        if self.loadables.contains(holder) {
+            return match field.to_string().as_str() {
+                "loading" => Some(Some((held_name(holder, field), ValueType::Bool))),
+                "error" => Some(Some((held_name(holder, field), ValueType::OptString))),
+                _ => {
+                    self.error(field.span(), format!("a Loadable has `{holder}.loading` and `{holder}.error`; its value is `{holder}`"));
+                    Some(None)
+                }
+            };
         }
         let record = &self.records[self.held.iter().find(|(h, _)| h == holder)?.1];
         match record.fields.iter().find(|(f, _)| f == field) {
@@ -2122,6 +2149,20 @@ fn held_name(holder: &Ident, field: &Ident) -> Ident {
 
 fn hint(candidates: &[String]) -> String {
     if candidates.is_empty() { String::new() } else { format!(" (available: {})", candidates.join(", ")) }
+}
+
+/// `Loadable<T>` (twinui::task's): its `T`.
+fn loadable(ty: &Type) -> Option<&Type> {
+    let Type::Path(path) = ty else { return None };
+    let segment = path.path.segments.last()?;
+    if segment.ident != "Loadable" {
+        return None;
+    }
+    let syn::PathArguments::AngleBracketed(args) = &segment.arguments else { return None };
+    match args.args.first()? {
+        syn::GenericArgument::Type(inner) => Some(inner),
+        _ => None,
+    }
 }
 
 pub(crate) fn value_type(ty: &Type, records: &[Ident]) -> Option<ValueType> {

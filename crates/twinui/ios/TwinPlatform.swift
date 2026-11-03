@@ -7,6 +7,8 @@ enum TwinPlatform {
     @MainActor
     static func start() {
         datePlatform(platform: TwinDates())
+        // twinui::task's results come back on the main queue.
+        taskMainLoop(main: TwinMainLoop())
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         platformStarted(dataDir: documents.path, locale: Locale.current.identifier(.bcp47), darkMode: dark, utcOffsetMinutes: offset, debuggable: debuggable)
         // The locale, the time zone, and the UTC offset (daylight saving time starts or ends, or
@@ -67,5 +69,13 @@ final class TwinDates: DatePlatform, @unchecked Sendable {
         let formatter = DateFormatter()
         formatter.setLocalizedDateFormatFromTemplate(skeleton)
         return formatter.string(from: Date(timeIntervalSince1970: Double(epochMs) / 1000))
+    }
+}
+
+/// twinui::task::on_main: Rust has work queued for the main thread; run it on the main queue's
+/// next turn (never inside an action).
+final class TwinMainLoop: MainLoop, @unchecked Sendable {
+    func wake() {
+        DispatchQueue.main.async { taskRunMain() }
     }
 }

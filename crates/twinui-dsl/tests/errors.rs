@@ -483,3 +483,26 @@ fn a_held_record_cant_be_listed() {
     });
     assert!(message.contains("Form is held whole by `form`, so it stays in Rust; `forms` can't list it"), "{message}");
 }
+
+#[test]
+fn loadable_has_loading_and_error() {
+    let message = errors(quote! {
+        struct S { items: Loadable<Vec<String>> }
+        view { if items.busy { Text("…") } }
+    });
+    assert!(message.contains("a Loadable has `items.loading` and `items.error`; its value is `items`"), "{message}");
+}
+
+#[test]
+fn loadable_binds_its_value_and_state() {
+    let screen = twinui_dsl::parse_screen(
+        quote! {
+            struct S { items: Loadable<Vec<String>> }
+            view { Column { if items.loading { Text("…") } Text(items.error) for item in items { Text(item) } } }
+        },
+        None,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.path.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("."))).collect();
+    assert_eq!(fields, [("items".into(), "items.value".into()), ("items_loading".into(), "items.loading".into()), ("items_error".into(), "items.error".into())]);
+}
