@@ -1,0 +1,46 @@
+Card(action: view(index), id: place.tag, padding: lg, spacing: sm) {
+    Row(spacing: sm) {
+        Card(size: 28, radius: radius_md, background: category_tile, border: category_tile, padding: 0) {
+            Icon(place.icon, size: 16, color: primary_600, decorative: true)
+        }
+        Text(place.name, style: body_large, weight: semibold, color: text, lines: 1, id: place.name_tag)
+        Card(action: edit(index), id: place.edit_tag, size: 40, radius: radius_md, background: clear,
+             border: clear, padding: 0) {
+            Icon("pencil", size: 18, color: primary_600, label: t("common:edit"))
+        }
+    }
+    Row(spacing: xs) {
+        if place.high {
+            Card(radius: radius_sm, background: risk_high_wash, border: risk_high_border, padding_x: sm,
+                 padding_y: xxs, rigid: true, spacing: 0) {
+                Text(place.risk, style: small, weight: semibold, color: error)
+            }
+        }
+        if place.medium {
+            Card(radius: radius_sm, background: risk_medium_wash, border: risk_medium_border, padding_x: sm,
+                 padding_y: xxs, rigid: true, spacing: 0) {
+                Text(place.risk, style: small, weight: semibold, color: warning)
+            }
+        }
+        if place.low {
+            Card(radius: radius_sm, background: risk_low_wash, border: risk_low_border, padding_x: sm,
+                 padding_y: xxs, rigid: true, spacing: 0) {
+                Text(place.risk, style: small, weight: semibold, color: success)
+            }
+        }
+        Card(radius: radius_sm, background: surface, padding_x: sm, padding_y: xxs,
+             rigid: true, spacing: 0) {
+            Text(place.category, style: small, weight: medium, color: text_secondary)
+        }
+    }
+    if place.has_address {
+        Card(action: maps(index), id: place.maps_tag, background: clear, border: clear, radius: 0,
+             padding: 0, spacing: 0) {
+            Row(spacing: sm) {
+                Icon("location", size: 14, color: primary_600, decorative: true)
+                Text(place.address, style: caption, color: primary_700, lines: 1)
+            }
+        }
+    }
+}
+Spacer(size: md)
