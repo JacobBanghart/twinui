@@ -483,3 +483,14 @@ fn a_held_record_cant_be_listed() {
     });
     assert!(message.contains("Form is held whole by `form`, so it stays in Rust; `forms` can't list it"), "{message}");
 }
+
+#[test]
+fn unknown_names_say_what_there_is() {
+    let message = errors(quote! {
+        struct S { shown: bool }
+        view { Colum { Card(paddin: 4) { Text("x") } if shwn { Text("y") } } }
+    });
+    assert!(message.contains("unknown element `Colum`; did you mean `Column`?"), "{message}");
+    assert!(message.contains("Card has no argument `paddin`; did you mean `padding`? (Card takes: id, spacing, padding,"), "{message}");
+    assert!(message.contains("`if`: no bool field or method `shwn`; did you mean `shown`? (available: shown)"), "{message}");
+}

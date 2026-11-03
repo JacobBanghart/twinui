@@ -72,6 +72,12 @@ pub struct Screen {
     /// Back (the button and the system gesture) calls this instead of leaving the screen.
     pub on_back: Option<Ident>,
     pub root: Element,
+    /// The names the view uses, for the editor.
+    pub refs: Vec<ViewRef>,
+    /// The theme tokens it names, with what each is.
+    pub tokens: Vec<TokenDoc>,
+    /// The components the screen declares (in the macro's input).
+    pub components: Vec<Ident>,
 }
 
 pub struct Record {
@@ -127,6 +133,38 @@ pub struct Canvas {
 pub enum Animate {
     Field(Ident),
     Method(Ident),
+}
+
+/// A name the view uses, as written there (its span): the macro emits a use of what it names
+/// so the editor can show it, jump to it and rename it (see `rust::view_refs`). Every name is
+/// noted whether it resolved or not, in the order the view writes it, so a half-typed name
+/// expands to the same shape as a whole one: what completion needs.
+pub enum ViewRef {
+    /// A field of the state.
+    StateField(Ident),
+    /// A method of the screen's impl.
+    Method(Ident),
+    /// A name that's neither (a mistake, or half typed): used as a field, for completion.
+    Unknown(Ident),
+    /// A field of a record the state holds: `form.name`.
+    Field(Ident, Ident),
+    /// A field of a row's record: (the record, the field).
+    RecordField(Ident, Ident),
+    /// An element (or what's written where one goes): `twinui::view::Card`.
+    Element(Ident),
+    /// One of its attributes: (the element, the attribute).
+    Attribute(Ident, Ident),
+    /// A theme.toml token, or what's written where one goes.
+    Token(TokenKind, Ident),
+    /// A component the screen declares.
+    Component(Ident),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TokenKind {
+    Color,
+    Length,
+    Text,
 }
 
 /// Something shown as text, with its type (the emitters turn numbers and options into text).
@@ -347,7 +385,7 @@ pub struct TextOptions {
     pub strike: bool,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum Weight {
     Regular,
     Medium,
@@ -491,46 +529,73 @@ pub const ICONS: &[(&str, &str)] = &[
     ("line.3.horizontal", "Filled.Menu"),
 ];
 
+/// The elements a view is built from.
+pub const ELEMENTS: &[&str] = &[
+    "Column", "Row", "Stack", "Flow", "Scroll", "Card", "Modal", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image",
+    "Photo", "Icon", "Progress", "Spacer", "Divider",
+];
+
 /// Names the generated model object already uses.
 const RESERVED: &[&str] = &["new", "observe"];
 
 pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> {
+    check_for_editor(raw, shader_root).map_err(|(error, _)| error)
+}
+
+/// What the editor needs from a screen that doesn't check: its own Rust as written, and the
+/// names its view uses, so hover and completion keep working while it's being fixed.
+pub struct Partial {
+    pub name: Ident,
+    pub item_struct: ItemStruct,
+    pub records: Vec<ItemStruct>,
+    pub item_impl: Option<ItemImpl>,
+    pub refs: Vec<ViewRef>,
+    pub tokens: Vec<TokenDoc>,
+    pub components: Vec<Ident>,
+}
+
+/// A theme token the view names, with what it is (for the editor's hover).
+pub struct TokenDoc {
+    pub kind: TokenKind,
+    pub name: String,
+    pub doc: String,
+}
+
+/// [`check`], with a [`Partial`] alongside the errors.
+pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (syn::Error, Box<Partial>)> {
+    let partial = |raw: &RawScreen, refs, tokens, components| {
+        Box::new(Partial {
+            name: raw.item_struct.ident.clone(),
+            item_struct: raw.item_struct.clone(),
+            records: raw.records.clone(),
+            item_impl: raw.item_impl.clone(),
+            refs,
+            tokens,
+            components,
+        })
+    };
     // Design tokens come with the crate's files, like Canvas shaders.
     let theme = match shader_root.map(crate::theme::Theme::load) {
         Some(Ok(theme)) => theme,
-        Some(Err(message)) => return Err(syn::Error::new(raw.view_keyword, message)),
+        Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), partial(&raw, Vec::new(), Vec::new(), Vec::new()))),
         None => crate::theme::Theme::default(),
     };
     // The crate's shared components (src/components.rs), then the screen's own.
     let shared = match shader_root {
-        Some(root) => crate::ast::shared_components(root).map_err(|e| syn::Error::new(raw.view_keyword, e.to_string()))?,
+        Some(root) => match crate::ast::shared_components(root) {
+            Ok(shared) => shared,
+            Err(e) => return Err((syn::Error::new(raw.view_keyword, e.to_string()), partial(&raw, Vec::new(), Vec::new(), Vec::new()))),
+        },
         None => Vec::new(),
     };
     for local in &raw.components {
         if shared.iter().any(|c| c.name == local.name) {
-            return Err(syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)));
+            return Err((syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)), partial(&raw, Vec::new(), Vec::new(), Vec::new())));
         }
     }
     let has_components = !shared.is_empty();
-    let mut checker = Checker {
-        theme,
-        components: shared.into_iter().chain(raw.components.iter().cloned()).collect(),
-        expanding: Vec::new(),
-        records: Vec::new(),
-        fields: Vec::new(),
-        methods: Vec::new(),
-        errors: Vec::new(),
-        used_fields: Vec::new(),
-        used_getters: Vec::new(),
-        used_actions: Vec::new(),
-        held: Vec::new(),
-        compares: Vec::new(),
-        assigns: Vec::new(),
-        canvases: Vec::new(),
-        scopes: Vec::new(),
-        scrolls: 0,
-        shader_root,
-    };
+    let shared_count = shared.len();
+    let mut checker = Checker::new(theme, shared.into_iter().chain(raw.components.iter().cloned()).collect(), shared_count, shader_root);
     // A component's parameters replace every use of their name in its body, so one named like
     // a theme token would also replace the token (`style: title` with a `title` parameter).
     for component in &raw.components {
@@ -576,12 +641,14 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
     let root = checker.element(&raw.root);
     checker.check_exported_names(raw.view_keyword);
 
+    let tokens = checker.token_docs();
+    let local_components: Vec<Ident> = checker.components[checker.shared_components..].iter().map(|c| c.name.clone()).collect();
     if let Some(first) = checker.errors.first().cloned() {
         let mut all = first;
         for error in checker.errors.into_iter().skip(1) {
             all.combine(error);
         }
-        return Err(all);
+        return Err((all, partial(&raw, checker.refs, tokens, local_components)));
     }
 
     // Declaration order, so the generated code doesn't depend on the view's layout order.
@@ -637,6 +704,9 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         every_second,
         on_back,
         root,
+        refs: checker.refs,
+        tokens,
+        components: local_components,
     })
 }
 
@@ -693,9 +763,69 @@ struct Checker<'a> {
     /// How many Scrolls the element being checked is in.
     scrolls: usize,
     shader_root: Option<&'a Path>,
+    /// The names the view uses, as written (see [`ViewRef`]).
+    refs: Vec<ViewRef>,
+    /// With Some, each element's vocabulary as it's checked: (element, attributes asked for).
+    vocabulary: Option<Vec<Vocabulary>>,
+    /// How many of `components` come from src/components.rs (they come first).
+    shared_components: usize,
+    /// The attributes theme.toml gave the element about to be checked (not written in the view).
+    from_theme: Vec<String>,
 }
 
-impl Checker<'_> {
+/// An element and the attributes it takes, with what each takes where the checker knows.
+pub type Vocabulary = (String, Vec<(String, Option<String>)>);
+
+impl<'a> Checker<'a> {
+    fn new(theme: crate::theme::Theme, components: Vec<crate::ast::Component>, shared_components: usize, shader_root: Option<&'a Path>) -> Self {
+        Checker {
+            theme,
+            components,
+            expanding: Vec::new(),
+            records: Vec::new(),
+            fields: Vec::new(),
+            methods: Vec::new(),
+            errors: Vec::new(),
+            used_fields: Vec::new(),
+            used_getters: Vec::new(),
+            used_actions: Vec::new(),
+            held: Vec::new(),
+            compares: Vec::new(),
+            assigns: Vec::new(),
+            canvases: Vec::new(),
+            scopes: Vec::new(),
+            scrolls: 0,
+            shader_root,
+            refs: Vec::new(),
+            vocabulary: None,
+            shared_components,
+            from_theme: Vec::new(),
+        }
+    }
+
+    /// Every theme token, with its values: the editor's hover, and its completion where a token
+    /// goes.
+    fn token_docs(&self) -> Vec<TokenDoc> {
+        let theme = &self.theme;
+        let colors = theme.colors.iter().map(|(name, (light, dark))| {
+            let doc = if light == dark { format!("Color #{light:08X} (theme.toml [colors]).") } else { format!("Color: light #{light:08X}, dark #{dark:08X} (theme.toml [colors]).") };
+            TokenDoc { kind: TokenKind::Color, name: name.clone(), doc }
+        });
+        let lengths = theme.spacing.iter().map(|(n, v)| (n, v, "spacing")).chain(theme.radius.iter().map(|(n, v)| (n, v, "radius"))).map(|(name, value, section)| TokenDoc {
+            kind: TokenKind::Length,
+            name: name.clone(),
+            doc: format!("{value} points (theme.toml [{section}])."),
+        });
+        let text = theme.text.iter().map(|(name, t)| {
+            let mut parts = vec![format!("size {}", t.size)];
+            parts.extend(t.line.map(|l| format!("line {l}")));
+            parts.extend(t.tracking.map(|l| format!("tracking {l}")));
+            parts.extend(t.weight.map(|w| format!("{w:?}").to_lowercase()));
+            TokenDoc { kind: TokenKind::Text, name: name.clone(), doc: format!("Text style: {} (theme.toml [text]).", parts.join(", ")) }
+        });
+        colors.chain(lengths).chain(text).collect()
+    }
+
     fn error(&mut self, span: Span, message: impl std::fmt::Display) {
         self.errors.push(syn::Error::new(span, message));
     }
@@ -776,12 +906,33 @@ impl Checker<'_> {
         }
     }
 
-    fn method(&self, name: &Ident) -> Option<MethodKind> {
-        self.methods.iter().find(|m| m.name == *name).map(|m| m.kind.clone())
+    /// A method of the impl by the name the view wrote (noted for the editor).
+    fn method(&mut self, name: &Ident) -> Option<MethodKind> {
+        let kind = self.methods.iter().find(|m| m.name == *name).map(|m| m.kind.clone());
+        self.note_name(name, kind.is_some(), false);
+        kind
     }
 
-    fn field(&self, name: &Ident) -> Option<Option<ValueType>> {
-        self.fields.iter().find(|(f, _)| f == name).map(|(_, ty)| *ty)
+    /// A field of the state by the name the view wrote (noted for the editor).
+    fn field(&mut self, name: &Ident) -> Option<Option<ValueType>> {
+        let ty = self.fields.iter().find(|(f, _)| f == name).map(|(_, ty)| *ty);
+        self.note_name(name, ty.is_some(), true);
+        ty
+    }
+
+    /// A name the view wrote, looked up as a field or a method (often both, one after the
+    /// other): noted once, as what it turned out to be.
+    fn note_name(&mut self, name: &Ident, found: bool, is_field: bool) {
+        let noted = match (found, is_field) {
+            (true, true) => ViewRef::StateField(name.clone()),
+            (true, false) => ViewRef::Method(name.clone()),
+            (false, _) => ViewRef::Unknown(name.clone()),
+        };
+        match self.refs.last() {
+            Some(ViewRef::Unknown(n)) if n == name => *self.refs.last_mut().expect("just seen") = noted,
+            Some(ViewRef::StateField(n) | ViewRef::Method(n)) if n == name => {}
+            _ => self.refs.push(noted),
+        }
     }
 
     /// A field bound by name: `want` is the type the element needs.
@@ -831,6 +982,7 @@ impl Checker<'_> {
             return None;
         }
         let record = &self.records[self.held.iter().find(|(h, _)| h == holder)?.1];
+        self.refs.push(ViewRef::Field(holder.clone(), field.clone()));
         match record.fields.iter().find(|(f, _)| f == field) {
             Some((_, ty)) => Some(Some((held_name(holder, field), *ty))),
             None => {
@@ -870,6 +1022,12 @@ impl Checker<'_> {
                 match (self.field(name), self.method(name)) {
                     (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
                     (_, Some(MethodKind::Getter(ValueType::Bool))) => self.used_getters.push(name.clone()),
+                    (None, None) => {
+                        let mut bools = self.names_of_type(ValueType::Bool);
+                        bools.extend(self.methods.iter().filter(|m| matches!(m.kind, MethodKind::Getter(ValueType::Bool))).map(|m| m.name.to_string()));
+                        let guess = guess(&bools, &name.to_string());
+                        self.error(name.span(), format!("{what}: no bool field or method `{name}`{guess}{}", hint(&bools)));
+                    }
                     _ => self.error(name.span(), format!("{what} takes a bool field or `fn {name}(&self) -> bool`")),
                 }
                 Some((name.clone(), None))
@@ -1069,6 +1227,7 @@ impl Checker<'_> {
             return;
         };
         let record = &self.records[record];
+        self.refs.push(ViewRef::RecordField(record.name.clone(), field.clone()));
         if !record.fields.iter().any(|(f, ty)| f == field && *ty == ValueType::Bool) {
             let bools: Vec<String> = record.fields.iter().filter(|(_, ty)| *ty == ValueType::Bool).map(|(f, _)| f.to_string()).collect();
             let message = format!("`if {item}.{field}` takes a bool field of {}{}", record.name, hint(&bools));
@@ -1086,6 +1245,7 @@ impl Checker<'_> {
             return None;
         };
         let record = &self.records[record];
+        self.refs.push(ViewRef::RecordField(record.name.clone(), field.clone()));
         match record.fields.iter().find(|(f, _)| f == field) {
             Some((_, ty)) if ty.is_shown() => Some(Binding::ItemField(item.clone(), field.clone(), *ty)),
             Some(_) => {
@@ -1188,11 +1348,16 @@ impl Checker<'_> {
                 .collect();
             if !missing.is_empty() {
                 let mut node = node.clone();
+                self.from_theme = missing.iter().map(|(n, _)| n.to_string()).collect();
                 node.named.extend(missing);
                 return self.element(&node);
             }
         }
+        if kind != "if" && kind != "for" {
+            self.refs.push(ViewRef::Element(node.kind.clone()));
+        }
         let mut args = Args::new(node);
+        args.from_theme = std::mem::take(&mut self.from_theme);
         // Any element can carry a test ID, for UI tests (Maestro, Espresso, XCUITest).
         let id = args.named("id").and_then(|value| self.test_id(&value));
         let element = match kind.as_str() {
@@ -1432,12 +1597,16 @@ impl Checker<'_> {
                     // The app's theme.toml styles come first: an app naming its own "headline" means
                     // that one, not the platform's.
                     Some(Value::Ident(name)) => match name.to_string().as_str() {
-                        token if self.theme.text.contains_key(token) => TextStyle::Token(token.to_owned()),
+                        token if self.theme.text.contains_key(token) => {
+                            self.refs.push(ViewRef::Token(TokenKind::Text, name.clone()));
+                            TextStyle::Token(token.to_owned())
+                        }
                         "title" => TextStyle::Title,
                         "headline" => TextStyle::Headline,
                         "body" => TextStyle::Body,
                         "caption" => TextStyle::Caption,
                         other => {
+                            self.refs.push(ViewRef::Token(TokenKind::Text, name.clone()));
                             let mut styles: Vec<String> = ["title", "headline", "body", "caption"].map(String::from).to_vec();
                             styles.extend(self.theme.text.keys().cloned());
                             self.error(name.span(), format!("no text style `{other}` (title, headline, body, caption, or theme.toml [text]: {})", styles[4..].join(", ")));
@@ -1482,7 +1651,10 @@ impl Checker<'_> {
                 let placeholder = args.words(self, "placeholder").unwrap_or(TextSource::Literal(String::new()));
                 let on_submit = args.named("on_submit").and_then(|v| self.action(&v));
                 let style = match args.named("style") {
-                    Some(Value::Ident(name)) if self.theme.text.contains_key(&name.to_string()) => Some(name.to_string()),
+                    Some(Value::Ident(name)) if self.theme.text.contains_key(&name.to_string()) => {
+                        self.refs.push(ViewRef::Token(TokenKind::Text, name.clone()));
+                        Some(name.to_string())
+                    }
                     Some(other) => {
                         self.error(other.span(), "`style:` names a text style from theme.toml");
                         None
@@ -1629,7 +1801,7 @@ impl Checker<'_> {
                         }
                         let mut header_args = Args::new(h);
                         header_spacing = header_args.number(self, "spacing").unwrap_or(12.0);
-                        header_args.finish(self, "header");
+                        header_args.finish(self, "header", &h.kind);
                         self.scrolls += 1;
                         header = h.children.iter().map(|c| self.element(c)).collect();
                         self.scrolls -= 1;
@@ -1770,15 +1942,15 @@ impl Checker<'_> {
             "Photo" => {
                 let source = match args.positional(self, "the photo's file") {
                     Some(value) => match self.text_binding(&value) {
-                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String))) => binding,
+                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String))) => Some(binding),
                         _ => {
                             self.error(value.span(), "Photo takes a String with a file's path or file:// URI");
-                            return Element::Gap(0.0);
+                            None
                         }
                     },
                     None => {
                         self.error(node.kind.span(), "Photo needs a String with a file's path or file:// URI");
-                        return Element::Gap(0.0);
+                        None
                     }
                 };
                 let decorative = matches!(args.named("decorative"), Some(Value::Ident(i)) if i == "true");
@@ -1793,7 +1965,11 @@ impl Checker<'_> {
                     _ => Shape::Square,
                 };
                 self.no_children(node);
-                Element::Photo { source, label, size, shape }
+                // Checked to the end, so every mistake is reported; nothing shows for a bad source.
+                match source {
+                    Some(source) => Element::Photo { source, label, size, shape },
+                    None => Element::Gap(0.0),
+                }
             }
             "Divider" => {
                 let color = args.color(self, "color");
@@ -1810,17 +1986,20 @@ impl Checker<'_> {
                 }
             }
             _ => {
-                self.error(
-                    node.kind.span(),
-                    format!("unknown element `{kind}`; expected one of: Column, Row, Stack, Flow, Modal, Progress, Scroll, Card, Text, TextField, Button, Toggle, List, Canvas, Image, Photo, Icon, Spacer, Divider"),
-                );
+                let mut known: Vec<String> = ELEMENTS.iter().map(|e| e.to_string()).collect();
+                known.extend(self.components.iter().map(|c| c.name.to_string()));
+                let guess = guess(&known, &kind);
+                let components = if known.len() > ELEMENTS.len() { format!("; components: {}", known[ELEMENTS.len()..].join(", ")) } else { String::new() };
+                self.error(node.kind.span(), format!("unknown element `{kind}`{guess} (elements: {}{components})", ELEMENTS.join(", ")));
+                // What's inside is still checked: every mistake at once.
+                self.children(node);
                 Element::Spacer
             }
         };
         if !node.bindings.is_empty() && kind != "List" && kind != "for" {
             self.error(node.kind.span(), format!("only a List binds names; {kind} doesn't"));
         }
-        args.finish(self, &kind);
+        args.finish(self, &kind, &node.kind);
         match id {
             Some(id) => Element::Tagged { id, inner: Box::new(element) },
             None => element,
@@ -1861,6 +2040,11 @@ impl Checker<'_> {
         }
         if let Some(child) = node.children.first() {
             self.error(child.kind.span(), format!("{name} has no children"));
+        }
+        // The screen's own components are in the macro's input: the editor can jump to them.
+        let index = self.components.iter().position(|c| c.name == component.name).unwrap_or(0);
+        if index >= self.shared_components {
+            self.refs.push(ViewRef::Component(node.kind.clone()));
         }
         self.expanding.push(name);
         let element = self.element(&component.body.substitute(&args));
@@ -1945,6 +2129,38 @@ impl Checker<'_> {
     }
 }
 
+/// Every element's vocabulary, as the checker asks for it: (element, [(attribute, what it
+/// takes)]). Read by checking each element bare, so it can't drift from the checker.
+pub fn vocabulary() -> Vec<Vocabulary> {
+    let mut checker = Checker::new(crate::theme::Theme::default(), Vec::new(), 0, None);
+    checker.vocabulary = Some(Vec::new());
+    for element in ELEMENTS {
+        let node = Node {
+            kind: Ident::new(element, Span::call_site()),
+            condition: None,
+            else_children: Vec::new(),
+            positional: Vec::new(),
+            named: Vec::new(),
+            bindings: Vec::new(),
+            // A List's header is checked as part of the List.
+            children: if *element == "List" {
+                vec![Node { kind: Ident::new("header", Span::call_site()), condition: None, else_children: Vec::new(), positional: Vec::new(), named: Vec::new(), bindings: Vec::new(), children: Vec::new() }]
+            } else {
+                Vec::new()
+            },
+        };
+        checker.element(&node);
+    }
+    let mut out: Vec<Vocabulary> = Vec::new();
+    for (element, attributes) in checker.vocabulary.take().unwrap_or_default() {
+        match out.iter_mut().find(|(e, _)| *e == element) {
+            Some(_) => {}
+            None => out.push((element, attributes)),
+        }
+    }
+    out
+}
+
 /// Parses and validates a Canvas shader, with the prelude in front, the way the runtime will
 /// compile it on the device.
 pub fn validate_shader(source: &str) -> Result<(), String> {
@@ -1968,6 +2184,13 @@ struct Args<'n> {
     span: Span,
     positional: std::vec::IntoIter<&'n Value>,
     named: Vec<(&'n Ident, &'n Value)>,
+    /// Every attribute the element asked for, whether given or not, with what it takes where
+    /// that's known here: the element's whole vocabulary (for errors and the reference).
+    asked: Vec<(&'static str, Option<String>)>,
+    /// The attributes as written, in order (for the editor: see [`ViewRef`]).
+    written: Vec<Ident>,
+    /// Attributes theme.toml supplied: not in the view, so not for the editor.
+    from_theme: Vec<String>,
 }
 
 impl<'n> Args<'n> {
@@ -1976,6 +2199,21 @@ impl<'n> Args<'n> {
             span: node.kind.span(),
             positional: node.positional.iter().collect::<Vec<_>>().into_iter(),
             named: node.named.iter().map(|(n, v)| (n, v)).collect(),
+            asked: Vec::new(),
+            written: node.named.iter().map(|(n, _)| n.clone()).collect(),
+            from_theme: Vec::new(),
+        }
+    }
+
+    /// Notes that the element takes `name`, and what it takes where that's more than "a value".
+    fn ask(&mut self, name: &'static str, kind: Option<String>) {
+        match self.asked.iter_mut().find(|(n, _)| *n == name) {
+            Some(entry) => {
+                if entry.1.is_none() {
+                    entry.1 = kind;
+                }
+            }
+            None => self.asked.push((name, kind)),
         }
     }
 
@@ -2009,18 +2247,24 @@ impl<'n> Args<'n> {
         }
     }
 
-    fn named(&mut self, name: &str) -> Option<Value> {
+    fn named(&mut self, name: &'static str) -> Option<Value> {
+        self.ask(name, None);
         let at = self.named.iter().position(|(n, _)| *n == name)?;
         Some(clone_value(self.named.remove(at).1))
     }
 
     /// A number, or a spacing or radius token from theme.toml.
-    fn number(&mut self, checker: &mut Checker, name: &str) -> Option<f64> {
+    fn number(&mut self, checker: &mut Checker, name: &'static str) -> Option<f64> {
+        self.ask(name, Some("a number or a spacing/radius token".into()));
         match self.named(name)? {
             Value::Number(n, _) => Some(n),
             Value::Ident(token) => match checker.theme.length(&token.to_string()) {
-                Some(n) => Some(n),
+                Some(n) => {
+                    checker.refs.push(ViewRef::Token(TokenKind::Length, token));
+                    Some(n)
+                }
                 None => {
+                    checker.refs.push(ViewRef::Token(TokenKind::Length, token.clone()));
                     let message = format!(
                         "`{name}:` takes a number or a theme.toml spacing/radius token; no `{token}`{}",
                         hint(&checker.theme.lengths())
@@ -2037,10 +2281,17 @@ impl<'n> Args<'n> {
     }
 
     /// A color token from theme.toml.
-    fn color(&mut self, checker: &mut Checker, name: &str) -> Option<String> {
+    fn color(&mut self, checker: &mut Checker, name: &'static str) -> Option<String> {
+        self.ask(name, Some("a color token".into()));
         match self.named(name)? {
-            Value::Ident(token) if checker.theme.colors.contains_key(&token.to_string()) => Some(token.to_string()),
+            Value::Ident(token) if checker.theme.colors.contains_key(&token.to_string()) => {
+                checker.refs.push(ViewRef::Token(TokenKind::Color, token.clone()));
+                Some(token.to_string())
+            }
             other => {
+                if let Value::Ident(token) = &other {
+                    checker.refs.push(ViewRef::Token(TokenKind::Color, token.clone()));
+                }
                 let colors: Vec<String> = checker.theme.colors.keys().cloned().collect();
                 checker.error(other.span(), format!("`{name}:` takes a color from theme.toml [colors]{}", hint(&colors)));
                 None
@@ -2049,7 +2300,8 @@ impl<'n> Args<'n> {
     }
 
     /// Words for people: a string literal or `t("ns:key")`.
-    fn words(&mut self, checker: &mut Checker, name: &str) -> Option<TextSource> {
+    fn words(&mut self, checker: &mut Checker, name: &'static str) -> Option<TextSource> {
+        self.ask(name, Some("words: \"…\" or t(\"ns:key\")".into()));
         match self.named(name)? {
             Value::Str(lit) => Some(TextSource::Literal(lit.value())),
             Value::Translated(key) => Some(TextSource::Translated(key.value())),
@@ -2060,7 +2312,8 @@ impl<'n> Args<'n> {
         }
     }
 
-    fn string(&mut self, checker: &mut Checker, name: &str) -> Option<String> {
+    fn string(&mut self, checker: &mut Checker, name: &'static str) -> Option<String> {
+        self.ask(name, Some("a string literal".into()));
         match self.named(name)? {
             Value::Str(lit) => Some(lit.value()),
             other => {
@@ -2071,7 +2324,8 @@ impl<'n> Args<'n> {
     }
 
     /// `name: true` (absent or `false`: false).
-    fn flag(&mut self, checker: &mut Checker, name: &str) -> bool {
+    fn flag(&mut self, checker: &mut Checker, name: &'static str) -> bool {
+        self.ask(name, Some("true or false".into()));
         match self.named(name) {
             None => false,
             Some(Value::Ident(v)) if v == "true" => true,
@@ -2083,7 +2337,8 @@ impl<'n> Args<'n> {
         }
     }
 
-    fn keyword(&mut self, checker: &mut Checker, name: &str, allowed: &[&str]) -> Option<String> {
+    fn keyword(&mut self, checker: &mut Checker, name: &'static str, allowed: &[&str]) -> Option<String> {
+        self.ask(name, Some(allowed.join(" | ")));
         match self.named(name)? {
             Value::Ident(ident) if allowed.iter().any(|a| ident == a) => Some(ident.to_string()),
             other => {
@@ -2093,12 +2348,26 @@ impl<'n> Args<'n> {
         }
     }
 
-    fn finish(self, checker: &mut Checker, kind: &str) {
+    /// Reports what's left over, naming what the element does take; notes its vocabulary
+    /// (for the reference) and the attributes written (for the editor).
+    fn finish(self, checker: &mut Checker, kind: &str, element: &Ident) {
         for extra in self.positional {
             checker.error(extra.span(), format!("{kind} takes no more positional arguments"));
         }
-        for (name, _) in self.named {
-            checker.error(name.span(), format!("{kind} has no argument `{name}`"));
+        let names: Vec<&str> = self.asked.iter().map(|(n, _)| *n).collect();
+        for (name, _) in &self.named {
+            let written = name.to_string();
+            let guess = guess(&names, &written);
+            checker.error(name.span(), format!("{kind} has no argument `{name}`{guess} ({kind} takes: {})", names.join(", ")));
+        }
+        // In the order written (`for … reorder:` isn't an element: nothing in twinui::view).
+        if kind != "for" {
+            for name in self.written.into_iter().filter(|n| !self.from_theme.contains(&n.to_string())) {
+                checker.refs.push(ViewRef::Attribute(element.clone(), name));
+            }
+        }
+        if let Some(log) = &mut checker.vocabulary {
+            log.push((kind.to_string(), self.asked.into_iter().map(|(n, k)| (n.to_string(), k)).collect()));
         }
     }
 }
@@ -2118,6 +2387,38 @@ fn clone_value(value: &Value) -> Value {
 /// The exported name of `holder.field`, a field of a record the state holds.
 fn held_name(holder: &Ident, field: &Ident) -> Ident {
     Ident::new(&format!("{holder}_{field}"), field.span())
+}
+
+/// What `written` was probably meant to be, as "; did you mean `x`?": the names a typo or two
+/// away, or failing those, the ones it's part of (or that are part of it).
+fn guess<S: AsRef<str>>(names: &[S], written: &str) -> String {
+    let lower = written.to_lowercase();
+    let typos: Vec<&str> = names.iter().map(AsRef::as_ref).filter(|n| distance(&n.to_lowercase(), &lower) <= (n.len() / 3).clamp(1, 2)).collect();
+    let near = if typos.is_empty() {
+        names.iter().map(AsRef::as_ref).filter(|n| n.len() > 3 && lower.len() > 3 && (n.to_lowercase().contains(&lower) || lower.contains(&n.to_lowercase()))).collect()
+    } else {
+        typos
+    };
+    match &near[..] {
+        [] => String::new(),
+        _ => format!("; did you mean {}?", near.iter().map(|n| format!("`{n}`")).collect::<Vec<_>>().join(" or ")),
+    }
+}
+
+/// Edits (insert, delete, change a letter) from `a` to `b`.
+fn distance(a: &str, b: &str) -> usize {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for i in 1..=a.len() {
+        let mut prev = row[0];
+        row[0] = i;
+        for j in 1..=b.len() {
+            let cur = row[j];
+            row[j] = (prev + usize::from(a[i - 1] != b[j - 1])).min(row[j] + 1).min(row[j - 1] + 1);
+            prev = cur;
+        }
+    }
+    row[b.len()]
 }
 
 fn hint(candidates: &[String]) -> String {
