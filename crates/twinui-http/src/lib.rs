@@ -1,10 +1,11 @@
 //! HTTP from Rust, through one of two clients behind the same calls:
 //!
-//! - [`Backend::Rust`]: ureq with rustls, in the app's library (the `rust` feature). The same
-//!   code on both phones and on the host; Mozilla's roots, not the phone's.
-//! - [`Backend::Platform`]: the phone's own client (HttpURLConnection on Android, URLSession on
-//!   iOS) through the adapter, with the system's proxy, roots and pinning rules. Every body
-//!   crosses UniFFI as bytes.
+//! - [`Backend::Platform`], the default on the phone: its own client (HttpURLConnection on
+//!   Android, URLSession on iOS) through the adapter, with the system's proxy, trust and
+//!   cleartext rules. Every body crosses UniFFI as bytes (about 10 ms a megabyte).
+//! - [`Backend::Rust`] (the `rust` feature), the default where no adapter is installed: ureq
+//!   with rustls, in the app's library. The same code on both phones and on the host; Mozilla's
+//!   roots, or with `platform-verifier` the phone's.
 //!
 //! ```ignore
 //! twinui_http::get("https://jsonplaceholder.typicode.com/posts", |result| match result {
@@ -14,7 +15,7 @@
 //! });
 //! ```
 //!
-//! The answer comes on a background thread (the Rust client's, OkHttp's or URLSession's),
+//! The answer comes on a background thread (the Rust client's, the adapter's pool or URLSession's),
 //! never the UI thread: update a screen with `…Model::shared().update`. When twinui::task lands,
 //! an `async fn fetch(request) -> Result<Response, HttpError>` wraps [`send`] with a oneshot.
 
@@ -190,7 +191,8 @@ fn later(answer: Answer, result: Result<Response, HttpError>) {
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn HttpPlatform>>> = RwLock::new(None);
-static BACKEND: RwLock<Backend> = RwLock::new(if cfg!(feature = "rust") { Backend::Rust } else { Backend::Platform });
+/// The app's choice, if it made one.
+static BACKEND: RwLock<Option<Backend>> = RwLock::new(None);
 
 /// Called by the native adapter at startup, and by tests with a fake.
 #[uniffi::export]
@@ -198,14 +200,19 @@ pub fn install_http_platform(platform: Arc<dyn HttpPlatform>) {
     *PLATFORM.write().unwrap_or_else(PoisonError::into_inner) = Some(platform);
 }
 
-/// Which client [`send`] and [`get`] use from now on: Rust's when the `rust` feature is on,
-/// otherwise the platform's.
+/// Which client [`send`] and [`get`] use from now on, instead of the default (see [`backend`]).
 pub fn set_backend(backend: Backend) {
-    *BACKEND.write().unwrap_or_else(PoisonError::into_inner) = backend;
+    *BACKEND.write().unwrap_or_else(PoisonError::into_inner) = Some(backend);
 }
 
+/// The client [`send`] and [`get`] use: the app's choice; otherwise the platform's where one is
+/// installed (on the phone), and the Rust client where none is (tests, tools on the host).
 pub fn backend() -> Backend {
-    *BACKEND.read().unwrap_or_else(PoisonError::into_inner)
+    if let Some(chosen) = *BACKEND.read().unwrap_or_else(PoisonError::into_inner) {
+        return chosen;
+    }
+    let installed = PLATFORM.read().unwrap_or_else(PoisonError::into_inner).is_some();
+    if installed || cfg!(not(feature = "rust")) { Backend::Platform } else { Backend::Rust }
 }
 
 /// GETs `url`; `answer` gets the response or why there's none, on a background thread.

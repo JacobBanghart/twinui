@@ -203,6 +203,7 @@ the key.
 | `twinui` | `screen!`; the runtime: current activity and intents, theme, GPU canvas (`canvas` feature) |
 | `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks |
 | `twinui-haptics` | `play(Haptic::Warning / Error / Alarm)`: iOS's notification feedback (and the long vibration for an alarm), Android's vibrator and reject haptic |
+| `twinui-http` | `send`/`get` with a callback answer: the platform's client (HttpURLConnection, URLSession) by default, or ureq + rustls (`rust` feature); a spike, see docs/spikes/networking.md |
 | `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + inexact alarm backstop, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); tap-to-open |
 
 ## Visual diffs
