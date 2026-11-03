@@ -31,7 +31,7 @@ object TwinLinks {
             }
         }
 
-        override fun open(url: String): Boolean {
+        override fun openUrl(url: String): Boolean {
             val uri = Uri.parse(url)
             val intent = when (uri.scheme) {
                 // The dialer with the number in: placing the call needs no permission.
