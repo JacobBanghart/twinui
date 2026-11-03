@@ -17,8 +17,9 @@ uniffi::setup_scaffolding!();
 /// The native side: twinui-links' Kotlin and Swift implement it, and install it at startup.
 #[uniffi::export(with_foreign)]
 pub trait LinksPlatform: Send + Sync {
-    /// Opens `url` with whatever handles it; false if nothing does.
-    fn open(&self, url: String) -> bool;
+    /// Opens `url` with whatever handles it; false if nothing does. (Not `open`: UniFFI writes a
+    /// Swift keyword into the C header's vtable as `` `open` ``, which clang rejects.)
+    fn open_url(&self, url: String) -> bool;
     /// The platform's text composer, to `recipients` with `body` written; the answer comes back
     /// through [`links_text_finished`].
     fn compose_text(&self, recipients: Vec<String>, body: String);
@@ -49,7 +50,7 @@ pub fn install_links_platform(platform: Arc<dyn LinksPlatform>) {
 pub fn open(url: &str) -> bool {
     let platform = PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone();
     match platform {
-        Some(platform) => platform.open(url.to_owned()),
+        Some(platform) => platform.open_url(url.to_owned()),
         None => {
             log::warn!("twinui-links: no platform installed; not opening {url}");
             false
@@ -140,7 +141,7 @@ mod tests {
     struct Recorder(Mutex<Vec<String>>);
 
     impl LinksPlatform for Recorder {
-        fn open(&self, url: String) -> bool {
+        fn open_url(&self, url: String) -> bool {
             self.0.lock().unwrap().push(url);
             true
         }
