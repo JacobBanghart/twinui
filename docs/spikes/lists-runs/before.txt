@@ -1,0 +1,67 @@
+== n=100
+frames n=100 replace count=14 median_ms=31.3 p90_ms=199.9 max_ms=200.2 over34=2
+frames n=100 toggle count=40 median_ms=20.5 p90_ms=33.5 max_ms=33.6 over34=0
+frames n=100 append count=40 median_ms=16.9 p90_ms=33.5 max_ms=33.6 over34=0
+frames n=100 other count=40 median_ms=16.9 p90_ms=25.6 max_ms=33.5 over34=0
+frames n=100 tick count=13 median_ms=17.0 p90_ms=17.1 max_ms=17.1 over34=0
+== n=1k
+frames n=1k replace count=14 median_ms=19.8 p90_ms=33.6 max_ms=33.6 over34=0
+frames n=1k toggle count=42 median_ms=17.0 p90_ms=33.5 max_ms=33.6 over34=0
+frames n=1k append count=40 median_ms=16.9 p90_ms=27.7 max_ms=33.5 over34=0
+frames n=1k other count=40 median_ms=16.9 p90_ms=17.0 max_ms=33.6 over34=0
+frames n=1k tick count=13 median_ms=17.0 p90_ms=33.6 max_ms=33.7 over34=0
+== n=10k
+frames n=10k replace count=14 median_ms=20.9 p90_ms=83.6 max_ms=83.6 over34=3
+frames n=10k toggle count=41 median_ms=17.0 p90_ms=61.4 max_ms=95.9 over34=10
+frames n=10k append count=41 median_ms=16.9 p90_ms=64.8 max_ms=79.6 over34=10
+frames n=10k other count=40 median_ms=16.9 p90_ms=41.8 max_ms=50.2 over34=5
+frames n=10k tick count=13 median_ms=66.9 p90_ms=67.0 max_ms=83.6 over34=11
+== memory (10k + appended rows shown)
+  Native Heap    21909    21864        0        0    25648    37700    22996    10576
+           Java Heap:     9280                          48556
+         Native Heap:    21864                          25648
+           TOTAL PSS:    42466            TOTAL RSS:   173592      TOTAL SWAP (KB):        0
+== probes (median / max µs per size and action)
+n=100 action=append count=10 diff_med=134 diff_max=253 native_med=1578 native_max=2040
+n=100 action=other count=10 diff_med=144 diff_max=245 native_med=708 native_max=778
+n=100 action=replace count=3 diff_med=96 diff_max=114 native_med=1413 native_max=1836
+n=100 action=tick count=11 diff_med=136 diff_max=190 native_med=1151 native_max=1214
+n=100 action=toggle count=10 diff_med=141 diff_max=185 native_med=1333 native_max=1487
+n=1000 action=append count=10 diff_med=1280 diff_max=1924 native_med=4916 native_max=6252
+n=1000 action=other count=10 diff_med=1079 diff_max=1725 native_med=607 native_max=720
+n=1000 action=replace count=3 diff_med=1014 diff_max=1220 native_med=5038 native_max=6287
+n=1000 action=tick count=12 diff_med=1363 diff_max=1591 native_med=4593 native_max=5089
+n=1000 action=toggle count=10 diff_med=1363 diff_max=1788 native_med=4833 native_max=5610
+n=10000 action=append count=10 diff_med=14563 diff_max=15178 native_med=26906 native_max=29885
+n=10000 action=other count=10 diff_med=14621 diff_max=16863 native_med=764 native_max=852
+n=10000 action=replace count=3 diff_med=11764 diff_max=11891 native_med=22339 native_max=23226
+n=10000 action=tick count=11 diff_med=15900 diff_max=24236 native_med=29370 native_max=31755
+n=10000 action=toggle count=10 diff_med=15409 diff_max=21131 native_med=26939 native_max=30951
+== Rust side alone, on the device
+suite n=100 action=replace median_us=370 p90_us=492
+suite n=100 action=toggle median_us=201 p90_us=218
+suite n=100 action=append median_us=199 p90_us=209
+suite n=100 action=tick median_us=222 p90_us=249
+suite n=100 action=other median_us=162 p90_us=245
+piece n=100 what=clone median_us=70
+piece n=100 what=eq median_us=5
+piece n=100 what=fingerprint median_us=24
+piece n=100 what=clone+lower median_us=65 bytes=18517
+suite n=1000 action=replace median_us=2086 p90_us=2562
+suite n=1000 action=toggle median_us=592 p90_us=651
+suite n=1000 action=append median_us=586 p90_us=596
+suite n=1000 action=tick median_us=594 p90_us=604
+suite n=1000 action=other median_us=618 p90_us=626
+piece n=1000 what=clone median_us=287
+piece n=1000 what=eq median_us=22
+piece n=1000 what=fingerprint median_us=100
+piece n=1000 what=clone+lower median_us=352 bytes=157031
+suite n=10000 action=replace median_us=21428 p90_us=23181
+suite n=10000 action=toggle median_us=7655 p90_us=7951
+suite n=10000 action=append median_us=7153 p90_us=7664
+suite n=10000 action=tick median_us=7630 p90_us=8163
+suite n=10000 action=other median_us=7629 p90_us=7974
+piece n=10000 what=clone median_us=2941
+piece n=10000 what=eq median_us=220
+piece n=10000 what=fingerprint median_us=1093
+piece n=10000 what=clone+lower median_us=5666 bytes=1548643
