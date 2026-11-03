@@ -147,6 +147,11 @@ struct FeedScreen: View {
                 Text(String(store.count))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("feed-count")
+                Button("HTTP") {
+                    store.model.openPosts()
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("feed-http")
             }
             Text(store.status)
                 .font(.caption)

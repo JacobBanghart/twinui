@@ -1,7 +1,8 @@
 //! The async spike's app: a feed that takes a while to load, loaded three ways. On the UI
 //! thread (the whole app freezes); on a thread of its own that updates the model when it's
 //! done; and with twinui::task, into a `Loadable` the view shows loading and failing from. A
-//! clock ticks every second and a field takes typing, so a frozen UI shows.
+//! clock ticks every second and a field takes typing, so a frozen UI shows. Its HTTP button
+//! opens Posts (src/posts.rs, the networking spike): a real API through twinui-http.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -9,6 +10,8 @@ use std::time::Duration;
 use twinui::task::{Loadable, blocking};
 
 uniffi::setup_scaffolding!();
+
+pub mod posts;
 
 /// How long a load takes, in ms: past Android's 5 s input-dispatch ANR when it blocks the UI
 /// thread. Tests shorten it.
@@ -105,6 +108,11 @@ twinui::screen! {
             }
         }
 
+        /// The networking spike's screen.
+        fn open_posts(&mut self) {
+            twinui::navigation::push(posts::Posts::ROUTE);
+        }
+
         pub fn bump(&mut self) {
             self.count += 1;
         }
@@ -131,6 +139,7 @@ twinui::screen! {
             Row(spacing: 8) {
                 Button("Race", action: race, id: "feed-race")
                 Text(count, id: "feed-count")
+                Button("HTTP", action: open_posts, style: plain, id: "feed-http")
             }
             Text(status, style: caption, id: "feed-status")
             if items.loading {

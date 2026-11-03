@@ -289,6 +289,12 @@ fun FeedScreen(modifier: Modifier = Modifier, store: FeedStore = FeedStore.share
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f).testTag("feed-count"),
             )
+            TextButton(
+                onClick = { store.model.openPosts() },
+                modifier = Modifier.testTag("feed-http"),
+            ) {
+                Text("HTTP")
+            }
         }
         Text(
             text = store.status,

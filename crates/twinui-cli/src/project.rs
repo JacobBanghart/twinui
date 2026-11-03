@@ -94,6 +94,9 @@ pub struct CapabilityMeta {
     pub android_placeholders: BTreeMap<String, String>,
     #[serde(default)]
     pub android_dependencies: Vec<String>,
+    /// Maven repositories (URLs) its dependencies come from, besides Google's and Maven Central.
+    #[serde(default)]
+    pub android_repositories: Vec<String>,
     /// Called at startup.
     pub ios_install: Option<String>,
     #[serde(default)]
@@ -155,12 +158,16 @@ impl Project {
             .map(|t| t.name.replace('-', "_"))
             .ok_or_else(|| format!("{}: the app crate needs a library with crate-type [\"lib\", \"cdylib\", \"staticlib\"]", manifest.display()))?;
 
-        // Every package the app depends on, directly or not.
+        // Every package the app depends on, directly or not; not its tests' (a dev-dependency
+        // on a capability, for its types in a fake, doesn't put it in the app).
         let deps: HashMap<&str, Vec<&str>> = metadata
             .resolve
             .nodes
             .iter()
-            .map(|n| (n.id.as_str(), n.deps.iter().map(|d| d.pkg.as_str()).collect()))
+            .map(|n| {
+                let shipped = n.deps.iter().filter(|d| d.dep_kinds.is_empty() || d.dep_kinds.iter().any(|k| k.kind.as_deref() != Some("dev")));
+                (n.id.as_str(), shipped.map(|d| d.pkg.as_str()).collect())
+            })
             .collect();
         let mut seen = HashSet::new();
         let mut queue = VecDeque::from([app.id.as_str()]);
@@ -386,4 +393,12 @@ struct Node {
 #[derive(Deserialize)]
 struct Dep {
     pkg: String,
+    #[serde(default)]
+    dep_kinds: Vec<DepKind>,
+}
+
+/// `null` for a normal dependency, "dev" or "build".
+#[derive(Deserialize)]
+struct DepKind {
+    kind: Option<String>,
 }

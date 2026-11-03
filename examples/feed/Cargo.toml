@@ -1,6 +1,6 @@
 [package]
 name = "feed"
-description = "The async spike: slow work from an action, blocking and off the UI thread"
+description = "The async and networking spikes: slow work off the UI thread with twinui::task; posts from a public JSON API through the Rust client or the platform's"
 edition.workspace = true
 version.workspace = true
 license.workspace = true
@@ -10,6 +10,21 @@ publish = false
 name = "feed"
 crate-type = ["lib", "cdylib", "staticlib"]
 
+[features]
+# Both clients, switchable in the app. For the size comparison in docs/spikes/networking.md:
+# `default = ["http"]` is the platform's client alone, `default = []` no HTTP at all.
+default = ["rust-client", "platform-verifier"]
+http = ["dep:twinui-http"]
+rust-client = ["http", "twinui-http/rust"]
+# The Rust client trusts what the phone trusts, not a bundled root list.
+platform-verifier = ["rust-client", "twinui-http/platform-verifier"]
+
 [dependencies]
 twinui.workspace = true
+twinui-http = { path = "../../crates/twinui-http", default-features = false, optional = true }
 uniffi.workspace = true
+serde_json = "1"
+
+[dev-dependencies]
+# Its types, for the fake platform in tests/http.rs (a dev-dependency isn't put in the app).
+twinui-http = { path = "../../crates/twinui-http" }
