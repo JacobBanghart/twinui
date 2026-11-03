@@ -584,7 +584,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         Element::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
         }
-        Element::Scroll { spacing, padding_x, padding_y, look, children, .. } => {
+        Element::Scroll { spacing, padding_x, padding_y, look, scrolled, children, .. } => {
             let across = if look.center { "center" } else { "leading" };
             code.block("ScrollView", "", |code| {
                 code.block(format!("VStack(alignment: .{across}, spacing: {})", num(*spacing)), "", |code| {
@@ -601,8 +601,14 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                         code.line(format!(".padding(.horizontal, {}).padding(.vertical, {})", num(*padding_x), num(*padding_y)));
                     }
                     code.line(format!(".frame(maxWidth: .infinity, alignment: .{across})"));
+                    if let Some(field) = scrolled {
+                        code.line(format!(".twinScrolled({}, in: \"{field}\")", setter(field)));
+                    }
                 });
             });
+            if let Some(field) = scrolled {
+                code.indent(|code| code.line(format!(".coordinateSpace(name: \"{field}\")")));
+            }
             if let Some(color) = &look.background {
                 code.indent(|code| code.line(format!(".background(Tokens.{})", camel(color))));
             }

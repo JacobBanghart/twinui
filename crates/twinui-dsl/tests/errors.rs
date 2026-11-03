@@ -368,3 +368,12 @@ fn fields_take_the_themes_look_and_unstyled_ones_say_what_they_drop() {
     });
     assert!(message.contains("need a styled field"), "{message}");
 }
+
+#[test]
+fn a_scrolls_scrolled_binds_a_bool() {
+    let message = errors(quote! {
+        struct S { offset: i32 }
+        view { Scroll(scrolled: offset) { Text("x") } }
+    });
+    assert!(message.contains("Scroll binds a bool field, but `offset` is i32"), "{message}");
+}
