@@ -1,0 +1,33 @@
+# Generated from es/settings.json by json2ftl.py.
+
+deleteAccountError = No se pudo eliminar la cuenta. Por favor, inténtalo de nuevo.
+deleteAccountModal-cancel = Cancelar
+deleteAccountModal-confirm = Eliminar cuenta
+deleteAccountModal-message = Esto eliminará permanentemente todos los datos almacenados en este dispositivo. Esta acción no se puede deshacer.
+deleteAccountModal-title = Eliminar cuenta
+devModeAlert-message = ¡Las opciones de desarrollador ya están activadas!
+devModeAlert-title = Modo de desarrollador
+deviceIdCopied = ID del dispositivo copiado al portapapeles.
+languageSection-description = El español es experimental. Las traducciones aún no han sido revisadas.
+languageSection-title = Idioma
+screenTitle = Configuración
+sections-about-app = App
+sections-about-dbSchema = Esquema de BD
+sections-about-dbSchemaUnknown = Desconocido
+sections-about-devSuffix = {" "}(Dev)
+sections-about-deviceId = ID del dispositivo
+sections-about-platform = Plataforma
+sections-about-theme = Tema
+sections-about-title = Acerca de
+sections-about-version = Versión
+sections-appearance-description = Elige tu tema de color preferido.
+sections-appearance-title = Apariencia
+sections-deleteAccount-button = Eliminar cuenta
+sections-deleteAccount-deletingButton = Eliminando...
+sections-deleteAccount-description = Elimina permanentemente todos los datos almacenados en este dispositivo, incluyendo el perfil, contactos e historial de incidentes. Esta acción no se puede deshacer.
+sections-deleteAccount-title = Eliminar cuenta
+sections-devTools-description = Estas herramientas son para hacer pruebas durante el desarrollo.
+sections-devTools-title = Herramientas de desarrollo
+themeOptions-dark = Oscuro
+themeOptions-light = Claro
+themeOptions-system = Sistema
