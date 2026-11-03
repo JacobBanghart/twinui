@@ -198,11 +198,15 @@ twinui's dialog closes on a tap outside it, nijii's ignores the tap.
 | | Rust library | dex | resources | assets | ≈ download (arm64 split) |
 |---|---|---|---|---|---|
 | rust-port (core: `opt-level = "z"`, fat LTO, 1 codegen unit) | 1.70 MB (`libnijii_core.so`) | 1.61 MB | 1.43 MB | 0.47 MB | **5.48 MB** |
-| twinui, the same release profile | 2.79 MB (`libnijii.so`: core, screens, runtime) | 1.55 MB | 0.63 MB | 0.01 MB | **5.21 MB** |
-| twinui, the workspace's default profile (thin LTO, opt-level 3) | 4.22 MB | 1.55 MB | 0.63 MB | 0.01 MB | 6.64 MB |
+| twinui, the same release profile | 3.04 MB (`libnijii.so`: core, screens, runtime) | 1.86 MB | 0.72 MB | 0.01 MB | **5.81 MB** |
+| twinui, the same profile, before the review follow-ups (no PostHog, haptics, appearance…) | 2.79 MB | 1.55 MB | 0.63 MB | 0.01 MB | 5.21 MB |
+| twinui, the workspace's default profile (thin LTO, opt-level 3), before the follow-ups | 4.22 MB | 1.55 MB | 0.63 MB | 0.01 MB | 6.64 MB |
 
-The screens' logic is in the Rust library (+1.1 MB over the core alone). The Compose code the
-generator writes is about the size of the hand-written Compose (dex −0.06 MB). rust-port
+The screens' logic is in the Rust library (+1.3 MB over the core alone). The follow-ups cost
+0.6 MB: the PostHog Android SDK and the new runtime pieces in the dex (+0.31 MB), haptics,
+appearance, dialogs and the rest in the library (+0.25 MB). twinui is now 0.33 MB larger than
+rust-port, which ships the same PostHog SDK; its dex is 0.25 MB larger (rust-port's is
+1.61 MB). rust-port
 carries more resources: its icon font, logo variants and baseline profiles. Whole APKs:
 rust-port 11.1 MB with 4 ABIs; twinui 8.6 MB with 2 ABIs (arm64-v8a, x86_64), same profile.
 
