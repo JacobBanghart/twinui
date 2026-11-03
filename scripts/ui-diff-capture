@@ -39,7 +39,8 @@ tap_id() { # tap the node with this resource-id, scrolling down to it if it's be
   local at tries=0
   until at="$(find_id "$1")"; [ -n "$at" ]; do
     tries=$((tries + 1))
-    [ "$tries" -le 6 ] || { echo "ui-diff-capture: no node with id $1" >&2; return 1; }
+    # Long lists (the extreme dataset: 60 contacts) take many scrolls.
+    [ "$tries" -le 30 ] || { echo "ui-diff-capture: no node with id $1" >&2; return 1; }
     # Up by a third of the screen, whatever its size.
     timeout 90 "$ADB" shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 35 / 100)) 300
     sleep 1

@@ -34,6 +34,8 @@ emergency_idle = "#EF4444"
 emergency_active = "#B91C1C"
 error = "#EF4444"
 clear = "#00000000"
+# What dims the screen under the emergency's dialogs (design tokens' overlay).
+overlay = { light = "#66000000", dark = "#99000000" }
 primary = { light = "#3F2875", dark = "#B8A6DA" }
 success = "#22C55E"
 text_disabled = { light = "#A3A3A3", dark = "#525252" }
