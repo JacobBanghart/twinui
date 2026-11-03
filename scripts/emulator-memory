@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Measures what the emulator and an app use while nijii's flows run: a fresh emulator (port 5580),
+# APK installed, six flows, the emulator's resident memory and the app's PSS every 5 s, then
+# frames drawn and memory over a minute idle on Home. Results in target/emulator-memory/<label>.
+#
+#   scripts/emulator-memory <label> <apk> <true|false: TCMALLOC_AGGRESSIVE_DECOMMIT>
+
+set -uo pipefail
+label=$1 apk=$2 tc=$3
+SDK=$HOME/.local/share/mise/installs/android-sdk/23.0
+export ANDROID_HOME=$SDK ANDROID_SERIAL=emulator-5580
+ADB=$SDK/platform-tools/adb
+NIJII=$HOME/github/nijii-rust
+out=$(cd "$(dirname "$0")/.." && pwd)/target/emulator-memory/$label; mkdir -p "$out"
+timeout 30 $ADB emu kill >/dev/null 2>&1; sleep 8; pkill -f "qemu-syste[m].*-port 5580"; sleep 3
+for try in 1 2 3; do
+  env $([ "$tc" = true ] && echo TCMALLOC_AGGRESSIVE_DECOMMIT=true) nohup nice -n 10 $SDK/emulator/emulator -avd nijii-pixel7 -port 5580 -read-only -no-window -no-audio -no-boot-anim -gpu guest -no-snapshot -no-metrics > "$out/emulator.log" 2>&1 &
+  sleep 5
+  timeout 240 $ADB wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' && break
+  echo "boot $try failed" >> "$out/flows.txt"; pkill -f "qemu-syste[m].*-port 5580"; sleep 5
+done
+qpid=$(pgrep -f "qemu-syste[m].*-port 5580" | head -1)
+$NIJII/maestro/prepare-android.sh >/dev/null 2>&1
+(cd $NIJII && timeout 300 mise exec -- maestro/seed-device.sh >/dev/null 2>&1)
+$ADB uninstall com.backtosafety.app >/dev/null 2>&1; $ADB install -r "$apk" | tail -1
+start=$(date +%s)
+( while kill -0 $qpid 2>/dev/null; do
+    rss=$(awk '/^VmRSS:/ {print $2}' /proc/$qpid/status)
+    pss=$(timeout 10 $ADB shell dumpsys meminfo com.backtosafety.app 2>/dev/null | awk '/TOTAL PSS:/ {print $3; exit} /^ *TOTAL / {print $2; exit}')
+    echo "$(( $(date +%s) - start )) $rss ${pss:-0}" >> "$out/samples.txt"; sleep 5
+  done ) & sampler=$!
+for flow in onboarding profile contacts destinations readout settings; do
+  (cd $NIJII && timeout 600 mise exec -- maestro --device emulator-5580 test --no-ansi maestro/flows/$flow.yaml) > "$out/$flow.txt" 2>&1
+  echo "$flow exit=$? t=$(( $(date +%s) - start ))" >> "$out/flows.txt"
+done
+# idle on Home: frames drawn in 30 s
+$ADB shell am start -W -n com.backtosafety.app/$($ADB shell cmd package resolve-activity --brief com.backtosafety.app | tail -1 | cut -d/ -f2) >/dev/null
+sleep 10
+$ADB shell dumpsys gfxinfo com.backtosafety.app reset >/dev/null
+r0=$(awk '/^VmRSS:/ {print $2}' /proc/$qpid/status); sleep 60; r1=$(awk '/^VmRSS:/ {print $2}' /proc/$qpid/status)
+$ADB shell dumpsys gfxinfo com.backtosafety.app | grep -m1 "Total frames rendered" > "$out/idle.txt"
+echo "idle 60s emulator rss $r0 -> $r1 kB" >> "$out/idle.txt"
+$ADB shell dumpsys meminfo com.backtosafety.app > "$out/meminfo-final.txt"
+$ADB exec-out screencap -p > "$out/idle.png"
+kill $sampler; timeout 30 $ADB emu kill >/dev/null 2>&1; sleep 5
+echo done
