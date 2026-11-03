@@ -561,8 +561,14 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 }
             });
         }
-        Element::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, padding, children } => {
+        Element::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, padding, dismiss_outside, children } => {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
+            // A tap on the scrim dismisses, or (dismiss_outside: false) stops there.
+            let outside = if *dismiss_outside {
+                format!("clickable(interactionSource = null, indication = null) {{ {dismiss} }}")
+            } else {
+                "pointerInput(Unit) { detectTapGestures { } }".to_string()
+            };
             code.block(format!("if (store.{})", camel(&shown.to_string())), "", |code| {
                 code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {{"), "", |code| {
                     // The app's own dimming over the whole screen: the window's is off, and
@@ -570,7 +576,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     code.line("val window = (LocalView.current.parent as? DialogWindowProvider)?.window");
                     code.line("SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }");
                     code.block(format!(
-                        "Box(Modifier.fillMaxSize().background(Tokens.{}).clickable(interactionSource = null, indication = null) {{ {dismiss} }}.padding(horizontal = {}.dp), contentAlignment = Alignment.Center)",
+                        "Box(Modifier.fillMaxSize().background(Tokens.{}).{outside}.padding(horizontal = {}.dp), contentAlignment = Alignment.Center)",
                         camel(scrim), num(*padding)
                     ), "", |code| {
                         let width = max_width.map_or(String::new(), |w| format!(".widthIn(max = {}.dp)", num(w)));
@@ -584,12 +590,13 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 });
             });
         }
-        Element::Modal { shown, on_dismiss, padding, max_width, children, .. } => {
+        Element::Modal { shown, on_dismiss, padding, max_width, dismiss_outside, children, .. } => {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
             let width = max_width.map_or(String::new(), |w| format!(".widthIn(max = {}.dp)", num(w)));
+            let outside = if *dismiss_outside { "" } else { ", dismissOnClickOutside = false" };
             code.block(format!("if (store.{})", camel(&shown.to_string())), "", |code| {
                 // A window of its own (as RN's Modal), so TalkBack and UI tests see only it.
-                code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false)) {{"), "", |code| {
+                code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false{outside})) {{"), "", |code| {
                     // A dialog is a window of its own: its test tags need exposing as resource ids
                     // again (the activity's root does it for the screen).
                     code.block(format!("Column(Modifier{width}.fillMaxWidth().padding(horizontal = {}.dp).semantics {{ testTagsAsResourceId = true }})", num(*padding)), "", |code| {

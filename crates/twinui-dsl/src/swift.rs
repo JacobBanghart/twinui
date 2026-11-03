@@ -419,11 +419,13 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
         }
         // In the layout, nothing: the screen draws it in its overlay.
         Element::Modal { .. } if !IN_OVERLAY.with(|c| c.get()) => {}
-        Element::Modal { shown, on_dismiss, scrim, max_width, padding, children } => {
+        Element::Modal { shown, on_dismiss, scrim, max_width, padding, dismiss_outside, children } => {
             // Over the screen, dimmed, as RN's transparent Modal.
             let shown = camel(&shown.to_string());
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
             let dim = scrim.as_ref().map_or("Color.black.opacity(0.5)".to_string(), |s| format!("Tokens.{}", camel(s)));
+            // The dimming takes the taps outside either way: they dismiss, or stop there.
+            let dismiss = if *dismiss_outside { dismiss } else { String::new() };
             code.block(format!("if store.{shown}"), "", |code| {
                 code.block("ZStack", "", |code| {
                     code.line(format!("{dim}.ignoresSafeArea().onTapGesture {{ {dismiss} }}"));
