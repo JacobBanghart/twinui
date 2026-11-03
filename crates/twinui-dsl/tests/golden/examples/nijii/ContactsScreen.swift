@@ -9,7 +9,8 @@ final class ContactsStore {
     static let shared = ContactsStore()
 
     let model: ContactsModel
-    private(set) var contacts: [ContactItem]
+    private(set) var contacts: [ContactItem] = []
+    private var contactsVersion: UInt64 = 0
     private(set) var showForm: Bool
     private(set) var formName: String
     private(set) var formPhone: String
@@ -32,7 +33,6 @@ final class ContactsStore {
 
     init(model: ContactsModel = ContactsModel.shared()) {
         self.model = model
-        contacts = model.contacts()
         showForm = model.showForm()
         formName = model.formName()
         formPhone = model.formPhone()
@@ -52,6 +52,7 @@ final class ContactsStore {
         formRoleIsNeighbor = model.formRoleIsNeighbor()
         formRoleIsFriend = model.formRoleIsFriend()
         formRoleIsOther = model.formRoleIsOther()
+        applyContacts()
         model.observe(observer: ContactsObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -59,8 +60,7 @@ final class ContactsStore {
         for name in names {
             switch name {
             case "contacts":
-                let contacts = model.contacts()
-                if contacts != self.contacts { self.contacts = contacts }
+                applyContacts()
             case "show_form":
                 let showForm = model.showForm()
                 if showForm != self.showForm { self.showForm = showForm }
@@ -122,6 +122,22 @@ final class ContactsStore {
                 break
             }
         }
+    }
+
+    /// Brings `contacts` up to Rust's: only the rows that changed cross over.
+    private func applyContacts() {
+        let patch = model.contactsPatch(have: contactsVersion)
+        if patch.reset {
+            self.contacts = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.contacts.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        contactsVersion = patch.version
     }
 }
 

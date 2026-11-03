@@ -129,18 +129,24 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
 
     var expanded: Boolean by mutableStateOf(model.expanded())
         private set
-    var chips: List<InfoChip> by mutableStateOf(model.chips())
+    var chips: List<InfoChip> by mutableStateOf(emptyList())
         private set
-    var marks: List<InfoRow> by mutableStateOf(model.marks())
+    private var chipsVersion: ULong = 0uL
+    var marks: List<InfoRow> by mutableStateOf(emptyList())
         private set
-    var medical: List<InfoRow> by mutableStateOf(model.medical())
+    private var marksVersion: ULong = 0uL
+    var medical: List<InfoRow> by mutableStateOf(emptyList())
         private set
-    var communication: List<InfoRow> by mutableStateOf(model.communication())
+    private var medicalVersion: ULong = 0uL
+    var communication: List<InfoRow> by mutableStateOf(emptyList())
         private set
-    var devices: List<InfoRow> by mutableStateOf(model.devices())
+    private var communicationVersion: ULong = 0uL
+    var devices: List<InfoRow> by mutableStateOf(emptyList())
         private set
-    var contacts: List<ContactRow> by mutableStateOf(model.contacts())
+    private var devicesVersion: ULong = 0uL
+    var contacts: List<ContactRow> by mutableStateOf(emptyList())
         private set
+    private var contactsVersion: ULong = 0uL
     var photo: String by mutableStateOf(model.photo())
         private set
     var hasPhoto: Boolean by mutableStateOf(model.hasPhoto())
@@ -195,19 +201,181 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
         private set
 
     init {
+        applyChips()
+        applyMarks()
+        applyMedical()
+        applyCommunication()
+        applyDevices()
+        applyContacts()
         model.observe(this)
+    }
+
+    /** Brings [chips] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyChips() {
+        val patch = model.chipsPatch(chipsVersion)
+        if (patch.reset) {
+            this.chips = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.chips)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.chips = list
+        }
+        chipsVersion = patch.version
+    }
+
+    /** Brings [marks] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyMarks() {
+        val patch = model.marksPatch(marksVersion)
+        if (patch.reset) {
+            this.marks = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.marks)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.marks = list
+        }
+        marksVersion = patch.version
+    }
+
+    /** Brings [medical] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyMedical() {
+        val patch = model.medicalPatch(medicalVersion)
+        if (patch.reset) {
+            this.medical = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.medical)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.medical = list
+        }
+        medicalVersion = patch.version
+    }
+
+    /** Brings [communication] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyCommunication() {
+        val patch = model.communicationPatch(communicationVersion)
+        if (patch.reset) {
+            this.communication = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.communication)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.communication = list
+        }
+        communicationVersion = patch.version
+    }
+
+    /** Brings [devices] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyDevices() {
+        val patch = model.devicesPatch(devicesVersion)
+        if (patch.reset) {
+            this.devices = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.devices)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.devices = list
+        }
+        devicesVersion = patch.version
+    }
+
+    /** Brings [contacts] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyContacts() {
+        val patch = model.contactsPatch(contactsVersion)
+        if (patch.reset) {
+            this.contacts = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.contacts)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.contacts = list
+        }
+        contactsVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
         for (name in names) {
             when (name) {
                 "expanded" -> this.expanded = model.expanded()
-                "chips" -> this.chips = model.chips()
-                "marks" -> this.marks = model.marks()
-                "medical" -> this.medical = model.medical()
-                "communication" -> this.communication = model.communication()
-                "devices" -> this.devices = model.devices()
-                "contacts" -> this.contacts = model.contacts()
+                "chips" -> applyChips()
+                "marks" -> applyMarks()
+                "medical" -> applyMedical()
+                "communication" -> applyCommunication()
+                "devices" -> applyDevices()
+                "contacts" -> applyContacts()
                 "photo" -> this.photo = model.photo()
                 "has_photo" -> this.hasPhoto = model.hasPhoto()
                 "no_photo" -> this.noPhoto = model.noPhoto()

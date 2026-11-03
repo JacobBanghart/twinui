@@ -124,19 +124,47 @@ class RowsStore(val model: RowsModel) : RowsObserver {
         TwinNative.load("gallery")
     }
 
-    var items: List<String> by mutableStateOf(model.items())
+    var items: List<String> by mutableStateOf(emptyList())
         private set
+    private var itemsVersion: ULong = 0uL
     var picked: Int by mutableStateOf(model.picked())
         private set
 
     init {
+        applyItems()
         model.observe(this)
+    }
+
+    /** Brings [items] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyItems() {
+        val patch = model.itemsPatch(itemsVersion)
+        if (patch.reset) {
+            this.items = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.items)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.items = list
+        }
+        itemsVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
         for (name in names) {
             when (name) {
-                "items" -> this.items = model.items()
+                "items" -> applyItems()
                 "picked" -> this.picked = model.picked()
             }
         }
@@ -170,6 +198,12 @@ fun RowsScreen(modifier: Modifier = Modifier, store: RowsStore = RowsStore.share
                     text = store.picked.toString(),
                     style = MaterialTheme.typography.bodyLarge,
                 )
+                TextButton(
+                    onClick = { store.model.keyed() },
+                    modifier = Modifier.testTag("rows-keyed"),
+                ) {
+                    Text("Keyed rows")
+                }
             }
         }
         itemsIndexed(store.items) { index, item ->

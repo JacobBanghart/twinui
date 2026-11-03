@@ -17,6 +17,13 @@ pub fn camel(name: &str) -> String {
     out
 }
 
+/// A Rust identifier as part of a type name: `rows` → `Rows`, `mobility_options` → `MobilityOptions`.
+pub fn pascal(name: &str) -> String {
+    let camel = camel(name);
+    let mut chars = camel.chars();
+    chars.next().map_or(String::new(), |first| first.to_uppercase().chain(chars).collect())
+}
+
 /// A Swift string literal.
 pub fn swift_str(value: &str) -> String {
     let mut out = String::from("\"");

@@ -9,13 +9,14 @@ final class RowsStore {
     static let shared = RowsStore()
 
     let model: RowsModel
-    private(set) var items: [String]
+    private(set) var items: [String] = []
+    private var itemsVersion: UInt64 = 0
     private(set) var picked: Int32
 
     init(model: RowsModel = RowsModel.shared()) {
         self.model = model
-        items = model.items()
         picked = model.picked()
+        applyItems()
         model.observe(observer: RowsObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -23,8 +24,7 @@ final class RowsStore {
         for name in names {
             switch name {
             case "items":
-                let items = model.items()
-                if items != self.items { self.items = items }
+                applyItems()
             case "picked":
                 let picked = model.picked()
                 if picked != self.picked { self.picked = picked }
@@ -32,6 +32,22 @@ final class RowsStore {
                 break
             }
         }
+    }
+
+    /// Brings `items` up to Rust's: only the rows that changed cross over.
+    private func applyItems() {
+        let patch = model.itemsPatch(have: itemsVersion)
+        if patch.reset {
+            self.items = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.items.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        itemsVersion = patch.version
     }
 }
 
@@ -62,6 +78,11 @@ struct RowsScreen: View {
                 }
                     .buttonStyle(.borderless)
                 Text(String(store.picked))
+                Button("Keyed rows") {
+                    store.model.keyed()
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("rows-keyed")
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))

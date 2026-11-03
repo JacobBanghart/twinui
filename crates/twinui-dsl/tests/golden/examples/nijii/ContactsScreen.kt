@@ -125,8 +125,9 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
         TwinNative.load("nijii")
     }
 
-    var contacts: List<ContactItem> by mutableStateOf(model.contacts())
+    var contacts: List<ContactItem> by mutableStateOf(emptyList())
         private set
+    private var contactsVersion: ULong = 0uL
     var showForm: Boolean by mutableStateOf(model.showForm())
         private set
     var formName: String by mutableStateOf(model.formName())
@@ -167,13 +168,40 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
         private set
 
     init {
+        applyContacts()
         model.observe(this)
+    }
+
+    /** Brings [contacts] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyContacts() {
+        val patch = model.contactsPatch(contactsVersion)
+        if (patch.reset) {
+            this.contacts = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.contacts)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.contacts = list
+        }
+        contactsVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
         for (name in names) {
             when (name) {
-                "contacts" -> this.contacts = model.contacts()
+                "contacts" -> applyContacts()
                 "show_form" -> this.showForm = model.showForm()
                 "form_name" -> this.formName = model.formName()
                 "form_phone" -> this.formPhone = model.formPhone()

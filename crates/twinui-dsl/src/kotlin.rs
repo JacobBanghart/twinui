@@ -312,13 +312,60 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.line("");
         }
         for (value, ty) in &values {
+            if is_list_field(screen, value) {
+                // Filled and patched by apply…: unchanged rows stay the same objects, so
+                // Compose skips them.
+                code.line(format!("var {}: {} by mutableStateOf(emptyList())", camel(value), kotlin_type(*ty, screen)));
+                code.indent(|code| code.line("private set"));
+                code.line(format!("private var {}Version: ULong = 0uL", camel(value)));
+                continue;
+            }
             code.line(format!("var {0}: {1} by mutableStateOf(model.{0}())", camel(value), kotlin_type(*ty, screen)));
             code.indent(|code| code.line("private set"));
         }
         code.line("");
         code.block("init", "", |code| {
+            for (value, _) in values.iter().filter(|(v, _)| is_list_field(screen, v)) {
+                code.line(format!("apply{}()", crate::text::pascal(value)));
+            }
             code.line("model.observe(this)");
         });
+        for (value, _) in values.iter().filter(|(v, _)| is_list_field(screen, v)) {
+            let (field, pascal) = (camel(value), crate::text::pascal(value));
+            code.line("");
+            // `this.`: the list may be named like a local here.
+            code.line(format!("/** Brings [{field}] up to Rust's: only the rows that changed cross over. */"));
+            code.line("@Synchronized");
+            code.block(format!("private fun apply{pascal}()"), "", |code| {
+                code.line(format!("val patch = model.{field}Patch({field}Version)"));
+                code.line("if (patch.reset) {");
+                code.indent(|code| code.line(format!("this.{field} = patch.items")));
+                code.line("} else if (patch.splices.isNotEmpty()) {");
+                code.indent(|code| {
+                    // A copy of the references (not the rows), changed, then shown at once: one
+                    // state write, however many rows changed.
+                    code.line(format!("val list = ArrayList(this.{field})"));
+                    code.line("var next = 0");
+                    code.block("for (splice in patch.splices)", "", |code| {
+                        code.line("val at = splice.at.toInt()");
+                        code.line("val remove = splice.remove.toInt()");
+                        code.line("val items = patch.items.subList(next, next + splice.insert.toInt())");
+                        code.line("next += items.size");
+                        code.line("if (remove == items.size) {");
+                        code.indent(|code| code.line("items.forEachIndexed { i, item -> list[at + i] = item }"));
+                        code.line("} else {");
+                        code.indent(|code| {
+                            code.line("list.subList(at, at + remove).clear()");
+                            code.line("list.addAll(at, items)");
+                        });
+                        code.line("}");
+                    });
+                    code.line(format!("this.{field} = list"));
+                });
+                code.line("}");
+                code.line(format!("{field}Version = patch.version"));
+            });
+        }
         code.line("");
         // Only what changed is read back, and only what reads it recomposes.
         code.block("override fun changed(names: List<String>)", "", |code| {
@@ -326,6 +373,10 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
                 code.block("for (name in names)", "", |code| {
                     code.block("when (name)", "", |code| {
                         for (value, _) in &values {
+                            if is_list_field(screen, value) {
+                                code.line(format!("{} -> apply{}()", kotlin_str(value), crate::text::pascal(value)));
+                                continue;
+                            }
                             // `this.`: a field named `name` would otherwise be the loop's variable.
                             code.line(format!("{} -> this.{} = model.{}()", kotlin_str(value), camel(value), camel(value)));
                         }
@@ -424,6 +475,11 @@ pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
         stubs.push((name.clone(), format!("@Composable\nfun {name}({}) {{ … }}", params.join(", "))));
     });
     stubs
+}
+
+/// A field (not a getter) the view lists: its store copy is patched, not replaced.
+fn is_list_field(screen: &Screen, name: &str) -> bool {
+    screen.fields.iter().any(|f| f.ty.is_list() && f.name == name)
 }
 
 fn kotlin_type(ty: ValueType, screen: &Screen) -> String {
@@ -1005,7 +1061,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, Parent::Column)));
             });
         }
-        Element::List { field, item, index, padding, header, header_spacing, on_select, children } => {
+        Element::List { field, item, index, padding, header, header_spacing, on_select, key, children } => {
             let modifier = match parent {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
                 _ => base(parent, "fillMaxSize()"),
@@ -1040,7 +1096,8 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                         });
                     });
                 }
-                code.lambda(format!("itemsIndexed(store.{}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
+                let key = key.as_ref().map_or(String::new(), |key| format!(", key = {{ _, {item} -> {item}.{} }}", camel(&key.to_string())));
+                code.lambda(format!("itemsIndexed(store.{}{key}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
                     code.line("Row(");
                     code.indent(|code| {
                         code.line(format!("modifier = Modifier.fillMaxWidth(){}.padding(vertical = 4.dp),", select.clone().unwrap_or_default()));

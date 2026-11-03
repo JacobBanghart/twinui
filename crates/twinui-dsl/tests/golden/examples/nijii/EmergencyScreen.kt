@@ -125,8 +125,9 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
         TwinNative.load("nijii")
     }
 
-    var steps: List<Step> by mutableStateOf(model.steps())
+    var steps: List<Step> by mutableStateOf(emptyList())
         private set
+    private var stepsVersion: ULong = 0uL
     var wearing: String by mutableStateOf(model.wearing())
         private set
     var showWearing: Boolean by mutableStateOf(model.showWearing())
@@ -175,13 +176,40 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
         private set
 
     init {
+        applySteps()
         model.observe(this)
+    }
+
+    /** Brings [steps] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applySteps() {
+        val patch = model.stepsPatch(stepsVersion)
+        if (patch.reset) {
+            this.steps = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.steps)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.steps = list
+        }
+        stepsVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
         for (name in names) {
             when (name) {
-                "steps" -> this.steps = model.steps()
+                "steps" -> applySteps()
                 "wearing" -> this.wearing = model.wearing()
                 "show_wearing" -> this.showWearing = model.showWearing()
                 "expired" -> this.expired = model.expired()

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# The on-device half of the list benchmark (docs/spikes/lists.md): on an installed biglist, for
+# each size, taps each button REPS times and reports the probes' timings (from logcat) and the
+# frames each phase drew (gfxinfo framestats). Emulator frame times are software-rendered:
+# compare them with each other, not with a phone.
+#
+#   SERIAL=emulator-5584 examples/biglist/bench-android > out.txt
+set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+SDK="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
+SERIAL="${SERIAL:-emulator-5584}"
+REPS="${REPS:-10}"
+PKG=dev.twinui.biglist
+adb() { "$SDK/platform-tools/adb" -s "$SERIAL" "$@"; }
+
+adb shell am force-stop "$PKG"
+adb logcat -c
+adb shell am start -n "$PKG/.MainActivity" >/dev/null
+sleep 5
+adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/UI hier[a-z]* dumped.*//' >/tmp/biglist-ui.xml
+# Each button's centre, by test tag.
+declare -A at
+while read -r id x y; do at[$id]="$x $y"; done < <(python3 -I "$here/bench_ui.py" coords /tmp/biglist-ui.xml)
+tap() { adb shell input tap ${at[$1]}; }
+
+phase() { # name button reps gap
+  adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
+  for _ in $(seq "$3"); do tap "$2"; sleep "$4"; done
+  sleep 1
+  echo "frames $1 $(adb shell dumpsys gfxinfo "$PKG" framestats | python3 -I "$here/bench_ui.py" frames)"
+}
+
+for size in 100 1k 10k; do
+  echo "== n=$size"
+  phase "n=$size replace" "load-$size" 3 3
+  phase "n=$size toggle" toggle "$REPS" 1
+  phase "n=$size append" append "$REPS" 1
+  phase "n=$size other" other "$REPS" 1
+  # Row 0 every second, by the screen's own timer.
+  tap ticking
+  adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
+  sleep "$((REPS + 1))"
+  echo "frames n=$size tick $(adb shell dumpsys gfxinfo "$PKG" framestats | python3 -I "$here/bench_ui.py" frames)"
+  tap ticking
+  sleep 2
+done
+echo "== memory (10k + appended rows shown)"
+adb shell dumpsys meminfo "$PKG" | grep -E "Java Heap|Native Heap|TOTAL PSS|TOTAL RSS" | head -4
+echo "== probes (median / max µs per size and action)"
+adb logcat -d -s twinui:I | grep "bench probe" | tee "${RAW:-/dev/null}" | python3 -I "$here/bench_ui.py" probes
+echo "== Rust side alone, on the device"
+tap bench
+for _ in $(seq 60); do adb logcat -d -s twinui:I | grep -q "n=10000 what=clone+lower" && break; sleep 2; done
+adb logcat -d -s twinui:I | grep -E "bench (suite|piece) n=" | sed 's/.*bench //'

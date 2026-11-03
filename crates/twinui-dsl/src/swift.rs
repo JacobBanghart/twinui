@@ -143,6 +143,12 @@ pub fn emit(screen: &Screen) -> String {
             code.line(format!("let canvas{0}Gate = TwinFrameGate()", canvas.index));
         }
         for (value, ty) in &values {
+            if is_list_field(screen, value) {
+                // Changed in place, splice by splice (apply…): only the rows that changed cross.
+                code.line(format!("private(set) var {}: {} = []", camel(value), swift_type(*ty, screen)));
+                code.line(format!("private var {}Version: UInt64 = 0", camel(value)));
+                continue;
+            }
             code.line(format!("private(set) var {}: {}", camel(value), swift_type(*ty, screen)));
         }
         code.line("");
@@ -152,7 +158,12 @@ pub fn emit(screen: &Screen) -> String {
                 code.line(format!("canvas{0} = model.canvas{0}()", canvas.index));
             }
             for (value, _) in &values {
-                code.line(format!("{0} = model.{0}()", camel(value)));
+                if !is_list_field(screen, value) {
+                    code.line(format!("{0} = model.{0}()", camel(value)));
+                }
+            }
+            for (value, _) in values.iter().filter(|(v, _)| is_list_field(screen, v)) {
+                code.line(format!("apply{}()", crate::text::pascal(value)));
             }
             code.line(format!("model.observe(observer: {name}ObserverRelay {{ [weak self] names in self?.refresh(names) }})"));
         });
@@ -167,6 +178,10 @@ pub fn emit(screen: &Screen) -> String {
                     for (value, _) in &values {
                         let swift = camel(value);
                         code.line(format!("case {}:", swift_str(value)));
+                        if is_list_field(screen, value) {
+                            code.indent(|code| code.line(format!("apply{}()", crate::text::pascal(value))));
+                            continue;
+                        }
                         code.indent(|code| {
                             // Only assign what changed: a TextField would otherwise redraw on
                             // every keystroke's round trip through Rust.
@@ -180,6 +195,27 @@ pub fn emit(screen: &Screen) -> String {
                 });
             }
         });
+        for (value, _) in values.iter().filter(|(v, _)| is_list_field(screen, v)) {
+            let (field, pascal) = (camel(value), crate::text::pascal(value));
+            code.line("");
+            code.line(format!("/// Brings `{field}` up to Rust's: only the rows that changed cross over."));
+            code.block(format!("private func apply{pascal}()"), "", |code| {
+                code.line(format!("let patch = model.{field}Patch(have: {field}Version)"));
+                code.line("if patch.reset {");
+                code.indent(|code| code.line(format!("self.{field} = patch.items")));
+                code.line("} else {");
+                code.indent(|code| {
+                    code.line("var next = 0");
+                    code.block("for splice in patch.splices", "", |code| {
+                        code.line("let at = Int(splice.at), insert = Int(splice.insert)");
+                        code.line(format!("self.{field}.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])"));
+                        code.line("next += insert");
+                    });
+                });
+                code.line("}");
+                code.line(format!("{field}Version = patch.version"));
+            });
+        }
     });
     code.line("");
     code.block(format!("private final class {name}ObserverRelay: {name}Observer, @unchecked Sendable"), "", |code| {
@@ -292,6 +328,11 @@ pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
         stubs.push((name.clone(), format!("struct {name}: View {{\n    {}\n    var body: some View {{ … }}\n}}", props.join("\n    "))));
     });
     stubs
+}
+
+/// A field (not a getter) the view lists: its store copy is patched, not replaced.
+fn is_list_field(screen: &Screen, name: &str) -> bool {
+    screen.fields.iter().any(|f| f.ty.is_list() && f.name == name)
 }
 
 fn swift_type(ty: ValueType, screen: &Screen) -> String {
@@ -740,7 +781,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 code.indent(|code| code.line(format!(".background(Tokens.{})", camel(color))));
             }
         }
-        Element::List { field, item, index, padding, header, header_spacing, on_select, children } => {
+        Element::List { field, item, index, padding, header, header_spacing, on_select, key, children } => {
             let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), |i| i.to_string());
             let insets = |code: &mut Code, top: f64, bottom: f64| {
                 if *padding > 0.0 {
@@ -766,7 +807,8 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     });
                 }
                 let source = format!("store.{}", camel(&field.to_string()));
-                code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.offset) {{ {index}, {item} in"), "", |code| {
+                let id = key.as_ref().map_or("offset".to_string(), |key| format!("element.{}", camel(&key.to_string())));
+                code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
                     code.block("HStack(spacing: 8)", "", |code| {
                         in_row(|| children.iter().zip(row_parents(children)).for_each(|(child, parent)| self::element(code, child, parent)));
                     });
