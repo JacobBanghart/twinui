@@ -82,6 +82,8 @@ pub struct Ongoing {
 #[uniffi::export(with_foreign)]
 pub trait NotificationsPlatform: Send + Sync {
     fn enabled(&self) -> bool;
+    /// Whether alarms ring on the minute (Android 12+ asks); none where there's no such thing (iOS).
+    fn exact_alarms(&self) -> Option<bool>;
     fn request_permission(&self);
     fn create_channel(&self, channel: Channel);
     fn schedule(&self, alert: Alert);
@@ -117,6 +119,12 @@ fn platform() -> Option<Arc<dyn NotificationsPlatform>> {
 /// Whether the app may post notifications.
 pub fn enabled() -> bool {
     platform().is_some_and(|p| p.enabled())
+}
+
+/// Whether alerts can be scheduled to the exact minute: Android 12 and up let the user turn
+/// that off. None on iOS, which has no such setting.
+pub fn exact_alarms() -> Option<bool> {
+    platform().and_then(|p| p.exact_alarms())
 }
 
 /// Asks the user to allow notifications, if the platform asks and they haven't answered.

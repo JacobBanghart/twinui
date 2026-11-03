@@ -3,6 +3,9 @@
 
 use nijii_core::Store;
 
+use serde_json::json;
+
+use crate::analytics::{self, Event};
 use crate::{store, tr};
 
 /// SettingsScreen.kt's SCHEMA_VERSION (shown in developer mode).
@@ -42,6 +45,7 @@ twinui::screen! {
         fn choose_dark(&mut self) { self.choose("dark"); }
 
         fn choose(&mut self, theme: &str) {
+            analytics::track(Event::SettingsThemeChanged, json!({ "theme": theme }));
             let _ = store().put_setting(Store::THEME_PREFERENCE, theme);
             self.theme = theme.into();
             crate::apply_theme(theme);
@@ -67,8 +71,14 @@ twinui::screen! {
             let deleted = store().clear_all_data();
             self.deleting = false;
             match deleted {
-                Ok(()) => twinui::navigation::reset(crate::onboarding::Welcome::ROUTE),
-                Err(_) => twinui::dialog::alert(&tr("common", "error"), &tr("settings", "deleteAccountError"), "OK"),
+                Ok(()) => {
+                    analytics::event(Event::SettingsAccountDeleted);
+                    twinui::navigation::reset(crate::onboarding::Welcome::ROUTE);
+                }
+                Err(e) => {
+                    analytics::save_failed("settings", "delete_account", &e);
+                    twinui::dialog::alert(&tr("common", "error"), &tr("settings", "deleteAccountError"), "OK");
+                }
             }
         }
         fn delete_words(&self) -> String {
@@ -89,6 +99,7 @@ twinui::screen! {
             self.last_tap_ms = now;
             if self.version_taps >= TAPS_TO_UNLOCK && !self.dev_mode {
                 self.dev_mode = true;
+                analytics::event(Event::SettingsDevModeUnlocked);
                 twinui::dialog::alert(&tr("settings", "devModeAlert.title"), &tr("settings", "devModeAlert.message"), "OK");
             }
         }
@@ -99,6 +110,7 @@ twinui::screen! {
         fn choose_english(&mut self) { self.choose_language("en"); }
         fn choose_spanish(&mut self) { self.choose_language("es"); }
         fn choose_language(&mut self, language: &str) {
+            analytics::track(Event::SettingsLanguageChanged, json!({ "language": language }));
             crate::set_language(language);
             self.language = language.into();
         }

@@ -4,6 +4,9 @@
 use nijii_core::store::ContactEntity;
 use serde_json::json;
 
+use nijii_core::alerts::DialTarget;
+
+use crate::analytics::{self, Event};
 use crate::{store, tr, trv};
 
 /// The roles a contact can have (nijii's ROLES, in its order).
@@ -95,12 +98,14 @@ twinui::screen! {
         }
 
         fn add(&mut self) {
+            analytics::event(Event::ContactAddTapped);
             self.open(None);
         }
 
         fn edit(&mut self, index: u32) {
             let contact = self.rows.get(index as usize).cloned();
             if contact.is_some() {
+                analytics::event(Event::ContactEditTapped);
                 self.open(contact);
             }
         }
@@ -114,7 +119,8 @@ twinui::screen! {
             let mut ordered = self.rows.clone();
             let moved = ordered.remove(from);
             ordered.insert(to, moved);
-            if store().reorder_contacts(&ordered).is_err() {
+            if let Err(e) = store().reorder_contacts(&ordered) {
+                analytics::save_failed("contacts", "reorder", &e);
                 twinui::dialog::alert(&tr("common", "error"), &tr("contacts", "errors.reorderFailed"), &tr("common", "ok"));
             }
             self.reload();
@@ -122,7 +128,8 @@ twinui::screen! {
 
         fn call(&mut self, index: u32) {
             if let Some(contact) = self.rows.get(index as usize) {
-                twinui_links::dial(&contact.phone);
+                analytics::event(Event::ContactCallTapped);
+                analytics::dial(&contact.phone, DialTarget::Contact, "contacts");
             }
         }
 
@@ -146,6 +153,7 @@ twinui::screen! {
                         } else if taken(&store().contacts().unwrap_or_default()) {
                             alert(true, "errors.duplicatePhone");
                         } else {
+                            analytics::event(Event::ContactImported);
                             ContactsModel::shared().update(|c| {
                                 c.open(None);
                                 c.name = name.clone();
@@ -225,10 +233,16 @@ twinui::screen! {
             drop(store);
             match saved {
                 Ok(()) => {
+                    analytics::track(Event::ContactSaved, json!({
+                        "is_edit": self.editing.is_some(), "role": self.role, "notify_on_emergency": self.notify,
+                    }));
                     self.reload();
                     self.close();
                 }
-                Err(_) => twinui::dialog::alert(&tr("common", "error"), &tr("contacts", "errors.saveFailed"), &tr("common", "ok")),
+                Err(e) => {
+                    analytics::save_failed("contacts", "save", &e);
+                    twinui::dialog::alert(&tr("common", "error"), &tr("contacts", "errors.saveFailed"), &tr("common", "ok"));
+                }
             }
         }
 
@@ -243,6 +257,10 @@ twinui::screen! {
                 true,
                 move || {
                     let deleted = store().delete_contact(contact.id);
+                    match &deleted {
+                        Ok(()) => analytics::event(Event::ContactDeleted),
+                        Err(e) => analytics::save_failed("contacts", "delete", e),
+                    }
                     ContactsModel::shared().update(|c| {
                         if deleted.is_ok() {
                             c.reload();
@@ -305,9 +323,8 @@ twinui::screen! {
                         Text(t("contacts:form.phoneLabel"), style: body_bold, color: text)
                         Spacer(size: xs)
                         TextField(phone, placeholder: t("contacts:form.phonePlaceholder"), id: "contacts-form-phone",
-                                  style: field, color: text, placeholder_color: input_placeholder,
-                                  background: input_background, border: input_border, radius: radius_md, height: 44,
-                                  padding_x: md, keyboard: phone, on_change: format_phone)
+                                  background: input_background, border: input_border, height: 44, keyboard: phone,
+                                  on_change: format_phone)
                         Spacer(size: md)
                     }
                     FormField(label: t("contacts:form.relationshipLabel"), value: relationship,

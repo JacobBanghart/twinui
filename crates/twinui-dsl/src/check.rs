@@ -940,6 +940,30 @@ impl Checker<'_> {
         if let Some(component) = self.components.iter().find(|c| c.name == kind).cloned() {
             return self.expand(node, &component);
         }
+        // A TextField takes what it doesn't say from theme.toml's [field].
+        if kind == "TextField" {
+            let missing: Vec<(Ident, Value)> = self
+                .theme
+                .field
+                .iter()
+                .filter(|(key, _)| !node.named.iter().any(|(n, _)| n == key.as_str()))
+                .filter_map(|(key, value)| {
+                    let span = node.kind.span();
+                    let value = match value {
+                        toml::Value::String(token) => Value::Ident(Ident::new(token, span)),
+                        toml::Value::Integer(n) => Value::Number(*n as f64, span),
+                        toml::Value::Float(n) => Value::Number(*n, span),
+                        _ => return None,
+                    };
+                    Some((Ident::new(key, span), value))
+                })
+                .collect();
+            if !missing.is_empty() {
+                let mut node = node.clone();
+                node.named.extend(missing);
+                return self.element(&node);
+            }
+        }
         let mut args = Args::new(node);
         // Any element can carry a test ID, for UI tests (Maestro, Espresso, XCUITest).
         let id = args.named("id").and_then(|value| self.test_id(&value));
@@ -1242,6 +1266,9 @@ impl Checker<'_> {
                 let on_change = args.named("on_change").and_then(|v| self.action(&v));
                 let lines = args.number(self, "lines").map_or(1, |n| n.max(1.0) as u32);
                 let styled = style.is_some() || background.is_some() || border.is_some() || height.is_some();
+                if !styled && (keyboard.is_some() || on_change.is_some() || capitalize.is_some() || lines > 1) {
+                    self.error(node.kind.span(), "`keyboard:`, `on_change:`, `capitalize:` and `lines:` need a styled field: give it `style:` or `background:`, or the app a [field] in theme.toml");
+                }
                 let look = styled.then(|| FieldLook {
                     style,
                     color,
@@ -1583,7 +1610,11 @@ impl Checker<'_> {
         }
         for param in &component.params {
             if !args.iter().any(|(p, _)| param == p) {
-                self.error(node.kind.span(), format!("{name} needs `{param}:`"));
+                if component.optional.contains(param) {
+                    args.push((param.to_string(), Value::Ident(Ident::new(crate::ast::OMITTED, node.kind.span()))));
+                } else {
+                    self.error(node.kind.span(), format!("{name} needs `{param}:`"));
+                }
             }
         }
         if let Some(extra) = node.positional.first() {

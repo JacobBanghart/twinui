@@ -33,6 +33,11 @@ enum TwinNotifications {
             authorized
         }
 
+        /// iOS has no exact-alarm setting.
+        func exactAlarms() -> Bool? {
+            nil
+        }
+
         func requestPermission() {
             center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
                 DispatchQueue.main.async { self.authorized = granted }

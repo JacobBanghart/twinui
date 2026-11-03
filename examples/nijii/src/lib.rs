@@ -12,6 +12,7 @@ use serde_json::Value;
 
 uniffi::setup_scaffolding!();
 
+mod analytics;
 mod contacts;
 mod destinations;
 mod emergency;
@@ -39,12 +40,17 @@ static NIJII: OnceLock<Nijii> = OnceLock::new();
 /// (so an update keeps the data, and ui-diff-seed's rows show), and the translator views use.
 #[uniffi::export]
 pub fn start() {
+    static ANALYTICS: std::sync::Once = std::sync::Once::new();
+    ANALYTICS.call_once(analytics::start);
     NIJII.get_or_init(|| {
         let path = twinui::platform::data_dir().join("SQLite/nijii.db");
         // gap: nijii shows an error screen when the database can't open; this stops.
         let store = Store::open(&path).expect("nijii.db opens");
-        // gap: the data_migrated report goes to analytics, not wired here yet.
+        // Seeds, and reports data_migrated if opening migrated a database the RN app left.
         let _ = nijii_core::startup::seed_and_report_migration(&store);
+        if let Ok(id) = store.device_id() {
+            analytics::identify(&id);
+        }
         let translations = Arc::new(Translations::from_json(LOCALES.iter().copied()));
         let language = store.setting(Store::LANGUAGE_PREFERENCE).ok().flatten();
         let store = Arc::new(store);
@@ -60,6 +66,16 @@ pub fn start() {
         });
     }
     apply_theme(&store().setting(Store::THEME_PREFERENCE).ok().flatten().unwrap_or_default());
+    // app_ready: the cold start's length, then how ready the app is for an emergency.
+    twinui::platform::on_first_frame(|startup_ms| {
+        let mut properties = store().readiness_properties().unwrap_or_default();
+        properties.insert("startup_ms".into(), startup_ms.into());
+        properties.insert("notifications_enabled".into(), twinui_notifications::enabled().into());
+        if let Some(exact) = twinui_notifications::exact_alarms() {
+            properties.insert("exact_alarms".into(), exact.into());
+        }
+        nijii_core::analytics::Analytics::track(analytics::Event::AppReady, properties);
+    });
     // A first launch (or one before onboarding finished) starts at Welcome, not Home.
     if !store().is_onboarded().unwrap_or(false) {
         twinui::navigation::reset(onboarding::Welcome::ROUTE);

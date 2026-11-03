@@ -94,6 +94,18 @@ pub struct CapabilityMeta {
     /// Info.plist key → key in the capability's twinui.toml section (a usage description).
     #[serde(default)]
     pub ios_info: BTreeMap<String, String>,
+    /// Swift packages its Swift uses (the PostHog SDK): XcodeGen `packages`, linked to the app.
+    #[serde(default)]
+    pub ios_packages: Vec<SwiftPackage>,
+}
+
+/// `{ name = "PostHog", url = "https://github.com/PostHog/posthog-ios", from = "3.0.0" }`; the
+/// product linked is the package's name.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+pub struct SwiftPackage {
+    pub name: String,
+    pub url: String,
+    pub from: String,
 }
 
 impl Capability {

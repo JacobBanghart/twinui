@@ -128,3 +128,14 @@ section = { size = 12, line = 24, weight = "semibold", tracking = 0.5 }
 info_label = { size = 13, line = 18, tracking = 0.5 }
 # Contacts' "IN ALERT CIRCLE" badge.
 badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }
+
+# What a TextField that doesn't say gets: nijii's FormTextInput (44 tall where a field says so;
+# the text areas grow from 80).
+[field]
+style = "field"
+color = "text"
+placeholder_color = "input_placeholder"
+background = "card"
+border = "border"
+radius = "radius_md"
+padding_x = "md"
