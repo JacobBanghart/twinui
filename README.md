@@ -104,6 +104,7 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 | `Image` | `asset: "file.png"` (from the crate's `assets/`), `label` or `decorative: true`, `size`, `shape: square\|rounded\|circle` | `Image` (asset catalog) | `Image` + `painterResource` |
 | `Divider` | `color`; a hairline rule (down a Row) | `Divider` | `HorizontalDivider` / `VerticalDivider` |
 | `Spacer` | `size` (a fixed gap, number or spacing token); without it, takes the free space | `Spacer` / clear frame | `Spacer` |
+| `Native` | `"Name"`, then any `param: value`: state (any field or `&self` method), `bind(field)`, an action, a string or a number | the app's `struct Name: View` (its `ios/`) | the app's `@Composable fun Name` (its `android/kotlin/`) |
 
 A screen can declare `component Name(param, …) { … }` pieces between its impl and its view; a
 use (`Name(param: value, …)`) is expanded inline with the arguments in place of the parameters.
@@ -182,6 +183,16 @@ Everything native is generated under `target/twinui/<app>/`:
   (loads the library and installs each capability) and `MainActivity`.
 - **iOS**: an XcodeGen project with the bindings, the screens, each capability's Swift, a
   generated `App`, the entitlements the capabilities need, and one module map for the C modules.
+
+Unless it uses `Native`: what no element does, the app can write itself, once per platform,
+and keep its state in Rust. `Native("FocusSlider", minutes: bind(focus_minutes), longest: 30,
+label: "Focus length")` calls `FocusSlider(minutes = store.focusMinutes, onMinutesChange = { … },
+longest = 30.0, label = "Focus length", modifier = …)` in Compose and `FocusSlider(minutes:
+Binding(…), longest: 30, label: "Focus length")` in SwiftUI (arguments in the order written:
+Swift's memberwise init wants the View's properties in that order). The views go in the app
+crate's `android/kotlin/` (package: the app's id) and `ios/`, as a capability's native code
+does; one that's missing is a CLI error showing the signature the screen calls.
+examples/notes has one (its focus-length slider).
 
 ## Capabilities
 

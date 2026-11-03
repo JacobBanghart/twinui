@@ -53,7 +53,7 @@ fn notes_compose() {
 fn notes_model_exports_only_what_the_view_uses() {
     let screen = notes_screen();
     let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.writable)).collect();
-    assert_eq!(fields, [("draft".into(), true), ("notes".into(), false), ("paused".into(), true)]);
+    assert_eq!(fields, [("draft".into(), true), ("notes".into(), false), ("paused".into(), true), ("focus_minutes".into(), true)]);
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
     assert_eq!(getters, ["has_notes", "summary", "latest", "status_line"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| (a.name.to_string(), a.with_index)).collect();

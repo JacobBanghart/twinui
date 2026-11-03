@@ -14,6 +14,7 @@ final class NotesStore {
     private(set) var draft: String
     private(set) var notes: [Note]
     private(set) var paused: Bool
+    private(set) var focusMinutes: Double
     private(set) var hasNotes: Bool
     private(set) var summary: String
     private(set) var latest: String?
@@ -25,6 +26,7 @@ final class NotesStore {
         draft = model.draft()
         notes = model.notes()
         paused = model.paused()
+        focusMinutes = model.focusMinutes()
         hasNotes = model.hasNotes()
         summary = model.summary()
         latest = model.latest()
@@ -45,6 +47,9 @@ final class NotesStore {
             case "paused":
                 let paused = model.paused()
                 if paused != self.paused { self.paused = paused }
+            case "focus_minutes":
+                let focusMinutes = model.focusMinutes()
+                if focusMinutes != self.focusMinutes { self.focusMinutes = focusMinutes }
             case "has_notes":
                 let hasNotes = model.hasNotes()
                 if hasNotes != self.hasNotes { self.hasNotes = hasNotes }
@@ -119,12 +124,14 @@ struct NotesScreen: View {
                     .accessibilityValue(store.summary)
                     .accessibilityAddTraits(.updatesFrequently)
                 Toggle("Pause orbits", isOn: Binding(get: { store.paused }, set: { store.model.setPaused(value: $0) }))
+                FocusSlider(minutes: Binding(get: { store.focusMinutes }, set: { store.model.setFocusMinutes(value: $0) }), longest: 30, label: "Focus length")
+                    .accessibilityIdentifier("notes-focus-length")
                 HStack(spacing: 0) {
                     Button("Remind in 10 s") {
                         store.model.remind()
                     }
                         .buttonStyle(.borderless)
-                    Button("Focus 1 min") {
+                    Button("Focus") {
                         store.model.focus()
                     }
                         .buttonStyle(.borderless)
