@@ -34,7 +34,8 @@ enum TwinPlatform {
         var size = MemoryLayout<kinfo_proc>.stride
         var name: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
         guard sysctl(&name, 4, &info, &size, nil, 0) == 0 else { return Date() }
-        let start = info.kp_proc.p_starttime
+        // p_starttime is a C macro (for p_un.__p_starttime), which Swift doesn't import.
+        let start = info.kp_proc.p_un.__p_starttime
         return Date(timeIntervalSince1970: TimeInterval(start.tv_sec) + TimeInterval(start.tv_usec) / 1_000_000)
     }
 

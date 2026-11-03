@@ -84,7 +84,9 @@ pub fn sms_to(numbers: &[&str], body: &str) -> bool {
 
 /// One text to several people, in the platform's composer: iOS's message sheet (a group
 /// text, and it says whether it was sent), Android's messages app. `answer` gets how it ended,
-/// later, on the UI thread.
+/// on the UI thread: later for iOS's sheet, but before this returns when there's nothing to
+/// show (no numbers, no composer) and on Android (handed off as the app opens), so don't hold a
+/// lock it takes.
 pub fn compose_text(numbers: &[&str], body: &str, answer: impl FnOnce(TextResult) + Send + 'static) {
     let to: Vec<String> = numbers.iter().map(|n| phone(n).replace("%23", "#")).filter(|n| !n.is_empty()).collect();
     if to.is_empty() {
