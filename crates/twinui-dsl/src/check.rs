@@ -180,8 +180,9 @@ pub enum Element {
     /// The app's own modal: its children on a dimmed window over the screen while `shown` is
     /// true; back (or a tap outside) calls `on_dismiss`.
     /// `scrim`: a theme color dimming the screen (the platform's own dimming without it);
-    /// `max_width`: the most the content takes; `padding`: at least this much on each side.
-    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<String>, max_width: Option<f64>, padding: f64, children: Vec<Element> },
+    /// `max_width`: the most the content takes; `padding`: at least this much on each side;
+    /// `dismiss_outside: false`: a tap outside does nothing (only back, or the content's own buttons).
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<String>, max_width: Option<f64>, padding: f64, dismiss_outside: bool, children: Vec<Element> },
     /// A bar filled to `value` (an f64 field or method, 0 to 1) of its width: a progress bar.
     Progress { value: Ident, height: f64, radius: f64, color: Option<String>, track: Option<String> },
     /// Children in rows that wrap (chips), each at its natural size.
@@ -1377,8 +1378,17 @@ impl Checker<'_> {
                 let scrim = args.color(self, "scrim");
                 let max_width = args.number(self, "max_width");
                 let padding = args.number(self, "padding").unwrap_or(20.0);
+                let dismiss_outside = match args.named("dismiss_outside") {
+                    None => true,
+                    Some(Value::Ident(v)) if v == "true" => true,
+                    Some(Value::Ident(v)) if v == "false" => false,
+                    Some(other) => {
+                        self.error(other.span(), "`dismiss_outside:` is true or false");
+                        true
+                    }
+                };
                 let children = self.children(node);
-                Element::Modal { shown, on_dismiss, scrim, max_width, padding, children }
+                Element::Modal { shown, on_dismiss, scrim, max_width, padding, dismiss_outside, children }
             }
             "Progress" => {
                 let value = match args.positional.next().cloned() {

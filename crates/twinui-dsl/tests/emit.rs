@@ -298,3 +298,29 @@ fn a_held_record_is_bound_field_by_field() {
         assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
     }
 }
+
+#[test]
+fn a_modal_can_keep_taps_outside() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { open: bool }
+            impl S { fn close(&mut self) {} }
+            view {
+                Column {
+                    Modal(shown: open, on_dismiss: close, scrim: card, dismiss_outside: false) { Text("Kept") }
+                    Modal(shown: open, on_dismiss: close, dismiss_outside: false) { Text("Plain") }
+                }
+            }
+        },
+        // Notes' theme.toml, for the scrim's color.
+        Some(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/notes")),
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    assert!(kotlin.contains("background(Tokens.card).pointerInput(Unit) { detectTapGestures { } }"), "{kotlin}");
+    assert!(!kotlin.contains("indication = null) { store.model.close() }"), "{kotlin}");
+    assert!(kotlin.contains("DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)"), "{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    assert!(swift.contains(".onTapGesture {  }") && !swift.contains(".onTapGesture { store.model.close() }"), "{swift}");
+}

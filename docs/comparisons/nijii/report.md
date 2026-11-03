@@ -31,14 +31,14 @@ offline for this whole port (PLAN item 0).
 | rust-port Android UI (Kotlin, `android/app/src/main`) | 6,239 | 5,545 |
 | rust-port iOS UI (Swift, `ios/BackToSafety`) | 5,046 | 4,420 |
 | **rust-port, both UIs** | **11,285** | **9,965** |
-| **twinui app (Rust, `examples/nijii/src`)** | **4,406** | **3,897** |
+| **twinui app (Rust, `examples/nijii/src`, tests left out)** | **4,417** | **3,898** |
 | twinui app config (`theme.toml`, `twinui.toml`, `build.rs`, `Cargo.toml`) | 218 | |
 
 One twinui app is 39% of rust-port's two UIs, and smaller than either one. Both count only the
 app: the shared core, generated code, and twinui's framework are left out. The framework grew
-by about 3,800 lines in `crates/` over the port (elements, modals, photos, contacts,
-analytics, reorder, dialogs, the CLI's Info.plist, library and Swift package handling); any app
-gets them.
+by about 4,400 lines in `crates/` over the port (elements, modals, photos, contacts,
+analytics, reorder, dialogs, haptics, choice and form bindings, the CLI's Info.plist, library
+and Swift package handling); any app gets them.
 
 What the app's lines are:
 
@@ -47,17 +47,21 @@ What the app's lines are:
 - **nijii's own behavior, about 1,000:** the emergency's countdown, steps, alerts and
   outcomes; import with its duplicate check; the 911 script; validation; mobility parsing;
   photos; analytics calls.
-- **Plumbing twinui could still absorb, about 250:** form fields copied to and from a store
-  row with a `snapshot()` dirty check (Profile alone: 25 lines in, 22 out), one-line getter and
-  setter pairs for each choice (`fn role_family(&self) -> bool`, `fn choose_family`, 54
-  lines), and dialog boilerplate. The next DSL steps would be binding fields into a record with
-  `PartialEq` dirty checks, and `chosen: role == "family"` / `tap: set(role, "family")`.
+- **Plumbing, absorbed since:** each choice's getter and setter pair (`fn role_family(&self)
+  -> bool`, `fn choose_family`) is now `chosen: role == "family"` / `tap: set(role,
+  "family")` in the view, the DSL writing the methods; and a form is a record the state holds
+  (`form: ContactForm`, bound as `form.name`), its dirty check `self.form == self.opened_as`
+  in place of a hand-built `snapshot()` string. That took 24 lines, not the 250 estimated:
+  the comparisons moved into the views rather than going away, and each form record needs
+  its declaration. Copying a form to and from nijii-core's store rows (optional fields) is
+  still written out. The generated Kotlin and Swift draw the same UI with the same 356 test
+  IDs (methods renamed: `roleFamily` → `formRoleIsFamily`).
 - No JNI or Swift glue: the app crate holds none.
 
-Absorbed already in this round: optional component parameters (`param?`, an attribute left
+Absorbed earlier in this round: optional component parameters (`param?`, an attribute left
 out when not passed) and a theme `[field]` look for text fields. Profile went from 630 to 571
 lines with the date picker added; the generated Kotlin and Swift were byte-identical before
-and after.
+and after. The visual gaps closed below added about 35 lines back.
 
 ## nijii's own Maestro flows, unchanged
 
@@ -255,7 +259,22 @@ rust-port run's emulator reached 31 GB. Phones don't do this: it's the CPU rende
   alert on the screen or caught up); Home's active button sweeps with the idle red as the
   window runs out (`Card(progress:)`); dates in the phone's locale
   (`twinui::platform::format_date`, ICU skeletons, as nijii's); Welcome's scroll hint goes once
-  the content scrolls (`Scroll(scrolled:)`).
+  the content scrolls (`Scroll(scrolled:)`). Checked on the emulator: the circles and the
+  sweep in the visual diff (new state `home-active`: 7:30 left, half the button the lighter
+  red, as nijii's); the vibrator's log shows a double click at the start and at the 5-minute
+  warning and 500-200-500 ms at time up; "last seen" reads `02/11/2026, 09:00:00` in en-GB
+  and `11/2/2026, 9:00:00 AM` in en-US; the hint goes after a small scroll and comes back at
+  the top.
+- **The in-app countdown alerts never fired** (found checking the vibration): `on_appear` runs
+  on every resume (a link, the notification shade), and Emergency re-read the countdown
+  there, leaving `tick` nothing to cross; the 5-minute and time-up alerts, their vibration and
+  `countdown_alert` didn't happen, in the flows either (the clock links resume the activity).
+  It re-reads now only for a new search or after the screen was left, as nijii's `ON_START`;
+  `a_resume_keeps_the_marks_for_the_tick` fails without it. Only the port had this.
+- **A tap outside an emergency dialog** closed it; nijii's ignores it. `Modal(dismiss_outside:
+  false)`: the scrim takes the tap and does nothing; back still dismisses.
+- **Profile's date of birth** sat centered in its box (`align: center` on the row); it's
+  left-aligned with the calendar at the end, as nijii's.
 
 ## Found in the hand-written app
 
@@ -271,5 +290,4 @@ rust-port run's emulator reached 31 GB. Phones don't do this: it's the CPU rende
   the date sheet, the appearance override, reorder, PostHog through a Swift package, and the
   visual gaps' (the dashed border, the sweep, `twinScrolled`, twinui-haptics, the date
   formatter).
-- Visual: a tap outside an emergency dialog closes it.
-- The rest of the plumbing above (form records, choice comparisons) is still written out.
+- Copying a form to and from nijii-core's store rows is still written out (above).
