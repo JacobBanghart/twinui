@@ -1,0 +1,115 @@
+[
+ {
+  "spot": "sanity: generated EmergencyModel used in a test",
+  "line": 692,
+  "hover": "\n```rust\nnijii::emergency\n```\n\n```rust\npub struct EmergencyModel {\n    state: Arc<Mutex<Emergency>>,\n    observers: Mutex<Vec<Arc<dyn EmergencyObserver + 'static>>>,\n}\n```\n\n---\n\nThe screen's state, owned by Rust and shared with the native UI.",
+  "definition": [
+   "emergency.rs:29"
+  ]
+ },
+ {
+  "spot": "sanity: model.update(|m| m.appeared())",
+  "line": 693,
+  "hover": "\n```rust\nnijii::emergency::Emergency\n```\n\n```rust\nfn appeared(&mut self)\n```\n\n---\n\nThe screen shows: the running emergency, or a new one; alerts that came due while\naway are caught up.",
+  "definition": [
+   "emergency.rs:69"
+  ]
+ },
+ {
+  "spot": "action (method) in view: Card(action: ask_to_leave",
+  "line": 416,
+  "hover": "null",
+  "definition": []
+ },
+ {
+  "spot": "getter in view: Text(timer_label",
+  "line": 432,
+  "hover": "null",
+  "definition": []
+ },
+ {
+  "spot": "field in view: if show_wearing",
+  "line": 457,
+  "hover": "null",
+  "definition": [],
+  "rename": "error: {'code': -32602, 'message': 'No references found at position'}"
+ },
+ {
+  "spot": "bound input: TextField(wearing",
+  "line": 461,
+  "hover": "null",
+  "definition": []
+ },
+ {
+  "spot": "indexed action: toggle(index)",
+  "line": 512,
+  "hover": "null",
+  "definition": []
+ },
+ {
+  "spot": "record field: step.title",
+  "line": 519,
+  "hover": "null",
+  "definition": []
+ },
+ {
+  "spot": "element name: Card",
+  "line": 430,
+  "hover": "null",
+  "definition": []
+ },
+ {
+  "spot": "attribute name: radius",
+  "line": 430,
+  "hover": "null",
+  "definition": []
+ },
+ {
+  "spot": "theme token: radius_xl",
+  "line": 430,
+  "hover": "null",
+  "definition": []
+ },
+ {
+  "spot": "component use: ModalButton",
+  "line": 592,
+  "hover": "null",
+  "definition": []
+ },
+ {
+  "spot": "completion: Text(timer_| (after `timer_`)",
+  "line": 432,
+  "completion": "null"
+ },
+ {
+  "spot": "completion: attribute after `Card(` (start of `radius`)",
+  "line": 430,
+  "completion": "null"
+ },
+ {
+  "spot": "references of struct field show_wearing (declaration)",
+  "line": 35,
+  "references": [
+   "emergency.rs:35",
+   "emergency.rs:97",
+   "emergency.rs:198"
+  ]
+ },
+ {
+  "spot": "references of fn ask_to_leave (declaration)",
+  "line": 277,
+  "references": [
+   "emergency.rs:277"
+  ]
+ },
+ {
+  "spot": "typo if show_wearing {=>if show_waering {",
+  "diagnostics": [
+   {
+    "line": 457,
+    "col": 19,
+    "message": "`if` takes a bool field or `fn show_waering(&self) -> bool`"
+   }
+  ]
+ }
+]

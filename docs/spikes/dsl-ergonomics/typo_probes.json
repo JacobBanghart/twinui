@@ -1,0 +1,9 @@
+[
+ {"name": "hover the field's declaration (the struct still exists for the editor)", "needle": "show_wearing: bool,", "word": "show_wearing", "offset": 2, "ask": ["hover"]},
+ {"name": "hover a field elsewhere in the view", "needle": "TextField(wearing, placeholder", "word": "wearing", "offset": 2, "ask": ["hover"]},
+ {"name": "completion at the typo `show_wae|ring`", "needle": "if show_waering {", "word": "show_waering", "offset": 8, "ask": ["completion"]},
+ {"name": "completion typing a binding `Text(timer_|`", "needle": "Text(timer_, style: caption", "word": "timer_", "offset": 6, "ask": ["completion"]},
+ {"name": "completion typing an attribute `Card(rad|`", "needle": "Card(rad: radius_xl", "word": "rad", "offset": 3, "ask": ["completion"]},
+ {"name": "completion typing a text style `style: countd|`", "needle": "style: countd,", "word": "countd", "offset": 6, "ask": ["completion"]},
+ {"name": "completion typing a color `color: on_prim|`", "needle": "color: on_prim,", "word": "on_prim", "offset": 7, "ask": ["completion"]}
+]
