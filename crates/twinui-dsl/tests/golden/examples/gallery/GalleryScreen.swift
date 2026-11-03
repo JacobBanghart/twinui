@@ -42,6 +42,17 @@ final class GalleryStore {
     private(set) var roleIsChip: Bool
     private(set) var formPlanIsMonthly: Bool
     private(set) var formPlanIsEmpty: Bool
+    private(set) var exprTilesIsEmptyCount: Bool
+    private(set) var exprFormatGalleryCountWordsLen: String
+    private(set) var exprFormatOfCountTilesLen: String
+    private(set) var exprRatio: Bool
+    private(set) var exprStrict: Bool
+    private(set) var exprNameToUppercase: String
+    private(set) var exprTileScoreIndex: [Bool]
+    private(set) var exprFormatGalleryTileIndex: [String]
+    private(set) var exprFormatIndexTileTitle: [String]
+    private(set) var exprWordLen: [String]
+    private(set) var exprStrictOpen: Bool
 
     init(model: GalleryModel = GalleryModel.shared()) {
         self.model = model
@@ -70,6 +81,17 @@ final class GalleryStore {
         roleIsChip = model.roleIsChip()
         formPlanIsMonthly = model.formPlanIsMonthly()
         formPlanIsEmpty = model.formPlanIsEmpty()
+        exprTilesIsEmptyCount = model.exprTilesIsEmptyCount()
+        exprFormatGalleryCountWordsLen = model.exprFormatGalleryCountWordsLen()
+        exprFormatOfCountTilesLen = model.exprFormatOfCountTilesLen()
+        exprRatio = model.exprRatio()
+        exprStrict = model.exprStrict()
+        exprNameToUppercase = model.exprNameToUppercase()
+        exprTileScoreIndex = model.exprTileScoreIndex()
+        exprFormatGalleryTileIndex = model.exprFormatGalleryTileIndex()
+        exprFormatIndexTileTitle = model.exprFormatIndexTileTitle()
+        exprWordLen = model.exprWordLen()
+        exprStrictOpen = model.exprStrictOpen()
         applyTiles()
         applyWords()
         applyLoaded()
@@ -156,6 +178,39 @@ final class GalleryStore {
             case "form_plan_is_empty":
                 let formPlanIsEmpty = model.formPlanIsEmpty()
                 if formPlanIsEmpty != self.formPlanIsEmpty { self.formPlanIsEmpty = formPlanIsEmpty }
+            case "expr_tiles_is_empty_count":
+                let exprTilesIsEmptyCount = model.exprTilesIsEmptyCount()
+                if exprTilesIsEmptyCount != self.exprTilesIsEmptyCount { self.exprTilesIsEmptyCount = exprTilesIsEmptyCount }
+            case "expr_format_gallery_count_words_len":
+                let exprFormatGalleryCountWordsLen = model.exprFormatGalleryCountWordsLen()
+                if exprFormatGalleryCountWordsLen != self.exprFormatGalleryCountWordsLen { self.exprFormatGalleryCountWordsLen = exprFormatGalleryCountWordsLen }
+            case "expr_format_of_count_tiles_len":
+                let exprFormatOfCountTilesLen = model.exprFormatOfCountTilesLen()
+                if exprFormatOfCountTilesLen != self.exprFormatOfCountTilesLen { self.exprFormatOfCountTilesLen = exprFormatOfCountTilesLen }
+            case "expr_ratio":
+                let exprRatio = model.exprRatio()
+                if exprRatio != self.exprRatio { self.exprRatio = exprRatio }
+            case "expr_strict":
+                let exprStrict = model.exprStrict()
+                if exprStrict != self.exprStrict { self.exprStrict = exprStrict }
+            case "expr_name_to_uppercase":
+                let exprNameToUppercase = model.exprNameToUppercase()
+                if exprNameToUppercase != self.exprNameToUppercase { self.exprNameToUppercase = exprNameToUppercase }
+            case "expr_tile_score_index":
+                let exprTileScoreIndex = model.exprTileScoreIndex()
+                if exprTileScoreIndex != self.exprTileScoreIndex { self.exprTileScoreIndex = exprTileScoreIndex }
+            case "expr_format_gallery_tile_index":
+                let exprFormatGalleryTileIndex = model.exprFormatGalleryTileIndex()
+                if exprFormatGalleryTileIndex != self.exprFormatGalleryTileIndex { self.exprFormatGalleryTileIndex = exprFormatGalleryTileIndex }
+            case "expr_format_index_tile_title":
+                let exprFormatIndexTileTitle = model.exprFormatIndexTileTitle()
+                if exprFormatIndexTileTitle != self.exprFormatIndexTileTitle { self.exprFormatIndexTileTitle = exprFormatIndexTileTitle }
+            case "expr_word_len":
+                let exprWordLen = model.exprWordLen()
+                if exprWordLen != self.exprWordLen { self.exprWordLen = exprWordLen }
+            case "expr_strict_open":
+                let exprStrictOpen = model.exprStrictOpen()
+                if exprStrictOpen != self.exprStrictOpen { self.exprStrictOpen = exprStrictOpen }
             default:
                 break
             }
@@ -573,6 +628,34 @@ struct GalleryScreen: View {
                 Rectangle().fill(Color(.separator)).frame(height: 1)
                 Color.clear.frame(height: 16)
                     .accessibilityIdentifier("gallery-gap")
+                Text("Expressions and looks")
+                    .font(Tokens.label)
+                    .foregroundStyle(Tokens.muted)
+                    .tracking(Tokens.labelTracking)
+                    .textCase(.uppercase)
+                if store.exprTilesIsEmptyCount {
+                    Text("Has tiles")
+                        .font(Tokens.label)
+                        .foregroundStyle(Tokens.muted)
+                        .tracking(Tokens.labelTracking)
+                }
+                Text(store.exprFormatOfCountTilesLen)
+                    .accessibilityIdentifier(store.exprFormatGalleryCountWordsLen)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(store.exprNameToUppercase)
+                }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+                    .opacity(store.exprRatio ? 0.5 : 1)
+                    .opacity(store.exprStrict ? 1 : 0.5)
+                    .allowsHitTesting(store.exprStrict)
+                    .contentShape(RoundedRectangle(cornerRadius: 16))
+                    .onTapGesture { store.model.show() }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Looked")
+                    .accessibilityAddTraits(.isButton)
                 Text("Rows of records")
                     .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
@@ -598,6 +681,12 @@ struct GalleryScreen: View {
                                     .buttonStyle(.borderless)
                                     .accessibilityLabel("Remove")
                                 GalleryRowMark(text: tile.title, tap: { store.model.remove(index: UInt32(index)) })
+                                if (store.exprTileScoreIndex.indices.contains(index) ? store.exprTileScoreIndex[index] : false) {
+                                    Text("High")
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                Text((store.exprFormatIndexTileTitle.indices.contains(index) ? store.exprFormatIndexTileTitle[index] : ""))
+                                    .accessibilityIdentifier((store.exprFormatGalleryTileIndex.indices.contains(index) ? store.exprFormatGalleryTileIndex[index] : ""))
                             }
                                 .accessibilityIdentifier(tile.title)
                         }
@@ -606,6 +695,9 @@ struct GalleryScreen: View {
                 ForEach(Array(store.words.enumerated()), id: \.offset) { _, word in
                     Text(word)
                         .accessibilityIdentifier(word)
+                }
+                ForEach(Array(store.words.enumerated()), id: \.offset) { twinRow, word in
+                    Text((store.exprWordLen.indices.contains(twinRow) ? store.exprWordLen[twinRow] : ""))
                 }
                 Text("Loading")
                     .font(Tokens.label)
@@ -651,7 +743,7 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 16)
                     }
                 }
-                if store.strict {
+                if store.exprStrictOpen {
                     ZStack {
                         Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {

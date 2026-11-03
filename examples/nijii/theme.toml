@@ -141,3 +141,88 @@ background = "card"
 border = "border"
 radius = "radius_md"
 padding_x = "md"
+
+# What an element gets when the view doesn't say: nijii's surfaces are the card color with the
+# border color around them, at radius lg; its columns stack flush; its text is body.
+[defaults.Card]
+background = "card"
+border = "border"
+radius = "radius_lg"
+
+[defaults.Column]
+spacing = 0
+
+[defaults.Text]
+style = "body"
+
+# Looks: what an element written `look: name` gets, unless it says otherwise.
+# A transparent tap target (a back chevron, a text link).
+[look.tap]
+background = "clear"
+border = "clear"
+radius = 0
+padding = 0
+rigid = true
+
+# The emergency's dialogs: the overlay behind them, 340 at most, xl from the edges; only their
+# own buttons close them.
+[look.dialog]
+scrim = "overlay"
+max_width = 340
+padding = "xl"
+dismiss_outside = false
+
+[look.dialog_card]
+radius = "radius_xl"
+border = "card"
+padding = "xl"
+spacing = "md"
+align = "center"
+
+[look.dialog_title]
+style = "title"
+color = "text"
+align = "center"
+
+[look.dialog_message]
+style = "modal_text"
+color = "text_secondary"
+align = "center"
+
+[look.dialog_button]
+radius = "radius_md"
+padding_x = "lg"
+padding_y = "md"
+spacing = 0
+align = "center"
+
+# The emergency's countdown card (its color says whether time's up).
+[look.timer]
+radius = "radius_xl"
+shadow = 4
+padding = "xl"
+spacing = "xs"
+align = "center"
+
+# Found and Call 911.
+[look.big_action]
+shadow = 2
+padding_x = "xl"
+padding_y = "lg"
+spacing = 0
+
+# A bordered tile 12 inside: a checklist step, the smaller action buttons.
+[look.tile]
+padding = 13
+spacing = 0
+
+# A step's number in a 32 circle.
+[look.badge]
+size = 32
+radius = "round"
+padding = 0
+
+# A bordered panel: 16 inside the 1 point border.
+[look.panel]
+padding = 17
+spacing = "sm"

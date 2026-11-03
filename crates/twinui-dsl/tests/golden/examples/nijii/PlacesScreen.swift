@@ -20,14 +20,11 @@ final class PlacesStore {
     private(set) var formNotes: String
     private(set) var categories: [Category] = []
     private var categoriesVersion: UInt64 = 0
-    private(set) var empty: Bool
     private(set) var count: String
     private(set) var emptyBody: String
     private(set) var heading: String
     private(set) var formTitle: String
     private(set) var saveWords: String
-    private(set) var isEditing: Bool
-    private(set) var hasDetail: Bool
     private(set) var detailName: String
     private(set) var detailIcon: String
     private(set) var detailCategory: String
@@ -44,6 +41,14 @@ final class PlacesStore {
     private(set) var formRiskIsHigh: Bool
     private(set) var formRiskIsMedium: Bool
     private(set) var formRiskIsLow: Bool
+    private(set) var exprEditingIsSome: Bool
+    private(set) var exprPlacesIsEmpty: Bool
+    private(set) var exprFormatDestinationsItemIndex: [String]
+    private(set) var exprFormatDestinationsItemIndexName: [String]
+    private(set) var exprFormatDestinationsItemIndexEdit: [String]
+    private(set) var exprPlaceAddressIsEmpty: [Bool]
+    private(set) var exprFormatDestinationsItemIndexMaps: [String]
+    private(set) var exprViewingIsSome: Bool
 
     init(model: PlacesModel = PlacesModel.shared()) {
         self.model = model
@@ -54,14 +59,11 @@ final class PlacesStore {
         formReason = model.formReason()
         formDistance = model.formDistance()
         formNotes = model.formNotes()
-        empty = model.empty()
         count = model.count()
         emptyBody = model.emptyBody()
         heading = model.heading()
         formTitle = model.formTitle()
         saveWords = model.saveWords()
-        isEditing = model.isEditing()
-        hasDetail = model.hasDetail()
         detailName = model.detailName()
         detailIcon = model.detailIcon()
         detailCategory = model.detailCategory()
@@ -78,6 +80,14 @@ final class PlacesStore {
         formRiskIsHigh = model.formRiskIsHigh()
         formRiskIsMedium = model.formRiskIsMedium()
         formRiskIsLow = model.formRiskIsLow()
+        exprEditingIsSome = model.exprEditingIsSome()
+        exprPlacesIsEmpty = model.exprPlacesIsEmpty()
+        exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
+        exprFormatDestinationsItemIndexName = model.exprFormatDestinationsItemIndexName()
+        exprFormatDestinationsItemIndexEdit = model.exprFormatDestinationsItemIndexEdit()
+        exprPlaceAddressIsEmpty = model.exprPlaceAddressIsEmpty()
+        exprFormatDestinationsItemIndexMaps = model.exprFormatDestinationsItemIndexMaps()
+        exprViewingIsSome = model.exprViewingIsSome()
         applyPlaces()
         applyCategories()
         model.observe(observer: PlacesObserverRelay { [weak self] names in self?.refresh(names) })
@@ -111,9 +121,6 @@ final class PlacesStore {
                 if formNotes != self.formNotes { self.formNotes = formNotes }
             case "categories":
                 applyCategories()
-            case "empty":
-                let empty = model.empty()
-                if empty != self.empty { self.empty = empty }
             case "count":
                 let count = model.count()
                 if count != self.count { self.count = count }
@@ -129,12 +136,6 @@ final class PlacesStore {
             case "save_words":
                 let saveWords = model.saveWords()
                 if saveWords != self.saveWords { self.saveWords = saveWords }
-            case "is_editing":
-                let isEditing = model.isEditing()
-                if isEditing != self.isEditing { self.isEditing = isEditing }
-            case "has_detail":
-                let hasDetail = model.hasDetail()
-                if hasDetail != self.hasDetail { self.hasDetail = hasDetail }
             case "detail_name":
                 let detailName = model.detailName()
                 if detailName != self.detailName { self.detailName = detailName }
@@ -183,6 +184,30 @@ final class PlacesStore {
             case "form_risk_is_low":
                 let formRiskIsLow = model.formRiskIsLow()
                 if formRiskIsLow != self.formRiskIsLow { self.formRiskIsLow = formRiskIsLow }
+            case "expr_editing_is_some":
+                let exprEditingIsSome = model.exprEditingIsSome()
+                if exprEditingIsSome != self.exprEditingIsSome { self.exprEditingIsSome = exprEditingIsSome }
+            case "expr_places_is_empty":
+                let exprPlacesIsEmpty = model.exprPlacesIsEmpty()
+                if exprPlacesIsEmpty != self.exprPlacesIsEmpty { self.exprPlacesIsEmpty = exprPlacesIsEmpty }
+            case "expr_format_destinations_item_index":
+                let exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
+                if exprFormatDestinationsItemIndex != self.exprFormatDestinationsItemIndex { self.exprFormatDestinationsItemIndex = exprFormatDestinationsItemIndex }
+            case "expr_format_destinations_item_index_name":
+                let exprFormatDestinationsItemIndexName = model.exprFormatDestinationsItemIndexName()
+                if exprFormatDestinationsItemIndexName != self.exprFormatDestinationsItemIndexName { self.exprFormatDestinationsItemIndexName = exprFormatDestinationsItemIndexName }
+            case "expr_format_destinations_item_index_edit":
+                let exprFormatDestinationsItemIndexEdit = model.exprFormatDestinationsItemIndexEdit()
+                if exprFormatDestinationsItemIndexEdit != self.exprFormatDestinationsItemIndexEdit { self.exprFormatDestinationsItemIndexEdit = exprFormatDestinationsItemIndexEdit }
+            case "expr_place_address_is_empty":
+                let exprPlaceAddressIsEmpty = model.exprPlaceAddressIsEmpty()
+                if exprPlaceAddressIsEmpty != self.exprPlaceAddressIsEmpty { self.exprPlaceAddressIsEmpty = exprPlaceAddressIsEmpty }
+            case "expr_format_destinations_item_index_maps":
+                let exprFormatDestinationsItemIndexMaps = model.exprFormatDestinationsItemIndexMaps()
+                if exprFormatDestinationsItemIndexMaps != self.exprFormatDestinationsItemIndexMaps { self.exprFormatDestinationsItemIndexMaps = exprFormatDestinationsItemIndexMaps }
+            case "expr_viewing_is_some":
+                let exprViewingIsSome = model.exprViewingIsSome()
+                if exprViewingIsSome != self.exprViewingIsSome { self.exprViewingIsSome = exprViewingIsSome }
             default:
                 break
             }
@@ -248,7 +273,7 @@ struct PlacesScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
             .overlay {
-                if store.hasDetail {
+                if store.exprViewingIsSome {
                     ZStack {
                         Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { store.model.closeDetail() }
                         VStack(spacing: 0) {
@@ -689,7 +714,7 @@ private struct PlacesPart4: View {
                     Color.clear.frame(height: 12)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if store.isEditing {
+                if store.exprEditingIsSome {
                     VStack(alignment: .leading, spacing: 0) {
                         Color.clear.frame(height: 12)
                         VStack(alignment: .leading, spacing: 0) {
@@ -806,7 +831,7 @@ private struct PlacesPart6: View {
                             .tracking(Tokens.bodyLargeTracking)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier(place.nameTag)
+                            .accessibilityIdentifier((store.exprFormatDestinationsItemIndexName.indices.contains(index) ? store.exprFormatDestinationsItemIndexName[index] : ""))
                         VStack(alignment: .center, spacing: 8) {
                             Image(systemName: "pencil")
                                 .font(.system(size: 18))
@@ -821,7 +846,7 @@ private struct PlacesPart6: View {
                             .onTapGesture { store.model.edit(index: UInt32(index)) }
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier(place.editTag)
+                            .accessibilityIdentifier((store.exprFormatDestinationsItemIndexEdit.indices.contains(index) ? store.exprFormatDestinationsItemIndexEdit[index] : ""))
                     }
                     HStack(spacing: 4) {
                         if place.high {
@@ -871,7 +896,7 @@ private struct PlacesPart6: View {
                             .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.surface))
                             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
                     }
-                    if place.hasAddress {
+                    if !(store.exprPlaceAddressIsEmpty.indices.contains(index) ? store.exprPlaceAddressIsEmpty[index] : false) {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(spacing: 8) {
                                 Image(systemName: "location")
@@ -894,7 +919,7 @@ private struct PlacesPart6: View {
                             .onTapGesture { store.model.maps(index: UInt32(index)) }
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier(place.mapsTag)
+                            .accessibilityIdentifier((store.exprFormatDestinationsItemIndexMaps.indices.contains(index) ? store.exprFormatDestinationsItemIndexMaps[index] : ""))
                     }
                 }
                     .padding(16)
@@ -905,7 +930,7 @@ private struct PlacesPart6: View {
                     .onTapGesture { store.model.view(index: UInt32(index)) }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier(place.tag)
+                    .accessibilityIdentifier((store.exprFormatDestinationsItemIndex.indices.contains(index) ? store.exprFormatDestinationsItemIndex[index] : ""))
                 Color.clear.frame(height: 12)
             }
         }
@@ -937,7 +962,7 @@ private struct PlacesPart7: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 16)
-                if store.empty {
+                if store.exprPlacesIsEmpty {
                     PlacesPart5(store: store)
                 } else {
                     Text(store.count)

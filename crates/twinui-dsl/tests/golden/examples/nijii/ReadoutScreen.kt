@@ -150,10 +150,6 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
     private var contactsVersion: ULong = 0uL
     var photo: String by mutableStateOf(model.photo())
         private set
-    var hasPhoto: Boolean by mutableStateOf(model.hasPhoto())
-        private set
-    var noPhoto: Boolean by mutableStateOf(model.noPhoto())
-        private set
     var script: String by mutableStateOf(model.script())
         private set
     var hasMissing: Boolean by mutableStateOf(model.hasMissing())
@@ -170,35 +166,37 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
         private set
     var dob: String by mutableStateOf(model.dob())
         private set
-    var hasLastSeen: Boolean by mutableStateOf(model.hasLastSeen())
-        private set
     var lastSeenText: String by mutableStateOf(model.lastSeenText())
-        private set
-    var showAppearance: Boolean by mutableStateOf(model.showAppearance())
-        private set
-    var hasChips: Boolean by mutableStateOf(model.hasChips())
         private set
     var needsVehicle: Boolean by mutableStateOf(model.needsVehicle())
         private set
     var vehicleNote: String by mutableStateOf(model.vehicleNote())
         private set
-    var hasMedical: Boolean by mutableStateOf(model.hasMedical())
-        private set
-    var hasCommunication: Boolean by mutableStateOf(model.hasCommunication())
-        private set
     var hasHotline: Boolean by mutableStateOf(model.hasHotline())
         private set
     var hotline: String by mutableStateOf(model.hotline())
-        private set
-    var showDevices: Boolean by mutableStateOf(model.showDevices())
-        private set
-    var hasContacts: Boolean by mutableStateOf(model.hasContacts())
         private set
     var silverBody: String by mutableStateOf(model.silverBody())
         private set
     var copiedIsScript: Boolean by mutableStateOf(model.copiedIsScript())
         private set
     var copiedIsAll: Boolean by mutableStateOf(model.copiedIsAll())
+        private set
+    var exprSelfPhotoIsEmpty: Boolean by mutableStateOf(model.exprSelfPhotoIsEmpty())
+        private set
+    var exprLastSeenIsSome: Boolean by mutableStateOf(model.exprLastSeenIsSome())
+        private set
+    var exprChipsIsEmptyMarksIsEmpty: Boolean by mutableStateOf(model.exprChipsIsEmptyMarksIsEmpty())
+        private set
+    var exprChipsIsEmpty: Boolean by mutableStateOf(model.exprChipsIsEmpty())
+        private set
+    var exprMedicalIsEmpty: Boolean by mutableStateOf(model.exprMedicalIsEmpty())
+        private set
+    var exprCommunicationIsEmpty: Boolean by mutableStateOf(model.exprCommunicationIsEmpty())
+        private set
+    var exprDevicesIsEmptySelfHasHotline: Boolean by mutableStateOf(model.exprDevicesIsEmptySelfHasHotline())
+        private set
+    var exprContactsIsEmpty: Boolean by mutableStateOf(model.exprContactsIsEmpty())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -385,8 +383,6 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
                 "devices" -> applyDevices()
                 "contacts" -> applyContacts()
                 "photo" -> this.photo = model.photo()
-                "has_photo" -> this.hasPhoto = model.hasPhoto()
-                "no_photo" -> this.noPhoto = model.noPhoto()
                 "script" -> this.script = model.script()
                 "has_missing" -> this.hasMissing = model.hasMissing()
                 "missing" -> this.missing = model.missing()
@@ -395,21 +391,22 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
                 "goes_by" -> this.goesBy = model.goesBy()
                 "has_dob" -> this.hasDob = model.hasDob()
                 "dob" -> this.dob = model.dob()
-                "has_last_seen" -> this.hasLastSeen = model.hasLastSeen()
                 "last_seen_text" -> this.lastSeenText = model.lastSeenText()
-                "show_appearance" -> this.showAppearance = model.showAppearance()
-                "has_chips" -> this.hasChips = model.hasChips()
                 "needs_vehicle" -> this.needsVehicle = model.needsVehicle()
                 "vehicle_note" -> this.vehicleNote = model.vehicleNote()
-                "has_medical" -> this.hasMedical = model.hasMedical()
-                "has_communication" -> this.hasCommunication = model.hasCommunication()
                 "has_hotline" -> this.hasHotline = model.hasHotline()
                 "hotline" -> this.hotline = model.hotline()
-                "show_devices" -> this.showDevices = model.showDevices()
-                "has_contacts" -> this.hasContacts = model.hasContacts()
                 "silver_body" -> this.silverBody = model.silverBody()
                 "copied_is_script" -> this.copiedIsScript = model.copiedIsScript()
                 "copied_is_all" -> this.copiedIsAll = model.copiedIsAll()
+                "expr_self_photo_is_empty" -> this.exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
+                "expr_last_seen_is_some" -> this.exprLastSeenIsSome = model.exprLastSeenIsSome()
+                "expr_chips_is_empty_marks_is_empty" -> this.exprChipsIsEmptyMarksIsEmpty = model.exprChipsIsEmptyMarksIsEmpty()
+                "expr_chips_is_empty" -> this.exprChipsIsEmpty = model.exprChipsIsEmpty()
+                "expr_medical_is_empty" -> this.exprMedicalIsEmpty = model.exprMedicalIsEmpty()
+                "expr_communication_is_empty" -> this.exprCommunicationIsEmpty = model.exprCommunicationIsEmpty()
+                "expr_devices_is_empty_self_has_hotline" -> this.exprDevicesIsEmptySelfHasHotline = model.exprDevicesIsEmptySelfHasHotline()
+                "expr_contacts_is_empty" -> this.exprContactsIsEmpty = model.exprContactsIsEmpty()
             }
         }
     }
@@ -661,7 +658,7 @@ private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
                 modifier = Modifier.weight(1f),
             )
         }
-        if (store.hasChips) {
+        if (!store.exprChipsIsEmpty) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1128,7 +1125,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (store.hasPhoto) {
+                if (!store.exprSelfPhotoIsEmpty) {
                     Column(
                         modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(0.dp, Tokens.clear, RoundedCornerShape(8.dp)).padding(0.dp),
                         verticalArrangement = Arrangement.Center,
@@ -1141,7 +1138,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                         )
                     }
                 }
-                if (store.noPhoto) {
+                if (store.exprSelfPhotoIsEmpty) {
                     Column(
                         modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(8.dp)).padding(0.dp),
                         verticalArrangement = Arrangement.Center,
@@ -1158,10 +1155,10 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 ReadoutPart3(store)
             }
         }
-        if (store.hasLastSeen) {
+        if (store.exprLastSeenIsSome) {
             ReadoutPart4(store)
         }
-        if (store.showAppearance) {
+        if (store.exprChipsIsEmptyMarksIsEmpty) {
             ReadoutPart5(store)
         }
         Column(
@@ -1187,16 +1184,16 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 )
             }
         }
-        if (store.hasMedical) {
+        if (!store.exprMedicalIsEmpty) {
             ReadoutPart6(store)
         }
-        if (store.hasCommunication) {
+        if (!store.exprCommunicationIsEmpty) {
             ReadoutPart7(store)
         }
-        if (store.showDevices) {
+        if (store.exprDevicesIsEmptySelfHasHotline) {
             ReadoutPart8(store)
         }
-        if (store.hasContacts) {
+        if (!store.exprContactsIsEmpty) {
             Column(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

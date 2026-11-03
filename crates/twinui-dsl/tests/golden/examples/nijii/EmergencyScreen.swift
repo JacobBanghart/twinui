@@ -19,21 +19,23 @@ final class EmergencyStore {
     private(set) var timerHint: String
     private(set) var progress: Double
     private(set) var progressText: String
-    private(set) var checklistCount: String
-    private(set) var hasDirection: Bool
     private(set) var directionText: String
     private(set) var wearingHint: String
     private(set) var callWords: String
     private(set) var tips: String
-    private(set) var modalFound: Bool
-    private(set) var modalLeave: Bool
-    private(set) var modalCatchUp: Bool
-    private(set) var catchUpExpired: Bool
-    private(set) var modalInfo: Bool
     private(set) var catchUpTitle: String
     private(set) var catchUpBody: String
     private(set) var infoTitle: String
     private(set) var infoMessage: String
+    private(set) var exprSelfDirectionIsSome: Bool
+    private(set) var exprFormatStepsIterFilterSSChecked: String
+    private(set) var exprFormatEmergencyStepStepId: [String]
+    private(set) var exprStepHintIsEmpty: [Bool]
+    private(set) var exprModalFound: Bool
+    private(set) var exprModalLeave: Bool
+    private(set) var exprModalCatchUpWarningModal: Bool
+    private(set) var exprModalCatchUpExpired: Bool
+    private(set) var exprModalNoContactsModalSmsError: Bool
 
     init(model: EmergencyModel = EmergencyModel.shared()) {
         self.model = model
@@ -45,21 +47,23 @@ final class EmergencyStore {
         timerHint = model.timerHint()
         progress = model.progress()
         progressText = model.progressText()
-        checklistCount = model.checklistCount()
-        hasDirection = model.hasDirection()
         directionText = model.directionText()
         wearingHint = model.wearingHint()
         callWords = model.callWords()
         tips = model.tips()
-        modalFound = model.modalFound()
-        modalLeave = model.modalLeave()
-        modalCatchUp = model.modalCatchUp()
-        catchUpExpired = model.catchUpExpired()
-        modalInfo = model.modalInfo()
         catchUpTitle = model.catchUpTitle()
         catchUpBody = model.catchUpBody()
         infoTitle = model.infoTitle()
         infoMessage = model.infoMessage()
+        exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
+        exprFormatStepsIterFilterSSChecked = model.exprFormatStepsIterFilterSSChecked()
+        exprFormatEmergencyStepStepId = model.exprFormatEmergencyStepStepId()
+        exprStepHintIsEmpty = model.exprStepHintIsEmpty()
+        exprModalFound = model.exprModalFound()
+        exprModalLeave = model.exprModalLeave()
+        exprModalCatchUpWarningModal = model.exprModalCatchUpWarningModal()
+        exprModalCatchUpExpired = model.exprModalCatchUpExpired()
+        exprModalNoContactsModalSmsError = model.exprModalNoContactsModalSmsError()
         applySteps()
         model.observe(observer: EmergencyObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -93,12 +97,6 @@ final class EmergencyStore {
             case "progress_text":
                 let progressText = model.progressText()
                 if progressText != self.progressText { self.progressText = progressText }
-            case "checklist_count":
-                let checklistCount = model.checklistCount()
-                if checklistCount != self.checklistCount { self.checklistCount = checklistCount }
-            case "has_direction":
-                let hasDirection = model.hasDirection()
-                if hasDirection != self.hasDirection { self.hasDirection = hasDirection }
             case "direction_text":
                 let directionText = model.directionText()
                 if directionText != self.directionText { self.directionText = directionText }
@@ -111,21 +109,6 @@ final class EmergencyStore {
             case "tips":
                 let tips = model.tips()
                 if tips != self.tips { self.tips = tips }
-            case "modal_found":
-                let modalFound = model.modalFound()
-                if modalFound != self.modalFound { self.modalFound = modalFound }
-            case "modal_leave":
-                let modalLeave = model.modalLeave()
-                if modalLeave != self.modalLeave { self.modalLeave = modalLeave }
-            case "modal_catch_up":
-                let modalCatchUp = model.modalCatchUp()
-                if modalCatchUp != self.modalCatchUp { self.modalCatchUp = modalCatchUp }
-            case "catch_up_expired":
-                let catchUpExpired = model.catchUpExpired()
-                if catchUpExpired != self.catchUpExpired { self.catchUpExpired = catchUpExpired }
-            case "modal_info":
-                let modalInfo = model.modalInfo()
-                if modalInfo != self.modalInfo { self.modalInfo = modalInfo }
             case "catch_up_title":
                 let catchUpTitle = model.catchUpTitle()
                 if catchUpTitle != self.catchUpTitle { self.catchUpTitle = catchUpTitle }
@@ -138,6 +121,33 @@ final class EmergencyStore {
             case "info_message":
                 let infoMessage = model.infoMessage()
                 if infoMessage != self.infoMessage { self.infoMessage = infoMessage }
+            case "expr_self_direction_is_some":
+                let exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
+                if exprSelfDirectionIsSome != self.exprSelfDirectionIsSome { self.exprSelfDirectionIsSome = exprSelfDirectionIsSome }
+            case "expr_format_steps_iter_filter_s_s_checked":
+                let exprFormatStepsIterFilterSSChecked = model.exprFormatStepsIterFilterSSChecked()
+                if exprFormatStepsIterFilterSSChecked != self.exprFormatStepsIterFilterSSChecked { self.exprFormatStepsIterFilterSSChecked = exprFormatStepsIterFilterSSChecked }
+            case "expr_format_emergency_step_step_id":
+                let exprFormatEmergencyStepStepId = model.exprFormatEmergencyStepStepId()
+                if exprFormatEmergencyStepStepId != self.exprFormatEmergencyStepStepId { self.exprFormatEmergencyStepStepId = exprFormatEmergencyStepStepId }
+            case "expr_step_hint_is_empty":
+                let exprStepHintIsEmpty = model.exprStepHintIsEmpty()
+                if exprStepHintIsEmpty != self.exprStepHintIsEmpty { self.exprStepHintIsEmpty = exprStepHintIsEmpty }
+            case "expr_modal_found":
+                let exprModalFound = model.exprModalFound()
+                if exprModalFound != self.exprModalFound { self.exprModalFound = exprModalFound }
+            case "expr_modal_leave":
+                let exprModalLeave = model.exprModalLeave()
+                if exprModalLeave != self.exprModalLeave { self.exprModalLeave = exprModalLeave }
+            case "expr_modal_catch_up_warning_modal":
+                let exprModalCatchUpWarningModal = model.exprModalCatchUpWarningModal()
+                if exprModalCatchUpWarningModal != self.exprModalCatchUpWarningModal { self.exprModalCatchUpWarningModal = exprModalCatchUpWarningModal }
+            case "expr_modal_catch_up_expired":
+                let exprModalCatchUpExpired = model.exprModalCatchUpExpired()
+                if exprModalCatchUpExpired != self.exprModalCatchUpExpired { self.exprModalCatchUpExpired = exprModalCatchUpExpired }
+            case "expr_modal_no_contacts_modal_sms_error":
+                let exprModalNoContactsModalSmsError = model.exprModalNoContactsModalSmsError()
+                if exprModalNoContactsModalSmsError != self.exprModalNoContactsModalSmsError { self.exprModalNoContactsModalSmsError = exprModalNoContactsModalSmsError }
             default:
                 break
             }
@@ -189,7 +199,7 @@ struct EmergencyScreen: View {
             .background(Tokens.background)
             .accessibilityIdentifier("emergency-screen")
             .overlay {
-                if store.modalFound {
+                if store.exprModalFound {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
@@ -199,7 +209,7 @@ struct EmergencyScreen: View {
                             .padding(.horizontal, 24)
                     }
                 }
-                if store.modalLeave {
+                if store.exprModalLeave {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
@@ -209,7 +219,7 @@ struct EmergencyScreen: View {
                             .padding(.horizontal, 24)
                     }
                 }
-                if store.modalCatchUp {
+                if store.exprModalCatchUpWarningModal {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
@@ -556,7 +566,7 @@ private struct EmergencyPart5: View {
                     .onTapGesture { store.model.toggle(index: UInt32(index)) }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier(step.tag)
+                    .accessibilityIdentifier((store.exprFormatEmergencyStepStepId.indices.contains(index) ? store.exprFormatEmergencyStepStepId[index] : ""))
             } else {
                 if step.urgent {
                     VStack(alignment: .leading, spacing: 0) {
@@ -594,7 +604,7 @@ private struct EmergencyPart5: View {
                                     .font(Tokens.stepText)
                                     .foregroundStyle(Tokens.textSecondary)
                                     .tracking(Tokens.stepTextTracking)
-                                if step.hasHint {
+                                if !(store.exprStepHintIsEmpty.indices.contains(index) ? store.exprStepHintIsEmpty[index] : false) {
                                     Text(step.hint)
                                         .font(Tokens.caption)
                                         .foregroundStyle(Tokens.primary600)
@@ -613,7 +623,7 @@ private struct EmergencyPart5: View {
                         .onTapGesture { store.model.toggle(index: UInt32(index)) }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier(step.tag)
+                        .accessibilityIdentifier((store.exprFormatEmergencyStepStepId.indices.contains(index) ? store.exprFormatEmergencyStepStepId[index] : ""))
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .top, spacing: 12) {
@@ -637,7 +647,7 @@ private struct EmergencyPart5: View {
                                     .font(Tokens.stepText)
                                     .foregroundStyle(Tokens.textSecondary)
                                     .tracking(Tokens.stepTextTracking)
-                                if step.hasHint {
+                                if !(store.exprStepHintIsEmpty.indices.contains(index) ? store.exprStepHintIsEmpty[index] : false) {
                                     Text(step.hint)
                                         .font(Tokens.caption)
                                         .foregroundStyle(Tokens.primary600)
@@ -671,7 +681,7 @@ private struct EmergencyPart5: View {
                         .onTapGesture { store.model.toggle(index: UInt32(index)) }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier(step.tag)
+                        .accessibilityIdentifier((store.exprFormatEmergencyStepStepId.indices.contains(index) ? store.exprFormatEmergencyStepStepId[index] : ""))
                 }
             }
         }
@@ -686,7 +696,7 @@ private struct EmergencyPart6: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 EmergencyPart2(store: store)
-                if store.hasDirection {
+                if store.exprSelfDirectionIsSome {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(store.directionText)
                             .font(Tokens.bodyBold)
@@ -709,7 +719,7 @@ private struct EmergencyPart6: View {
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.titleTracking)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(store.checklistCount)
+                        Text(store.exprFormatStepsIterFilterSSChecked)
                             .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.textSecondary)
                             .tracking(Tokens.bodyBoldTracking)
@@ -882,7 +892,7 @@ private struct EmergencyPart9: View {
                 .tracking(Tokens.modalTextTracking)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-            if store.catchUpExpired {
+            if store.exprModalCatchUpExpired {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "common:ok"))
                         .font(Tokens.bodyBold)
@@ -928,7 +938,7 @@ private struct EmergencyPart10: View {
     var store: EmergencyStore
 
     var body: some View {
-        if store.modalInfo {
+        if store.exprModalNoContactsModalSmsError {
             ZStack {
                 Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                 VStack(spacing: 0) {

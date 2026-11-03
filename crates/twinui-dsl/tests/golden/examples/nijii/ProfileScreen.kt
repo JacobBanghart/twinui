@@ -177,13 +177,9 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
     var mobilityOptions: List<MobilityChoice> by mutableStateOf(emptyList())
         private set
     private var mobilityOptionsVersion: ULong = 0uL
-    var otherChosen: Boolean by mutableStateOf(model.otherChosen())
-        private set
     var photo: String by mutableStateOf(model.photo())
         private set
     var hasPhoto: Boolean by mutableStateOf(model.hasPhoto())
-        private set
-    var noPhoto: Boolean by mutableStateOf(model.noPhoto())
         private set
     var expandedIsPersonal: Boolean by mutableStateOf(model.expandedIsPersonal())
         private set
@@ -198,6 +194,8 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
     var expandedIsCommunication: Boolean by mutableStateOf(model.expandedIsCommunication())
         private set
     var expandedIsDevices: Boolean by mutableStateOf(model.expandedIsDevices())
+        private set
+    var exprMobilityIterAnyMMOther: Boolean by mutableStateOf(model.exprMobilityIterAnyMMOther())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -266,10 +264,8 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
                 "form_medic_alert_hotline" -> this.formMedicAlertHotline = model.formMedicAlertHotline()
                 "mobility_other" -> this.mobilityOther = model.mobilityOther()
                 "mobility_options" -> applyMobilityOptions()
-                "other_chosen" -> this.otherChosen = model.otherChosen()
                 "photo" -> this.photo = model.photo()
                 "has_photo" -> this.hasPhoto = model.hasPhoto()
-                "no_photo" -> this.noPhoto = model.noPhoto()
                 "expanded_is_personal" -> this.expandedIsPersonal = model.expandedIsPersonal()
                 "expanded_is_medical" -> this.expandedIsMedical = model.expandedIsMedical()
                 "form_dominant_hand_is_left" -> this.formDominantHandIsLeft = model.formDominantHandIsLeft()
@@ -277,6 +273,7 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
                 "form_dominant_hand_is_unknown" -> this.formDominantHandIsUnknown = model.formDominantHandIsUnknown()
                 "expanded_is_communication" -> this.expandedIsCommunication = model.expandedIsCommunication()
                 "expanded_is_devices" -> this.expandedIsDevices = model.expandedIsDevices()
+                "expr_mobility_iter_any_m_m_other" -> this.exprMobilityIterAnyMMOther = model.exprMobilityIterAnyMMOther()
             }
         }
     }
@@ -385,7 +382,7 @@ private fun ColumnScope.ProfilePart2(store: ProfileStore) {
                 modifier = Modifier.size(120.dp).testTag("profile-photo").clip(CircleShape),
             )
         }
-        if (store.noPhoto) {
+        if (!store.hasPhoto) {
             Column(
                 modifier = Modifier.size(120.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))).padding(0.dp),
                 verticalArrangement = Arrangement.Center,
@@ -972,7 +969,7 @@ private fun ColumnScope.ProfilePart10(store: ProfileStore) {
                 }
             }
         }
-        if (store.otherChosen) {
+        if (store.exprMobilityIterAnyMMOther) {
             Spacer(Modifier.height(8.dp))
             BasicTextField(
                 value = store.mobilityOther,

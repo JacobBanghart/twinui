@@ -1,0 +1,116 @@
+error: no field `dominant_hnd` on Emergency; did you mean `dominant_hand`? (available: active, ended, steps, wearing, show_wearing, seconds_left, stopped, name, techniques, dominant_hand, places, modal); anything else an expression names needs its path (`crate::dominant_hnd`)
+   --> examples/nijii/src/emergency.rs:430:20
+    |
+430 |                 if dominant_hnd.is_some() {
+    |                    ^^^^^^^^^^^^
+
+error: `expired` is a method of Emergency: call it as `self.expired()`
+   --> examples/nijii/src/emergency.rs:458:24
+    |
+458 |                     if expired && seconds_left > 0 {
+    |                        ^^^^^^^
+
+warning: unused import: `nijii_core::clock::AppClock`
+ --> examples/nijii/src/emergency.rs:7:5
+  |
+7 | use nijii_core::clock::AppClock;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `ActiveEmergency` and `self`
+ --> examples/nijii/src/emergency.rs:8:29
+  |
+8 | use nijii_core::emergency::{self, ActiveEmergency, CountdownAlert};
+  |                             ^^^^  ^^^^^^^^^^^^^^^
+
+warning: unused import: `serde_json::json`
+  --> examples/nijii/src/emergency.rs:10:5
+   |
+10 | use serde_json::json;
+   |     ^^^^^^^^^^^^^^^^
+
+warning: unused imports: `DialTarget`, `SmsResult`, `emergency_ended_properties`, and `sms_result_properties`
+  --> examples/nijii/src/emergency.rs:12:26
+   |
+12 | use nijii_core::alerts::{emergency_ended_properties, sms_result_properties, DialTarget, SmsResult};
+   |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `nijii_core::analytics::Analytics`
+  --> examples/nijii/src/emergency.rs:13:5
+   |
+13 | use nijii_core::analytics::Analytics;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Event` and `self`
+  --> examples/nijii/src/emergency.rs:15:24
+   |
+15 | use crate::analytics::{self, Event};
+   |                        ^^^^  ^^^^^
+
+warning: unused imports: `away`, `local_time`, `store`, `tr`, `translator`, and `trv`
+  --> examples/nijii/src/emergency.rs:16:13
+   |
+16 | use crate::{away, local_time, store, tr, translator, trv};
+   |             ^^^^  ^^^^^^^^^^  ^^^^^  ^^  ^^^^^^^^^^  ^^^
+
+error[E0599]: no method named `is_sme` found for reference `&Option<ContactEntity>` in the current scope
+   --> examples/nijii/src/contacts.rs:345:32
+    |
+345 |                     if editing.is_sme() {
+    |                                ^^^^^^
+    |
+help: there is a method `is_some` with a similar name
+    |
+345 |                     if editing.is_some() {
+    |                                    +
+
+error[E0308]: mismatched types
+   --> examples/nijii/src/contacts.rs:353:24
+    |
+353 |                     if contacts.len() {
+    |                        --------^^^^^^
+    |                        |
+    |                        expected `bool`, found `usize`
+    |                        expected `bool` because of return type
+
+error[E0277]: a view can't show `bool` as text
+   --> examples/nijii/src/contacts.rs:369:30
+    |
+369 |                         Text(editing.is_some(), color: text_secondary)
+    |                              -------^^^^^^^^^^
+    |                              |
+    |                              Text shows a String, &str, char, number, or an Option of one
+    |                              required by a bound introduced by this call
+    |
+    = help: the trait `twinui::__private::ViewText` is not implemented for `bool`
+    = note: make words of it in the expression: `format!("…", …)`, `.to_string()`, or one of its fields
+    = help: the following other types implement trait `twinui::__private::ViewText`:
+              &T
+              Cow<'_, str>
+              Option<T>
+              char
+              f32
+              f64
+              i128
+              i16
+            and 12 others
+note: required by a bound in `twinui::__private::view_text`
+   --> crates/twinui/src/lib.rs:42:25
+    |
+ 42 |     pub fn view_text<T: ViewText + ?Sized>(value: &T) -> String {
+    |                         ^^^^^^^^ required by this bound in `view_text`
+
+error[E0308]: mismatched types
+   --> examples/nijii/src/contacts.rs:385:52
+    |
+385 | ...                   if contact.name.len() { Spacer(size: 1) }
+    |                          -------^^^^^^^^^^^
+    |                          |
+    |                          expected `bool`, found `usize`
+    |                          expected `bool` because of return type
+
+Some errors have detailed explanations: E0277, E0308, E0599.
+For more information about an error, try `rustc --explain E0277`.
+warning: `nijii` (lib) generated 7 warnings
+error: could not compile `nijii` (lib) due to 6 previous errors; 7 warnings emitted
