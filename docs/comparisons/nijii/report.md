@@ -250,6 +250,12 @@ rust-port run's emulator reached 31 GB. Phones don't do this: it's the CPU rende
   Android 13+ the countdown's alerts had no permission. It asks once on Home after onboarding,
   outside test builds, as nijii does, and the answer goes to nijii-core.
 - **Upgrade and gesture tests:** run, above.
+- **The visual gaps:** the empty photo circles' dashed border (`Card(border_style: dashed)`);
+  the countdown's alerts vibrate (twinui-haptics: a new search, opening an expired one, each
+  alert on the screen or caught up); Home's active button sweeps with the idle red as the
+  window runs out (`Card(progress:)`); dates in the phone's locale
+  (`twinui::platform::format_date`, ICU skeletons, as nijii's); Welcome's scroll hint goes once
+  the content scrolls (`Scroll(scrolled:)`).
 
 ## Found in the hand-written app
 
@@ -262,8 +268,8 @@ rust-port run's emulator reached 31 GB. Phones don't do this: it's the CPU rende
 
 - **iOS: never compiled** (the Mac was offline for the whole port). The Swift is generated and
   was reviewed by reading, not by building. That includes this round's: the message sheet,
-  the date sheet, the appearance override, reorder, PostHog through a Swift package.
-- Visual: the dashed photo circle, vibration for in-app alerts, the active button's sweep
-  fill, locale date formats (twinui shows US formats), hiding the Welcome scroll hint after a
-  scroll, a tap outside an emergency dialog closes it.
+  the date sheet, the appearance override, reorder, PostHog through a Swift package, and the
+  visual gaps' (the dashed border, the sweep, `twinScrolled`, twinui-haptics, the date
+  formatter).
+- Visual: a tap outside an emergency dialog closes it.
 - The rest of the plumbing above (form records, choice comparisons) is still written out.
