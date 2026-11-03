@@ -43,9 +43,17 @@ pub fn emit(screen: &Screen) -> TokenStream {
     });
 
     // Every value the native stores show, taken before and after an action, so they're told
-    // exactly which changed.
+    // exactly which changed. Lists aren't in it: each has a shadow (twinui::list) that finds
+    // the rows that changed without cloning the whole list.
     let snapshot = format_ident!("{}Snapshot", name);
-    let snapshot_fields = screen.fields.iter().map(|f| (f.name.clone(), f.ty)).chain(screen.getters.iter().map(|g| (g.name.clone(), g.ty)));
+    let lists = format_ident!("{}Lists", name);
+    let list_fields: Vec<_> = screen.fields.iter().filter(|f| f.ty.is_list()).collect();
+    let snapshot_fields = screen
+        .fields
+        .iter()
+        .filter(|f| !f.ty.is_list())
+        .map(|f| (f.name.clone(), f.ty))
+        .chain(screen.getters.iter().map(|g| (g.name.clone(), g.ty)));
     let snapshot_decls = snapshot_fields.clone().map(|(field, ty)| {
         let ty = rust_type(ty, screen);
         quote!(#field: #ty,)
@@ -53,6 +61,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let snapshot_takes = screen
         .fields
         .iter()
+        .filter(|f| !f.ty.is_list())
         .map(|f| {
             let (field, path) = (&f.name, &f.path);
             quote!(#field: ::std::clone::Clone::clone(&state.#(#path).*),)
@@ -62,11 +71,74 @@ pub fn emit(screen: &Screen) -> TokenStream {
             let value = read_getter(g);
             quote!(#getter: #value,)
         }));
-    let snapshot_diffs = snapshot_fields.map(|(field, _)| {
-        let label = field.to_string();
+    // In the order they're declared, fields then getters, as the stores are told.
+    let snapshot_diffs = screen
+        .fields
+        .iter()
+        .map(|f| (f.name.clone(), Some(&f.path), f.ty))
+        .chain(screen.getters.iter().map(|g| (g.name.clone(), None, g.ty)))
+        .map(|(field, path, ty)| {
+            let label = field.to_string();
+            let differs = match path {
+                Some(path) if ty.is_list() => quote!(lists.#field.sync(&state.#(#path).*)),
+                _ => quote!(self.#field != before.#field),
+            };
+            quote! {
+                if #differs {
+                    changed.push(::std::string::String::from(#label));
+                }
+            }
+        });
+    let list_decls = list_fields.iter().map(|f| {
+        let (field, ty) = (&f.name, list_item_type(f.ty, screen));
+        quote!(#field: ::twinui::list::Shadow<#ty>,)
+    });
+    let list_inits = list_fields.iter().map(|f| {
+        let (field, path) = (&f.name, &f.path);
+        quote!(#field: ::twinui::list::Shadow::new(&state.#(#path).*),)
+    });
+    // A list's changes as UniFFI records: the splices and the rows they insert.
+    let splice = format_ident!("{}Splice", name);
+    let splice_record = (!list_fields.is_empty()).then(|| {
         quote! {
-            if self.#field != before.#field {
-                changed.push(::std::string::String::from(#label));
+            /// Replace `remove` items at `at` with the patch's next `insert` items.
+            #[derive(::uniffi::Record)]
+            pub struct #splice {
+                pub at: u32,
+                pub remove: u32,
+                pub insert: u32,
+            }
+        }
+    });
+    let patch_records = list_fields.iter().map(|f| {
+        let patch = patch_type(name, &f.name);
+        let ty = list_item_type(f.ty, screen);
+        quote! {
+            /// What takes a store's copy of the list to the current version; `reset`: replace
+            /// it all with `items`.
+            #[derive(::uniffi::Record)]
+            pub struct #patch {
+                pub version: u64,
+                pub reset: bool,
+                pub splices: ::std::vec::Vec<#splice>,
+                pub items: ::std::vec::Vec<#ty>,
+            }
+        }
+    });
+    let patch_methods = list_fields.iter().map(|f| {
+        let field = &f.name;
+        let method = format_ident!("{}_patch", field);
+        let patch = patch_type(name, field);
+        quote! {
+            /// The rows that changed since the store's `have` (0: everything).
+            pub fn #method(&self, have: u64) -> #patch {
+                let patch = self.lists.lock().unwrap_or_else(#private::PoisonError::into_inner).#field.patch(have);
+                #patch {
+                    version: patch.version,
+                    reset: patch.reset,
+                    splices: patch.splices.into_iter().map(|s| #splice { at: s.at, remove: s.remove, insert: s.insert }).collect(),
+                    items: patch.items,
+                }
             }
         }
     });
@@ -232,6 +304,8 @@ pub fn emit(screen: &Screen) -> TokenStream {
         #item_struct
 
         #(#records)*
+        #splice_record
+        #(#patch_records)*
 
         #item_impl
 
@@ -255,11 +329,23 @@ pub fn emit(screen: &Screen) -> TokenStream {
                 Self { #(#snapshot_takes)* }
             }
 
-            #[allow(unused_mut)]
-            fn changed_since(&self, before: &Self) -> ::std::vec::Vec<::std::string::String> {
+            #[allow(unused_mut, unused_variables)]
+            fn changed_since(&self, before: &Self, state: &#name, lists: &mut #lists) -> ::std::vec::Vec<::std::string::String> {
                 let mut changed = ::std::vec::Vec::new();
                 #(#snapshot_diffs)*
                 changed
+            }
+        }
+
+        /// Each list the view shows, as the native stores last saw it.
+        struct #lists {
+            #(#list_decls)*
+        }
+
+        impl #lists {
+            #[allow(unused_variables)]
+            fn new(state: &#name) -> Self {
+                Self { #(#list_inits)* }
             }
         }
 
@@ -267,6 +353,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         #[derive(::uniffi::Object)]
         pub struct #model {
             state: #private::Arc<#private::Mutex<#name>>,
+            lists: #private::Mutex<#lists>,
             observers: #private::Mutex<::std::vec::Vec<#private::Arc<dyn #observer>>>,
             #(#canvas_fields)*
         }
@@ -281,7 +368,8 @@ pub fn emit(screen: &Screen) -> TokenStream {
                     let mut state = self.state.lock().unwrap_or_else(#private::PoisonError::into_inner);
                     let before = #snapshot::take(&state);
                     f(&mut state);
-                    #snapshot::take(&state).changed_since(&before)
+                    let mut lists = self.lists.lock().unwrap_or_else(#private::PoisonError::into_inner);
+                    #snapshot::take(&state).changed_since(&before, &state, &mut lists)
                 };
                 // Outside the state lock: observers read the state back.
                 let observers = self.observers.lock().unwrap_or_else(#private::PoisonError::into_inner).clone();
@@ -326,8 +414,11 @@ pub fn emit(screen: &Screen) -> TokenStream {
             /// A model of its own (tests); the app's screens use [`Self::shared`].
             #[uniffi::constructor]
             pub fn new() -> #private::Arc<Self> {
-                let state = #private::Arc::new(#private::Mutex::new(<#name as ::std::default::Default>::default()));
+                let initial = <#name as ::std::default::Default>::default();
+                let lists = #private::Mutex::new(#lists::new(&initial));
+                let state = #private::Arc::new(#private::Mutex::new(initial));
                 #private::Arc::new(Self {
+                    lists,
                     #(#canvas_inits)*
                     state,
                     observers: #private::Mutex::new(::std::vec::Vec::new()),
@@ -339,6 +430,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
             }
 
             #(#field_methods)*
+            #(#patch_methods)*
             #(#getter_methods)*
             #(#action_methods)*
             #(#canvas_accessors)*
@@ -372,6 +464,22 @@ fn rust_type(ty: ValueType, screen: &Screen) -> TokenStream {
         ValueType::Double => quote!(f64),
         ValueType::StringList => quote!(::std::vec::Vec<::std::string::String>),
     }
+}
+
+/// The type of a list's items.
+fn list_item_type(ty: ValueType, screen: &Screen) -> TokenStream {
+    match ty {
+        ValueType::RecordList(record) => {
+            let name = &screen.records[record].name;
+            quote!(#name)
+        }
+        _ => quote!(::std::string::String),
+    }
+}
+
+/// `NotesNotesPatch`: the screen's name and the field's, in Pascal case.
+fn patch_type(screen: &syn::Ident, field: &syn::Ident) -> syn::Ident {
+    format_ident!("{}{}Patch", screen, crate::text::pascal(&field.to_string()))
 }
 
 fn derives_default(item: &syn::ItemStruct) -> bool {

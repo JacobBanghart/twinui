@@ -483,3 +483,13 @@ fn a_held_record_cant_be_listed() {
     });
     assert!(message.contains("Form is held whole by `form`, so it stays in Rust; `forms` can't list it"), "{message}");
 }
+
+#[test]
+fn list_key_must_be_a_string_or_int_field_of_the_row() {
+    let message = errors(quote! {
+        struct S { rows: Vec<Row> }
+        struct Row { id: String, done: bool }
+        view { List(rows, key: done) |row| { Text(row.id) } }
+    });
+    assert!(message.contains("`key:` names a String or i32 field of the List's record, and `done` isn't one"), "{message}");
+}
