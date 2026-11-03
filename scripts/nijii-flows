@@ -8,7 +8,10 @@
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 NIJII="${NIJII:-$HOME/github/nijii-rust}"
-out="$root/target/nijii-flows"
+# PORT runs them on another emulator (scripts/flow-emulator), beside one on 5580; OUT moves the results.
+PORT="${PORT:-5580}"; export PORT
+serial="emulator-$PORT"
+out="${OUT:-$root/target/nijii-flows$([ "$PORT" = 5580 ] || echo "-$PORT")}"
 mkdir -p "$out"
 if [ $# -gt 0 ]; then
   flows=("$@")
@@ -21,15 +24,15 @@ table="$out/results.md"
 printf '| flow | result | seconds |\n|---|---|---|\n' > "$table"
 for flow in "${flows[@]}"; do
   "$root/scripts/flow-emulator" > "$out/$flow.setup.txt" 2>&1
-  timeout 30 "$ADB" -s emulator-5580 logcat -c >/dev/null 2>&1
+  timeout 30 "$ADB" -s "$serial" logcat -c >/dev/null 2>&1
   start=$(date +%s)
-  (cd "$NIJII" && timeout 1200 mise exec -- maestro --device emulator-5580 test --no-ansi "maestro/flows/$flow.yaml") \
+  (cd "$NIJII" && timeout 1200 mise exec -- maestro --device "$serial" test --no-ansi "maestro/flows/$flow.yaml") \
     > "$out/$flow.txt" 2>&1
   code=$?
   # What the app logged (twinui's tag: Rust's log, e.g. nijii's analytics events in a debug build).
-  timeout 60 "$ADB" -s emulator-5580 logcat -d -s twinui > "$out/$flow.logcat.txt" 2>&1
+  timeout 60 "$ADB" -s "$serial" logcat -d -s twinui > "$out/$flow.logcat.txt" 2>&1
   result=$([ $code -eq 0 ] && echo pass || echo "**fail** ($(grep -m1 FAILED "$out/$flow.txt" | sed 's/^ *//; s/|/\\|/g'))")
   printf '| %s | %s | %s |\n' "$flow" "$result" "$(( $(date +%s) - start ))" | tee -a "$table"
 done
-timeout 30 "${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}/platform-tools/adb" -s emulator-5580 emu kill >/dev/null 2>&1
+timeout 30 "${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}/platform-tools/adb" -s "$serial" emu kill >/dev/null 2>&1
 cat "$table"
