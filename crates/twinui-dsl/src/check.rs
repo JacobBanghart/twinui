@@ -951,6 +951,8 @@ impl Checker<'_> {
                 .field
                 .iter()
                 .filter(|(key, _)| !node.named.iter().any(|(n, _)| n == key.as_str()))
+                // A text area (`lines:`) keeps its own height: the theme's is a single line's.
+                .filter(|(key, _)| !(key.as_str() == "height" && node.named.iter().any(|(n, _)| n == "lines")))
                 .filter_map(|(key, value)| {
                     let span = node.kind.span();
                     let value = match value {

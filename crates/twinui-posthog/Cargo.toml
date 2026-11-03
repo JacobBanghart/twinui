@@ -16,4 +16,4 @@ android-namespace = "dev.twinui.posthog"
 android-install = "dev.twinui.posthog.TwinPostHog.install"
 android-dependencies = ["com.posthog:posthog-android:3.72.1"]
 ios-install = "TwinPostHog.install"
-ios-packages = [{ name = "PostHog", url = "https://github.com/PostHog/posthog-ios", from = "3.0.0" }]
+ios-packages = [{ name = "PostHog", url = "https://github.com/PostHog/posthog-ios", from = "3.30.0" }]

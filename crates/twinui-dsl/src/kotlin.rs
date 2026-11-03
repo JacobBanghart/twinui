@@ -96,6 +96,8 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.window.Dialog",
     "androidx.compose.ui.window.DialogProperties",
     "androidx.compose.ui.window.DialogWindowProvider",
+    "androidx.compose.foundation.gestures.detectTapGestures",
+    "androidx.compose.ui.input.pointer.pointerInput",
     "androidx.compose.ui.platform.LocalView",
     "androidx.compose.runtime.SideEffect",
     "androidx.lifecycle.Lifecycle",
@@ -564,7 +566,8 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                         let width = max_width.map_or(String::new(), |w| format!(".widthIn(max = {}.dp)", num(w)));
                         // A dialog is a window of its own: its test tags need exposing as
                         // resource ids again (the activity's root does it for the screen).
-                        code.block(format!("Column(Modifier{width}.fillMaxWidth().semantics {{ testTagsAsResourceId = true }})"), "", |code| {
+                        // Taps on the content stay there; only the scrim around it dismisses.
+                        code.block(format!("Column(Modifier{width}.fillMaxWidth().pointerInput(Unit) {{ detectTapGestures {{ }} }}.semantics {{ testTagsAsResourceId = true }})"), "", |code| {
                             children.iter().for_each(|c| self::element(code, c, Parent::Column));
                         });
                     });

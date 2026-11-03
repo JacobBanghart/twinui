@@ -100,6 +100,15 @@ impl Theme {
                         if !KEYS.contains(&key.as_str()) {
                             return Err(format!("{}: [field] {key}: a field's look is {}", path.display(), KEYS.join(", ")));
                         }
+                        // Names (a style, a color, a token) and numbers; anything else can't be a look.
+                        let ok = match value {
+                            toml::Value::String(token) => syn::parse_str::<syn::Ident>(token).is_ok(),
+                            toml::Value::Integer(_) | toml::Value::Float(_) => true,
+                            _ => false,
+                        };
+                        if !ok {
+                            return Err(format!("{}: [field] {key} = {value}: a theme name (\"card\") or a number", path.display()));
+                        }
                         theme.field.insert(key.clone(), value.clone());
                     }
                     other => return Err(format!("{}: unknown section [{other}] (spacing, radius, colors, text, field)", path.display())),
