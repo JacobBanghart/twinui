@@ -40,9 +40,9 @@ pub struct RawScreen {
 pub struct Node {
     /// `if` for a conditional (see `condition`).
     pub kind: Ident,
-    /// `if !name { … } else { … }`: (negated, name).
-    /// `(negated, name, field)`: `if name`, or `if item.field` on a row's record.
-    pub condition: Option<(bool, Ident, Option<Ident>)>,
+    /// `if !name { … } else { … }`: (negated, what's tested): `name`, `item.field` on a row's
+    /// record, or `role == "family"`.
+    pub condition: Option<(bool, Value)>,
     pub else_children: Vec<Node>,
     pub positional: Vec<Value>,
     pub named: Vec<(Ident, Value)>,
@@ -61,6 +61,11 @@ pub enum Value {
     Path(Ident, Ident),
     /// `t("home:caringFor")`: words in the user's language, from the app's translator.
     Translated(LitStr),
+    /// `role == "family"`: whether a String field (or `form.role`) holds a value; compared in
+    /// Rust, read as a bool.
+    Equals(Box<Value>, Box<Value>),
+    /// `set(role, "family")`: an action that puts a value in a String field (or `form.role`).
+    Set(Box<Value>, Box<Value>),
 }
 
 impl Value {
@@ -70,6 +75,7 @@ impl Value {
             Value::Number(_, span) => *span,
             Value::Ident(ident) | Value::Call(ident, _) | Value::Path(ident, _) => ident.span(),
             Value::Translated(lit) => lit.span(),
+            Value::Equals(target, _) | Value::Set(target, _) => target.span(),
         }
     }
 }
@@ -159,13 +165,16 @@ impl Parse for Node {
             if negated {
                 input.parse::<Token![!]>()?;
             }
-            let name: Ident = input.parse()?;
-            let field = if input.peek(Token![.]) {
-                input.parse::<Token![.]>()?;
-                Some(input.parse::<Ident>()?)
-            } else {
-                None
-            };
+            let test: Value = input.parse()?;
+            match &test {
+                Value::Ident(_) | Value::Path(..) => {}
+                // `!a == "x"` reads as `(!a) == "x"` in Rust: say it with `else` instead.
+                Value::Equals(..) if negated => {
+                    return Err(syn::Error::new(test.span(), "`if !` can't negate a comparison; use `if a == \"x\" { } else { … }`"));
+                }
+                Value::Equals(..) => {}
+                other => return Err(syn::Error::new(other.span(), "`if` tests a bool field or method, `item.field`, or `field == \"value\"`")),
+            }
             let children = nodes(input)?;
             let mut else_children = Vec::new();
             if input.peek(Token![else]) {
@@ -174,7 +183,7 @@ impl Parse for Node {
             }
             return Ok(Node {
                 kind: Ident::new("if", keyword.span),
-                condition: Some((negated, name, field)),
+                condition: Some((negated, test)),
                 else_children,
                 positional: Vec::new(),
                 named: Vec::new(),
@@ -258,17 +267,42 @@ impl Parse for Value {
                 return Ok(Value::Translated(key));
             }
         }
-        if input.peek(Token![.]) {
-            input.parse::<Token![.]>()?;
-            return Ok(Value::Path(ident, input.parse()?));
+        // `set(field, value)`; `set(index)` is an action named `set`.
+        if ident == "set" && input.peek(token::Paren) {
+            let fork = input.fork();
+            let args;
+            parenthesized!(args in fork);
+            if args.parse::<Value>().is_ok() && args.peek(Token![,]) {
+                let args;
+                parenthesized!(args in input);
+                let target: Value = args.parse()?;
+                args.parse::<Token![,]>()?;
+                let value: Value = args.parse()?;
+                if args.peek(Token![,]) {
+                    args.parse::<Token![,]>()?;
+                }
+                if !args.is_empty() {
+                    return Err(args.error("`set(field, value)` takes two arguments"));
+                }
+                return Ok(Value::Set(Box::new(target), Box::new(value)));
+            }
         }
-        if input.peek(token::Paren) {
+        let value = if input.peek(Token![.]) {
+            input.parse::<Token![.]>()?;
+            Value::Path(ident, input.parse()?)
+        } else if input.peek(token::Paren) {
             let args;
             parenthesized!(args in input);
             let names = args.parse_terminated(Ident::parse, Token![,])?;
             return Ok(Value::Call(ident, names.into_iter().collect()));
+        } else {
+            Value::Ident(ident)
+        };
+        if input.peek(Token![==]) {
+            input.parse::<Token![==]>()?;
+            return Ok(Value::Equals(Box::new(value), Box::new(input.parse()?)));
         }
-        Ok(Value::Ident(ident))
+        Ok(value)
     }
 }
 
@@ -276,44 +310,42 @@ impl Node {
     /// This node with each `params` name (as a value, a condition, a loop's list, or the item
     /// of a path) replaced by its argument.
     pub fn substitute(&self, args: &[(String, Value)]) -> Node {
-        let arg = |name: &Ident| args.iter().find(|(p, _)| name == p).map(|(_, v)| v.clone());
-        let value = |v: &Value| -> Value {
-            match v {
-                Value::Ident(name) => arg(name).unwrap_or_else(|| v.clone()),
-                Value::Call(name, call_args) => match arg(name) {
-                    Some(Value::Ident(action)) => Value::Call(action, call_args.clone()),
-                    _ => v.clone(),
-                },
-                Value::Path(item, field) => match arg(item) {
-                    Some(Value::Ident(bound)) => Value::Path(bound, field.clone()),
-                    _ => v.clone(),
-                },
-                other => other.clone(),
-            }
-        };
-        let ident = |name: &Ident| match arg(name) {
-            Some(Value::Ident(replaced)) => replaced,
-            _ => name.clone(),
-        };
         Node {
             kind: self.kind.clone(),
-            condition: self.condition.as_ref().map(|(negated, name, field)| match (arg(name), field) {
-                // A component's condition parameter given a row's field: `chosen: item.selected`.
-                (Some(Value::Path(item, f)), None) => (*negated, item, Some(f)),
-                _ => (*negated, ident(name), field.clone()),
-            }),
+            // A component's condition parameter may be given a row's field (`chosen: item.selected`)
+            // or a comparison (`chosen: role == "family"`).
+            condition: self.condition.as_ref().map(|(negated, test)| (*negated, substitute_value(test, args))),
             else_children: self.else_children.iter().map(|c| c.substitute(args)).collect(),
-            positional: self.positional.iter().map(value).collect(),
+            positional: self.positional.iter().map(|v| substitute_value(v, args)).collect(),
             // An attribute given an optional parameter that wasn't passed isn't there at all.
             named: self
                 .named
                 .iter()
-                .map(|(n, v)| (n.clone(), value(v)))
+                .map(|(n, v)| (n.clone(), substitute_value(v, args)))
                 .filter(|(_, v)| !matches!(v, Value::Ident(i) if i == OMITTED))
                 .collect(),
             bindings: self.bindings.clone(),
             children: self.children.iter().map(|c| c.substitute(args)).collect(),
         }
+    }
+}
+
+/// A value with each parameter name replaced by its argument.
+fn substitute_value(v: &Value, args: &[(String, Value)]) -> Value {
+    let arg = |name: &Ident| args.iter().find(|(p, _)| name == p).map(|(_, v)| v.clone());
+    match v {
+        Value::Ident(name) => arg(name).unwrap_or_else(|| v.clone()),
+        Value::Call(name, call_args) => match arg(name) {
+            Some(Value::Ident(action)) => Value::Call(action, call_args.clone()),
+            _ => v.clone(),
+        },
+        Value::Path(item, field) => match arg(item) {
+            Some(Value::Ident(bound)) => Value::Path(bound, field.clone()),
+            _ => v.clone(),
+        },
+        Value::Equals(target, value) => Value::Equals(Box::new(substitute_value(target, args)), Box::new(substitute_value(value, args))),
+        Value::Set(target, value) => Value::Set(Box::new(substitute_value(target, args)), Box::new(substitute_value(value, args))),
+        other => other.clone(),
     }
 }
 

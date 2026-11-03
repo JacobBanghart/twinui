@@ -368,3 +368,95 @@ fn fields_take_the_themes_look_and_unstyled_ones_say_what_they_drop() {
     });
     assert!(message.contains("need a styled field"), "{message}");
 }
+
+#[test]
+fn set_names_a_field_that_exists() {
+    let message = errors(quote! {
+        struct S { role: String }
+        view { Button("Family", action: set(rol, "family")) }
+    });
+    assert!(message.contains("no field `rol` on the screen's struct for `set(rol, \"…\")`") && message.contains("available: role"), "{message}");
+}
+
+#[test]
+fn set_and_compare_take_a_string_field_and_literal() {
+    let message = errors(quote! {
+        struct S { count: i32, role: String, other: String }
+        view {
+            Column {
+                Button("A", action: set(count, "1"))
+                Button("B", action: set(role, other))
+                if count == "1" { Text("One") }
+            }
+        }
+    });
+    assert!(message.contains("`set(count, \"…\")` takes a String field, but `count` is i32"), "{message}");
+    assert!(message.contains("`set(role, \"…\")` takes a string literal"), "{message}");
+    assert!(message.contains("`count == \"…\"` takes a String field, but `count` is i32"), "{message}");
+}
+
+#[test]
+fn compare_is_on_the_state_not_a_row() {
+    let message = errors(quote! {
+        struct S { roles: Vec<String> }
+        view { List(roles) |role| { if role == "family" { Text("Family") } } }
+    });
+    assert!(message.contains("`role == \"…\"` takes a String field of the screen's struct"), "{message}");
+}
+
+#[test]
+fn values_that_name_the_same_method_are_refused() {
+    let message = errors(quote! {
+        struct S { role: String }
+        view {
+            Column {
+                Button("A", action: set(role, "a-b"))
+                Button("B", action: set(role, "a b"))
+            }
+        }
+    });
+    assert!(message.contains("would both be the model's `set_role_to_a_b`"), "{message}");
+}
+
+#[test]
+fn a_negated_comparison_is_refused() {
+    let message = match twinui_dsl::parse_screen(
+        quote! {
+            struct S { role: String }
+            view { if !role == "family" { Text("Not family") } }
+        },
+        None,
+    ) {
+        Ok(_) => panic!("expected an error"),
+        Err(error) => error.to_string(),
+    };
+    assert!(message.contains("`if !` can't negate a comparison"), "{message}");
+}
+
+#[test]
+fn a_held_record_field_must_exist_and_fit() {
+    let message = errors(quote! {
+        struct S { form: Form }
+        struct Form { name: String, notify: bool }
+        view {
+            Column {
+                TextField(form.nmae)
+                TextField(form.notify)
+                if form.name { Text("Named") }
+            }
+        }
+    });
+    assert!(message.contains("Form has no field `nmae`") && message.contains("available: name, notify"), "{message}");
+    assert!(message.contains("TextField binds a String field, but `form.notify` is bool"), "{message}");
+    assert!(message.contains("`if` takes a bool; `form.name` is String"), "{message}");
+}
+
+#[test]
+fn a_held_record_cant_be_listed() {
+    let message = errors(quote! {
+        struct S { form: Form, forms: Vec<Form> }
+        struct Form { name: String }
+        view { List(forms) |f| { Text(f.name) } }
+    });
+    assert!(message.contains("Form is held whole by `form`, so it stays in Rust; `forms` can't list it"), "{message}");
+}
