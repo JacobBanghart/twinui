@@ -9,7 +9,8 @@ final class PlacesStore {
     static let shared = PlacesStore()
 
     let model: PlacesModel
-    private(set) var places: [Place]
+    private(set) var places: [Place] = []
+    private var placesVersion: UInt64 = 0
     private(set) var showForm: Bool
     private(set) var formName: String
     private(set) var formAddress: String
@@ -17,7 +18,8 @@ final class PlacesStore {
     private(set) var formReason: String
     private(set) var formDistance: String
     private(set) var formNotes: String
-    private(set) var categories: [Category]
+    private(set) var categories: [Category] = []
+    private var categoriesVersion: UInt64 = 0
     private(set) var empty: Bool
     private(set) var count: String
     private(set) var emptyBody: String
@@ -45,7 +47,6 @@ final class PlacesStore {
 
     init(model: PlacesModel = PlacesModel.shared()) {
         self.model = model
-        places = model.places()
         showForm = model.showForm()
         formName = model.formName()
         formAddress = model.formAddress()
@@ -53,7 +54,6 @@ final class PlacesStore {
         formReason = model.formReason()
         formDistance = model.formDistance()
         formNotes = model.formNotes()
-        categories = model.categories()
         empty = model.empty()
         count = model.count()
         emptyBody = model.emptyBody()
@@ -78,6 +78,8 @@ final class PlacesStore {
         formRiskIsHigh = model.formRiskIsHigh()
         formRiskIsMedium = model.formRiskIsMedium()
         formRiskIsLow = model.formRiskIsLow()
+        applyPlaces()
+        applyCategories()
         model.observe(observer: PlacesObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -85,8 +87,7 @@ final class PlacesStore {
         for name in names {
             switch name {
             case "places":
-                let places = model.places()
-                if places != self.places { self.places = places }
+                applyPlaces()
             case "show_form":
                 let showForm = model.showForm()
                 if showForm != self.showForm { self.showForm = showForm }
@@ -109,8 +110,7 @@ final class PlacesStore {
                 let formNotes = model.formNotes()
                 if formNotes != self.formNotes { self.formNotes = formNotes }
             case "categories":
-                let categories = model.categories()
-                if categories != self.categories { self.categories = categories }
+                applyCategories()
             case "empty":
                 let empty = model.empty()
                 if empty != self.empty { self.empty = empty }
@@ -187,6 +187,38 @@ final class PlacesStore {
                 break
             }
         }
+    }
+
+    /// Brings `places` up to Rust's: only the rows that changed cross over.
+    private func applyPlaces() {
+        let patch = model.placesPatch(have: placesVersion)
+        if patch.reset {
+            self.places = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.places.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        placesVersion = patch.version
+    }
+
+    /// Brings `categories` up to Rust's: only the rows that changed cross over.
+    private func applyCategories() {
+        let patch = model.categoriesPatch(have: categoriesVersion)
+        if patch.reset {
+            self.categories = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.categories.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        categoriesVersion = patch.version
     }
 }
 

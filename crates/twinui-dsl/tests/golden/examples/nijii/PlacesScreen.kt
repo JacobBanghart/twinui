@@ -126,8 +126,9 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
         TwinNative.load("nijii")
     }
 
-    var places: List<Place> by mutableStateOf(model.places())
+    var places: List<Place> by mutableStateOf(emptyList())
         private set
+    private var placesVersion: ULong = 0uL
     var showForm: Boolean by mutableStateOf(model.showForm())
         private set
     var formName: String by mutableStateOf(model.formName())
@@ -142,8 +143,9 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
         private set
     var formNotes: String by mutableStateOf(model.formNotes())
         private set
-    var categories: List<Category> by mutableStateOf(model.categories())
+    var categories: List<Category> by mutableStateOf(emptyList())
         private set
+    private var categoriesVersion: ULong = 0uL
     var empty: Boolean by mutableStateOf(model.empty())
         private set
     var count: String by mutableStateOf(model.count())
@@ -194,13 +196,67 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
         private set
 
     init {
+        applyPlaces()
+        applyCategories()
         model.observe(this)
+    }
+
+    /** Brings [places] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyPlaces() {
+        val patch = model.placesPatch(placesVersion)
+        if (patch.reset) {
+            this.places = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.places)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.places = list
+        }
+        placesVersion = patch.version
+    }
+
+    /** Brings [categories] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyCategories() {
+        val patch = model.categoriesPatch(categoriesVersion)
+        if (patch.reset) {
+            this.categories = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.categories)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.categories = list
+        }
+        categoriesVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
         for (name in names) {
             when (name) {
-                "places" -> this.places = model.places()
+                "places" -> applyPlaces()
                 "show_form" -> this.showForm = model.showForm()
                 "form_name" -> this.formName = model.formName()
                 "form_address" -> this.formAddress = model.formAddress()
@@ -208,7 +264,7 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
                 "form_reason" -> this.formReason = model.formReason()
                 "form_distance" -> this.formDistance = model.formDistance()
                 "form_notes" -> this.formNotes = model.formNotes()
-                "categories" -> this.categories = model.categories()
+                "categories" -> applyCategories()
                 "empty" -> this.empty = model.empty()
                 "count" -> this.count = model.count()
                 "empty_body" -> this.emptyBody = model.emptyBody()

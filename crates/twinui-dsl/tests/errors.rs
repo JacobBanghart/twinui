@@ -520,3 +520,13 @@ fn native_views_take_a_name_and_state_actions_or_literals() {
     assert!(message.contains("no method `gone`"), "{message}");
     assert!(message.contains("a Native view takes state, `bind(field)`, an action, a string or a number"), "{message}");
 }
+
+#[test]
+fn list_key_must_be_a_string_or_int_field_of_the_row() {
+    let message = errors(quote! {
+        struct S { rows: Vec<Row> }
+        struct Row { id: String, done: bool }
+        view { List(rows, key: done) |row| { Text(row.id) } }
+    });
+    assert!(message.contains("`key:` names a String or i32 field of the List's record, and `done` isn't one"), "{message}");
+}

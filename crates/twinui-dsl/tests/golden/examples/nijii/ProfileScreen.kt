@@ -173,8 +173,9 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
         private set
     var mobilityOther: String by mutableStateOf(model.mobilityOther())
         private set
-    var mobilityOptions: List<MobilityChoice> by mutableStateOf(model.mobilityOptions())
+    var mobilityOptions: List<MobilityChoice> by mutableStateOf(emptyList())
         private set
+    private var mobilityOptionsVersion: ULong = 0uL
     var otherChosen: Boolean by mutableStateOf(model.otherChosen())
         private set
     var photo: String by mutableStateOf(model.photo())
@@ -199,7 +200,34 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
         private set
 
     init {
+        applyMobilityOptions()
         model.observe(this)
+    }
+
+    /** Brings [mobilityOptions] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyMobilityOptions() {
+        val patch = model.mobilityOptionsPatch(mobilityOptionsVersion)
+        if (patch.reset) {
+            this.mobilityOptions = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.mobilityOptions)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.mobilityOptions = list
+        }
+        mobilityOptionsVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
@@ -229,7 +257,7 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
                 "form_medic_alert_id" -> this.formMedicAlertId = model.formMedicAlertId()
                 "form_medic_alert_hotline" -> this.formMedicAlertHotline = model.formMedicAlertHotline()
                 "mobility_other" -> this.mobilityOther = model.mobilityOther()
-                "mobility_options" -> this.mobilityOptions = model.mobilityOptions()
+                "mobility_options" -> applyMobilityOptions()
                 "other_chosen" -> this.otherChosen = model.otherChosen()
                 "photo" -> this.photo = model.photo()
                 "has_photo" -> this.hasPhoto = model.hasPhoto()

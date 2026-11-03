@@ -128,13 +128,41 @@ class NoteDetailStore(val model: NoteDetailModel) : NoteDetailObserver {
         private set
     var added: String by mutableStateOf(model.added())
         private set
-    var others: List<String> by mutableStateOf(model.others())
+    var others: List<String> by mutableStateOf(emptyList())
         private set
+    private var othersVersion: ULong = 0uL
     var hasOthers: Boolean by mutableStateOf(model.hasOthers())
         private set
 
     init {
+        applyOthers()
         model.observe(this)
+    }
+
+    /** Brings [others] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyOthers() {
+        val patch = model.othersPatch(othersVersion)
+        if (patch.reset) {
+            this.others = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.others)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.others = list
+        }
+        othersVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
@@ -142,7 +170,7 @@ class NoteDetailStore(val model: NoteDetailModel) : NoteDetailObserver {
             when (name) {
                 "text" -> this.text = model.text()
                 "added" -> this.added = model.added()
-                "others" -> this.others = model.others()
+                "others" -> applyOthers()
                 "has_others" -> this.hasOthers = model.hasOthers()
             }
         }

@@ -33,7 +33,8 @@ final class ProfileStore {
     private(set) var formMedicAlertId: String
     private(set) var formMedicAlertHotline: String
     private(set) var mobilityOther: String
-    private(set) var mobilityOptions: [MobilityChoice]
+    private(set) var mobilityOptions: [MobilityChoice] = []
+    private var mobilityOptionsVersion: UInt64 = 0
     private(set) var otherChosen: Bool
     private(set) var photo: String
     private(set) var hasPhoto: Bool
@@ -72,7 +73,6 @@ final class ProfileStore {
         formMedicAlertId = model.formMedicAlertId()
         formMedicAlertHotline = model.formMedicAlertHotline()
         mobilityOther = model.mobilityOther()
-        mobilityOptions = model.mobilityOptions()
         otherChosen = model.otherChosen()
         photo = model.photo()
         hasPhoto = model.hasPhoto()
@@ -84,6 +84,7 @@ final class ProfileStore {
         formDominantHandIsUnknown = model.formDominantHandIsUnknown()
         expandedIsCommunication = model.expandedIsCommunication()
         expandedIsDevices = model.expandedIsDevices()
+        applyMobilityOptions()
         model.observe(observer: ProfileObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -163,8 +164,7 @@ final class ProfileStore {
                 let mobilityOther = model.mobilityOther()
                 if mobilityOther != self.mobilityOther { self.mobilityOther = mobilityOther }
             case "mobility_options":
-                let mobilityOptions = model.mobilityOptions()
-                if mobilityOptions != self.mobilityOptions { self.mobilityOptions = mobilityOptions }
+                applyMobilityOptions()
             case "other_chosen":
                 let otherChosen = model.otherChosen()
                 if otherChosen != self.otherChosen { self.otherChosen = otherChosen }
@@ -202,6 +202,22 @@ final class ProfileStore {
                 break
             }
         }
+    }
+
+    /// Brings `mobilityOptions` up to Rust's: only the rows that changed cross over.
+    private func applyMobilityOptions() {
+        let patch = model.mobilityOptionsPatch(have: mobilityOptionsVersion)
+        if patch.reset {
+            self.mobilityOptions = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.mobilityOptions.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        mobilityOptionsVersion = patch.version
     }
 }
 

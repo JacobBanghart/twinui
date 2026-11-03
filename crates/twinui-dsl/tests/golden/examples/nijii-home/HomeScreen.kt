@@ -129,8 +129,9 @@ class HomeStore(val model: HomeModel) : HomeObserver {
         private set
     var emergency: Boolean by mutableStateOf(model.emergency())
         private set
-    var info: List<InfoItem> by mutableStateOf(model.info())
+    var info: List<InfoItem> by mutableStateOf(emptyList())
         private set
+    private var infoVersion: ULong = 0uL
     var title: String by mutableStateOf(model.title())
         private set
     var buttonTitle: String by mutableStateOf(model.buttonTitle())
@@ -143,7 +144,34 @@ class HomeStore(val model: HomeModel) : HomeObserver {
         private set
 
     init {
+        applyInfo()
         model.observe(this)
+    }
+
+    /** Brings [info] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyInfo() {
+        val patch = model.infoPatch(infoVersion)
+        if (patch.reset) {
+            this.info = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.info)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.info = list
+        }
+        infoVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
@@ -151,7 +179,7 @@ class HomeStore(val model: HomeModel) : HomeObserver {
             when (name) {
                 "has_profile" -> this.hasProfile = model.hasProfile()
                 "emergency" -> this.emergency = model.emergency()
-                "info" -> this.info = model.info()
+                "info" -> applyInfo()
                 "title" -> this.title = model.title()
                 "button_title" -> this.buttonTitle = model.buttonTitle()
                 "button_subtitle" -> this.buttonSubtitle = model.buttonSubtitle()

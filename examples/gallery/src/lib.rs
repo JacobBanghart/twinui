@@ -280,6 +280,9 @@ twinui::screen! {
         fn back(&mut self) {
             twinui::navigation::back();
         }
+        fn keyed(&mut self) {
+            twinui::navigation::push(Keyed::ROUTE);
+        }
     }
 
     view(on_enter: appeared) {
@@ -287,10 +290,50 @@ twinui::screen! {
             header(spacing: sm) {
                 Button("‹ Back", action: back, style: plain)
                 Text(picked)
+                Button("Keyed rows", action: keyed, style: plain, id: "rows-keyed")
             }
             Text(item, id: item)
             Button("Pick", action: pick(index), style: plain)
             Native("GalleryRowMark", text: item, tap: pick(index))
+        }
+    }
+}
+
+twinui::screen! {
+    /// A List of records with `key:` (an i32 field here; a String field works too): rows keep
+    /// their identity across inserts above them.
+    pub struct Keyed {
+        entries: Vec<Entry>,
+    }
+
+    pub struct Entry {
+        pub id: i32,
+        pub title: String,
+    }
+
+    impl Keyed {
+        fn appeared(&mut self) {
+            if self.entries.is_empty() {
+                self.entries = (1..=3).map(|id| Entry { id, title: format!("Entry {id}") }).collect();
+            }
+        }
+        fn prepend(&mut self) {
+            let id = self.entries.iter().map(|e| e.id).max().unwrap_or(0) + 1;
+            self.entries.insert(0, Entry { id, title: format!("Entry {id}") });
+        }
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+    }
+
+    view(on_enter: appeared) {
+        List(entries, key: id, id: "keyed-list") |entry| {
+            header {
+                Button("‹ Back", action: back, style: plain)
+                Button("Add above", action: prepend, style: plain)
+            }
+            Text(entry.title, id: entry.title)
+            Text(entry.id)
         }
     }
 }

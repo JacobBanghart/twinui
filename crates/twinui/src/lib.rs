@@ -18,6 +18,7 @@ pub mod canvas;
 pub mod clipboard;
 pub mod dialog;
 pub mod i18n;
+pub mod list;
 pub mod navigation;
 pub mod platform;
 

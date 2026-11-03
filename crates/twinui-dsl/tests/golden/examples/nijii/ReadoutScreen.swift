@@ -10,12 +10,18 @@ final class ReadoutStore {
 
     let model: ReadoutModel
     private(set) var expanded: Bool
-    private(set) var chips: [InfoChip]
-    private(set) var marks: [InfoRow]
-    private(set) var medical: [InfoRow]
-    private(set) var communication: [InfoRow]
-    private(set) var devices: [InfoRow]
-    private(set) var contacts: [ContactRow]
+    private(set) var chips: [InfoChip] = []
+    private var chipsVersion: UInt64 = 0
+    private(set) var marks: [InfoRow] = []
+    private var marksVersion: UInt64 = 0
+    private(set) var medical: [InfoRow] = []
+    private var medicalVersion: UInt64 = 0
+    private(set) var communication: [InfoRow] = []
+    private var communicationVersion: UInt64 = 0
+    private(set) var devices: [InfoRow] = []
+    private var devicesVersion: UInt64 = 0
+    private(set) var contacts: [ContactRow] = []
+    private var contactsVersion: UInt64 = 0
     private(set) var photo: String
     private(set) var hasPhoto: Bool
     private(set) var noPhoto: Bool
@@ -46,12 +52,6 @@ final class ReadoutStore {
     init(model: ReadoutModel = ReadoutModel.shared()) {
         self.model = model
         expanded = model.expanded()
-        chips = model.chips()
-        marks = model.marks()
-        medical = model.medical()
-        communication = model.communication()
-        devices = model.devices()
-        contacts = model.contacts()
         photo = model.photo()
         hasPhoto = model.hasPhoto()
         noPhoto = model.noPhoto()
@@ -78,6 +78,12 @@ final class ReadoutStore {
         silverBody = model.silverBody()
         copiedIsScript = model.copiedIsScript()
         copiedIsAll = model.copiedIsAll()
+        applyChips()
+        applyMarks()
+        applyMedical()
+        applyCommunication()
+        applyDevices()
+        applyContacts()
         model.observe(observer: ReadoutObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -88,23 +94,17 @@ final class ReadoutStore {
                 let expanded = model.expanded()
                 if expanded != self.expanded { self.expanded = expanded }
             case "chips":
-                let chips = model.chips()
-                if chips != self.chips { self.chips = chips }
+                applyChips()
             case "marks":
-                let marks = model.marks()
-                if marks != self.marks { self.marks = marks }
+                applyMarks()
             case "medical":
-                let medical = model.medical()
-                if medical != self.medical { self.medical = medical }
+                applyMedical()
             case "communication":
-                let communication = model.communication()
-                if communication != self.communication { self.communication = communication }
+                applyCommunication()
             case "devices":
-                let devices = model.devices()
-                if devices != self.devices { self.devices = devices }
+                applyDevices()
             case "contacts":
-                let contacts = model.contacts()
-                if contacts != self.contacts { self.contacts = contacts }
+                applyContacts()
             case "photo":
                 let photo = model.photo()
                 if photo != self.photo { self.photo = photo }
@@ -187,6 +187,102 @@ final class ReadoutStore {
                 break
             }
         }
+    }
+
+    /// Brings `chips` up to Rust's: only the rows that changed cross over.
+    private func applyChips() {
+        let patch = model.chipsPatch(have: chipsVersion)
+        if patch.reset {
+            self.chips = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.chips.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        chipsVersion = patch.version
+    }
+
+    /// Brings `marks` up to Rust's: only the rows that changed cross over.
+    private func applyMarks() {
+        let patch = model.marksPatch(have: marksVersion)
+        if patch.reset {
+            self.marks = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.marks.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        marksVersion = patch.version
+    }
+
+    /// Brings `medical` up to Rust's: only the rows that changed cross over.
+    private func applyMedical() {
+        let patch = model.medicalPatch(have: medicalVersion)
+        if patch.reset {
+            self.medical = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.medical.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        medicalVersion = patch.version
+    }
+
+    /// Brings `communication` up to Rust's: only the rows that changed cross over.
+    private func applyCommunication() {
+        let patch = model.communicationPatch(have: communicationVersion)
+        if patch.reset {
+            self.communication = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.communication.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        communicationVersion = patch.version
+    }
+
+    /// Brings `devices` up to Rust's: only the rows that changed cross over.
+    private func applyDevices() {
+        let patch = model.devicesPatch(have: devicesVersion)
+        if patch.reset {
+            self.devices = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.devices.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        devicesVersion = patch.version
+    }
+
+    /// Brings `contacts` up to Rust's: only the rows that changed cross over.
+    private func applyContacts() {
+        let patch = model.contactsPatch(have: contactsVersion)
+        if patch.reset {
+            self.contacts = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.contacts.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        contactsVersion = patch.version
     }
 }
 

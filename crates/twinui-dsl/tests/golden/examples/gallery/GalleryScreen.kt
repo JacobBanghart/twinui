@@ -169,10 +169,12 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var tag: String by mutableStateOf(model.tag())
         private set
-    var tiles: List<Tile> by mutableStateOf(model.tiles())
+    var tiles: List<Tile> by mutableStateOf(emptyList())
         private set
-    var words: List<String> by mutableStateOf(model.words())
+    private var tilesVersion: ULong = 0uL
+    var words: List<String> by mutableStateOf(emptyList())
         private set
+    private var wordsVersion: ULong = 0uL
     var formEmail: String by mutableStateOf(model.formEmail())
         private set
     var formAgree: Boolean by mutableStateOf(model.formAgree())
@@ -195,7 +197,61 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
 
     init {
+        applyTiles()
+        applyWords()
         model.observe(this)
+    }
+
+    /** Brings [tiles] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyTiles() {
+        val patch = model.tilesPatch(tilesVersion)
+        if (patch.reset) {
+            this.tiles = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.tiles)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.tiles = list
+        }
+        tilesVersion = patch.version
+    }
+
+    /** Brings [words] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyWords() {
+        val patch = model.wordsPatch(wordsVersion)
+        if (patch.reset) {
+            this.words = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.words)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.words = list
+        }
+        wordsVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
@@ -212,8 +268,8 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "photo" -> this.photo = model.photo()
                 "symbol" -> this.symbol = model.symbol()
                 "tag" -> this.tag = model.tag()
-                "tiles" -> this.tiles = model.tiles()
-                "words" -> this.words = model.words()
+                "tiles" -> applyTiles()
+                "words" -> applyWords()
                 "form_email" -> this.formEmail = model.formEmail()
                 "form_agree" -> this.formAgree = model.formAgree()
                 "ticks" -> this.ticks = model.ticks()
