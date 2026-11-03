@@ -71,8 +71,10 @@ twinui::screen! {
                 }
                 Text(status, style: caption, id: "feed-status")
             }
-            Text(post.title, style: headline)
-            Text(post.body, style: caption, lines: 3)
+            Column(spacing: 4) {
+                Text(post.title, style: headline)
+                Text(post.body, style: caption, lines: 3)
+            }
         }
     }
 }

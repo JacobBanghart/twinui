@@ -9,7 +9,7 @@ license.workspace = true
 default = ["rust"]
 # The Rust client: ureq with rustls (ring) and Mozilla's roots (webpki-roots), gzip. Without it,
 # every request goes to the platform's client.
-rust = ["dep:ureq"]
+rust = ["dep:ureq", "dep:rustls"]
 # The Rust client checks certificates with the phone's verifier (Android's TrustManager through
 # JNI, iOS's SecTrust) instead of Mozilla's roots: the system's and MDM-installed roots,
 # revocation and the network security config's trust anchors.
@@ -19,6 +19,8 @@ platform-verifier = ["rust", "ureq/platform-verifier", "dep:rustls-platform-veri
 log = "0.4"
 uniffi.workspace = true
 ureq = { version = "3.5", optional = true }
+# Only to recognise its errors (ureq brings it).
+rustls = { version = "0.23", default-features = false, optional = true }
 rustls-platform-verifier = { version = "0.7", optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
