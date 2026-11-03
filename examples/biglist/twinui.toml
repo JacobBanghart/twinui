@@ -1,0 +1,11 @@
+# A benchmark app: how a big List costs as it changes (docs/spikes/lists.md).
+
+[app]
+id = "dev.twinui.biglist"
+name = "twinui BigList"
+version = "0.1.0"
+build = 1
+root = "BigList"
+# Installs the first benchmark probe before any screen.
+start = "start"
+icon-background = "#1F3A55"
