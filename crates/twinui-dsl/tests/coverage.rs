@@ -147,3 +147,24 @@ fn the_gallery_uses_every_element_attribute_and_keyword() {
         missing.join("\n  ")
     );
 }
+
+/// The view's own arguments (the lifecycle hooks, `every_second`, `on_back`) are emitted per
+/// screen, not per element: the gallery's `view(…)`s have to name each of `Hooks::NAMES` too.
+#[test]
+fn the_gallery_uses_every_view_hook() {
+    let source = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/check.rs")).unwrap();
+    let names = source.split_once("pub const NAMES: [&str; ").and_then(|(_, rest)| rest.split_once("= [")).and_then(|(_, rest)| rest.split_once(']')).expect("Hooks::NAMES in check.rs").0;
+    let names: Vec<&str> = names.split(',').map(|n| n.trim().trim_matches('"')).filter(|n| !n.is_empty()).collect();
+    assert!(names.contains(&"on_enter"), "Hooks::NAMES wasn't read right: {names:?}");
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/gallery/src");
+    let mut given = BTreeSet::new();
+    for entry in std::fs::read_dir(&src).unwrap() {
+        let text = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+        for (_, rest) in text.match_indices("view(").map(|(at, _)| text.split_at(at + 5)) {
+            let args = rest.split(')').next().unwrap_or_default();
+            given.extend(args.split(',').filter_map(|a| a.split_once(':')).map(|(n, _)| n.trim().to_string()));
+        }
+    }
+    let missing: Vec<_> = names.iter().filter(|n| !given.contains(**n)).collect();
+    assert!(missing.is_empty(), "examples/gallery's views don't use these hooks: {missing:?}");
+}

@@ -208,707 +208,10 @@ private final class PlacesObserverRelay: PlacesObserver, @unchecked Sendable {
 
 struct PlacesScreen: View {
     var store: PlacesStore = .shared
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if store.showForm {
-                VStack(alignment: .leading, spacing: 0) {
-                    ZStack(alignment: .center) {
-                        HStack(spacing: 0) {
-                            Text(store.heading)
-                                .font(Tokens.title)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.titleTracking)
-                                .lineLimit(1)
-                                .accessibilityIdentifier("destinations-title")
-                        }
-                            .frame(maxWidth: .infinity)
-                        HStack(spacing: 0) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack(spacing: 0) {
-                                    Image(systemName: "chevron.left")
-                                        .font(.system(size: 22))
-                                        .foregroundStyle(Tokens.tint)
-                                        .accessibilityLabel(translate(key: "common:back"))
-                                    Color.clear.frame(width: 22)
-                                }
-                            }
-                                .padding(0)
-                                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: 0))
-                                .onTapGesture { store.model.back() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("destinations-back")
-                            Spacer()
-                            VStack(alignment: .center, spacing: 0) {
-                                Text(store.saveWords)
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .tracking(Tokens.bodyBoldTracking)
-                                    .lineLimit(1)
-                            }
-                                .padding(.horizontal, 12).padding(.vertical, 4)
-                                .frame(minWidth: 72)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.tint, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: 8))
-                                .onTapGesture { store.model.save() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("destinations-save")
-                        }
-                    }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(store.formTitle)
-                            .font(Tokens.headline)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.headlineTracking)
-                        Color.clear.frame(height: 8)
-                        Text(translate(key: "destinations:form.hint"))
-                            .font(Tokens.body)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.bodyTracking)
-                        Color.clear.frame(height: 24)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(translate(key: "destinations:form.nameLabel"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                            Color.clear.frame(height: 4)
-                            TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translate(key: "destinations:form.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                                .textFieldStyle(.plain)
-                                .font(Tokens.field)
-                                .foregroundStyle(Tokens.text)
-                                .textInputAutocapitalization(.sentences)
-                                .padding(.horizontal, 12)
-                                .frame(height: 44)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                .accessibilityIdentifier("destinations-form-name")
-                            Color.clear.frame(height: 12)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(translate(key: "destinations:form.categoryLabel"))
-                            .font(Tokens.bodyBold)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
-                        Color.clear.frame(height: 4)
-                        TwinFlow(spacing: 8) {
-                            ForEach(Array(store.categories.enumerated()), id: \.offset) { index, category in
-                                if category.chosen {
-                                    if category.water {
-                                        VStack(alignment: .leading, spacing: 0) {
-                                            HStack(spacing: 6) {
-                                                Image(systemName: category.icon)
-                                                    .font(.system(size: 14))
-                                                    .foregroundStyle(Tokens.onPrimary)
-                                                    .accessibilityHidden(true)
-                                                Text(category.words)
-                                                    .font(Tokens.caption)
-                                                    .foregroundStyle(Tokens.onPrimary)
-                                                    .fontWeight(.medium)
-                                                    .tracking(Tokens.captionTracking)
-                                            }
-                                        }
-                                            .padding(.horizontal, 12).padding(.vertical, 8)
-                                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.warning))
-                                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warning, lineWidth: 1))
-                                            .contentShape(RoundedRectangle(cornerRadius: 8))
-                                            .onTapGesture { store.model.chooseCategory(index: UInt32(index)) }
-                                            .accessibilityElement(children: .combine)
-                                            .accessibilityAddTraits(.isButton)
-                                            .accessibilityIdentifier(category.tag)
-                                    } else {
-                                        VStack(alignment: .leading, spacing: 0) {
-                                            HStack(spacing: 6) {
-                                                Image(systemName: category.icon)
-                                                    .font(.system(size: 14))
-                                                    .foregroundStyle(Tokens.onPrimary)
-                                                    .accessibilityHidden(true)
-                                                Text(category.words)
-                                                    .font(Tokens.caption)
-                                                    .foregroundStyle(Tokens.onPrimary)
-                                                    .fontWeight(.medium)
-                                                    .tracking(Tokens.captionTracking)
-                                            }
-                                        }
-                                            .padding(.horizontal, 12).padding(.vertical, 8)
-                                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary600))
-                                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary600, lineWidth: 1))
-                                            .contentShape(RoundedRectangle(cornerRadius: 8))
-                                            .onTapGesture { store.model.chooseCategory(index: UInt32(index)) }
-                                            .accessibilityElement(children: .combine)
-                                            .accessibilityAddTraits(.isButton)
-                                            .accessibilityIdentifier(category.tag)
-                                    }
-                                } else {
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: category.icon)
-                                                .font(.system(size: 14))
-                                                .foregroundStyle(Tokens.icon)
-                                                .accessibilityHidden(true)
-                                            Text(category.words)
-                                                .font(Tokens.caption)
-                                                .foregroundStyle(Tokens.text)
-                                                .fontWeight(.medium)
-                                                .tracking(Tokens.captionTracking)
-                                        }
-                                    }
-                                        .padding(.horizontal, 12).padding(.vertical, 8)
-                                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 8))
-                                        .onTapGesture { store.model.chooseCategory(index: UInt32(index)) }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier(category.tag)
-                                }
-                            }
-                        }
-                        if store.formCategoryIsWater {
-                            Color.clear.frame(height: 8)
-                            VStack(alignment: .leading, spacing: 0) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "exclamationmark.triangle.fill")
-                                        .font(.system(size: 16))
-                                        .foregroundStyle(Tokens.warning)
-                                        .accessibilityHidden(true)
-                                    Text(translate(key: "destinations:waterWarning"))
-                                        .font(Tokens.caption)
-                                        .foregroundStyle(Tokens.warning)
-                                        .tracking(Tokens.captionTracking)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                            }
-                                .padding(10)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.warningWash))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warningWash, lineWidth: 1))
-                        }
-                        if store.formCategoryIsOther {
-                            Color.clear.frame(height: 8)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(translate(key: "destinations:form.otherCategoryLabel"))
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.bodyBoldTracking)
-                                Color.clear.frame(height: 4)
-                                TextField("", text: Binding(get: { store.formOtherLabel }, set: { store.model.setFormOtherLabel(value: $0) }), prompt: Text(translate(key: "destinations:form.otherCategoryPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                                    .textFieldStyle(.plain)
-                                    .font(Tokens.field)
-                                    .foregroundStyle(Tokens.text)
-                                    .textInputAutocapitalization(.sentences)
-                                    .padding(.horizontal, 12)
-                                    .frame(height: 44)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                    .accessibilityIdentifier("destinations-form-other-category")
-                                Color.clear.frame(height: 12)
-                            }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        Color.clear.frame(height: 16)
-                        Text(translate(key: "destinations:form.riskLabel"))
-                            .font(Tokens.bodyBold)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
-                        Color.clear.frame(height: 4)
-                        HStack(spacing: 12) {
-                            if store.formRiskIsHigh {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text(translate(key: "destinations:riskLevels.high"))
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.onPrimary)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.bodyTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 12)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                    .onTapGesture { store.model.setFormRiskToHigh() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("destinations-form-risk-high")
-                            } else {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text(translate(key: "destinations:riskLevels.high"))
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.error)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.bodyTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 12)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                    .onTapGesture { store.model.setFormRiskToHigh() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("destinations-form-risk-high")
-                            }
-                            if store.formRiskIsMedium {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text(translate(key: "destinations:riskLevels.medium"))
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.onPrimary)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.bodyTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 12)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.warning))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warning, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                    .onTapGesture { store.model.setFormRiskToMedium() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("destinations-form-risk-medium")
-                            } else {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text(translate(key: "destinations:riskLevels.medium"))
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.warning)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.bodyTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 12)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warning, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                    .onTapGesture { store.model.setFormRiskToMedium() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("destinations-form-risk-medium")
-                            }
-                            if store.formRiskIsLow {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text(translate(key: "destinations:riskLevels.low"))
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.onPrimary)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.bodyTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 12)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                    .onTapGesture { store.model.setFormRiskToLow() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("destinations-form-risk-low")
-                            } else {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text(translate(key: "destinations:riskLevels.low"))
-                                        .font(Tokens.body)
-                                        .foregroundStyle(Tokens.success)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.bodyTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 12)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                    .onTapGesture { store.model.setFormRiskToLow() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("destinations-form-risk-low")
-                            }
-                        }
-                        Color.clear.frame(height: 16)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(translate(key: "destinations:form.addressLabel"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                            Color.clear.frame(height: 4)
-                            TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translate(key: "destinations:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                                .textFieldStyle(.plain)
-                                .font(Tokens.field)
-                                .foregroundStyle(Tokens.text)
-                                .textInputAutocapitalization(.sentences)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .frame(minHeight: 80, alignment: .topLeading)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                .accessibilityIdentifier("destinations-form-address")
-                            Color.clear.frame(height: 12)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(translate(key: "destinations:form.distanceLabel"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                            Color.clear.frame(height: 4)
-                            TextField("", text: Binding(get: { store.formDistance }, set: { store.model.setFormDistance(value: $0) }), prompt: Text(translate(key: "destinations:form.distancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                                .textFieldStyle(.plain)
-                                .font(Tokens.field)
-                                .foregroundStyle(Tokens.text)
-                                .textInputAutocapitalization(.sentences)
-                                .padding(.horizontal, 12)
-                                .frame(height: 44)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                .accessibilityIdentifier("destinations-form-distance")
-                            Color.clear.frame(height: 12)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(translate(key: "destinations:form.whyLabel"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                            Color.clear.frame(height: 4)
-                            TextField("", text: Binding(get: { store.formReason }, set: { store.model.setFormReason(value: $0) }), prompt: Text(translate(key: "destinations:form.whyPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                                .textFieldStyle(.plain)
-                                .font(Tokens.field)
-                                .foregroundStyle(Tokens.text)
-                                .textInputAutocapitalization(.sentences)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .frame(minHeight: 80, alignment: .topLeading)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                .accessibilityIdentifier("destinations-form-reason")
-                            Color.clear.frame(height: 12)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(translate(key: "destinations:form.notesLabel"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
-                            Color.clear.frame(height: 4)
-                            TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translate(key: "destinations:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                                .textFieldStyle(.plain)
-                                .font(Tokens.field)
-                                .foregroundStyle(Tokens.text)
-                                .textInputAutocapitalization(.sentences)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .frame(minHeight: 80, alignment: .topLeading)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                                .accessibilityIdentifier("destinations-form-notes")
-                            Color.clear.frame(height: 12)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if store.isEditing {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Color.clear.frame(height: 12)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "trash")
-                                            .font(.system(size: 14))
-                                            .foregroundStyle(Tokens.error)
-                                            .accessibilityHidden(true)
-                                        Text(translate(key: "destinations:deleteModal.title"))
-                                            .font(Tokens.bodyBold)
-                                            .foregroundStyle(Tokens.error)
-                                            .tracking(Tokens.bodyBoldTracking)
-                                    }
-                                        .frame(maxWidth: .infinity)
-                                }
-                                    .padding(.horizontal, 12).padding(.vertical, 10)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                    .onTapGesture { store.model.delete() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("destinations-form-delete")
-                            }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        Color.clear.frame(height: 40)
-                    }
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                    .background(Tokens.background)
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 0) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 0) {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 22))
-                                    .foregroundStyle(Tokens.tint)
-                                    .accessibilityLabel(translate(key: "common:back"))
-                                Color.clear.frame(width: 22)
-                            }
-                        }
-                            .padding(0)
-                            .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                            .contentShape(RoundedRectangle(cornerRadius: 0))
-                            .onTapGesture { store.model.back() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("destinations-back")
-                        HStack(spacing: 0) {
-                            Text(store.heading)
-                                .font(Tokens.title)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.titleTracking)
-                                .lineLimit(1)
-                                .accessibilityIdentifier("destinations-title")
-                        }
-                            .frame(maxWidth: .infinity)
-                        Color.clear.frame(width: 44)
-                    }
-                }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 12) {
-                                Image(systemName: "info.circle.fill")
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(Tokens.primary600)
-                                    .accessibilityHidden(true)
-                                Text(translate(key: "destinations:searchTip"))
-                                    .font(Tokens.caption)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.captionTracking)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                            .padding(12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                        Color.clear.frame(height: 16)
-                        if store.empty {
-                            VStack(alignment: .center, spacing: 12) {
-                                VStack(alignment: .center, spacing: 8) {
-                                    Image(systemName: "mappin.and.ellipse")
-                                        .font(.system(size: 40))
-                                        .foregroundStyle(Tokens.primary)
-                                        .accessibilityHidden(true)
-                                }
-                                    .padding(0)
-                                    .frame(width: 88, height: 88)
-                                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                                Text(translate(key: "destinations:noDestinations.title"))
-                                    .font(Tokens.title)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.titleTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                Text(store.emptyBody)
-                                    .font(Tokens.body)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.bodyTracking)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: "plus")
-                                            .font(.system(size: 18))
-                                            .foregroundStyle(Tokens.onPrimary)
-                                            .accessibilityHidden(true)
-                                        Text(translate(key: "destinations:noDestinations.button"))
-                                            .font(Tokens.bodyBold)
-                                            .foregroundStyle(Tokens.onPrimary)
-                                            .tracking(Tokens.bodyBoldTracking)
-                                    }
-                                }
-                                    .padding(.horizontal, 16).padding(.vertical, 12)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
-                                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                                    .onTapGesture { store.model.add() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("destinations-empty-add")
-                            }
-                                .padding(32)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                        } else {
-                            Text(store.count)
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.bodyTracking)
-                            Color.clear.frame(height: 2)
-                            Text(translate(key: "destinations:reorderHint"))
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.captionTracking)
-                            Color.clear.frame(height: 12)
-                            TwinReorderable(items: store.places, onMove: { from, to in store.model.movePlace(from: UInt32(from), to: UInt32(to)) }) { index, place in
-                                VStack(alignment: .leading, spacing: 0) {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        HStack(spacing: 8) {
-                                            VStack(alignment: .center, spacing: 8) {
-                                                Image(systemName: place.icon)
-                                                    .font(.system(size: 16))
-                                                    .foregroundStyle(Tokens.primary600)
-                                                    .accessibilityHidden(true)
-                                            }
-                                                .padding(0)
-                                                .frame(width: 28, height: 28)
-                                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.categoryTile))
-                                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.categoryTile, lineWidth: 1))
-                                            Text(place.name)
-                                                .font(Tokens.bodyLarge)
-                                                .foregroundStyle(Tokens.text)
-                                                .fontWeight(.semibold)
-                                                .tracking(Tokens.bodyLargeTracking)
-                                                .lineLimit(1)
-                                                .frame(maxWidth: .infinity, alignment: .leading)
-                                                .accessibilityIdentifier(place.nameTag)
-                                            VStack(alignment: .center, spacing: 8) {
-                                                Image(systemName: "pencil")
-                                                    .font(.system(size: 18))
-                                                    .foregroundStyle(Tokens.primary600)
-                                                    .accessibilityLabel(translate(key: "common:edit"))
-                                            }
-                                                .padding(0)
-                                                .frame(width: 40, height: 40)
-                                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.clear, lineWidth: 1))
-                                                .contentShape(RoundedRectangle(cornerRadius: 8))
-                                                .onTapGesture { store.model.edit(index: UInt32(index)) }
-                                                .accessibilityElement(children: .combine)
-                                                .accessibilityAddTraits(.isButton)
-                                                .accessibilityIdentifier(place.editTag)
-                                        }
-                                        HStack(spacing: 4) {
-                                            if place.high {
-                                                VStack(alignment: .leading, spacing: 0) {
-                                                    Text(place.risk)
-                                                        .font(Tokens.small)
-                                                        .foregroundStyle(Tokens.error)
-                                                        .fontWeight(.semibold)
-                                                        .tracking(Tokens.smallTracking)
-                                                }
-                                                    .padding(.horizontal, 8).padding(.vertical, 2)
-                                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.riskHighWash))
-                                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.riskHighBorder, lineWidth: 1))
-                                            }
-                                            if place.medium {
-                                                VStack(alignment: .leading, spacing: 0) {
-                                                    Text(place.risk)
-                                                        .font(Tokens.small)
-                                                        .foregroundStyle(Tokens.warning)
-                                                        .fontWeight(.semibold)
-                                                        .tracking(Tokens.smallTracking)
-                                                }
-                                                    .padding(.horizontal, 8).padding(.vertical, 2)
-                                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.riskMediumWash))
-                                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.riskMediumBorder, lineWidth: 1))
-                                            }
-                                            if place.low {
-                                                VStack(alignment: .leading, spacing: 0) {
-                                                    Text(place.risk)
-                                                        .font(Tokens.small)
-                                                        .foregroundStyle(Tokens.success)
-                                                        .fontWeight(.semibold)
-                                                        .tracking(Tokens.smallTracking)
-                                                }
-                                                    .padding(.horizontal, 8).padding(.vertical, 2)
-                                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.riskLowWash))
-                                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.riskLowBorder, lineWidth: 1))
-                                            }
-                                            VStack(alignment: .leading, spacing: 0) {
-                                                Text(place.category)
-                                                    .font(Tokens.small)
-                                                    .foregroundStyle(Tokens.textSecondary)
-                                                    .fontWeight(.medium)
-                                                    .tracking(Tokens.smallTracking)
-                                            }
-                                                .padding(.horizontal, 8).padding(.vertical, 2)
-                                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.surface))
-                                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
-                                        }
-                                        if place.hasAddress {
-                                            VStack(alignment: .leading, spacing: 0) {
-                                                HStack(spacing: 8) {
-                                                    Image(systemName: "location")
-                                                        .font(.system(size: 14))
-                                                        .foregroundStyle(Tokens.primary600)
-                                                        .accessibilityHidden(true)
-                                                    Text(place.address)
-                                                        .font(Tokens.caption)
-                                                        .foregroundStyle(Tokens.primary700)
-                                                        .tracking(Tokens.captionTracking)
-                                                        .lineLimit(1)
-                                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                                }
-                                            }
-                                                .padding(0)
-                                                .frame(maxWidth: .infinity, alignment: .leading)
-                                                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                                                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                                                .contentShape(RoundedRectangle(cornerRadius: 0))
-                                                .onTapGesture { store.model.maps(index: UInt32(index)) }
-                                                .accessibilityElement(children: .combine)
-                                                .accessibilityAddTraits(.isButton)
-                                                .accessibilityIdentifier(place.mapsTag)
-                                        }
-                                    }
-                                        .padding(16)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                                        .onTapGesture { store.model.view(index: UInt32(index)) }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier(place.tag)
-                                    Color.clear.frame(height: 12)
-                                }
-                            }
-                            VStack(alignment: .leading, spacing: 0) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "plus")
-                                        .font(.system(size: 20))
-                                        .foregroundStyle(Tokens.onPrimary)
-                                        .accessibilityHidden(true)
-                                    Text(translate(key: "destinations:addDestination"))
-                                        .font(Tokens.bodyBold)
-                                        .foregroundStyle(Tokens.onPrimary)
-                                        .tracking(Tokens.bodyBoldTracking)
-                                }
-                                    .frame(maxWidth: .infinity)
-                            }
-                                .padding(16)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .onTapGesture { store.model.add() }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
-                                .accessibilityIdentifier("destinations-add")
-                        }
-                        Color.clear.frame(height: 40)
-                    }
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                    .background(Tokens.background)
-            }
+            PlacesPart8(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -917,161 +220,940 @@ struct PlacesScreen: View {
                     ZStack {
                         Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { store.model.closeDetail() }
                         VStack(spacing: 0) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                HStack(spacing: 12) {
-                                    VStack(alignment: .center, spacing: 8) {
-                                        Image(systemName: store.detailIcon)
-                                            .font(.system(size: 18))
-                                            .foregroundStyle(Tokens.primary600)
-                                            .accessibilityHidden(true)
-                                    }
-                                        .padding(0)
-                                        .frame(width: 28, height: 28)
-                                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.categoryTile))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.categoryTile, lineWidth: 1))
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(store.detailName)
-                                            .font(Tokens.headline)
-                                            .foregroundStyle(Tokens.text)
-                                            .tracking(Tokens.headlineTracking)
-                                        Text(store.detailCategory)
-                                            .font(Tokens.small)
-                                            .foregroundStyle(Tokens.textSecondary)
-                                            .fontWeight(.medium)
-                                            .tracking(Tokens.smallTracking)
-                                    }
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                if store.hasDetailAddress {
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        HStack(spacing: 8) {
-                                            Image(systemName: "location")
-                                                .font(.system(size: 14))
-                                                .foregroundStyle(Tokens.textSecondary)
-                                                .accessibilityHidden(true)
-                                            Text(translate(key: "destinations:detail.address"))
-                                                .font(Tokens.caption)
-                                                .foregroundStyle(Tokens.textSecondary)
-                                                .tracking(Tokens.captionTracking)
-                                                .frame(maxWidth: .infinity, alignment: .leading)
-                                            Text(store.detailAddress)
-                                                .font(Tokens.body)
-                                                .foregroundStyle(Tokens.text)
-                                                .tracking(Tokens.bodyTracking)
-                                        }
-                                    }
-                                        .padding(0)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                                        .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 0))
-                                        .onTapGesture { store.model.mapsViewed() }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier("destinations-detail-maps")
-                                }
-                                if store.hasDetailDistance {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: "figure.walk")
-                                            .font(.system(size: 14))
-                                            .foregroundStyle(Tokens.textSecondary)
-                                            .accessibilityHidden(true)
-                                        Text(translate(key: "destinations:detail.distance"))
-                                            .font(Tokens.caption)
-                                            .foregroundStyle(Tokens.textSecondary)
-                                            .tracking(Tokens.captionTracking)
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                        Text(store.detailDistance)
-                                            .font(Tokens.body)
-                                            .foregroundStyle(Tokens.text)
-                                            .tracking(Tokens.bodyTracking)
-                                    }
-                                }
-                                if store.hasDetailReason {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: "questionmark.circle")
-                                            .font(.system(size: 14))
-                                            .foregroundStyle(Tokens.textSecondary)
-                                            .accessibilityHidden(true)
-                                        Text(translate(key: "destinations:detail.why"))
-                                            .font(Tokens.caption)
-                                            .foregroundStyle(Tokens.textSecondary)
-                                            .tracking(Tokens.captionTracking)
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                        Text(store.detailReason)
-                                            .font(Tokens.body)
-                                            .foregroundStyle(Tokens.text)
-                                            .tracking(Tokens.bodyTracking)
-                                    }
-                                }
-                                if store.hasDetailNotes {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: "note.text")
-                                            .font(.system(size: 14))
-                                            .foregroundStyle(Tokens.textSecondary)
-                                            .accessibilityHidden(true)
-                                        Text(translate(key: "destinations:detail.notes"))
-                                            .font(Tokens.caption)
-                                            .foregroundStyle(Tokens.textSecondary)
-                                            .tracking(Tokens.captionTracking)
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                        Text(store.detailNotes)
-                                            .font(Tokens.body)
-                                            .foregroundStyle(Tokens.text)
-                                            .tracking(Tokens.bodyTracking)
-                                    }
-                                }
-                                HStack(spacing: 12) {
-                                    VStack(alignment: .center, spacing: 0) {
-                                        Text(translate(key: "common:close"))
-                                            .font(Tokens.bodyBold)
-                                            .foregroundStyle(Tokens.textSecondary)
-                                            .tracking(Tokens.bodyBoldTracking)
-                                    }
-                                        .padding(.horizontal, 0).padding(.vertical, 10)
-                                        .frame(maxWidth: .infinity, alignment: .center)
-                                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 8))
-                                        .onTapGesture { store.model.closeDetail() }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier("destinations-detail-close")
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: "pencil")
-                                                .font(.system(size: 14))
-                                                .foregroundStyle(Tokens.onPrimary)
-                                                .accessibilityHidden(true)
-                                            Text(translate(key: "common:edit"))
-                                                .font(Tokens.bodyBold)
-                                                .foregroundStyle(Tokens.onPrimary)
-                                                .tracking(Tokens.bodyBoldTracking)
-                                        }
-                                            .frame(maxWidth: .infinity)
-                                    }
-                                        .padding(.horizontal, 0).padding(.vertical, 10)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.tint, lineWidth: 1))
-                                        .contentShape(RoundedRectangle(cornerRadius: 8))
-                                        .onTapGesture { store.model.editViewed() }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier("destinations-detail-edit")
-                                }
-                            }
-                                .padding(16)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.border, lineWidth: 1))
+                            PlacesPart9(store: store)
                         }
                             .padding(.horizontal, 20)
                     }
                 }
             }
-            .onAppear { store.model.appeared() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.model.appeared() } }
+            .twinLifecycle(
+                route: "Places",
+                onEnter: { store.model.appeared() }
+            )
             .navigationBarBackButtonHidden(true) // back: store.model.back()
+    }
+}
+
+/// PlacesScreen's piece with `destinations-title`.
+private struct PlacesPart1: View {
+    var store: PlacesStore
+
+    var body: some View {
+        ZStack(alignment: .center) {
+            HStack(spacing: 0) {
+                Text(store.heading)
+                    .font(Tokens.title)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.titleTracking)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("destinations-title")
+            }
+                .frame(maxWidth: .infinity)
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 0) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 22))
+                            .foregroundStyle(Tokens.tint)
+                            .accessibilityLabel(translate(key: "common:back"))
+                        Color.clear.frame(width: 22)
+                    }
+                }
+                    .padding(0)
+                    .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 0))
+                    .onTapGesture { store.model.back() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-back")
+                Spacer()
+                VStack(alignment: .center, spacing: 0) {
+                    Text(store.saveWords)
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.bodyBoldTracking)
+                        .lineLimit(1)
+                }
+                    .padding(.horizontal, 12).padding(.vertical, 4)
+                    .frame(minWidth: 72)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.tint, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.save() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-save")
+            }
+        }
+            .frame(maxWidth: .infinity, alignment: .center)
+    }
+}
+
+/// PlacesScreen's piece.
+private struct PlacesPart2: View {
+    var store: PlacesStore
+
+    var body: some View {
+        ForEach(Array(store.categories.enumerated()), id: \.offset) { index, category in
+            if category.chosen {
+                if category.water {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 6) {
+                            Image(systemName: category.icon)
+                                .font(.system(size: 14))
+                                .foregroundStyle(Tokens.onPrimary)
+                                .accessibilityHidden(true)
+                            Text(category.words)
+                                .font(Tokens.caption)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .fontWeight(.medium)
+                                .tracking(Tokens.captionTracking)
+                        }
+                    }
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.warning))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warning, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                        .onTapGesture { store.model.chooseCategory(index: UInt32(index)) }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier(category.tag)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 6) {
+                            Image(systemName: category.icon)
+                                .font(.system(size: 14))
+                                .foregroundStyle(Tokens.onPrimary)
+                                .accessibilityHidden(true)
+                            Text(category.words)
+                                .font(Tokens.caption)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .fontWeight(.medium)
+                                .tracking(Tokens.captionTracking)
+                        }
+                    }
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary600))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary600, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                        .onTapGesture { store.model.chooseCategory(index: UInt32(index)) }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier(category.tag)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 6) {
+                        Image(systemName: category.icon)
+                            .font(.system(size: 14))
+                            .foregroundStyle(Tokens.icon)
+                            .accessibilityHidden(true)
+                        Text(category.words)
+                            .font(Tokens.caption)
+                            .foregroundStyle(Tokens.text)
+                            .fontWeight(.medium)
+                            .tracking(Tokens.captionTracking)
+                    }
+                }
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.chooseCategory(index: UInt32(index)) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier(category.tag)
+            }
+        }
+    }
+}
+
+/// PlacesScreen's piece with `destinations-form-risk-high`.
+private struct PlacesPart3: View {
+    var store: PlacesStore
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if store.formRiskIsHigh {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "destinations:riskLevels.high"))
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .fontWeight(.semibold)
+                        .tracking(Tokens.bodyTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.setFormRiskToHigh() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-form-risk-high")
+            } else {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "destinations:riskLevels.high"))
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.error)
+                        .fontWeight(.semibold)
+                        .tracking(Tokens.bodyTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.setFormRiskToHigh() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-form-risk-high")
+            }
+            if store.formRiskIsMedium {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "destinations:riskLevels.medium"))
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .fontWeight(.semibold)
+                        .tracking(Tokens.bodyTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.warning))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warning, lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.setFormRiskToMedium() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-form-risk-medium")
+            } else {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "destinations:riskLevels.medium"))
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.warning)
+                        .fontWeight(.semibold)
+                        .tracking(Tokens.bodyTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warning, lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.setFormRiskToMedium() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-form-risk-medium")
+            }
+            if store.formRiskIsLow {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "destinations:riskLevels.low"))
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .fontWeight(.semibold)
+                        .tracking(Tokens.bodyTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.setFormRiskToLow() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-form-risk-low")
+            } else {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "destinations:riskLevels.low"))
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.success)
+                        .fontWeight(.semibold)
+                        .tracking(Tokens.bodyTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.setFormRiskToLow() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-form-risk-low")
+            }
+        }
+    }
+}
+
+/// PlacesScreen's piece with `destinations-form-name`.
+private struct PlacesPart4: View {
+    var store: PlacesStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(store.formTitle)
+                    .font(Tokens.headline)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.headlineTracking)
+                Color.clear.frame(height: 8)
+                Text(translate(key: "destinations:form.hint"))
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.bodyTracking)
+                Color.clear.frame(height: 24)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "destinations:form.nameLabel"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translate(key: "destinations:form.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .accessibilityIdentifier("destinations-form-name")
+                    Color.clear.frame(height: 12)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(translate(key: "destinations:form.categoryLabel"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                Color.clear.frame(height: 4)
+                TwinFlow(spacing: 8) {
+                    PlacesPart2(store: store)
+                }
+                if store.formCategoryIsWater {
+                    Color.clear.frame(height: 8)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 16))
+                                .foregroundStyle(Tokens.warning)
+                                .accessibilityHidden(true)
+                            Text(translate(key: "destinations:waterWarning"))
+                                .font(Tokens.caption)
+                                .foregroundStyle(Tokens.warning)
+                                .tracking(Tokens.captionTracking)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.warningWash))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warningWash, lineWidth: 1))
+                }
+                if store.formCategoryIsOther {
+                    Color.clear.frame(height: 8)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(translate(key: "destinations:form.otherCategoryLabel"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.bodyBoldTracking)
+                        Color.clear.frame(height: 4)
+                        TextField("", text: Binding(get: { store.formOtherLabel }, set: { store.model.setFormOtherLabel(value: $0) }), prompt: Text(translate(key: "destinations:form.otherCategoryPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                            .textFieldStyle(.plain)
+                            .font(Tokens.field)
+                            .foregroundStyle(Tokens.text)
+                            .textInputAutocapitalization(.sentences)
+                            .padding(.horizontal, 12)
+                            .frame(height: 44)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                            .accessibilityIdentifier("destinations-form-other-category")
+                        Color.clear.frame(height: 12)
+                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Color.clear.frame(height: 16)
+                Text(translate(key: "destinations:form.riskLabel"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                Color.clear.frame(height: 4)
+                PlacesPart3(store: store)
+                Color.clear.frame(height: 16)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "destinations:form.addressLabel"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translate(key: "destinations:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .accessibilityIdentifier("destinations-form-address")
+                    Color.clear.frame(height: 12)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "destinations:form.distanceLabel"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formDistance }, set: { store.model.setFormDistance(value: $0) }), prompt: Text(translate(key: "destinations:form.distancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .accessibilityIdentifier("destinations-form-distance")
+                    Color.clear.frame(height: 12)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "destinations:form.whyLabel"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formReason }, set: { store.model.setFormReason(value: $0) }), prompt: Text(translate(key: "destinations:form.whyPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .accessibilityIdentifier("destinations-form-reason")
+                    Color.clear.frame(height: 12)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "destinations:form.notesLabel"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translate(key: "destinations:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .accessibilityIdentifier("destinations-form-notes")
+                    Color.clear.frame(height: 12)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if store.isEditing {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Color.clear.frame(height: 12)
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(Tokens.error)
+                                    .accessibilityHidden(true)
+                                Text(translate(key: "destinations:deleteModal.title"))
+                                    .font(Tokens.bodyBold)
+                                    .foregroundStyle(Tokens.error)
+                                    .tracking(Tokens.bodyBoldTracking)
+                            }
+                                .frame(maxWidth: .infinity)
+                        }
+                            .padding(.horizontal, 12).padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
+                            .onTapGesture { store.model.delete() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("destinations-form-delete")
+                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Color.clear.frame(height: 40)
+            }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .background(Tokens.background)
+    }
+}
+
+/// PlacesScreen's piece with `destinations-empty-add`.
+private struct PlacesPart5: View {
+    var store: PlacesStore
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .center, spacing: 8) {
+                Image(systemName: "mappin.and.ellipse")
+                    .font(.system(size: 40))
+                    .foregroundStyle(Tokens.primary)
+                    .accessibilityHidden(true)
+            }
+                .padding(0)
+                .frame(width: 88, height: 88)
+                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+            Text(translate(key: "destinations:noDestinations.title"))
+                .font(Tokens.title)
+                .foregroundStyle(Tokens.text)
+                .tracking(Tokens.titleTracking)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Text(store.emptyBody)
+                .font(Tokens.body)
+                .foregroundStyle(Tokens.textSecondary)
+                .tracking(Tokens.bodyTracking)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .accessibilityHidden(true)
+                    Text(translate(key: "destinations:noDestinations.button"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+            }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.add() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("destinations-empty-add")
+        }
+            .padding(32)
+            .frame(maxWidth: .infinity, alignment: .center)
+    }
+}
+
+/// PlacesScreen's piece.
+private struct PlacesPart6: View {
+    var store: PlacesStore
+
+    var body: some View {
+        TwinReorderable(items: store.places, onMove: { from, to in store.model.movePlace(from: UInt32(from), to: UInt32(to)) }) { index, place in
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        VStack(alignment: .center, spacing: 8) {
+                            Image(systemName: place.icon)
+                                .font(.system(size: 16))
+                                .foregroundStyle(Tokens.primary600)
+                                .accessibilityHidden(true)
+                        }
+                            .padding(0)
+                            .frame(width: 28, height: 28)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.categoryTile))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.categoryTile, lineWidth: 1))
+                        Text(place.name)
+                            .font(Tokens.bodyLarge)
+                            .foregroundStyle(Tokens.text)
+                            .fontWeight(.semibold)
+                            .tracking(Tokens.bodyLargeTracking)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier(place.nameTag)
+                        VStack(alignment: .center, spacing: 8) {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 18))
+                                .foregroundStyle(Tokens.primary600)
+                                .accessibilityLabel(translate(key: "common:edit"))
+                        }
+                            .padding(0)
+                            .frame(width: 40, height: 40)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.clear, lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
+                            .onTapGesture { store.model.edit(index: UInt32(index)) }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier(place.editTag)
+                    }
+                    HStack(spacing: 4) {
+                        if place.high {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(place.risk)
+                                    .font(Tokens.small)
+                                    .foregroundStyle(Tokens.error)
+                                    .fontWeight(.semibold)
+                                    .tracking(Tokens.smallTracking)
+                            }
+                                .padding(.horizontal, 8).padding(.vertical, 2)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.riskHighWash))
+                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.riskHighBorder, lineWidth: 1))
+                        }
+                        if place.medium {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(place.risk)
+                                    .font(Tokens.small)
+                                    .foregroundStyle(Tokens.warning)
+                                    .fontWeight(.semibold)
+                                    .tracking(Tokens.smallTracking)
+                            }
+                                .padding(.horizontal, 8).padding(.vertical, 2)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.riskMediumWash))
+                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.riskMediumBorder, lineWidth: 1))
+                        }
+                        if place.low {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(place.risk)
+                                    .font(Tokens.small)
+                                    .foregroundStyle(Tokens.success)
+                                    .fontWeight(.semibold)
+                                    .tracking(Tokens.smallTracking)
+                            }
+                                .padding(.horizontal, 8).padding(.vertical, 2)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.riskLowWash))
+                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.riskLowBorder, lineWidth: 1))
+                        }
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(place.category)
+                                .font(Tokens.small)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .fontWeight(.medium)
+                                .tracking(Tokens.smallTracking)
+                        }
+                            .padding(.horizontal, 8).padding(.vertical, 2)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.surface))
+                            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
+                    }
+                    if place.hasAddress {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "location")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(Tokens.primary600)
+                                    .accessibilityHidden(true)
+                                Text(place.address)
+                                    .font(Tokens.caption)
+                                    .foregroundStyle(Tokens.primary700)
+                                    .tracking(Tokens.captionTracking)
+                                    .lineLimit(1)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                            .padding(0)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                            .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 0))
+                            .onTapGesture { store.model.maps(index: UInt32(index)) }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier(place.mapsTag)
+                    }
+                }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .onTapGesture { store.model.view(index: UInt32(index)) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier(place.tag)
+                Color.clear.frame(height: 12)
+            }
+        }
+    }
+}
+
+/// PlacesScreen's piece with `destinations-empty-add`.
+private struct PlacesPart7: View {
+    var store: PlacesStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "info.circle.fill")
+                            .font(.system(size: 18))
+                            .foregroundStyle(Tokens.primary600)
+                            .accessibilityHidden(true)
+                        Text(translate(key: "destinations:searchTip"))
+                            .font(Tokens.caption)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.captionTracking)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                Color.clear.frame(height: 16)
+                if store.empty {
+                    PlacesPart5(store: store)
+                } else {
+                    Text(store.count)
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.bodyTracking)
+                    Color.clear.frame(height: 2)
+                    Text(translate(key: "destinations:reorderHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 12)
+                    PlacesPart6(store: store)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 20))
+                                .foregroundStyle(Tokens.onPrimary)
+                                .accessibilityHidden(true)
+                            Text(translate(key: "destinations:addDestination"))
+                                .font(Tokens.bodyBold)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .tracking(Tokens.bodyBoldTracking)
+                        }
+                            .frame(maxWidth: .infinity)
+                    }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        .onTapGesture { store.model.add() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("destinations-add")
+                }
+                Color.clear.frame(height: 40)
+            }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .background(Tokens.background)
+    }
+}
+
+/// PlacesScreen's piece with `destinations-title`.
+private struct PlacesPart8: View {
+    var store: PlacesStore
+
+    var body: some View {
+        if store.showForm {
+            VStack(alignment: .leading, spacing: 0) {
+                PlacesPart1(store: store)
+            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            PlacesPart4(store: store)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 0) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 22))
+                                .foregroundStyle(Tokens.tint)
+                                .accessibilityLabel(translate(key: "common:back"))
+                            Color.clear.frame(width: 22)
+                        }
+                    }
+                        .padding(0)
+                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 0))
+                        .onTapGesture { store.model.back() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("destinations-back")
+                    HStack(spacing: 0) {
+                        Text(store.heading)
+                            .font(Tokens.title)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.titleTracking)
+                            .lineLimit(1)
+                            .accessibilityIdentifier("destinations-title")
+                    }
+                        .frame(maxWidth: .infinity)
+                    Color.clear.frame(width: 44)
+                }
+            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            PlacesPart7(store: store)
+        }
+    }
+}
+
+/// PlacesScreen's piece with `destinations-detail-maps`.
+private struct PlacesPart9: View {
+    var store: PlacesStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                VStack(alignment: .center, spacing: 8) {
+                    Image(systemName: store.detailIcon)
+                        .font(.system(size: 18))
+                        .foregroundStyle(Tokens.primary600)
+                        .accessibilityHidden(true)
+                }
+                    .padding(0)
+                    .frame(width: 28, height: 28)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.categoryTile))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.categoryTile, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(store.detailName)
+                        .font(Tokens.headline)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.headlineTracking)
+                    Text(store.detailCategory)
+                        .font(Tokens.small)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .fontWeight(.medium)
+                        .tracking(Tokens.smallTracking)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if store.hasDetailAddress {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "location")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Tokens.textSecondary)
+                            .accessibilityHidden(true)
+                        Text(translate(key: "destinations:detail.address"))
+                            .font(Tokens.caption)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .tracking(Tokens.captionTracking)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(store.detailAddress)
+                            .font(Tokens.body)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.bodyTracking)
+                    }
+                }
+                    .padding(0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 0))
+                    .onTapGesture { store.model.mapsViewed() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-detail-maps")
+            }
+            if store.hasDetailDistance {
+                HStack(spacing: 8) {
+                    Image(systemName: "figure.walk")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
+                    Text(translate(key: "destinations:detail.distance"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(store.detailDistance)
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyTracking)
+                }
+            }
+            if store.hasDetailReason {
+                HStack(spacing: 8) {
+                    Image(systemName: "questionmark.circle")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
+                    Text(translate(key: "destinations:detail.why"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(store.detailReason)
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyTracking)
+                }
+            }
+            if store.hasDetailNotes {
+                HStack(spacing: 8) {
+                    Image(systemName: "note.text")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
+                    Text(translate(key: "destinations:detail.notes"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(store.detailNotes)
+                        .font(Tokens.body)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyTracking)
+                }
+            }
+            HStack(spacing: 12) {
+                VStack(alignment: .center, spacing: 0) {
+                    Text(translate(key: "common:close"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.closeDetail() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-detail-close")
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Tokens.onPrimary)
+                            .accessibilityHidden(true)
+                        Text(translate(key: "common:edit"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.onPrimary)
+                            .tracking(Tokens.bodyBoldTracking)
+                    }
+                        .frame(maxWidth: .infinity)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.tint, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.editViewed() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("destinations-detail-edit")
+            }
+        }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.border, lineWidth: 1))
     }
 }

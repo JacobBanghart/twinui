@@ -1,8 +1,8 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Binding, ButtonStyle, Element, Screen, StackAlign, TextSource, TextStyle, ValueType};
-use crate::text::{Code, camel, kotlin_str, num};
+use crate::check::{ActionRef, Binding, ButtonStyle, Element, NativeArg, Screen, StackAlign, TextSource, TextStyle, ValueType};
+use crate::text::{Code, camel, kotlin_str, num, reindent};
 
 /// Where the generated Kotlin lives and what it links to.
 pub struct KotlinOptions {
@@ -18,6 +18,94 @@ thread_local! {
     /// While a screen is emitted: whether its scroll is at the bottom of the screen (and so
     /// clears the navigation bar itself).
     static SCROLL_CLEARS_BAR: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    /// While a screen's composable is emitted: the pieces of it moved into composables of their own.
+    static SPLIT: std::cell::RefCell<Option<Split>> = const { std::cell::RefCell::new(None) };
+}
+
+/// From this many lines of Kotlin, a piece of the view (an element, or an `if` branch) is a
+/// private composable of its own instead of inline in the screen's. Compose's Column, Row and Box
+/// are inline functions, so a screen emitted whole is one method: Emergency's was 20,177
+/// instructions, past what ART compiles. A function of its own is also a restart scope: a
+/// change recomposes only the pieces that read it.
+const SPLIT_LINES: usize = 40;
+
+thread_local! {
+    static SPLIT_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(SPLIT_LINES) };
+}
+
+/// For tests: split from `lines` lines instead (`usize::MAX`: never).
+#[doc(hidden)]
+pub fn split_at(lines: usize) {
+    SPLIT_AT.with(|c| c.set(lines));
+}
+
+/// The pieces a screen's composable is split into (see [`SPLIT_LINES`]).
+struct Split {
+    screen: String,
+    /// The receiver each enclosing layout gives its content (`ColumnScope`…), innermost last:
+    /// a piece is an extension of it, so `Modifier.weight` still works there.
+    scopes: Vec<&'static str>,
+    /// Inside a `for` or a List row, whose names a piece would need passed: nothing moves out.
+    in_row: usize,
+    functions: Vec<String>,
+}
+
+/// Emits `body` (children whose enclosing layout gives them `scope`) with the scope known.
+fn within(scope: &'static str, body: impl FnOnce()) {
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.scopes.push(scope)));
+    body();
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.scopes.pop()));
+}
+
+/// Emits a row's body (`for`, a List row), where nothing moves out.
+fn in_row(body: impl FnOnce()) {
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_row += 1));
+    body();
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_row -= 1));
+}
+
+/// What a piece is called in its function's comment: the first test ID in it, to find it by.
+fn landmark(elements: &[Element]) -> String {
+    let mut id = None;
+    for element in elements {
+        element.visit(&mut |e| {
+            if let (None, Element::Tagged { id: TextSource::Literal(tag), .. }) = (&id, e) {
+                id = Some(tag.clone());
+            }
+        });
+    }
+    id.map_or("piece".into(), |id| format!("piece with `{id}`"))
+}
+
+/// Emits a piece of view in place, or, if it's big (see [`SPLIT_LINES`]), as a call to a
+/// private composable of its own. At the root it stays (it uses the screen's `modifier`).
+fn piece(code: &mut Code, parent: Parent, what: &str, emit: impl FnOnce(&mut Code)) {
+    let scope = SPLIT.with(|s| s.borrow().as_ref().filter(|s| s.in_row == 0).map(|s| s.scopes.last().copied()));
+    let (Some(scope), false) = (scope, parent == Parent::Root) else {
+        return emit(code);
+    };
+    let mut body = code.nested();
+    emit(&mut body);
+    if body.line_count() < SPLIT_AT.with(|c| c.get()) {
+        code.raw(&body.finish());
+        return;
+    }
+    let call = SPLIT.with(|s| {
+        let mut s = s.borrow_mut();
+        let s = s.as_mut().expect("splitting");
+        let name = format!("{}Part{}", s.screen, s.functions.len() + 1);
+        let receiver = scope.map_or(String::new(), |scope| format!("{scope}."));
+        let mut f = Code::default();
+        f.line(format!("/** {}Screen's {what}. */", s.screen));
+        f.line("@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)");
+        f.line("@Composable");
+        f.line(format!("private fun {receiver}{name}(store: {}Store) {{", s.screen));
+        f.raw(&reindent(&body.finish(), code.depth(), 1));
+        f.line("}");
+        s.functions.push(f.finish());
+        format!("{name}(store)")
+    });
+    code.line(call);
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -92,7 +180,6 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.text.style.TextDecoration",
     "androidx.compose.foundation.layout.fillMaxHeight",
     "androidx.compose.runtime.LaunchedEffect",
-    "androidx.lifecycle.compose.LocalLifecycleOwner",
     "androidx.compose.ui.window.Dialog",
     "androidx.compose.ui.window.DialogProperties",
     "androidx.compose.ui.window.DialogWindowProvider",
@@ -100,13 +187,13 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.input.pointer.pointerInput",
     "androidx.compose.ui.platform.LocalView",
     "androidx.compose.runtime.SideEffect",
-    "androidx.lifecycle.Lifecycle",
-    "androidx.lifecycle.compose.LifecycleStartEffect",
-    "androidx.lifecycle.repeatOnLifecycle",
-    "kotlinx.coroutines.delay",
     "androidx.compose.foundation.layout.widthIn",
     "androidx.compose.foundation.layout.ExperimentalLayoutApi",
     "androidx.compose.foundation.layout.FlowRow",
+    "androidx.compose.foundation.layout.FlowRowScope",
+    "androidx.compose.foundation.layout.ColumnScope",
+    "androidx.compose.foundation.layout.RowScope",
+    "androidx.compose.foundation.layout.BoxScope",
     "androidx.compose.runtime.remember",
     "androidx.compose.ui.text.TextRange",
     "androidx.compose.ui.text.input.TextFieldValue",
@@ -168,12 +255,12 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.text.input.ImeAction",
     "androidx.compose.ui.unit.dp",
     "androidx.compose.ui.unit.sp",
-    "androidx.lifecycle.compose.LifecycleResumeEffect",
     "dev.twinui.runtime.TwinCanvas",
     "dev.twinui.runtime.TwinFrameGate",
     "dev.twinui.runtime.TwinNative",
     "dev.twinui.runtime.TwinPhoto",
     "dev.twinui.runtime.TwinReorderable",
+    "dev.twinui.runtime.TwinScreenLifecycle",
     "dev.twinui.runtime.TwinSurfaceTarget",
 ];
 
@@ -269,34 +356,20 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
     code.line("@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)");
     code.line("@Composable");
     code.block(format!("fun {name}Screen(modifier: Modifier = Modifier, store: {store} = {store}.shared)"), "", |code| {
-        if let Some(action) = &screen.on_appear {
-            // On first composition and every time the app comes back to the front.
-            code.block("LifecycleResumeEffect(store)", "", |code| {
-                code.line(format!("store.model.{}()", camel(&action.to_string())));
-                code.line("onPauseOrDispose {}");
+        if screen.hooks.any() {
+            // When each action runs is the runtime's (TwinLifecycle.kt), the same as on iOS.
+            code.line("TwinScreenLifecycle(");
+            code.indent(|code| {
+                code.line(format!("route = {},", kotlin_str(&name)));
+                for (param, action) in screen.hooks.named() {
+                    code.line(format!("{param} = {{ store.model.{}() }},", camel(&action.to_string())));
+                }
             });
-        }
-        if let Some(action) = &screen.on_leave {
-            // When another screen covers it or the app goes to the background.
-            code.block("LifecycleStartEffect(store)", "", |code| {
-                code.line(format!("onStopOrDispose {{ store.model.{}() }}", camel(&action.to_string())));
-            });
+            code.line(")");
         }
         if let Some(action) = &screen.on_back {
             // Deeper than the host's, so it wins: back asks the screen first.
             code.line(format!("BackHandler {{ store.model.{}() }}", camel(&action.to_string())));
-        }
-        if let Some(action) = &screen.every_second {
-            // Only while the screen shows (started); a covered or background screen doesn't tick.
-            code.line("val lifecycle = LocalLifecycleOwner.current.lifecycle");
-            code.block("LaunchedEffect(store)", "", |code| {
-                code.block("lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)", "", |code| {
-                    code.block("while (true)", "", |code| {
-                        code.line(format!("store.model.{}()", camel(&action.to_string())));
-                        code.line("delay(1000)");
-                    });
-                });
-            });
         }
         // Edge to edge: the host pads the top and sides. Scrolling content runs on under the
         // navigation bar and pads its end above it; a screen that doesn't scroll pads its bottom.
@@ -314,9 +387,43 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.line("@Suppress(\"NAME_SHADOWING\")");
             code.line("val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
         }
+        SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), scopes: vec![], in_row: 0, functions: vec![] }));
         element(code, &screen.root, Parent::Root);
     });
+    for function in SPLIT.with(|s| s.borrow_mut().take()).map(|s| s.functions).unwrap_or_default() {
+        code.line("");
+        code.raw(&function);
+    }
     code.finish()
+}
+
+/// The @Composable each `Native("Name", …)` in the screen calls, as a stub to start from:
+/// (name, Kotlin).
+pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
+    let mut stubs = Vec::new();
+    screen.root.visit(&mut |e| {
+        let Element::Native { name, args } = e else { return };
+        let mut params = Vec::new();
+        for (param, arg) in args {
+            let param = camel(&param.to_string());
+            match arg {
+                NativeArg::Value(bound) => params.push(format!("{param}: {}", kotlin_type(bound.ty(), screen))),
+                NativeArg::Bind(_, ty) => {
+                    let ty = kotlin_type(*ty, screen);
+                    let mut change = param.clone();
+                    change[..1].make_ascii_uppercase();
+                    params.push(format!("{param}: {ty}"));
+                    params.push(format!("on{change}Change: ({ty}) -> Unit"));
+                }
+                NativeArg::Action(_) => params.push(format!("{param}: () -> Unit")),
+                NativeArg::Str(_) => params.push(format!("{param}: String")),
+                NativeArg::Number(_) => params.push(format!("{param}: Double")),
+            }
+        }
+        params.push("modifier: Modifier = Modifier".into());
+        stubs.push((name.clone(), format!("@Composable\nfun {name}({}) {{ … }}", params.join(", "))));
+    });
+    stubs
 }
 
 fn kotlin_type(ty: ValueType, screen: &Screen) -> String {
@@ -354,6 +461,15 @@ fn binding(binding: &Binding) -> String {
     }
 }
 
+/// A binding's value as it is (not as text): what a Native view is passed.
+fn value(binding: &Binding) -> String {
+    match binding {
+        Binding::Field(name, _) | Binding::Getter(name, _) => format!("store.{}", camel(&name.to_string())),
+        Binding::Item(name) => name.to_string(),
+        Binding::ItemField(item, field, _) => format!("{item}.{}", camel(&field.to_string())),
+    }
+}
+
 fn action(action: &ActionRef) -> String {
     match action {
         ActionRef::Plain(name) => format!("store.model.{}()", camel(&name.to_string())),
@@ -377,7 +493,7 @@ fn base(parent: Parent, fill: &str) -> String {
 }
 
 fn element(code: &mut Code, element: &Element, parent: Parent) {
-    match element {
+    piece(code, parent, &landmark(std::slice::from_ref(element)), |code| match element {
         // The test ID goes into the element's own modifier chain (a wrapping Box would change
         // its layout in a Row).
         Element::Tagged { id, inner } => {
@@ -385,7 +501,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             tagged(code, inner, parent, &format!(".testTag({id})"))
         }
         other => tagged(code, other, parent, ""),
-    }
+    })
 }
 
 fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
@@ -396,7 +512,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
             let moved = format!("store.model.{}(from.toUInt(), to.toUInt())", camel(&reorder.to_string()));
             code.lambda(format!("TwinReorderable(store.{}, onMove = {{ from, to -> {moved} }}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
-                code.lambda("Column(Modifier.fillMaxWidth()) {", "", |code| children.iter().for_each(|c| self::element(code, c, Parent::Column)));
+                code.lambda("Column(Modifier.fillMaxWidth()) {", "", |code| in_row(|| children.iter().for_each(|c| self::element(code, c, Parent::Column))));
             });
         }
         Element::For { field, item, index, reorder: None, children } => {
@@ -405,7 +521,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 None => format!("forEach {{ {item} ->"),
             };
             code.lambda(format!("store.{}.{each}", camel(&field.to_string())), "", |code| {
-                children.iter().for_each(|c| self::element(code, c, parent));
+                in_row(|| children.iter().for_each(|c| self::element(code, c, parent)));
             });
         }
         Element::Icon { material, bound, size, color, label, .. } => {
@@ -429,11 +545,15 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 Some(field) => format!("{condition}.{}", camel(&field.to_string())),
                 None => format!("store.{}", camel(&condition.to_string())),
             };
+            // Each branch is a piece: a big one is a composable of its own.
+            let branch = |code: &mut Code, children: &[Element], what: String| {
+                code.indent(|code| piece(code, parent, &what, |code| children.iter().for_each(|c| self::element(code, c, parent))));
+            };
             code.line(format!("if ({not}{value}) {{"));
-            code.indent(|code| then.iter().for_each(|c| self::element(code, c, parent)));
+            branch(code, then, format!("`if {not}{condition}`: {}", landmark(then)));
             if !otherwise.is_empty() {
                 code.line("} else {");
-                code.indent(|code| otherwise.iter().for_each(|c| self::element(code, c, parent)));
+                branch(code, otherwise, format!("`if {not}{condition}`'s else: {}", landmark(otherwise)));
             }
             code.line("}");
         }
@@ -505,9 +625,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             });
             let inside = if *rigid { Parent::Wrap } else { Parent::Column };
             code.block(")", "", |code| {
-                for child in children {
-                    self::element(code, child, inside);
-                }
+                within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, inside)));
             });
         }
         Element::Column { spacing, padding, look, children } => {
@@ -534,9 +652,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 }
             });
             code.block(")", "", |code| {
-                for child in children {
-                    self::element(code, child, Parent::Column);
-                }
+                within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, Parent::Column)));
             });
         }
         Element::Row { spacing, center, top, children } => {
@@ -556,9 +672,11 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.block(")", "", |code| {
                 // Inside a container at its natural size, or centered, nothing in the row fills.
                 let rigid = parent == Parent::Wrap || *center;
-                for (child, child_parent) in children.iter().zip(row_parents(children)) {
-                    self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
-                }
+                within("RowScope", || {
+                    for (child, child_parent) in children.iter().zip(row_parents(children)) {
+                        self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
+                    }
+                });
             });
         }
         Element::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, padding, dismiss_outside, children } => {
@@ -584,7 +702,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                         // resource ids again (the activity's root does it for the screen).
                         // Taps on the content stay there; only the scrim around it dismisses.
                         code.block(format!("Column(Modifier{width}.fillMaxWidth().pointerInput(Unit) {{ detectTapGestures {{ }} }}.semantics {{ testTagsAsResourceId = true }})"), "", |code| {
-                            children.iter().for_each(|c| self::element(code, c, Parent::Column));
+                            within("ColumnScope", || children.iter().for_each(|c| self::element(code, c, Parent::Column)));
                         });
                     });
                 });
@@ -600,7 +718,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     // A dialog is a window of its own: its test tags need exposing as resource ids
                     // again (the activity's root does it for the screen).
                     code.block(format!("Column(Modifier{width}.fillMaxWidth().padding(horizontal = {}.dp).semantics {{ testTagsAsResourceId = true }})", num(*padding)), "", |code| {
-                        children.iter().for_each(|c| self::element(code, c, Parent::Column));
+                        within("ColumnScope", || children.iter().for_each(|c| self::element(code, c, Parent::Column)));
                     });
                 });
             });
@@ -621,7 +739,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
                 code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
             });
-            code.block(")", "", |code| children.iter().for_each(|c| self::element(code, c, Parent::RowRigid)));
+            code.block(")", "", |code| within("FlowRowScope", || children.iter().for_each(|c| self::element(code, c, Parent::RowRigid))));
         }
         Element::Stack { align, fill, children } => {
             let align = match align {
@@ -633,7 +751,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             };
             let (modifier, inside) = if *fill { (base(parent, "fillMaxWidth()"), Parent::Column) } else { ("Modifier".to_string(), Parent::Wrap) };
             code.line(format!("Box(modifier = {modifier}{tag}, contentAlignment = Alignment.{align}) {{"));
-            code.indent(|code| children.iter().for_each(|c| self::element(code, c, inside)));
+            code.indent(|code| within("BoxScope", || children.iter().for_each(|c| self::element(code, c, inside))));
             code.line("}");
         }
         Element::Text { source, style, options } => {
@@ -884,9 +1002,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 }
             });
             code.block(")", "", |code| {
-                for child in children {
-                    self::element(code, child, Parent::Column);
-                }
+                within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, Parent::Column)));
             });
         }
         Element::List { field, item, index, padding, header, header_spacing, on_select, children } => {
@@ -920,9 +1036,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                             code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*header_spacing)));
                         });
                         code.block(")", "", |code| {
-                            for child in header {
-                                self::element(code, child, Parent::Column);
-                            }
+                            within("ColumnScope", || header.iter().for_each(|child| self::element(code, child, Parent::Column)));
                         });
                     });
                 }
@@ -934,12 +1048,34 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                         code.line("verticalAlignment = Alignment.CenterVertically,");
                     });
                     code.block(")", "", |code| {
-                        for (child, parent) in children.iter().zip(row_parents(children)) {
-                            self::element(code, child, parent);
-                        }
+                        in_row(|| children.iter().zip(row_parents(children)).for_each(|(child, parent)| self::element(code, child, parent)));
                     });
                 });
             });
+        }
+        Element::Native { name, args } => {
+            // The app's own @Composable (its crate's android/kotlin/, in the screens' package):
+            // each argument by name, and the modifier the element's place gives it.
+            code.line(format!("{name}("));
+            code.indent(|code| {
+                for (param, arg) in args {
+                    let param = camel(&param.to_string());
+                    match arg {
+                        NativeArg::Value(bound) => code.line(format!("{param} = {},", value(bound))),
+                        NativeArg::Bind(field, _) => {
+                            code.line(format!("{param} = store.{},", camel(&field.to_string())));
+                            let mut change = param.clone();
+                            change[..1].make_ascii_uppercase();
+                            code.line(format!("on{change}Change = {{ store.model.{}(it) }},", setter(field)));
+                        }
+                        NativeArg::Action(on) => code.line(format!("{param} = {{ {} }},", action(on))),
+                        NativeArg::Str(text) => code.line(format!("{param} = {},", kotlin_str(text))),
+                        NativeArg::Number(n) => code.line(format!("{param} = {}{},", num(*n), if n.fract() == 0.0 { ".0" } else { "" })),
+                    }
+                }
+                code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
+            });
+            code.line(")");
         }
         Element::Canvas { index, height, label, value } => {
             code.line("TwinCanvas(");

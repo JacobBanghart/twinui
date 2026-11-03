@@ -1,8 +1,8 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Binding, ButtonStyle, Element, Screen, StackAlign, TextSource, TextStyle, ValueType};
-use crate::text::{Code, camel, num, swift_str};
+use crate::check::{ActionRef, Binding, ButtonStyle, Element, NativeArg, Screen, StackAlign, TextSource, TextStyle, ValueType};
+use crate::text::{Code, camel, num, reindent, swift_str};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Parent {
@@ -36,6 +36,82 @@ fn row_parents(children: &[Element]) -> Vec<Parent> {
 thread_local! {
     /// The screen's Modals are drawn over its root (an overlay), not where they sit in the layout.
     static IN_OVERLAY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// While a screen's view is emitted: the pieces of it moved into views of their own.
+    static SPLIT: std::cell::RefCell<Option<Split>> = const { std::cell::RefCell::new(None) };
+}
+
+/// From this many lines of Swift, a piece of the view (an element, or an `if` branch) is a
+/// private View of its own instead of inline in the screen's body: the type checker works on
+/// smaller expressions, and with the @Observable store, a change re-renders only the views
+/// whose body read it. As Compose's (kotlin.rs).
+const SPLIT_LINES: usize = 40;
+
+thread_local! {
+    static SPLIT_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(SPLIT_LINES) };
+}
+
+/// For tests: split from `lines` lines instead (`usize::MAX`: never).
+#[doc(hidden)]
+pub fn split_at(lines: usize) {
+    SPLIT_AT.with(|c| c.set(lines));
+}
+
+struct Split {
+    screen: String,
+    /// Inside a `for` or a List row, whose names a piece would need passed: nothing moves out.
+    in_row: usize,
+    views: Vec<String>,
+}
+
+/// Emits a row's body (`for`, a List row), where nothing moves out.
+fn in_row(body: impl FnOnce()) {
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_row += 1));
+    body();
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_row -= 1));
+}
+
+/// What a piece is called in its view's comment: the first test ID in it, to find it by.
+fn landmark(elements: &[Element]) -> String {
+    let mut id = None;
+    for element in elements {
+        element.visit(&mut |e| {
+            if let (None, Element::Tagged { id: TextSource::Literal(tag), .. }) = (&id, e) {
+                id = Some(tag.clone());
+            }
+        });
+    }
+    id.map_or("piece".into(), |id| format!("piece with `{id}`"))
+}
+
+/// Emits a piece of view in place, or, if it's big (see [`SPLIT_LINES`]), as a private View of
+/// its own over the same store.
+fn piece(code: &mut Code, what: &str, emit: impl FnOnce(&mut Code)) {
+    if !SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.in_row == 0)) {
+        return emit(code);
+    }
+    let mut body = code.nested();
+    emit(&mut body);
+    if body.line_count() < SPLIT_AT.with(|c| c.get()) {
+        code.raw(&body.finish());
+        return;
+    }
+    let call = SPLIT.with(|s| {
+        let mut s = s.borrow_mut();
+        let s = s.as_mut().expect("splitting");
+        let name = format!("{}Part{}", s.screen, s.views.len() + 1);
+        let mut v = Code::default();
+        v.line(format!("/// {}Screen's {what}.", s.screen));
+        v.line(format!("private struct {name}: View {{"));
+        v.line(format!("    var store: {}Store", s.screen));
+        v.line("");
+        v.line("    var body: some View {");
+        v.raw(&reindent(&body.finish(), code.depth(), 2));
+        v.line("    }");
+        v.line("}");
+        s.views.push(v.finish());
+        format!("{name}(store: store)")
+    });
+    code.line(call);
 }
 
 pub fn emit(screen: &Screen) -> String {
@@ -129,16 +205,11 @@ pub fn emit(screen: &Screen) -> String {
     code.line("");
     code.block(format!("struct {name}Screen: View"), "", |code| {
         code.line(format!("var store: {store} = .shared"));
-        if screen.on_appear.is_some() || screen.on_leave.is_some() {
-            code.line("@Environment(\\.scenePhase) private var scenePhase");
-        }
-        if screen.every_second.is_some() {
-            // Kept across renders: one made in `body` would start over at each one.
-            code.line("@State private var ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()");
-        }
         code.line("");
         code.block("var body: some View", "", |code| {
-            element(code, &screen.root, Parent::Root);
+            SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), in_row: 0, views: vec![] }));
+            // The root in place (a piece of it may not be); a big modal in the overlay is a view of its own.
+            inline(code, &screen.root, Parent::Root);
             // Modals over the whole screen, as Compose's Dialog window (in place they'd sit in
             // the layout, sharing its height).
             let mut modals = false;
@@ -156,35 +227,31 @@ pub fn emit(screen: &Screen) -> String {
                     });
                 });
             }
-            if let Some(action) = &screen.on_appear {
-                let call = format!("store.model.{}()", camel(&action.to_string()));
-                // When the screen shows, and every time the app comes back to the front.
+            if screen.hooks.any() {
+                // When each action runs is the runtime's (TwinLifecycle.swift), the same as on Android.
                 code.indent(|code| {
-                    code.line(format!(".onAppear {{ {call} }}"));
-                    code.line(format!(".onChange(of: scenePhase) {{ _, phase in if phase == .active {{ {call} }} }}"));
-                });
-            }
-            if let Some(action) = &screen.on_leave {
-                let call = format!("store.model.{}()", camel(&action.to_string()));
-                code.indent(|code| {
-                    code.line(format!(".onDisappear {{ {call} }}"));
-                    code.line(format!(".onChange(of: scenePhase) {{ _, phase in if phase == .background {{ {call} }} }}"));
+                    code.line(".twinLifecycle(");
+                    code.indent(|code| {
+                        let hooks = screen.hooks.named();
+                        code.line(format!("route: {}{}", swift_str(&name), if hooks.is_empty() { "" } else { "," }));
+                        for (i, (param, action)) in hooks.iter().enumerate() {
+                            let comma = if i + 1 < hooks.len() { "," } else { "" };
+                            code.line(format!("{param}: {{ store.model.{}() }}{comma}", camel(&action.to_string())));
+                        }
+                    });
+                    code.line(")");
                 });
             }
             if let Some(action) = &screen.on_back {
                 // The screen handles back itself: its own back button, no swipe.
                 code.indent(|code| code.line(format!(".navigationBarBackButtonHidden(true) // back: store.model.{}()", camel(&action.to_string()))));
             }
-            if let Some(action) = &screen.every_second {
-                code.indent(|code| {
-                    code.line(format!(
-                        ".onReceive(ticker) {{ _ in store.model.{}() }}",
-                        camel(&action.to_string())
-                    ));
-                });
-            }
         });
     });
+    for view in SPLIT.with(|s| s.borrow_mut().take()).map(|s| s.views).unwrap_or_default() {
+        code.line("");
+        code.raw(&view);
+    }
     fix_else(code.finish())
 }
 
@@ -202,6 +269,29 @@ fn fix_else(source: String) -> String {
         out.push('\n');
     }
     out
+}
+
+/// The View each `Native("Name", …)` in the screen makes, as a stub to start from: (name, Swift).
+pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
+    let mut stubs = Vec::new();
+    screen.root.visit(&mut |e| {
+        let Element::Native { name, args } = e else { return };
+        let props: Vec<String> = args
+            .iter()
+            .map(|(param, arg)| {
+                let param = camel(&param.to_string());
+                match arg {
+                    NativeArg::Value(bound) => format!("let {param}: {}", swift_type(bound.ty(), screen)),
+                    NativeArg::Bind(_, ty) => format!("@Binding var {param}: {}", swift_type(*ty, screen)),
+                    NativeArg::Action(_) => format!("let {param}: () -> Void"),
+                    NativeArg::Str(_) => format!("let {param}: String"),
+                    NativeArg::Number(_) => format!("let {param}: Double"),
+                }
+            })
+            .collect();
+        stubs.push((name.clone(), format!("struct {name}: View {{\n    {}\n    var body: some View {{ … }}\n}}", props.join("\n    "))));
+    });
+    stubs
 }
 
 fn swift_type(ty: ValueType, screen: &Screen) -> String {
@@ -239,6 +329,15 @@ fn binding(binding: &Binding) -> String {
     }
 }
 
+/// A binding's value as it is (not as text): what a Native view is passed.
+fn value(binding: &Binding) -> String {
+    match binding {
+        Binding::Field(name, _) | Binding::Getter(name, _) => format!("store.{}", camel(&name.to_string())),
+        Binding::Item(name) => name.to_string(),
+        Binding::ItemField(item, field, _) => format!("{item}.{}", camel(&field.to_string())),
+    }
+}
+
 fn action(action: &ActionRef) -> String {
     match action {
         ActionRef::Plain(name) => format!("store.model.{}()", camel(&name.to_string())),
@@ -256,6 +355,10 @@ fn setter(field: &syn::Ident) -> String {
 }
 
 fn element(code: &mut Code, element: &Element, parent: Parent) {
+    piece(code, &landmark(std::slice::from_ref(element)), |code| inline(code, element, parent));
+}
+
+fn inline(code: &mut Code, element: &Element, parent: Parent) {
     match element {
         Element::If { condition, field, negated, then, otherwise } => {
             let not = if *negated { "!" } else { "" };
@@ -263,11 +366,15 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 Some(field) => format!("{condition}.{}", camel(&field.to_string())),
                 None => format!("store.{}", camel(&condition.to_string())),
             };
+            // Each branch is a piece: a big one is a view of its own.
+            let branch = |code: &mut Code, children: &[Element], what: String| {
+                code.indent(|code| piece(code, &what, |code| children.iter().for_each(|c| self::element(code, c, parent))));
+            };
             code.line(format!("if {not}{value} {{"));
-            code.indent(|code| then.iter().for_each(|c| self::element(code, c, parent)));
+            branch(code, then, format!("`if {not}{condition}`: {}", landmark(then)));
             if !otherwise.is_empty() {
                 code.line("} else {");
-                code.indent(|code| otherwise.iter().for_each(|c| self::element(code, c, parent)));
+                branch(code, otherwise, format!("`if {not}{condition}`'s else: {}", landmark(otherwise)));
             }
             code.line("}");
         }
@@ -276,13 +383,13 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
             let moved = format!("store.model.{}(from: UInt32(from), to: UInt32(to))", camel(&reorder.to_string()));
             code.lambda(format!("TwinReorderable(items: store.{}, onMove: {{ from, to in {moved} }}) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| children.iter().for_each(|c| self::element(code, c, Parent::Column)));
+                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| in_row(|| children.iter().for_each(|c| self::element(code, c, Parent::Column))));
             });
         }
         Element::For { field, item, index, reorder: None, children } => {
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
             code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                children.iter().for_each(|c| self::element(code, c, parent));
+                in_row(|| children.iter().for_each(|c| self::element(code, c, parent)));
             });
         }
         Element::Icon { name, bound, size, color, label, .. } => {
@@ -302,7 +409,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
             });
         }
         Element::Tagged { id, inner } => {
-            self::element(code, inner, parent);
+            inline(code, inner, parent);
             let id = words(id);
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
@@ -661,9 +768,7 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 let source = format!("store.{}", camel(&field.to_string()));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.offset) {{ {index}, {item} in"), "", |code| {
                     code.block("HStack(spacing: 8)", "", |code| {
-                        for (child, parent) in children.iter().zip(row_parents(children)) {
-                            self::element(code, child, parent);
-                        }
+                        in_row(|| children.iter().zip(row_parents(children)).for_each(|(child, parent)| self::element(code, child, parent)));
                     });
                     code.indent(|code| {
                         insets(code, 4.0, 4.0);
@@ -677,6 +782,25 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
                 });
             });
             code.indent(|code| code.line(".listStyle(.plain)"));
+        }
+        Element::Native { name, args } => {
+            // The app's own View (its crate's ios/): each argument by label, in the order
+            // written (a memberwise init takes them in the order the View declares them).
+            let args: Vec<String> = args
+                .iter()
+                .map(|(param, arg)| {
+                    let value = match arg {
+                        NativeArg::Value(bound) => value(bound),
+                        // For a `@Binding var`.
+                        NativeArg::Bind(field, _) => setter(field),
+                        NativeArg::Action(on) => format!("{{ {} }}", action(on)),
+                        NativeArg::Str(text) => swift_str(text),
+                        NativeArg::Number(n) => num(*n),
+                    };
+                    format!("{}: {value}", camel(&param.to_string()))
+                })
+                .collect();
+            code.line(format!("{name}({})", args.join(", ")));
         }
         Element::Canvas { index, height, label, value } => {
             code.line(format!("TwinCanvas(target: store.canvas{index}, gate: store.canvas{index}Gate)"));

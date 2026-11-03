@@ -6,7 +6,6 @@ use twinui_notifications::{Alert, Channel, Importance, Ongoing};
 uniffi::setup_scaffolding!();
 
 const REMINDER: u32 = 1;
-const FOCUS_MS: i64 = 60_000;
 
 twinui::screen! {
     /// Notes you type, and a GPU canvas where each one orbits.
@@ -14,6 +13,9 @@ twinui::screen! {
         draft: String,
         notes: Vec<Note>,
         paused: bool,
+        /// How long Focus runs, set with the app's own slider (`Native("FocusSlider")`, in
+        /// android/ and ios/: twinui has no slider); a minute at the least.
+        focus_minutes: f64,
         /// What the last reminder, focus or call button did.
         status: String,
     }
@@ -76,7 +78,9 @@ twinui::screen! {
             }
         }
 
-        /// When Notes shows or comes back to the front: was it opened by tapping the reminder?
+        /// Each time Notes resumes (back to the front, or a reminder tapped while it's open): was
+        /// it opened by tapping the reminder? (Polling for an event; the open would be better
+        /// pushed. A resume is the only hook that sees the tap with the app already in front.)
         fn appeared(&mut self) {
             if twinui_notifications::take_opened() == Some(REMINDER) {
                 self.status = "Opened from the reminder".into();
@@ -108,19 +112,20 @@ twinui::screen! {
             self.status = "Reminder in 10 seconds".into();
         }
 
-        /// A minute's countdown in an ongoing notification (Android).
+        /// A countdown in an ongoing notification (Android), as long as the slider says.
         fn focus(&mut self) {
+            let minutes = self.focus_minutes.max(1.0).round();
             twinui_notifications::request_permission(|_| {});
             twinui_notifications::channel(Channel::new("focus", "Focus timer", Importance::Low));
             let shown = twinui_notifications::show_ongoing(Ongoing {
                 channel: "focus".into(),
                 title: "Focusing".into(),
                 body: format!("{} to work through", self.summary().to_lowercase()),
-                ends_at_ms: Some(twinui_notifications::now_ms() + FOCUS_MS),
+                ends_at_ms: Some(twinui_notifications::now_ms() + minutes as i64 * 60_000),
                 ended_title: "Focus session done".into(),
                 ended_body: "Time for a break.".into(),
             });
-            self.status = if shown { "Focusing for a minute" } else { "No focus timer on this phone" }.into();
+            self.status = if shown { format!("Focusing for {minutes} min") } else { "No focus timer on this phone".into() };
         }
 
         fn stop_focus(&mut self) {
@@ -145,7 +150,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared) {
+    view(on_resume: appeared) {
         // One scrolling list: everything above the notes is its header, so nothing is cut
         // off in landscape.
         List(notes, padding: lg, on_select: open) |note, index| {
@@ -161,9 +166,11 @@ twinui::screen! {
                 Canvas(shader: "shaders/orbits.wgsl", uniforms: orbit_uniforms, animate: orbiting,
                        height: 140, label: "Orbit visualization", value: summary)
                 Toggle("Pause orbits", bind: paused)
+                Native("FocusSlider", minutes: bind(focus_minutes), longest: 30, label: "Focus length",
+                       id: "notes-focus-length")
                 Row(spacing: 0) {
                     Button("Remind in 10 s", action: remind, style: plain)
-                    Button("Focus 1 min", action: focus, style: plain)
+                    Button("Focus", action: focus, style: plain)
                     Button("Stop", action: stop_focus, style: plain)
                     Button("Call", action: call, style: plain)
                 }

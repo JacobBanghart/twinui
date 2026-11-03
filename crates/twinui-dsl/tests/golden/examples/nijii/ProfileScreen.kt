@@ -33,7 +33,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -41,13 +40,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -109,12 +108,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
+import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.nijii.ProfileModel
 import uniffi.nijii.ProfileObserver
@@ -255,10 +254,10 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun ProfileScreen(modifier: Modifier = Modifier, store: ProfileStore = ProfileStore.shared) {
-    LifecycleResumeEffect(store) {
-        store.model.appeared()
-        onPauseOrDispose {}
-    }
+    TwinScreenLifecycle(
+        route = "Profile",
+        onEnter = { store.model.appeared() },
+    )
     BackHandler { store.model.back() }
     Column(
         modifier = modifier.fillMaxSize().background(Tokens.background),
@@ -268,1250 +267,1362 @@ fun ProfileScreen(modifier: Modifier = Modifier, store: ProfileStore = ProfileSt
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            ProfilePart1(store)
+        }
+        ProfilePart16(store)
+    }
+}
+
+/** ProfileScreen's piece with `profile-title`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart1(store: ProfileStore) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = translate("profile:screenTitle"),
+                style = Tokens.title,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("profile-title"),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.testTag("profile-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = translate("profile:screenTitle"),
-                        style = Tokens.title,
-                        color = Tokens.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("profile-title"),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(
-                        modifier = Modifier.testTag("profile-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier,
-                            horizontalArrangement = Arrangement.spacedBy(0.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                contentDescription = translate("common:back"),
-                                tint = Tokens.tint,
-                                modifier = Modifier.size(22.dp),
-                            )
-                            Spacer(Modifier.width(22.dp))
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Column(
-                        modifier = Modifier.widthIn(min = 72.dp).testTag("profile-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = translate("profile:save"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.onPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = translate("common:back"),
+                        tint = Tokens.tint,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(22.dp))
                 }
             }
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
+            Spacer(Modifier.weight(1f))
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.widthIn(min = 72.dp).testTag("profile-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (store.hasPhoto) {
-                    TwinPhoto(
-                        path = store.photo,
-                        contentDescription = null,
-                        modifier = Modifier.size(120.dp).testTag("profile-photo").clip(CircleShape),
-                    )
-                }
-                if (store.noPhoto) {
-                    Column(
-                        modifier = Modifier.size(120.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))).padding(0.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CameraAlt,
-                            contentDescription = null,
-                            tint = Tokens.textSecondary,
-                            modifier = Modifier.size(38.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.testTag("profile-photo-take").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.takePhoto() }.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Text(
-                            text = translate("profile:takePhoto"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.onPrimary,
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.testTag("profile-photo-library").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.choosePhoto() }.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Text(
-                            text = translate("profile:choosePhoto"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.onPrimary,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
+                Text(
+                    text = translate("profile:save"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().testTag("profile-section-personal").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.togglePersonal() }.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Person,
-                                contentDescription = null,
-                                tint = Tokens.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                        Text(
-                            text = translate("profile:sections.personal"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.text,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (store.expandedIsPersonal) {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowUp,
-                                contentDescription = null,
-                                tint = Tokens.textSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = Tokens.textSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
-                if (store.expandedIsPersonal) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.name"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formName,
-                                onValueChange = { store.model.setFormName(it) },
-                                singleLine = true,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-name").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                        if (store.formName.isEmpty()) Text(translate("profile:fields.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.nickname"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formNickname,
-                                onValueChange = { store.model.setFormNickname(it) },
-                                singleLine = true,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-nickname").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                        if (store.formNickname.isEmpty()) Text(translate("profile:fields.nicknamePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.dateOfBirth"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Column(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 0.dp),
-                                verticalArrangement = Arrangement.spacedBy(0.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    var formDateOfBirthField by remember { mutableStateOf(TextFieldValue(store.formDateOfBirth, TextRange(store.formDateOfBirth.length))) }
-                                    if (formDateOfBirthField.text != store.formDateOfBirth) formDateOfBirthField = TextFieldValue(store.formDateOfBirth, TextRange(store.formDateOfBirth.length))
-                                    BasicTextField(
-                                        value = formDateOfBirthField,
-                                        onValueChange = { formDateOfBirthField = it; store.model.setFormDateOfBirth(it.text); store.model.formatDob() },
-                                        singleLine = true,
-                                        textStyle = Tokens.field.copy(color = Tokens.text),
-                                        cursorBrush = SolidColor(Tokens.text),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.weight(1f).height(42.dp).testTag("profile-field-dateOfBirth").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)),
-                                        decorationBox = { inner ->
-                                            Box(Modifier.padding(horizontal = 0.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                                if (store.formDateOfBirth.isEmpty()) Text("MM/DD/YYYY", style = Tokens.field, color = Tokens.inputPlaceholder)
-                                                inner()
-                                            }
-                                        }
-                                    )
-                                    Column(
-                                        modifier = Modifier.testTag("profile-dob-calendar").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.pickDob() }.padding(0.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier,
-                                            horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Spacer(Modifier.width(8.dp))
-                                            Icon(
-                                                imageVector = Icons.Filled.DateRange,
-                                                contentDescription = translate("profile:dateModal.title"),
-                                                tint = Tokens.textSecondary,
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                            Spacer(Modifier.width(8.dp))
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(0.dp),
-                            ) {
-                                Text(
-                                    text = translate("profile:fields.height"),
-                                    style = Tokens.bodyBold,
-                                    color = Tokens.text,
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                var formHeightField by remember { mutableStateOf(TextFieldValue(store.formHeight, TextRange(store.formHeight.length))) }
-                                if (formHeightField.text != store.formHeight) formHeightField = TextFieldValue(store.formHeight, TextRange(store.formHeight.length))
-                                BasicTextField(
-                                    value = formHeightField,
-                                    onValueChange = { formHeightField = it; store.model.setFormHeight(it.text); store.model.formatHeight() },
-                                    singleLine = true,
-                                    textStyle = Tokens.field.copy(color = Tokens.text),
-                                    cursorBrush = SolidColor(Tokens.text),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-height").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                    decorationBox = { inner ->
-                                        Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                            if (store.formHeight.isEmpty()) Text(translate("profile:fields.heightPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                            inner()
-                                        }
-                                    }
-                                )
-                                Spacer(Modifier.height(16.dp))
-                            }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(0.dp),
-                            ) {
-                                Text(
-                                    text = translate("profile:fields.weight"),
-                                    style = Tokens.bodyBold,
-                                    color = Tokens.text,
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                var formWeightField by remember { mutableStateOf(TextFieldValue(store.formWeight, TextRange(store.formWeight.length))) }
-                                if (formWeightField.text != store.formWeight) formWeightField = TextFieldValue(store.formWeight, TextRange(store.formWeight.length))
-                                BasicTextField(
-                                    value = formWeightField,
-                                    onValueChange = { formWeightField = it; store.model.setFormWeight(it.text); store.model.formatWeight() },
-                                    singleLine = true,
-                                    textStyle = Tokens.field.copy(color = Tokens.text),
-                                    cursorBrush = SolidColor(Tokens.text),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-weight").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                    decorationBox = { inner ->
-                                        Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                            if (store.formWeight.isEmpty()) Text(translate("profile:fields.weightPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                            inner()
-                                        }
-                                    }
-                                )
-                                Spacer(Modifier.height(16.dp))
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(0.dp),
-                            ) {
-                                Text(
-                                    text = translate("profile:fields.hairColor"),
-                                    style = Tokens.bodyBold,
-                                    color = Tokens.text,
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                BasicTextField(
-                                    value = store.formHairColor,
-                                    onValueChange = { store.model.setFormHairColor(it) },
-                                    singleLine = true,
-                                    textStyle = Tokens.field.copy(color = Tokens.text),
-                                    cursorBrush = SolidColor(Tokens.text),
-                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                    modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-hairColor").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                    decorationBox = { inner ->
-                                        Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                            if (store.formHairColor.isEmpty()) Text(translate("profile:fields.hairColorPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                            inner()
-                                        }
-                                    }
-                                )
-                                Spacer(Modifier.height(16.dp))
-                            }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(0.dp),
-                            ) {
-                                Text(
-                                    text = translate("profile:fields.eyeColor"),
-                                    style = Tokens.bodyBold,
-                                    color = Tokens.text,
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                BasicTextField(
-                                    value = store.formEyeColor,
-                                    onValueChange = { store.model.setFormEyeColor(it) },
-                                    singleLine = true,
-                                    textStyle = Tokens.field.copy(color = Tokens.text),
-                                    cursorBrush = SolidColor(Tokens.text),
-                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                    modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-eyeColor").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                    decorationBox = { inner ->
-                                        Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                            if (store.formEyeColor.isEmpty()) Text(translate("profile:fields.eyeColorPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                            inner()
-                                        }
-                                    }
-                                )
-                                Spacer(Modifier.height(16.dp))
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.identifyingMarks"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.identifyingMarksHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formIdentifyingMarks,
-                                onValueChange = { store.model.setFormIdentifyingMarks(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-identifyingMarks").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formIdentifyingMarks.isEmpty()) Text(translate("profile:fields.identifyingMarksPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().testTag("profile-section-medical").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleMedical() }.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.LocalHospital,
-                                contentDescription = null,
-                                tint = Tokens.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                        Text(
-                            text = translate("profile:sections.medical"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.text,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (store.expandedIsMedical) {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowUp,
-                                contentDescription = null,
-                                tint = Tokens.textSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = Tokens.textSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
-                if (store.expandedIsMedical) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.medicalConditions"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formMedicalConditions,
-                                onValueChange = { store.model.setFormMedicalConditions(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-medicalConditions").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formMedicalConditions.isEmpty()) Text(translate("profile:fields.medicalConditionsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.medications"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formMedications,
-                                onValueChange = { store.model.setFormMedications(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-medications").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formMedications.isEmpty()) Text(translate("profile:fields.medicationsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.allergies"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formAllergies,
-                                onValueChange = { store.model.setFormAllergies(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-allergies").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formAllergies.isEmpty()) Text(translate("profile:fields.allergiesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.cognitiveStatus"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.cognitiveStatusHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formCognitiveStatus,
-                                onValueChange = { store.model.setFormCognitiveStatus(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-cognitiveStatus").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formCognitiveStatus.isEmpty()) Text(translate("profile:fields.cognitiveStatusPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.dominantHand"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.dominantHandHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (store.formDominantHandIsLeft) {
-                                    Column(
-                                        modifier = Modifier.weight(1f).testTag("profile-hand-left").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToLeft() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = translate("profile:fields.dominantHandLeft"),
-                                            style = Tokens.body,
-                                            color = Tokens.onPrimary,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
-                                } else {
-                                    Column(
-                                        modifier = Modifier.weight(1f).testTag("profile-hand-left").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToLeft() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = translate("profile:fields.dominantHandLeft"),
-                                            style = Tokens.body,
-                                            color = Tokens.text,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
-                                }
-                                if (store.formDominantHandIsRight) {
-                                    Column(
-                                        modifier = Modifier.weight(1f).testTag("profile-hand-right").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToRight() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = translate("profile:fields.dominantHandRight"),
-                                            style = Tokens.body,
-                                            color = Tokens.onPrimary,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
-                                } else {
-                                    Column(
-                                        modifier = Modifier.weight(1f).testTag("profile-hand-right").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToRight() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = translate("profile:fields.dominantHandRight"),
-                                            style = Tokens.body,
-                                            color = Tokens.text,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
-                                }
-                                if (store.formDominantHandIsUnknown) {
-                                    Column(
-                                        modifier = Modifier.weight(1f).testTag("profile-hand-unknown").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToUnknown() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = translate("profile:fields.dominantHandUnknown"),
-                                            style = Tokens.body,
-                                            color = Tokens.onPrimary,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
-                                } else {
-                                    Column(
-                                        modifier = Modifier.weight(1f).testTag("profile-hand-unknown").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToUnknown() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = translate("profile:fields.dominantHandUnknown"),
-                                            style = Tokens.body,
-                                            color = Tokens.text,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.mobilityLevel"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                store.mobilityOptions.forEachIndexed { index, option ->
-                                    if (option.chosen) {
-                                        Column(
-                                            modifier = Modifier.testTag(option.tag).clip(RoundedCornerShape(9999.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.toggleMobility(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 4.dp),
-                                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                                        ) {
-                                            Text(
-                                                text = option.words,
-                                                style = Tokens.body,
-                                                color = Tokens.onPrimary,
-                                                fontWeight = FontWeight.Medium,
-                                            )
-                                        }
-                                    } else {
-                                        Column(
-                                            modifier = Modifier.testTag(option.tag).clip(RoundedCornerShape(9999.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.toggleMobility(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 4.dp),
-                                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                                        ) {
-                                            Text(
-                                                text = option.words,
-                                                style = Tokens.body,
-                                                color = Tokens.text,
-                                                fontWeight = FontWeight.Medium,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            if (store.otherChosen) {
-                                Spacer(Modifier.height(8.dp))
-                                BasicTextField(
-                                    value = store.mobilityOther,
-                                    onValueChange = { store.model.setMobilityOther(it) },
-                                    singleLine = true,
-                                    textStyle = Tokens.field.copy(color = Tokens.text),
-                                    cursorBrush = SolidColor(Tokens.text),
-                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                    modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-mobility-other-text").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                    decorationBox = { inner ->
-                                        Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                            if (store.mobilityOther.isEmpty()) Text(translate("profile:fields.mobilityOtherPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                            inner()
-                                        }
-                                    }
-                                )
-                            }
-                            Spacer(Modifier.height(16.dp))
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().testTag("profile-section-communication").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleCommunication() }.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.ChatBubble,
-                                contentDescription = null,
-                                tint = Tokens.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                        Text(
-                            text = translate("profile:sections.communication"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.text,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (store.expandedIsCommunication) {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowUp,
-                                contentDescription = null,
-                                tint = Tokens.textSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = Tokens.textSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
-                if (store.expandedIsCommunication) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.communicationPreference"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formCommunicationPreference,
-                                onValueChange = { store.model.setFormCommunicationPreference(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-communicationPreference").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formCommunicationPreference.isEmpty()) Text(translate("profile:fields.communicationPreferencePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.escalationSigns"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.escalationSignsHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formEscalationSigns,
-                                onValueChange = { store.model.setFormEscalationSigns(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-escalationSigns").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formEscalationSigns.isEmpty()) Text(translate("profile:fields.escalationSignsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.deescalationTechniques"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.deescalationTechniquesHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formDeescalationTechniques,
-                                onValueChange = { store.model.setFormDeescalationTechniques(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-deescalationTechniques").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formDeescalationTechniques.isEmpty()) Text(translate("profile:fields.deescalationTechniquesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.approachGuidance"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formApproachGuidance,
-                                onValueChange = { store.model.setFormApproachGuidance(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-approachGuidance").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formApproachGuidance.isEmpty()) Text(translate("profile:fields.approachGuidancePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.likes"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.likesHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formLikes,
-                                onValueChange = { store.model.setFormLikes(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-likes").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formLikes.isEmpty()) Text(translate("profile:fields.likesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.dislikesTriggers"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.dislikesTriggersHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formDislikesTriggers,
-                                onValueChange = { store.model.setFormDislikesTriggers(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-dislikesTriggers").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formDislikesTriggers.isEmpty()) Text(translate("profile:fields.dislikesTriggersPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.safeWord"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.safeWordHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formSafeWord,
-                                onValueChange = { store.model.setFormSafeWord(it) },
-                                singleLine = true,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-safeWord").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                        if (store.formSafeWord.isEmpty()) Text(translate("profile:fields.safeWordPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().testTag("profile-section-devices").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleDevices() }.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.LocationOn,
-                                contentDescription = null,
-                                tint = Tokens.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                        Text(
-                            text = translate("profile:sections.devices"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.text,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (store.expandedIsDevices) {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowUp,
-                                contentDescription = null,
-                                tint = Tokens.textSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = Tokens.textSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
-                if (store.expandedIsDevices) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.locativeDeviceInfo"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.locativeDeviceInfoHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formLocativeDeviceInfo,
-                                onValueChange = { store.model.setFormLocativeDeviceInfo(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-locativeDeviceInfo").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formLocativeDeviceInfo.isEmpty()) Text(translate("profile:fields.locativeDeviceInfoPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.idBracelets"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.idBraceletsHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            BasicTextField(
-                                value = store.formIdBracelets,
-                                onValueChange = { store.model.setFormIdBracelets(it) },
-                                singleLine = false,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-idBracelets").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                                        if (store.formIdBracelets.isEmpty()) Text(translate("profile:fields.idBraceletsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.medicAlertId"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            var formMedicAlertIdField by remember { mutableStateOf(TextFieldValue(store.formMedicAlertId, TextRange(store.formMedicAlertId.length))) }
-                            if (formMedicAlertIdField.text != store.formMedicAlertId) formMedicAlertIdField = TextFieldValue(store.formMedicAlertId, TextRange(store.formMedicAlertId.length))
-                            BasicTextField(
-                                value = formMedicAlertIdField,
-                                onValueChange = { formMedicAlertIdField = it; store.model.setFormMedicAlertId(it.text); store.model.formatMedicAlertId() },
-                                singleLine = true,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-medicAlertId").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                        if (store.formMedicAlertId.isEmpty()) Text(translate("profile:fields.medicAlertIdPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = translate("profile:fields.medicAlertHotline"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = translate("profile:fields.medicAlertHotlineHint"),
-                                style = Tokens.caption,
-                                color = Tokens.textSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            var formMedicAlertHotlineField by remember { mutableStateOf(TextFieldValue(store.formMedicAlertHotline, TextRange(store.formMedicAlertHotline.length))) }
-                            if (formMedicAlertHotlineField.text != store.formMedicAlertHotline) formMedicAlertHotlineField = TextFieldValue(store.formMedicAlertHotline, TextRange(store.formMedicAlertHotline.length))
-                            BasicTextField(
-                                value = formMedicAlertHotlineField,
-                                onValueChange = { formMedicAlertHotlineField = it; store.model.setFormMedicAlertHotline(it.text); store.model.formatHotline() },
-                                singleLine = true,
-                                textStyle = Tokens.field.copy(color = Tokens.text),
-                                cursorBrush = SolidColor(Tokens.text),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-medicAlertHotline").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
-                                decorationBox = { inner ->
-                                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                                        if (store.formMedicAlertHotline.isEmpty()) Text(translate("profile:fields.medicAlertHotlinePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                                        inner()
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Spacer(Modifier.height(40.dp))
         }
+    }
+}
+
+/** ProfileScreen's piece with `profile-photo`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart2(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (store.hasPhoto) {
+            TwinPhoto(
+                path = store.photo,
+                contentDescription = null,
+                modifier = Modifier.size(120.dp).testTag("profile-photo").clip(CircleShape),
+            )
+        }
+        if (store.noPhoto) {
+            Column(
+                modifier = Modifier.size(120.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.CameraAlt,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(38.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.testTag("profile-photo-take").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.takePhoto() }.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                Text(
+                    text = translate("profile:takePhoto"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                )
+            }
+            Column(
+                modifier = Modifier.testTag("profile-photo-library").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.choosePhoto() }.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                Text(
+                    text = translate("profile:choosePhoto"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                )
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** ProfileScreen's piece with `profile-section-personal`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart3(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("profile-section-personal").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.togglePersonal() }.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Person,
+                    contentDescription = null,
+                    tint = Tokens.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = translate("profile:sections.personal"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                modifier = Modifier.weight(1f),
+            )
+            if (store.expandedIsPersonal) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowUp,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-field-dateOfBirth`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart4(store: ProfileStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        var formDateOfBirthField by remember { mutableStateOf(TextFieldValue(store.formDateOfBirth, TextRange(store.formDateOfBirth.length))) }
+        if (formDateOfBirthField.text != store.formDateOfBirth) formDateOfBirthField = TextFieldValue(store.formDateOfBirth, TextRange(store.formDateOfBirth.length))
+        BasicTextField(
+            value = formDateOfBirthField,
+            onValueChange = { formDateOfBirthField = it; store.model.setFormDateOfBirth(it.text); store.model.formatDob() },
+            singleLine = true,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f).height(42.dp).testTag("profile-field-dateOfBirth").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 0.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                    if (store.formDateOfBirth.isEmpty()) Text("MM/DD/YYYY", style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
+                }
+            }
+        )
+        Column(
+            modifier = Modifier.testTag("profile-dob-calendar").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.pickDob() }.padding(0.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier,
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Filled.DateRange,
+                    contentDescription = translate("profile:dateModal.title"),
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-field-height`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart5(store: ProfileStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.height"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            var formHeightField by remember { mutableStateOf(TextFieldValue(store.formHeight, TextRange(store.formHeight.length))) }
+            if (formHeightField.text != store.formHeight) formHeightField = TextFieldValue(store.formHeight, TextRange(store.formHeight.length))
+            BasicTextField(
+                value = formHeightField,
+                onValueChange = { formHeightField = it; store.model.setFormHeight(it.text); store.model.formatHeight() },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-height").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.formHeight.isEmpty()) Text(translate("profile:fields.heightPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.weight"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            var formWeightField by remember { mutableStateOf(TextFieldValue(store.formWeight, TextRange(store.formWeight.length))) }
+            if (formWeightField.text != store.formWeight) formWeightField = TextFieldValue(store.formWeight, TextRange(store.formWeight.length))
+            BasicTextField(
+                value = formWeightField,
+                onValueChange = { formWeightField = it; store.model.setFormWeight(it.text); store.model.formatWeight() },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-weight").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.formWeight.isEmpty()) Text(translate("profile:fields.weightPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-field-hairColor`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart6(store: ProfileStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.hairColor"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formHairColor,
+                onValueChange = { store.model.setFormHairColor(it) },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-hairColor").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.formHairColor.isEmpty()) Text(translate("profile:fields.hairColorPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.eyeColor"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formEyeColor,
+                onValueChange = { store.model.setFormEyeColor(it) },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-eyeColor").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.formEyeColor.isEmpty()) Text(translate("profile:fields.eyeColorPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-field-name`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart7(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.name"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formName,
+                onValueChange = { store.model.setFormName(it) },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-name").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.formName.isEmpty()) Text(translate("profile:fields.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.nickname"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formNickname,
+                onValueChange = { store.model.setFormNickname(it) },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-nickname").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.formNickname.isEmpty()) Text(translate("profile:fields.nicknamePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.dateOfBirth"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                ProfilePart4(store)
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        ProfilePart5(store)
+        ProfilePart6(store)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.identifyingMarks"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.identifyingMarksHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formIdentifyingMarks,
+                onValueChange = { store.model.setFormIdentifyingMarks(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-identifyingMarks").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formIdentifyingMarks.isEmpty()) Text(translate("profile:fields.identifyingMarksPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-section-medical`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart8(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("profile-section-medical").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleMedical() }.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LocalHospital,
+                    contentDescription = null,
+                    tint = Tokens.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = translate("profile:sections.medical"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                modifier = Modifier.weight(1f),
+            )
+            if (store.expandedIsMedical) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowUp,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-hand-left`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart9(store: ProfileStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (store.formDominantHandIsLeft) {
+            Column(
+                modifier = Modifier.weight(1f).testTag("profile-hand-left").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToLeft() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = translate("profile:fields.dominantHandLeft"),
+                    style = Tokens.body,
+                    color = Tokens.onPrimary,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.weight(1f).testTag("profile-hand-left").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToLeft() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = translate("profile:fields.dominantHandLeft"),
+                    style = Tokens.body,
+                    color = Tokens.text,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+        if (store.formDominantHandIsRight) {
+            Column(
+                modifier = Modifier.weight(1f).testTag("profile-hand-right").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToRight() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = translate("profile:fields.dominantHandRight"),
+                    style = Tokens.body,
+                    color = Tokens.onPrimary,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.weight(1f).testTag("profile-hand-right").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToRight() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = translate("profile:fields.dominantHandRight"),
+                    style = Tokens.body,
+                    color = Tokens.text,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+        if (store.formDominantHandIsUnknown) {
+            Column(
+                modifier = Modifier.weight(1f).testTag("profile-hand-unknown").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToUnknown() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = translate("profile:fields.dominantHandUnknown"),
+                    style = Tokens.body,
+                    color = Tokens.onPrimary,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.weight(1f).testTag("profile-hand-unknown").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToUnknown() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = translate("profile:fields.dominantHandUnknown"),
+                    style = Tokens.body,
+                    color = Tokens.text,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-mobility-other-text`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart10(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = translate("profile:fields.mobilityLevel"),
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+        )
+        Spacer(Modifier.height(4.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            store.mobilityOptions.forEachIndexed { index, option ->
+                if (option.chosen) {
+                    Column(
+                        modifier = Modifier.testTag(option.tag).clip(RoundedCornerShape(9999.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.toggleMobility(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        Text(
+                            text = option.words,
+                            style = Tokens.body,
+                            color = Tokens.onPrimary,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.testTag(option.tag).clip(RoundedCornerShape(9999.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.toggleMobility(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        Text(
+                            text = option.words,
+                            style = Tokens.body,
+                            color = Tokens.text,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+        }
+        if (store.otherChosen) {
+            Spacer(Modifier.height(8.dp))
+            BasicTextField(
+                value = store.mobilityOther,
+                onValueChange = { store.model.setMobilityOther(it) },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-mobility-other-text").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.mobilityOther.isEmpty()) Text(translate("profile:fields.mobilityOtherPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** ProfileScreen's piece with `profile-field-medicalConditions`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart11(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.medicalConditions"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formMedicalConditions,
+                onValueChange = { store.model.setFormMedicalConditions(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-medicalConditions").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formMedicalConditions.isEmpty()) Text(translate("profile:fields.medicalConditionsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.medications"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formMedications,
+                onValueChange = { store.model.setFormMedications(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-medications").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formMedications.isEmpty()) Text(translate("profile:fields.medicationsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.allergies"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formAllergies,
+                onValueChange = { store.model.setFormAllergies(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-allergies").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formAllergies.isEmpty()) Text(translate("profile:fields.allergiesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.cognitiveStatus"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.cognitiveStatusHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formCognitiveStatus,
+                onValueChange = { store.model.setFormCognitiveStatus(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-cognitiveStatus").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formCognitiveStatus.isEmpty()) Text(translate("profile:fields.cognitiveStatusPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.dominantHand"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.dominantHandHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            ProfilePart9(store)
+            Spacer(Modifier.height(16.dp))
+        }
+        ProfilePart10(store)
+    }
+}
+
+/** ProfileScreen's piece with `profile-section-communication`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart12(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("profile-section-communication").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleCommunication() }.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ChatBubble,
+                    contentDescription = null,
+                    tint = Tokens.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = translate("profile:sections.communication"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                modifier = Modifier.weight(1f),
+            )
+            if (store.expandedIsCommunication) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowUp,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-field-communicationPreference`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart13(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.communicationPreference"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formCommunicationPreference,
+                onValueChange = { store.model.setFormCommunicationPreference(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-communicationPreference").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formCommunicationPreference.isEmpty()) Text(translate("profile:fields.communicationPreferencePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.escalationSigns"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.escalationSignsHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formEscalationSigns,
+                onValueChange = { store.model.setFormEscalationSigns(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-escalationSigns").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formEscalationSigns.isEmpty()) Text(translate("profile:fields.escalationSignsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.deescalationTechniques"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.deescalationTechniquesHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formDeescalationTechniques,
+                onValueChange = { store.model.setFormDeescalationTechniques(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-deescalationTechniques").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formDeescalationTechniques.isEmpty()) Text(translate("profile:fields.deescalationTechniquesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.approachGuidance"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formApproachGuidance,
+                onValueChange = { store.model.setFormApproachGuidance(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-approachGuidance").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formApproachGuidance.isEmpty()) Text(translate("profile:fields.approachGuidancePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.likes"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.likesHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formLikes,
+                onValueChange = { store.model.setFormLikes(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-likes").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formLikes.isEmpty()) Text(translate("profile:fields.likesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.dislikesTriggers"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.dislikesTriggersHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formDislikesTriggers,
+                onValueChange = { store.model.setFormDislikesTriggers(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-dislikesTriggers").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formDislikesTriggers.isEmpty()) Text(translate("profile:fields.dislikesTriggersPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.safeWord"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.safeWordHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formSafeWord,
+                onValueChange = { store.model.setFormSafeWord(it) },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-safeWord").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.formSafeWord.isEmpty()) Text(translate("profile:fields.safeWordPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-section-devices`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart14(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("profile-section-devices").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleDevices() }.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LocationOn,
+                    contentDescription = null,
+                    tint = Tokens.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = translate("profile:sections.devices"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                modifier = Modifier.weight(1f),
+            )
+            if (store.expandedIsDevices) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowUp,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-field-locativeDeviceInfo`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart15(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.locativeDeviceInfo"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.locativeDeviceInfoHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formLocativeDeviceInfo,
+                onValueChange = { store.model.setFormLocativeDeviceInfo(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-locativeDeviceInfo").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formLocativeDeviceInfo.isEmpty()) Text(translate("profile:fields.locativeDeviceInfoPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.idBracelets"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.idBraceletsHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = store.formIdBracelets,
+                onValueChange = { store.model.setFormIdBracelets(it) },
+                singleLine = false,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-idBracelets").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                        if (store.formIdBracelets.isEmpty()) Text(translate("profile:fields.idBraceletsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.medicAlertId"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            var formMedicAlertIdField by remember { mutableStateOf(TextFieldValue(store.formMedicAlertId, TextRange(store.formMedicAlertId.length))) }
+            if (formMedicAlertIdField.text != store.formMedicAlertId) formMedicAlertIdField = TextFieldValue(store.formMedicAlertId, TextRange(store.formMedicAlertId.length))
+            BasicTextField(
+                value = formMedicAlertIdField,
+                onValueChange = { formMedicAlertIdField = it; store.model.setFormMedicAlertId(it.text); store.model.formatMedicAlertId() },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-medicAlertId").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.formMedicAlertId.isEmpty()) Text(translate("profile:fields.medicAlertIdPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = translate("profile:fields.medicAlertHotline"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("profile:fields.medicAlertHotlineHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            var formMedicAlertHotlineField by remember { mutableStateOf(TextFieldValue(store.formMedicAlertHotline, TextRange(store.formMedicAlertHotline.length))) }
+            if (formMedicAlertHotlineField.text != store.formMedicAlertHotline) formMedicAlertHotlineField = TextFieldValue(store.formMedicAlertHotline, TextRange(store.formMedicAlertHotline.length))
+            BasicTextField(
+                value = formMedicAlertHotlineField,
+                onValueChange = { formMedicAlertHotlineField = it; store.model.setFormMedicAlertHotline(it.text); store.model.formatHotline() },
+                singleLine = true,
+                textStyle = Tokens.field.copy(color = Tokens.text),
+                cursorBrush = SolidColor(Tokens.text),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-medicAlertHotline").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
+                decorationBox = { inner ->
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                        if (store.formMedicAlertHotline.isEmpty()) Text(translate("profile:fields.medicAlertHotlinePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/** ProfileScreen's piece with `profile-photo`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ProfilePart16(store: ProfileStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        ProfilePart2(store)
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            ProfilePart3(store)
+            if (store.expandedIsPersonal) {
+                ProfilePart7(store)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            ProfilePart8(store)
+            if (store.expandedIsMedical) {
+                ProfilePart11(store)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            ProfilePart12(store)
+            if (store.expandedIsCommunication) {
+                ProfilePart13(store)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            ProfilePart14(store)
+            if (store.expandedIsDevices) {
+                ProfilePart15(store)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(40.dp))
     }
 }

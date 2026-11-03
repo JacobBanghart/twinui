@@ -495,3 +495,28 @@ fn a_method_named_like_the_kotlin_objects_own() {
     });
     assert!(message.contains("`close` is a method the generated model already has"), "{message}");
 }
+
+#[test]
+fn the_old_lifecycle_hooks_say_what_replaced_them() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        impl S { fn go(&mut self) {} }
+        view(on_appear: go, on_leave: go, on_show: go) { Text(n) }
+    });
+    assert!(message.contains("`on_appear` is gone") && message.contains("`on_enter`") && message.contains("`on_start`"), "{message}");
+    assert!(message.contains("`on_leave` is gone") && message.contains("`on_stop`"), "{message}");
+    assert!(message.contains("view has no argument `on_show` (it takes on_enter, on_exit, on_start, on_stop, on_resume, on_pause, every_second, on_back)"), "{message}");
+}
+
+#[test]
+fn native_views_take_a_name_and_state_actions_or_literals() {
+    let message = errors(quote! {
+        struct S { n: f64 }
+        impl S { fn go(&mut self) {} }
+        view { Column { Native(n) Native("Chart", value: bind(m), on_tap: gone, scale: t("k")) } }
+    });
+    assert!(message.contains("Native takes the view's name as a string"), "{message}");
+    assert!(message.contains("`bind(m)` takes a field of the screen's struct"), "{message}");
+    assert!(message.contains("no method `gone`"), "{message}");
+    assert!(message.contains("a Native view takes state, `bind(field)`, an action, a string or a number"), "{message}");
+}

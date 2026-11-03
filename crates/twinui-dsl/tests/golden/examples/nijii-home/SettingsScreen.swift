@@ -83,7 +83,6 @@ private final class SettingsObserverRelay: SettingsObserver, @unchecked Sendable
 
 struct SettingsScreen: View {
     var store: SettingsStore = .shared
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -120,331 +119,387 @@ struct SettingsScreen: View {
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "pencil")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(Tokens.text)
-                                    .accessibilityHidden(true)
-                                Text("Appearance")
-                                    .font(Tokens.subtitle)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.subtitleTracking)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            Color.clear.frame(height: 8)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Choose your preferred color theme.")
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.bodyTracking)
-                            Color.clear.frame(height: 16)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        HStack(spacing: 12) {
-                            if store.themeSystem {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text("📱")
-                                        .font(Tokens.emojiLarge)
-                                        .tracking(Tokens.emojiLargeTracking)
-                                    Color.clear.frame(height: 4)
-                                    Text("System")
-                                        .font(Tokens.option)
-                                        .foregroundStyle(Tokens.tint)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.optionTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 16)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                                    .onTapGesture { store.model.chooseSystem() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("settings-theme-system")
-                            } else {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text("📱")
-                                        .font(Tokens.emojiLarge)
-                                        .tracking(Tokens.emojiLargeTracking)
-                                    Color.clear.frame(height: 4)
-                                    Text("System")
-                                        .font(Tokens.option)
-                                        .foregroundStyle(Tokens.text)
-                                        .tracking(Tokens.optionTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 16)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                                    .onTapGesture { store.model.chooseSystem() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("settings-theme-system")
-                            }
-                            if store.themeLight {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text("☀️")
-                                        .font(Tokens.emojiLarge)
-                                        .tracking(Tokens.emojiLargeTracking)
-                                    Color.clear.frame(height: 4)
-                                    Text("Light")
-                                        .font(Tokens.option)
-                                        .foregroundStyle(Tokens.tint)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.optionTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 16)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                                    .onTapGesture { store.model.chooseLight() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("settings-theme-light")
-                            } else {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text("☀️")
-                                        .font(Tokens.emojiLarge)
-                                        .tracking(Tokens.emojiLargeTracking)
-                                    Color.clear.frame(height: 4)
-                                    Text("Light")
-                                        .font(Tokens.option)
-                                        .foregroundStyle(Tokens.text)
-                                        .tracking(Tokens.optionTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 16)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                                    .onTapGesture { store.model.chooseLight() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("settings-theme-light")
-                            }
-                            if store.themeDark {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text("🌙")
-                                        .font(Tokens.emojiLarge)
-                                        .tracking(Tokens.emojiLargeTracking)
-                                    Color.clear.frame(height: 4)
-                                    Text("Dark")
-                                        .font(Tokens.option)
-                                        .foregroundStyle(Tokens.tint)
-                                        .fontWeight(.semibold)
-                                        .tracking(Tokens.optionTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 16)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                                    .onTapGesture { store.model.chooseDark() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("settings-theme-dark")
-                            } else {
-                                VStack(alignment: .center, spacing: 0) {
-                                    Text("🌙")
-                                        .font(Tokens.emojiLarge)
-                                        .tracking(Tokens.emojiLargeTracking)
-                                    Color.clear.frame(height: 4)
-                                    Text("Dark")
-                                        .font(Tokens.option)
-                                        .foregroundStyle(Tokens.text)
-                                        .tracking(Tokens.optionTracking)
-                                }
-                                    .padding(.horizontal, 0).padding(.vertical, 16)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                                    .onTapGesture { store.model.chooseDark() }
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier("settings-theme-dark")
-                            }
-                        }
-                    }
-                        .padding(17)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                    Color.clear.frame(height: 28)
-                    VStack(alignment: .leading, spacing: 0) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "trash.fill")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(Tokens.error)
-                                    .accessibilityHidden(true)
-                                Text("Delete Account")
-                                    .font(Tokens.subtitle)
-                                    .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.subtitleTracking)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            Color.clear.frame(height: 8)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.bodyTracking)
-                            Color.clear.frame(height: 16)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "trash.fill")
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .accessibilityHidden(true)
-                                Text("Delete Account")
-                                    .font(Tokens.bodyBold)
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .tracking(Tokens.bodyBoldTracking)
-                            }
-                                .frame(maxWidth: .infinity)
-                        }
-                            .padding(.horizontal, 20).padding(.vertical, 14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
-                            .contentShape(RoundedRectangle(cornerRadius: 8))
-                            .onTapGesture { store.model.deleteAccount() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("settings-delete-account")
-                    }
-                        .padding(17)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                    Color.clear.frame(height: 28)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("About")
-                            .font(Tokens.subtitle)
-                            .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.subtitleTracking)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Color.clear.frame(height: 8)
-                            Text("App")
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.captionTracking)
-                            Color.clear.frame(height: 2)
-                            Text(store.appName)
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyTracking)
-                            Color.clear.frame(height: 8)
-                            Rectangle().fill(Tokens.border).frame(height: 1)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Color.clear.frame(height: 8)
-                            Text("Version")
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.captionTracking)
-                            Color.clear.frame(height: 2)
-                            Text(store.version)
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyTracking)
-                                .accessibilityIdentifier("settings-version-value")
-                            Color.clear.frame(height: 8)
-                            Rectangle().fill(Tokens.border).frame(height: 1)
-                        }
-                            .padding(0)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                            .contentShape(RoundedRectangle(cornerRadius: 0))
-                            .onTapGesture { store.model.versionTapped() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("settings-version")
-                        VStack(alignment: .leading, spacing: 0) {
-                            Color.clear.frame(height: 8)
-                            Text("Platform")
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.captionTracking)
-                            Color.clear.frame(height: 2)
-                            Text(store.platform)
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyTracking)
-                            Color.clear.frame(height: 8)
-                            Rectangle().fill(Tokens.border).frame(height: 1)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Color.clear.frame(height: 8)
-                            Text("Theme")
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.captionTracking)
-                            Color.clear.frame(height: 2)
-                            Text(store.themeName)
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyTracking)
-                            Color.clear.frame(height: 8)
-                            Rectangle().fill(Tokens.border).frame(height: 1)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Color.clear.frame(height: 8)
-                            Text("Device ID")
-                                .font(Tokens.caption)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.captionTracking)
-                            Color.clear.frame(height: 2)
-                            Text(store.deviceId)
-                                .font(Tokens.body)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyTracking)
-                                .accessibilityIdentifier("settings-device-id-value")
-                            Color.clear.frame(height: 8)
-                            Rectangle().fill(Tokens.border).frame(height: 1)
-                        }
-                            .padding(0)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                            .contentShape(RoundedRectangle(cornerRadius: 0))
-                            .onTapGesture { store.model.copyDeviceId() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("settings-device-id")
-                    }
-                        .padding(17)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                    Color.clear.frame(height: 12)
-                }
-                    .padding(24)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-                .background(Tokens.background)
+            SettingsPart6(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
-            .onAppear { store.model.appeared() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.model.appeared() } }
+            .twinLifecycle(
+                route: "Settings",
+                onEnter: { store.model.appeared() }
+            )
+    }
+}
+
+/// SettingsScreen's piece with `settings-theme-system`.
+private struct SettingsPart1: View {
+    var store: SettingsStore
+
+    var body: some View {
+        if store.themeSystem {
+            VStack(alignment: .center, spacing: 0) {
+                Text("📱")
+                    .font(Tokens.emojiLarge)
+                    .tracking(Tokens.emojiLargeTracking)
+                Color.clear.frame(height: 4)
+                Text("System")
+                    .font(Tokens.option)
+                    .foregroundStyle(Tokens.tint)
+                    .fontWeight(.semibold)
+                    .tracking(Tokens.optionTracking)
+            }
+                .padding(.horizontal, 0).padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseSystem() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-system")
+        } else {
+            VStack(alignment: .center, spacing: 0) {
+                Text("📱")
+                    .font(Tokens.emojiLarge)
+                    .tracking(Tokens.emojiLargeTracking)
+                Color.clear.frame(height: 4)
+                Text("System")
+                    .font(Tokens.option)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.optionTracking)
+            }
+                .padding(.horizontal, 0).padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseSystem() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-system")
+        }
+    }
+}
+
+/// SettingsScreen's piece with `settings-theme-light`.
+private struct SettingsPart2: View {
+    var store: SettingsStore
+
+    var body: some View {
+        if store.themeLight {
+            VStack(alignment: .center, spacing: 0) {
+                Text("☀️")
+                    .font(Tokens.emojiLarge)
+                    .tracking(Tokens.emojiLargeTracking)
+                Color.clear.frame(height: 4)
+                Text("Light")
+                    .font(Tokens.option)
+                    .foregroundStyle(Tokens.tint)
+                    .fontWeight(.semibold)
+                    .tracking(Tokens.optionTracking)
+            }
+                .padding(.horizontal, 0).padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseLight() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-light")
+        } else {
+            VStack(alignment: .center, spacing: 0) {
+                Text("☀️")
+                    .font(Tokens.emojiLarge)
+                    .tracking(Tokens.emojiLargeTracking)
+                Color.clear.frame(height: 4)
+                Text("Light")
+                    .font(Tokens.option)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.optionTracking)
+            }
+                .padding(.horizontal, 0).padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseLight() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-light")
+        }
+    }
+}
+
+/// SettingsScreen's piece with `settings-theme-dark`.
+private struct SettingsPart3: View {
+    var store: SettingsStore
+
+    var body: some View {
+        if store.themeDark {
+            VStack(alignment: .center, spacing: 0) {
+                Text("🌙")
+                    .font(Tokens.emojiLarge)
+                    .tracking(Tokens.emojiLargeTracking)
+                Color.clear.frame(height: 4)
+                Text("Dark")
+                    .font(Tokens.option)
+                    .foregroundStyle(Tokens.tint)
+                    .fontWeight(.semibold)
+                    .tracking(Tokens.optionTracking)
+            }
+                .padding(.horizontal, 0).padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseDark() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-dark")
+        } else {
+            VStack(alignment: .center, spacing: 0) {
+                Text("🌙")
+                    .font(Tokens.emojiLarge)
+                    .tracking(Tokens.emojiLargeTracking)
+                Color.clear.frame(height: 4)
+                Text("Dark")
+                    .font(Tokens.option)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.optionTracking)
+            }
+                .padding(.horizontal, 0).padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseDark() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-dark")
+        }
+    }
+}
+
+/// SettingsScreen's piece with `settings-delete-account`.
+private struct SettingsPart4: View {
+    var store: SettingsStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: "trash.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(Tokens.error)
+                        .accessibilityHidden(true)
+                    Text("Delete Account")
+                        .font(Tokens.subtitle)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.subtitleTracking)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Color.clear.frame(height: 8)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.bodyTracking)
+                Color.clear.frame(height: 16)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: "trash.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .accessibilityHidden(true)
+                    Text("Delete Account")
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .frame(maxWidth: .infinity)
+            }
+                .padding(.horizontal, 20).padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 8))
+                .onTapGesture { store.model.deleteAccount() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-delete-account")
+        }
+            .padding(17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+    }
+}
+
+/// SettingsScreen's piece with `settings-version`.
+private struct SettingsPart5: View {
+    var store: SettingsStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("About")
+                .font(Tokens.subtitle)
+                .foregroundStyle(Tokens.text)
+                .tracking(Tokens.subtitleTracking)
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: 8)
+                Text("App")
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.captionTracking)
+                Color.clear.frame(height: 2)
+                Text(store.appName)
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyTracking)
+                Color.clear.frame(height: 8)
+                Rectangle().fill(Tokens.border).frame(height: 1)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: 8)
+                Text("Version")
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.captionTracking)
+                Color.clear.frame(height: 2)
+                Text(store.version)
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyTracking)
+                    .accessibilityIdentifier("settings-version-value")
+                Color.clear.frame(height: 8)
+                Rectangle().fill(Tokens.border).frame(height: 1)
+            }
+                .padding(0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .onTapGesture { store.model.versionTapped() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-version")
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: 8)
+                Text("Platform")
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.captionTracking)
+                Color.clear.frame(height: 2)
+                Text(store.platform)
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyTracking)
+                Color.clear.frame(height: 8)
+                Rectangle().fill(Tokens.border).frame(height: 1)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: 8)
+                Text("Theme")
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.captionTracking)
+                Color.clear.frame(height: 2)
+                Text(store.themeName)
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyTracking)
+                Color.clear.frame(height: 8)
+                Rectangle().fill(Tokens.border).frame(height: 1)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: 8)
+                Text("Device ID")
+                    .font(Tokens.caption)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.captionTracking)
+                Color.clear.frame(height: 2)
+                Text(store.deviceId)
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyTracking)
+                    .accessibilityIdentifier("settings-device-id-value")
+                Color.clear.frame(height: 8)
+                Rectangle().fill(Tokens.border).frame(height: 1)
+            }
+                .padding(0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .onTapGesture { store.model.copyDeviceId() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-device-id")
+        }
+            .padding(17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+    }
+}
+
+/// SettingsScreen's piece with `settings-theme-system`.
+private struct SettingsPart6: View {
+    var store: SettingsStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 20))
+                                .foregroundStyle(Tokens.text)
+                                .accessibilityHidden(true)
+                            Text("Appearance")
+                                .font(Tokens.subtitle)
+                                .foregroundStyle(Tokens.text)
+                                .tracking(Tokens.subtitleTracking)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        Color.clear.frame(height: 8)
+                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Choose your preferred color theme.")
+                            .font(Tokens.body)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .tracking(Tokens.bodyTracking)
+                        Color.clear.frame(height: 16)
+                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 12) {
+                        SettingsPart1(store: store)
+                        SettingsPart2(store: store)
+                        SettingsPart3(store: store)
+                    }
+                }
+                    .padding(17)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                Color.clear.frame(height: 28)
+                SettingsPart4(store: store)
+                Color.clear.frame(height: 28)
+                SettingsPart5(store: store)
+                Color.clear.frame(height: 12)
+            }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .background(Tokens.background)
     }
 }
