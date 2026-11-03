@@ -16,6 +16,8 @@ android-install = "dev.twinui.notifications.TwinNotifications.install"
 # Android requires a reason for the ongoing countdown's foreground service (specialUse); the
 # app writes it in twinui.toml as [notifications] ongoing-reason.
 android-placeholders = { twinuiOngoingReason = "ongoing-reason" }
+# The permission prompt's answer, through an activity result (TwinResult).
+android-dependencies = ["androidx.activity:activity-ktx:1.13.0"]
 ios-install = "TwinNotifications.install"
 ios-frameworks = ["UserNotifications"]
 ios-entitlements = ["com.apple.developer.usernotifications.time-sensitive"]
