@@ -138,8 +138,9 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 
     var draft: String by mutableStateOf(model.draft())
         private set
-    var notes: List<Note> by mutableStateOf(model.notes())
+    var notes: List<Note> by mutableStateOf(emptyList())
         private set
+    private var notesVersion: ULong = 0uL
     var paused: Boolean by mutableStateOf(model.paused())
         private set
     var focusMinutes: Double by mutableStateOf(model.focusMinutes())
@@ -154,14 +155,41 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         private set
 
     init {
+        applyNotes()
         model.observe(this)
+    }
+
+    /** Brings [notes] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyNotes() {
+        val patch = model.notesPatch(notesVersion)
+        if (patch.reset) {
+            this.notes = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.notes)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.notes = list
+        }
+        notesVersion = patch.version
     }
 
     override fun changed(names: List<String>) {
         for (name in names) {
             when (name) {
                 "draft" -> this.draft = model.draft()
-                "notes" -> this.notes = model.notes()
+                "notes" -> applyNotes()
                 "paused" -> this.paused = model.paused()
                 "focus_minutes" -> this.focusMinutes = model.focusMinutes()
                 "has_notes" -> this.hasNotes = model.hasNotes()

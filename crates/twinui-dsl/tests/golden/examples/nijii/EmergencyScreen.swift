@@ -9,7 +9,8 @@ final class EmergencyStore {
     static let shared = EmergencyStore()
 
     let model: EmergencyModel
-    private(set) var steps: [Step]
+    private(set) var steps: [Step] = []
+    private var stepsVersion: UInt64 = 0
     private(set) var wearing: String
     private(set) var showWearing: Bool
     private(set) var expired: Bool
@@ -36,7 +37,6 @@ final class EmergencyStore {
 
     init(model: EmergencyModel = EmergencyModel.shared()) {
         self.model = model
-        steps = model.steps()
         wearing = model.wearing()
         showWearing = model.showWearing()
         expired = model.expired()
@@ -60,6 +60,7 @@ final class EmergencyStore {
         catchUpBody = model.catchUpBody()
         infoTitle = model.infoTitle()
         infoMessage = model.infoMessage()
+        applySteps()
         model.observe(observer: EmergencyObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -67,8 +68,7 @@ final class EmergencyStore {
         for name in names {
             switch name {
             case "steps":
-                let steps = model.steps()
-                if steps != self.steps { self.steps = steps }
+                applySteps()
             case "wearing":
                 let wearing = model.wearing()
                 if wearing != self.wearing { self.wearing = wearing }
@@ -142,6 +142,22 @@ final class EmergencyStore {
                 break
             }
         }
+    }
+
+    /// Brings `steps` up to Rust's: only the rows that changed cross over.
+    private func applySteps() {
+        let patch = model.stepsPatch(have: stepsVersion)
+        if patch.reset {
+            self.steps = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.steps.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        stepsVersion = patch.version
     }
 }
 

@@ -11,7 +11,8 @@ final class HomeStore {
     let model: HomeModel
     private(set) var hasProfile: Bool
     private(set) var emergency: Bool
-    private(set) var info: [InfoItem]
+    private(set) var info: [InfoItem] = []
+    private var infoVersion: UInt64 = 0
     private(set) var title: String
     private(set) var buttonTitle: String
     private(set) var buttonSubtitle: String
@@ -22,12 +23,12 @@ final class HomeStore {
         self.model = model
         hasProfile = model.hasProfile()
         emergency = model.emergency()
-        info = model.info()
         title = model.title()
         buttonTitle = model.buttonTitle()
         buttonSubtitle = model.buttonSubtitle()
         contactsSubtitle = model.contactsSubtitle()
         hasInfo = model.hasInfo()
+        applyInfo()
         model.observe(observer: HomeObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -41,8 +42,7 @@ final class HomeStore {
                 let emergency = model.emergency()
                 if emergency != self.emergency { self.emergency = emergency }
             case "info":
-                let info = model.info()
-                if info != self.info { self.info = info }
+                applyInfo()
             case "title":
                 let title = model.title()
                 if title != self.title { self.title = title }
@@ -62,6 +62,22 @@ final class HomeStore {
                 break
             }
         }
+    }
+
+    /// Brings `info` up to Rust's: only the rows that changed cross over.
+    private func applyInfo() {
+        let patch = model.infoPatch(have: infoVersion)
+        if patch.reset {
+            self.info = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.info.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        infoVersion = patch.version
     }
 }
 

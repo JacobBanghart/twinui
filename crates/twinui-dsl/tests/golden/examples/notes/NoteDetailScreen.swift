@@ -11,15 +11,16 @@ final class NoteDetailStore {
     let model: NoteDetailModel
     private(set) var text: String
     private(set) var added: String
-    private(set) var others: [String]
+    private(set) var others: [String] = []
+    private var othersVersion: UInt64 = 0
     private(set) var hasOthers: Bool
 
     init(model: NoteDetailModel = NoteDetailModel.shared()) {
         self.model = model
         text = model.text()
         added = model.added()
-        others = model.others()
         hasOthers = model.hasOthers()
+        applyOthers()
         model.observe(observer: NoteDetailObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -33,8 +34,7 @@ final class NoteDetailStore {
                 let added = model.added()
                 if added != self.added { self.added = added }
             case "others":
-                let others = model.others()
-                if others != self.others { self.others = others }
+                applyOthers()
             case "has_others":
                 let hasOthers = model.hasOthers()
                 if hasOthers != self.hasOthers { self.hasOthers = hasOthers }
@@ -42,6 +42,22 @@ final class NoteDetailStore {
                 break
             }
         }
+    }
+
+    /// Brings `others` up to Rust's: only the rows that changed cross over.
+    private func applyOthers() {
+        let patch = model.othersPatch(have: othersVersion)
+        if patch.reset {
+            self.others = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.others.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        othersVersion = patch.version
     }
 }
 

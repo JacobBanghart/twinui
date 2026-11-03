@@ -24,8 +24,10 @@ final class GalleryStore {
     private(set) var photo: String
     private(set) var symbol: String
     private(set) var tag: String
-    private(set) var tiles: [Tile]
-    private(set) var words: [String]
+    private(set) var tiles: [Tile] = []
+    private var tilesVersion: UInt64 = 0
+    private(set) var words: [String] = []
+    private var wordsVersion: UInt64 = 0
     private(set) var formEmail: String
     private(set) var formAgree: Bool
     private(set) var ticks: Int32
@@ -52,8 +54,6 @@ final class GalleryStore {
         photo = model.photo()
         symbol = model.symbol()
         tag = model.tag()
-        tiles = model.tiles()
-        words = model.words()
         formEmail = model.formEmail()
         formAgree = model.formAgree()
         ticks = model.ticks()
@@ -64,6 +64,8 @@ final class GalleryStore {
         roleIsChip = model.roleIsChip()
         formPlanIsMonthly = model.formPlanIsMonthly()
         formPlanIsEmpty = model.formPlanIsEmpty()
+        applyTiles()
+        applyWords()
         model.observe(observer: GalleryObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -106,11 +108,9 @@ final class GalleryStore {
                 let tag = model.tag()
                 if tag != self.tag { self.tag = tag }
             case "tiles":
-                let tiles = model.tiles()
-                if tiles != self.tiles { self.tiles = tiles }
+                applyTiles()
             case "words":
-                let words = model.words()
-                if words != self.words { self.words = words }
+                applyWords()
             case "form_email":
                 let formEmail = model.formEmail()
                 if formEmail != self.formEmail { self.formEmail = formEmail }
@@ -145,6 +145,38 @@ final class GalleryStore {
                 break
             }
         }
+    }
+
+    /// Brings `tiles` up to Rust's: only the rows that changed cross over.
+    private func applyTiles() {
+        let patch = model.tilesPatch(have: tilesVersion)
+        if patch.reset {
+            self.tiles = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.tiles.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        tilesVersion = patch.version
+    }
+
+    /// Brings `words` up to Rust's: only the rows that changed cross over.
+    private func applyWords() {
+        let patch = model.wordsPatch(have: wordsVersion)
+        if patch.reset {
+            self.words = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.words.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        wordsVersion = patch.version
     }
 }
 
