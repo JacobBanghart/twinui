@@ -13,9 +13,11 @@ crate-type = ["lib", "cdylib", "staticlib"]
 [features]
 # Both clients, switchable in the app. For the size comparison in docs/spikes/networking.md:
 # `default = ["http"]` is the platform's client alone, `default = []` no HTTP at all.
-default = ["rust-client"]
+default = ["rust-client", "platform-verifier"]
 http = ["dep:twinui-http"]
 rust-client = ["http", "twinui-http/rust"]
+# The Rust client trusts what the phone trusts, not a bundled root list.
+platform-verifier = ["rust-client", "twinui-http/platform-verifier"]
 
 [dependencies]
 twinui.workspace = true
