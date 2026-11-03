@@ -20,6 +20,15 @@ pub struct Project {
     pub screens: Vec<twinui_dsl::Screen>,
     /// The crate's theme.toml (design tokens); empty without one.
     pub theme: twinui_dsl::theme::Theme,
+    /// The twinui-dsl the app's proc macro uses (the Rust side of every screen), as resolved.
+    pub dsl: Resolved,
+}
+
+/// A package as cargo resolved it for the app.
+pub struct Resolved {
+    pub version: String,
+    /// Where it comes from: a directory (path dependency) or the registry/git source.
+    pub source: String,
 }
 
 #[derive(Deserialize)]
@@ -178,7 +187,24 @@ impl Project {
             return Err("the app doesn't depend on twinui".into());
         }
 
-        let screens = find_screens(&dir)?;
+        // The proc macro writes each screen's Rust from the app's twinui-dsl; this CLI writes its
+        // Kotlin and Swift from its own. Different emitters give a model and views that don't
+        // agree (names, change notifications), found at best by Gradle and at worst at run time.
+        let dsl = metadata
+            .packages
+            .iter()
+            .find(|p| p.name == "twinui-dsl" && seen.contains(p.id.as_str()))
+            .map(|p| Resolved {
+                version: p.version.clone(),
+                source: p.source.clone().unwrap_or_else(|| Path::new(&p.manifest_path).parent().unwrap().display().to_string()),
+            })
+            .ok_or("the app doesn't depend on twinui-dsl (through twinui)")?;
+
+        // A screen the CLI can't read may be one written for another twinui: say so.
+        let screens = find_screens(&dir).map_err(|e| match version_problem(&dsl) {
+            Some(problem) => format!("{e}\n(and: {problem})"),
+            None => e,
+        })?;
         let theme = twinui_dsl::theme::Theme::load(&dir)?;
         if !screens.iter().any(|s| s.name == config.app.root) {
             let names: Vec<_> = screens.iter().map(|s| s.name.to_string()).collect();
@@ -194,6 +220,7 @@ impl Project {
             capabilities,
             screens,
             theme,
+            dsl,
         })
     }
 
@@ -223,6 +250,40 @@ impl Project {
             .map(str::to_owned)
             .ok_or_else(|| format!("{} needs `{key} = \"…\"` under [{}] in twinui.toml: {why}", capability.package, capability.meta.name))
     }
+}
+
+impl Project {
+    /// Before generating: the CLI and the app's proc macro emit from the same twinui-dsl.
+    /// `TWINUI_ALLOW_MISMATCH=1` goes on anyway, with a warning.
+    pub fn check_versions(&self) -> Result<(), String> {
+        let Some(message) = version_problem(&self.dsl) else { return Ok(()) };
+        if std::env::var_os("TWINUI_ALLOW_MISMATCH").is_some() {
+            eprintln!("twinui: warning: {message}");
+            return Ok(());
+        }
+        Err(format!("{message}; TWINUI_ALLOW_MISMATCH=1 to go on anyway"))
+    }
+}
+
+/// Whether the app's twinui-dsl differs from the CLI's: another version, or for a path
+/// dependency (a checkout), another directory.
+pub fn version_problem(dsl: &Resolved) -> Option<String> {
+    let cli = env!("CARGO_PKG_VERSION");
+    let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../twinui-dsl");
+    let own = own.canonicalize().unwrap_or(own);
+    let problem = if dsl.version != cli {
+        Some(format!("the app uses twinui {} and this is the twinui {cli} CLI", dsl.version))
+    } else if Path::new(&dsl.source).is_dir() && own.is_dir() && Path::new(&dsl.source).canonicalize().ok().as_deref() != Some(own.as_path()) {
+        Some(format!("the app's twinui is the checkout at {}, and this CLI was built from {}", dsl.source, own.display()))
+    } else {
+        None
+    };
+    let problem = problem?;
+    Some(format!(
+        "{problem}: the screens' Rust (the proc macro) and their Kotlin and Swift (this CLI) would come from different emitters. \
+         Run the CLI that matches the app (`cargo install twinui-cli --version {}`, or `cargo run -p twinui-cli` in the app's twinui checkout)",
+        dsl.version
+    ))
 }
 
 /// Every `screen!` in the crate's sources, parsed and checked the way the proc macro did (with
@@ -269,6 +330,9 @@ struct Metadata {
 struct Package {
     id: String,
     name: String,
+    version: String,
+    /// None for a path dependency; "registry+…" or "git+…" otherwise.
+    source: Option<String>,
     manifest_path: String,
     targets: Vec<Target>,
     metadata: Option<serde_json::Value>,
