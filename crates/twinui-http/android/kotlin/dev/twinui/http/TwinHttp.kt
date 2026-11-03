@@ -94,8 +94,10 @@ object TwinHttp {
             is UnknownHostException, is ConnectException, is NoRouteToHostException ->
                 HttpError.Unreachable(e.toString())
             is SSLException -> HttpError.Tls(e.toString())
-            // Cleartext to a host the network security config doesn't allow.
+            // Cleartext to a host the network security config doesn't allow (an IOException
+            // saying so on Android 9 and later).
             is UnknownServiceException -> HttpError.NotPermitted(e.toString())
+            is IOException if e.message?.startsWith("Cleartext HTTP traffic") == true -> HttpError.NotPermitted(e.toString())
             // No INTERNET permission.
             is SecurityException -> HttpError.NotPermitted(e.toString())
             is IOException -> HttpError.Other(e.toString())
