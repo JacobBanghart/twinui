@@ -6,7 +6,7 @@
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 
-use crate::check::{Screen, ValueType};
+use crate::check::{Getter, Screen, ValueType};
 
 pub fn emit(screen: &Screen) -> TokenStream {
     let name = &screen.name;
@@ -22,10 +22,12 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let derive_default = if derives_default(item_struct) { quote!() } else { quote!(#[derive(Default)]) };
 
     // Records: UniFFI records (Kotlin data classes, Swift structs); compared and cloned for
-    // change notification.
+    // change notification. One the state holds (a form) stays in Rust, compared with `==` to
+    // tell whether it was edited.
     let records = screen.records.iter().map(|record| {
         let item = &record.item;
-        let missing: Vec<TokenStream> = ["Clone", "PartialEq", "Debug"]
+        let wanted: &[&str] = if record.held { &["Clone", "PartialEq", "Debug", "Default"] } else { &["Clone", "PartialEq", "Debug"] };
+        let missing: Vec<TokenStream> = wanted
             .iter()
             .filter(|d| !derives(item, d))
             .map(|d| {
@@ -33,8 +35,9 @@ pub fn emit(screen: &Screen) -> TokenStream {
                 quote!(#d)
             })
             .collect();
+        let uniffi = (!record.held).then(|| quote!(::uniffi::Record,));
         quote! {
-            #[derive(::uniffi::Record, #(#missing),*)]
+            #[derive(#uniffi #(#missing),*)]
             #item
         }
     });
@@ -51,12 +54,13 @@ pub fn emit(screen: &Screen) -> TokenStream {
         .fields
         .iter()
         .map(|f| {
-            let field = &f.name;
-            quote!(#field: ::std::clone::Clone::clone(&state.#field),)
+            let (field, path) = (&f.name, &f.path);
+            quote!(#field: ::std::clone::Clone::clone(&state.#(#path).*),)
         })
         .chain(screen.getters.iter().map(|g| {
             let getter = &g.name;
-            quote!(#getter: state.#getter(),)
+            let value = read_getter(g);
+            quote!(#getter: #value,)
         }));
     let snapshot_diffs = snapshot_fields.map(|(field, _)| {
         let label = field.to_string();
@@ -68,19 +72,19 @@ pub fn emit(screen: &Screen) -> TokenStream {
     });
 
     let field_methods = screen.fields.iter().map(|field| {
-        let field_name = &field.name;
+        let (field_name, path) = (&field.name, &field.path);
         let ty = rust_type(field.ty, screen);
         let setter = format_ident!("set_{}", field_name);
         let set = field.writable.then(|| {
             quote! {
                 pub fn #setter(&self, value: #ty) {
-                    self.write(|state| state.#field_name = value);
+                    self.write(|state| state.#(#path).* = value);
                 }
             }
         });
         quote! {
             pub fn #field_name(&self) -> #ty {
-                self.read(|state| ::std::clone::Clone::clone(&state.#field_name))
+                self.read(|state| ::std::clone::Clone::clone(&state.#(#path).*))
             }
             #set
         }
@@ -88,15 +92,22 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let getter_methods = screen.getters.iter().map(|getter| {
         let getter_name = &getter.name;
         let ty = rust_type(getter.ty, screen);
+        let value = read_getter(getter);
         quote! {
             pub fn #getter_name(&self) -> #ty {
-                self.read(|state| state.#getter_name())
+                self.read(|state| #value)
             }
         }
     });
     let action_methods = screen.actions.iter().map(|action| {
         let action_name = &action.name;
-        if action.moves {
+        if let Some((path, value)) = &action.assigns {
+            quote! {
+                pub fn #action_name(&self) {
+                    self.write(|state| state.#(#path).* = ::std::string::String::from(#value));
+                }
+            }
+        } else if action.moves {
             quote! {
                 pub fn #action_name(&self, from: u32, to: u32) {
                     self.write(|state| state.#action_name(from, to));
@@ -334,6 +345,17 @@ pub fn emit(screen: &Screen) -> TokenStream {
         }
 
         #(#canvas_objects)*
+    }
+}
+
+/// A getter's value from `state`: its method, or the view's comparison (`role == "family"`).
+fn read_getter(getter: &Getter) -> TokenStream {
+    match &getter.equals {
+        Some((path, value)) => quote!(state.#(#path).* == #value),
+        None => {
+            let name = &getter.name;
+            quote!(state.#name())
+        }
     }
 }
 

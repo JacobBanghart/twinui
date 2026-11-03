@@ -20,6 +20,13 @@ twinui::screen! {
         show_form: bool,
         /// The contact being edited; none for a new one.
         editing: Option<ContactEntity>,
+        form: ContactForm,
+        /// The form as opened, to tell whether leaving loses edits.
+        opened_as: ContactForm,
+    }
+
+    /// The add/edit form.
+    struct ContactForm {
         name: String,
         phone: String,
         relationship: String,
@@ -27,8 +34,6 @@ twinui::screen! {
         role: String,
         notify: bool,
         notes: String,
-        /// The form as opened, to tell whether leaving loses edits.
-        opened_as: String,
     }
 
     /// One row, with its test IDs (contacts-item-<index>-…), as nijii's Maestro flows find them.
@@ -83,7 +88,7 @@ twinui::screen! {
         fn back(&mut self) {
             if !self.show_form {
                 twinui::navigation::back();
-            } else if self.snapshot() == self.opened_as {
+            } else if self.form == self.opened_as {
                 self.close();
             } else {
                 twinui::dialog::confirm(
@@ -156,9 +161,9 @@ twinui::screen! {
                             analytics::event(Event::ContactImported);
                             ContactsModel::shared().update(|c| {
                                 c.open(None);
-                                c.name = name.clone();
-                                c.phone = nijii_core::phone::format_phone_input(&phone);
-                                c.opened_as = c.snapshot();
+                                c.form.name = name.clone();
+                                c.form.phone = nijii_core::phone::format_phone_input(&phone);
+                                c.opened_as = c.form.clone();
                             });
                         }
                     }
@@ -176,15 +181,17 @@ twinui::screen! {
 
         fn open(&mut self, contact: Option<ContactEntity>) {
             let c = contact.clone().unwrap_or_else(|| ContactEntity { role: Some("family".into()), notify_on_emergency: true, ..Default::default() });
-            self.name = c.name.clone();
-            self.phone = c.phone.clone();
-            self.relationship = c.relationship.clone().unwrap_or_default();
-            self.address = c.address.clone().unwrap_or_default();
-            self.role = c.role.clone().filter(|r| ROLES.contains(&r.as_str())).unwrap_or_else(|| "other".into());
-            self.notify = c.notify_on_emergency;
-            self.notes = c.notes.clone().unwrap_or_default();
+            self.form = ContactForm {
+                name: c.name.clone(),
+                phone: c.phone.clone(),
+                relationship: c.relationship.clone().unwrap_or_default(),
+                address: c.address.clone().unwrap_or_default(),
+                role: c.role.clone().filter(|r| ROLES.contains(&r.as_str())).unwrap_or_else(|| "other".into()),
+                notify: c.notify_on_emergency,
+                notes: c.notes.clone().unwrap_or_default(),
+            };
             self.editing = contact;
-            self.opened_as = self.snapshot();
+            self.opened_as = self.form.clone();
             self.show_form = true;
         }
 
@@ -193,34 +200,31 @@ twinui::screen! {
             self.editing = None;
         }
 
-        fn snapshot(&self) -> String {
-            format!("{}\n{}\n{}\n{}\n{}\n{}\n{}", self.name, self.phone, self.relationship, self.address, self.role, self.notify, self.notes)
-        }
-
         fn format_phone(&mut self) {
-            self.phone = nijii_core::phone::format_phone_input(&self.phone);
+            self.form.phone = nijii_core::phone::format_phone_input(&self.form.phone);
         }
 
         fn save(&mut self) {
             let required = |key: &str| {
                 twinui::dialog::alert(&tr("common", "required"), &tr("contacts", key), &tr("common", "ok"));
             };
-            if self.name.trim().is_empty() {
+            let form = &self.form;
+            if form.name.trim().is_empty() {
                 return required("errors.nameRequired");
             }
-            if self.phone.trim().is_empty() {
+            if form.phone.trim().is_empty() {
                 return required("errors.phoneRequired");
             }
             let some = |s: &str| Some(s.to_owned()).filter(|s| !s.is_empty());
             let base = self.editing.clone().unwrap_or_default();
             let contact = ContactEntity {
-                name: self.name.clone(),
-                phone: self.phone.clone(),
-                relationship: some(&self.relationship),
-                role: Some(self.role.clone()),
-                address: some(&self.address),
-                notify_on_emergency: self.notify,
-                notes: some(&self.notes),
+                name: form.name.clone(),
+                phone: form.phone.clone(),
+                relationship: some(&form.relationship),
+                role: Some(form.role.clone()),
+                address: some(&form.address),
+                notify_on_emergency: form.notify,
+                notes: some(&form.notes),
                 ..base
             };
             let store = store();
@@ -234,7 +238,7 @@ twinui::screen! {
             match saved {
                 Ok(()) => {
                     analytics::track(Event::ContactSaved, json!({
-                        "is_edit": self.editing.is_some(), "role": self.role, "notify_on_emergency": self.notify,
+                        "is_edit": self.editing.is_some(), "role": self.form.role, "notify_on_emergency": self.form.notify,
                     }));
                     self.reload();
                     self.close();
@@ -275,21 +279,8 @@ twinui::screen! {
         }
 
         fn toggle_notify(&mut self) {
-            self.notify = !self.notify;
+            self.form.notify = !self.form.notify;
         }
-
-        fn role_primary(&self) -> bool { self.role == "primary_caregiver" }
-        fn role_caregiver(&self) -> bool { self.role == "caregiver" }
-        fn role_family(&self) -> bool { self.role == "family" }
-        fn role_neighbor(&self) -> bool { self.role == "neighbor" }
-        fn role_friend(&self) -> bool { self.role == "friend" }
-        fn role_other(&self) -> bool { self.role == "other" }
-        fn choose_primary(&mut self) { self.role = "primary_caregiver".into(); }
-        fn choose_caregiver(&mut self) { self.role = "caregiver".into(); }
-        fn choose_family(&mut self) { self.role = "family".into(); }
-        fn choose_neighbor(&mut self) { self.role = "neighbor".into(); }
-        fn choose_friend(&mut self) { self.role = "friend".into(); }
-        fn choose_other(&mut self) { self.role = "other".into(); }
     }
 
     component AddButtons(add_tag, import_tag) {
@@ -317,35 +308,36 @@ twinui::screen! {
                 Scroll(spacing: 0, padding: lg, background: background) {
                     Text(form_title, style: headline, color: text)
                     Spacer(size: xl)
-                    FormField(label: t("contacts:form.nameLabel"), value: name, hint: t("contacts:form.namePlaceholder"),
+                    FormField(label: t("contacts:form.nameLabel"), value: form.name, hint: t("contacts:form.namePlaceholder"),
                               tag: "contacts-form-name")
                     Column(spacing: 0) {
                         Text(t("contacts:form.phoneLabel"), style: body_bold, color: text)
                         Spacer(size: xs)
-                        TextField(phone, placeholder: t("contacts:form.phonePlaceholder"), id: "contacts-form-phone",
+                        TextField(form.phone, placeholder: t("contacts:form.phonePlaceholder"), id: "contacts-form-phone",
                                   background: input_background, border: input_border, height: 44, keyboard: phone,
                                   on_change: format_phone)
                         Spacer(size: md)
                     }
-                    FormField(label: t("contacts:form.relationshipLabel"), value: relationship,
+                    FormField(label: t("contacts:form.relationshipLabel"), value: form.relationship,
                               hint: t("contacts:form.relationshipPlaceholder"), tag: "contacts-form-relationship")
-                    FormArea(label: t("contacts:form.addressLabel"), value: address, hint: t("contacts:form.addressPlaceholder"),
+                    FormArea(label: t("contacts:form.addressLabel"), value: form.address, hint: t("contacts:form.addressPlaceholder"),
                              tag: "contacts-form-address")
                     Text(t("contacts:form.roleLabel"), style: body_bold, color: text)
                     Spacer(size: xs)
                     Flow(spacing: sm) {
                         Chip(symbol: "star.fill", words: t("contacts:roles.primary_caregiver"),
-                             tag: "contacts-form-role-primary_caregiver", chosen: role_primary, tap: choose_primary)
+                             tag: "contacts-form-role-primary_caregiver", chosen: form.role == "primary_caregiver",
+                             tap: set(form.role, "primary_caregiver"))
                         Chip(symbol: "heart.fill", words: t("contacts:roles.caregiver"), tag: "contacts-form-role-caregiver",
-                             chosen: role_caregiver, tap: choose_caregiver)
+                             chosen: form.role == "caregiver", tap: set(form.role, "caregiver"))
                         Chip(symbol: "person.2.fill", words: t("contacts:roles.family"), tag: "contacts-form-role-family",
-                             chosen: role_family, tap: choose_family)
+                             chosen: form.role == "family", tap: set(form.role, "family"))
                         Chip(symbol: "house.fill", words: t("contacts:roles.neighbor"), tag: "contacts-form-role-neighbor",
-                             chosen: role_neighbor, tap: choose_neighbor)
+                             chosen: form.role == "neighbor", tap: set(form.role, "neighbor"))
                         Chip(symbol: "person.fill", words: t("contacts:roles.friend"), tag: "contacts-form-role-friend",
-                             chosen: role_friend, tap: choose_friend)
+                             chosen: form.role == "friend", tap: set(form.role, "friend"))
                         Chip(symbol: "ellipsis", words: t("contacts:roles.other"), tag: "contacts-form-role-other",
-                             chosen: role_other, tap: choose_other)
+                             chosen: form.role == "other", tap: set(form.role, "other"))
                     }
                     Spacer(size: lg)
                     Card(action: toggle_notify, id: "contacts-form-notify", radius: radius_lg, background: input_background,
@@ -355,11 +347,11 @@ twinui::screen! {
                                 Text(t("contacts:notifyInEmergency"), style: body_large, weight: medium, color: text)
                                 Text(t("contacts:notifyHint"), style: caption, color: text_secondary)
                             }
-                            Switch(on: notify)
+                            Switch(on: form.notify)
                         }
                     }
                     Spacer(size: lg)
-                    FormArea(label: t("contacts:form.notesLabel"), value: notes, hint: t("contacts:form.notesPlaceholder"),
+                    FormArea(label: t("contacts:form.notesLabel"), value: form.notes, hint: t("contacts:form.notesPlaceholder"),
                              tag: "contacts-form-notes")
                     if is_editing {
                         DeleteButton(words: t("contacts:deleteModal.title"), tag: "contacts-form-delete", tap: delete)

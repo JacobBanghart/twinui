@@ -37,9 +37,6 @@ twinui::screen! {
             twinui::navigation::back();
         }
 
-        fn theme_system(&self) -> bool { self.theme == "system" }
-        fn theme_light(&self) -> bool { self.theme == "light" }
-        fn theme_dark(&self) -> bool { self.theme == "dark" }
         fn choose_system(&mut self) { self.choose("system"); }
         fn choose_light(&mut self) { self.choose("light"); }
         fn choose_dark(&mut self) { self.choose("dark"); }
@@ -105,8 +102,6 @@ twinui::screen! {
         }
         fn schema(&self) -> String { SCHEMA_VERSION.to_string() }
 
-        fn english(&self) -> bool { self.language == "en" }
-        fn spanish(&self) -> bool { self.language == "es" }
         fn choose_english(&mut self) { self.choose_language("en"); }
         fn choose_spanish(&mut self) { self.choose_language("es"); }
         fn choose_language(&mut self, language: &str) {
@@ -172,11 +167,11 @@ twinui::screen! {
                     Spacer(size: lg)
                     Row(spacing: md) {
                         ThemeOption(symbol: "📱", name: t("settings:themeOptions.system"), tag: "settings-theme-system",
-                                    chosen: theme_system, tap: choose_system)
+                                    chosen: theme == "system", tap: choose_system)
                         ThemeOption(symbol: "☀️", name: t("settings:themeOptions.light"), tag: "settings-theme-light",
-                                    chosen: theme_light, tap: choose_light)
+                                    chosen: theme == "light", tap: choose_light)
                         ThemeOption(symbol: "🌙", name: t("settings:themeOptions.dark"), tag: "settings-theme-dark",
-                                    chosen: theme_dark, tap: choose_dark)
+                                    chosen: theme == "dark", tap: choose_dark)
                     }
                 }
                 Spacer(size: 28)
@@ -202,8 +197,8 @@ twinui::screen! {
                         Text(t("settings:languageSection.description"), style: body, color: text_secondary)
                         Spacer(size: lg)
                         Row(spacing: md) {
-                            LanguageOption(name: "English", tag: "settings-language-en", chosen: english, tap: choose_english)
-                            LanguageOption(name: "Español", tag: "settings-language-es", chosen: spanish, tap: choose_spanish)
+                            LanguageOption(name: "English", tag: "settings-language-en", chosen: language == "en", tap: choose_english)
+                            LanguageOption(name: "Español", tag: "settings-language-es", chosen: language == "es", tap: choose_spanish)
                         }
                     }
                 }
