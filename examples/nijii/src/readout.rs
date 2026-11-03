@@ -253,7 +253,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared, every_second: tick) {
+    view(on_enter: appeared, every_second: tick) {
         Column(spacing: 0, background: background) {
             ScreenHeader(heading: t("readout:screenTitle"), tag: "readout-title", back_tag: "readout-back")
             Scroll(spacing: md, padding: lg, background: background) {

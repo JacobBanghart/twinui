@@ -63,15 +63,64 @@ pub struct Screen {
     pub has_theme: bool,
     /// The crate has shared components in src/components.rs (watched the same way).
     pub has_components: bool,
-    /// An action run when the screen shows and whenever the app comes back to the front.
-    pub on_appear: Option<Ident>,
-    /// When the screen stops showing (another screen on top, the app in the background).
-    pub on_leave: Option<Ident>,
-    /// Every second while the screen shows (a countdown).
-    pub every_second: Option<Ident>,
+    /// The screen's lifecycle actions (`view(on_enter: …, on_start: …)`).
+    pub hooks: Hooks,
     /// Back (the button and the system gesture) calls this instead of leaving the screen.
     pub on_back: Option<Ident>,
     pub root: Element,
+}
+
+/// When a screen's actions run, with the same meaning on both platforms (the runtime's
+/// TwinLifecycle.kt and TwinLifecycle.swift). They come in order and in pairs: enter, start,
+/// resume … pause, stop, exit. Rotation (Android recreating its activity) calls none of them.
+#[derive(Default)]
+pub struct Hooks {
+    /// The screen comes to the top of the navigation stack: pushed, uncovered by a pop, or the
+    /// first screen at launch. Not the app coming back to the foreground. Load what it shows.
+    pub on_enter: Option<Ident>,
+    /// It leaves the top: popped, or covered by another screen.
+    pub on_exit: Option<Ident>,
+    /// It shows: on top with the app in the foreground (Android's ON_START; iOS: the scene out
+    /// of the background). After on_enter, and each time the app comes back.
+    pub on_start: Option<Ident>,
+    /// It stops showing: covered, popped, or the app in the background.
+    pub on_stop: Option<Ident>,
+    /// Showing and interactive (Android's ON_RESUME; iOS: the scene active). Also after the
+    /// shade, a permission dialog, a link opened: rarely what a screen means.
+    pub on_resume: Option<Ident>,
+    pub on_pause: Option<Ident>,
+    /// Every second between on_start and on_stop (a countdown), the first at the start.
+    pub every_second: Option<Ident>,
+}
+
+impl Hooks {
+    pub const NAMES: [&str; 8] = ["on_enter", "on_exit", "on_start", "on_stop", "on_resume", "on_pause", "every_second", "on_back"];
+
+    pub fn any(&self) -> bool {
+        self.on_enter.is_some()
+            || self.on_exit.is_some()
+            || self.on_start.is_some()
+            || self.on_stop.is_some()
+            || self.on_resume.is_some()
+            || self.on_pause.is_some()
+            || self.every_second.is_some()
+    }
+
+    /// (the runtime's parameter name, the action), for the emitters.
+    pub fn named(&self) -> Vec<(&'static str, &Ident)> {
+        [
+            ("onEnter", &self.on_enter),
+            ("onExit", &self.on_exit),
+            ("onStart", &self.on_start),
+            ("onStop", &self.on_stop),
+            ("onResume", &self.on_resume),
+            ("onPause", &self.on_pause),
+            ("onTick", &self.every_second),
+        ]
+        .into_iter()
+        .filter_map(|(name, action)| action.as_ref().map(|a| (name, a)))
+        .collect()
+    }
 }
 
 pub struct Record {
@@ -555,15 +604,29 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
     if let Some(item_impl) = &raw.item_impl {
         checker.read_impl(item_impl, &raw.item_struct.ident);
     }
-    let (mut on_appear, mut on_leave, mut every_second, mut on_back) = (None, None, None, None);
+    let mut hooks = Hooks::default();
+    let mut on_back = None;
     for (name, value) in &raw.view_args {
         let slot = match name.to_string().as_str() {
-            "on_appear" => &mut on_appear,
-            "on_leave" => &mut on_leave,
-            "every_second" => &mut every_second,
+            "on_enter" => &mut hooks.on_enter,
+            "on_exit" => &mut hooks.on_exit,
+            "on_start" => &mut hooks.on_start,
+            "on_stop" => &mut hooks.on_stop,
+            "on_resume" => &mut hooks.on_resume,
+            "on_pause" => &mut hooks.on_pause,
+            "every_second" => &mut hooks.every_second,
             "on_back" => &mut on_back,
+            // The old pair meant Android's resume on one platform and onAppear on the other.
+            "on_appear" => {
+                checker.error(name.span(), "`on_appear` is gone: say which you mean. `on_enter`: each time the screen comes to the top of the navigation stack (load what it shows); `on_start`: that, and each time the app comes back to the foreground; `on_resume`: also after the shade, a dialog or a link (rarely what you want)");
+                continue;
+            }
+            "on_leave" => {
+                checker.error(name.span(), "`on_leave` is gone: `on_stop` (covered by another screen, popped, or the app in the background) or `on_exit` (covered or popped only)");
+                continue;
+            }
             _ => {
-                checker.error(name.span(), format!("view has no argument `{name}` (it takes on_appear, on_leave, every_second, on_back)"));
+                checker.error(name.span(), format!("view has no argument `{name}` (it takes {})", Hooks::NAMES.join(", ")));
                 continue;
             }
         };
@@ -632,9 +695,7 @@ pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> 
         canvases: checker.canvases,
         has_theme: shader_root.is_some_and(|root| root.join("theme.toml").is_file()),
         has_components,
-        on_appear,
-        on_leave,
-        every_second,
+        hooks,
         on_back,
         root,
     })

@@ -349,7 +349,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared, on_back: back) {
+    view(on_enter: appeared, on_back: back) {
         Column(spacing: 0, background: background) {
             if show_form {
                 SaveHeader(heading: heading, tag: "destinations-title", back_tag: "destinations-back", save_words: save_words,

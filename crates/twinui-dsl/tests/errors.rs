@@ -483,3 +483,15 @@ fn a_held_record_cant_be_listed() {
     });
     assert!(message.contains("Form is held whole by `form`, so it stays in Rust; `forms` can't list it"), "{message}");
 }
+
+#[test]
+fn the_old_lifecycle_hooks_say_what_replaced_them() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        impl S { fn go(&mut self) {} }
+        view(on_appear: go, on_leave: go, on_show: go) { Text(n) }
+    });
+    assert!(message.contains("`on_appear` is gone") && message.contains("`on_enter`") && message.contains("`on_start`"), "{message}");
+    assert!(message.contains("`on_leave` is gone") && message.contains("`on_stop`"), "{message}");
+    assert!(message.contains("view has no argument `on_show` (it takes on_enter, on_exit, on_start, on_stop, on_resume, on_pause, every_second, on_back)"), "{message}");
+}

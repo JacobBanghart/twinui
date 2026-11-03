@@ -73,7 +73,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared) {
+    view(on_enter: appeared) {
         Column(spacing: 0, background: background) {
             // xl around, xxxl on top (xl + 24).
             Scroll(spacing: 0, padding: xl, background: background, scrolled: scrolled) {

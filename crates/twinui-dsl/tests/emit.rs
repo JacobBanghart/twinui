@@ -324,3 +324,23 @@ fn a_modal_can_keep_taps_outside() {
     let swift = twinui_dsl::swift::emit(&screen);
     assert!(swift.contains(".onTapGesture {  }") && !swift.contains(".onTapGesture { store.model.close() }"), "{swift}");
 }
+
+#[test]
+fn lifecycle_hooks_go_to_the_runtime_in_one_call() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { n: i32 }
+            impl S { fn load(&mut self) {} fn shown(&mut self) {} fn hidden(&mut self) {} fn tick(&mut self) {} }
+            view(on_enter: load, on_start: shown, on_stop: hidden, every_second: tick) { Text(n) }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    let call = "TwinScreenLifecycle(\n        route = \"S\",\n        onEnter = { store.model.load() },\n        onStart = { store.model.shown() },\n        onStop = { store.model.hidden() },\n        onTick = { store.model.tick() },\n    )";
+    assert!(kotlin.contains(call), "{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    let modifier = ".twinLifecycle(\n                route: \"S\",\n                onEnter: { store.model.load() },\n                onStart: { store.model.shown() },\n                onStop: { store.model.hidden() },\n                onTick: { store.model.tick() }\n            )";
+    assert!(swift.contains(modifier), "{swift}");
+}

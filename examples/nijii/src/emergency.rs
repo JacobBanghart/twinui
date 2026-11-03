@@ -28,16 +28,10 @@ const SMS_ERROR: &str = "sms-error";
 twinui::screen! {
     pub struct Emergency {
         active: Option<ActiveEmergency>,
-        /// Found ended this search; the screen is still up (its modal) until it's left.
-        ended: bool,
         steps: Vec<Step>,
         wearing: String,
         show_wearing: bool,
         seconds_left: i32,
-        /// Left (stopped) since the countdown was last read: coming back re-reads it, as nijii's
-        /// ON_START does. A resume alone (the shade, a link) leaves it to `tick`, so a mark
-        /// passed meanwhile still alerts.
-        stopped: bool,
         name: Option<String>,
         techniques: Option<String>,
         dominant_hand: Option<String>,
@@ -64,22 +58,15 @@ twinui::screen! {
     }
 
     impl Emergency {
-        /// The screen shows: the running emergency, or a new one; alerts that came due while
-        /// away are caught up.
-        fn appeared(&mut self) {
+        /// On the screen (nijii's mount effect): the running emergency, or a new one.
+        fn entered(&mut self) {
             let store = store();
             let profile = store.profile().ok().flatten();
             self.name = profile.as_ref().map(|p| p.name.clone());
             self.techniques = profile.as_ref().and_then(|p| p.deescalation_techniques.clone()).filter(|t| !t.is_empty());
             self.dominant_hand = profile.and_then(|p| p.dominant_hand);
             self.places = store.destinations().unwrap_or_default().into_iter().map(|d| d.name).collect();
-            let saved = store.active_emergency().ok().flatten();
-            // Found ended it, and the screen shows again (back from the phone's home screen)
-            // with the Found modal up: that's still this search, not a new one.
-            if saved.is_none() && self.ended {
-                return;
-            }
-            let active = match saved {
+            let active = match store.active_emergency().ok().flatten() {
                 Some(saved) => saved,
                 None => {
                     analytics::event(Event::EmergencyStarted);
@@ -99,14 +86,17 @@ twinui::screen! {
             }
             self.active = Some(active);
             self.rebuild_steps();
-            let now = AppClock::now_ms();
-            if loaded || std::mem::take(&mut self.stopped) {
-                self.seconds_left = self.remaining(now) as i32;
-            }
             // Opened on a search whose time is already up.
-            if loaded && self.seconds_left <= 0 {
+            if loaded && self.remaining(AppClock::now_ms()) <= 0 {
                 twinui_haptics::play(Haptic::Error);
             }
+        }
+
+        /// Showing (nijii's ON_START: entered, or back from another screen or app): the
+        /// countdown picks up from now, and an alert that came due while away is caught up.
+        fn shown(&mut self) {
+            let now = AppClock::now_ms();
+            self.seconds_left = self.remaining(now) as i32;
             if let Ok(Some(alert)) = away().shown(now) {
                 buzz(alert);
                 self.modal = match alert {
@@ -117,9 +107,9 @@ twinui::screen! {
             }
         }
 
-        /// Off the screen: the countdown's alerts become notifications.
+        /// Not showing (another screen on top, the app in the background): the countdown's
+        /// alerts become notifications.
         fn left(&mut self) {
-            self.stopped = true;
             let _ = away().left(AppClock::now_ms());
         }
 
@@ -219,7 +209,6 @@ twinui::screen! {
             self.record(Some("found"), true);
             let _ = store().clear_active_emergency();
             let _ = away().ended();
-            self.ended = true;
             self.modal = FOUND.into();
         }
 
@@ -286,15 +275,13 @@ twinui::screen! {
             let found = self.modal == FOUND;
             self.modal.clear();
             if found {
-                self.ended = false;
-            twinui::navigation::back();
+                twinui::navigation::back();
             }
         }
 
         fn leave(&mut self) {
             analytics::event(Event::EmergencyLeave);
             self.modal.clear();
-            self.ended = false;
             twinui::navigation::back();
         }
 
@@ -304,7 +291,6 @@ twinui::screen! {
             self.record(None, true);
             let _ = store().clear_active_emergency();
             let _ = away().ended();
-            self.ended = false;
             twinui::navigation::back();
         }
 
@@ -403,7 +389,7 @@ twinui::screen! {
         }
     }
 
-    view(on_appear: appeared, on_leave: left, every_second: tick, on_back: ask_to_leave) {
+    view(on_enter: entered, on_start: shown, on_stop: left, every_second: tick, on_back: ask_to_leave) {
         Column(spacing: 0, background: background, id: "emergency-screen") {
             // ScreenHeader with the warning icon before the title.
             Column(spacing: 0, padding: md) {
@@ -673,10 +659,12 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    /// A resume alone (the shade pulled down, a link opened) doesn't swallow a countdown mark:
-    /// the next tick still alerts, as nijii's countdown does across ON_PAUSE/ON_RESUME.
+    /// A resume alone (the shade pulled down, a link opened) calls none of the screen's hooks,
+    /// so the next tick still alerts on a mark passed meanwhile, as nijii's countdown does
+    /// across ON_PAUSE/ON_RESUME. Stopped and started again, the countdown is re-read and what
+    /// came due is EmergencyAway's catch-up, not an in-app alert.
     #[test]
-    fn a_resume_keeps_the_marks_for_the_tick() {
+    fn a_mark_passed_while_paused_alerts_once() {
         let dir = std::env::temp_dir().join(format!("nijii-countdown-{}", std::process::id()));
         twinui::platform::platform_started(dir.to_string_lossy().into(), "en-US".into(), false, 0, true);
         crate::start();
@@ -689,19 +677,20 @@ mod tests {
             }
         });
 
+        // TwinLifecycle's order: enter, start, then a tick each second.
         let model = EmergencyModel::shared();
-        model.update(|m| m.appeared());
+        model.update(|m| m.entered());
+        model.update(|m| m.shown());
         model.update(|m| m.tick());
+        // The link pauses and resumes the activity: no hook runs, only the next tick.
         AppClock::handle_link("backtosafety://debug/clock?advance=610");
-        // The link resumes the activity: on_appear runs before the next tick.
-        model.update(|m| m.appeared());
         model.update(|m| m.tick());
         assert_eq!(ALERTS.load(Ordering::SeqCst), 1, "the 5-minute warning");
 
-        // Left (stopped) and back: the countdown is re-read, and EmergencyAway's catch-up has it.
+        // Stopped (the app in the background) and started again.
         model.update(|m| m.left());
         AppClock::handle_link("backtosafety://debug/clock?advance=60");
-        model.update(|m| m.appeared());
+        model.update(|m| m.shown());
         model.update(|m| m.tick());
         assert_eq!(ALERTS.load(Ordering::SeqCst), 1, "no in-app alert for time spent away");
         let _ = std::fs::remove_dir_all(dir);
