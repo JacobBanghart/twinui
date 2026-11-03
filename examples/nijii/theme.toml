@@ -141,3 +141,16 @@ background = "card"
 border = "border"
 radius = "radius_md"
 padding_x = "md"
+
+# What an element gets when the view doesn't say: nijii's surfaces are the card color with the
+# border color around them, at radius lg; its columns stack flush; its text is body.
+[defaults.Card]
+background = "card"
+border = "border"
+radius = "radius_lg"
+
+[defaults.Column]
+spacing = 0
+
+[defaults.Text]
+style = "body"
