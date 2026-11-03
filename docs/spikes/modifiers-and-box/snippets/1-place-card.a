@@ -1,0 +1,31 @@
+Column(gap: sm).padding(lg).look(card).action(view(index)).id(place.tag).padding(bottom: md) {
+    Row(gap: sm) {
+        Icon(place.icon, size: 16, color: primary_600, decorative: true).frame(28)
+            .background(category_tile, radius: radius_md).border(category_tile, radius: radius_md)
+        Text(place.name, style: body_large, weight: semibold, color: text, lines: 1).id(place.name_tag)
+        Icon("pencil", size: 18, color: primary_600, label: t("common:edit")).frame(40).clip(radius_md)
+            .action(edit(index)).id(place.edit_tag)
+    }
+    Row(gap: xs) {
+        if place.high {
+            Text(place.risk, style: small, weight: semibold, color: error).padding(x: sm, y: xxs).rigid()
+                .background(risk_high_wash, radius: radius_sm).border(risk_high_border, radius: radius_sm)
+        }
+        if place.medium {
+            Text(place.risk, style: small, weight: semibold, color: warning).padding(x: sm, y: xxs).rigid()
+                .background(risk_medium_wash, radius: radius_sm).border(risk_medium_border, radius: radius_sm)
+        }
+        if place.low {
+            Text(place.risk, style: small, weight: semibold, color: success).padding(x: sm, y: xxs).rigid()
+                .background(risk_low_wash, radius: radius_sm).border(risk_low_border, radius: radius_sm)
+        }
+        Text(place.category, style: small, weight: medium, color: text_secondary).padding(x: sm, y: xxs)
+            .background(surface, radius: radius_sm).border(border, radius: radius_sm).rigid()
+    }
+    if place.has_address {
+        Row(gap: sm).action(maps(index)).id(place.maps_tag) {
+            Icon("location", size: 14, color: primary_600, decorative: true)
+            Text(place.address, style: caption, color: primary_700, lines: 1)
+        }
+    }
+}
