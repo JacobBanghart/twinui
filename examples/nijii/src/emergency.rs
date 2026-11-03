@@ -8,6 +8,10 @@ use nijii_core::clock::AppClock;
 use nijii_core::emergency::{self, ActiveEmergency, CountdownAlert};
 use serde_json::json;
 
+use nijii_core::alerts::{emergency_ended_properties, sms_result_properties, DialTarget, SmsResult};
+use nijii_core::analytics::Analytics;
+
+use crate::analytics::{self, Event};
 use crate::{away, local_time, store, tr, translator, trv};
 
 const SEARCH_WINDOW_SECONDS: i64 = 15 * 60;
@@ -73,6 +77,7 @@ twinui::screen! {
             let active = match saved {
                 Some(saved) => saved,
                 None => {
+                    analytics::event(Event::EmergencyStarted);
                     let started_at = iso(AppClock::now_ms());
                     let incident_id = store.create_incident(&started_at).ok();
                     let new = ActiveEmergency { started_at, wearing: String::new(), checked_steps: Vec::new(), incident_id };
@@ -161,6 +166,7 @@ twinui::screen! {
                 if let Some(at) = active.checked_steps.iter().position(|c| *c == id) {
                     active.checked_steps.remove(at);
                 } else {
+                    analytics::track(Event::EmergencyStepCompleted, json!({ "step": id }));
                     active.checked_steps.push(id);
                 }
             }
@@ -186,7 +192,14 @@ twinui::screen! {
             }
         }
 
+        /// emergency_completed's and emergency_cancelled's: how long, and how many steps done.
+        fn ended_properties(&self) -> nijii_core::alerts::Properties {
+            let started = self.active.as_ref().and_then(|a| a.started_at_ms()).unwrap_or_else(AppClock::now_ms);
+            emergency_ended_properties(started, AppClock::now_ms(), self.steps.iter().filter(|s| s.checked).count())
+        }
+
         fn found(&mut self) {
+            Analytics::track(Event::EmergencyCompleted, self.ended_properties());
             self.record(Some("found"), true);
             let _ = store().clear_active_emergency();
             let _ = away().ended();
@@ -195,15 +208,20 @@ twinui::screen! {
         }
 
         fn call(&mut self) {
+            analytics::track(Event::Emergency_911_Called, json!({
+                "seconds_elapsed": SEARCH_WINDOW_SECONDS - i64::from(self.seconds_left),
+                "checked_count": self.steps.iter().filter(|s| s.checked).count(),
+            }));
             // Calling marks the step done; a second call must not un-check it (nijii's F-17).
             if let Some(index) = self.steps.iter().position(|s| s.id == "call_911" && !s.checked) {
                 self.toggle(index as u32);
             }
-            twinui_links::dial(&tr("common", "emergencyNumber"));
+            analytics::dial(&tr("common", "emergencyNumber"), DialTarget::Emergency, "emergency");
             self.record(Some("911_called"), false);
         }
 
         fn readout(&mut self) {
+            analytics::screen_viewed("readout", "emergency");
             twinui::navigation::push(crate::readout::Readout::ROUTE);
         }
 
@@ -219,8 +237,21 @@ twinui::screen! {
             let message = emergency::build_alert_sms(&translator("emergency"), self.name.as_deref(), &local_time(started), &self.wearing);
             let to: Vec<&str> = recipients.iter().map(String::as_str).collect();
             // iOS's message sheet says whether it went; Android's messages app doesn't.
-            twinui_links::compose_text(&to, &message, |result| {
-                if result == twinui_links::TextResult::Unavailable {
+            let count = to.len();
+            twinui_links::compose_text(&to, &message, move |result| {
+                use twinui_links::TextResult;
+                let sms = match result {
+                    TextResult::Sent => SmsResult::Sent,
+                    TextResult::Cancelled => SmsResult::Cancelled,
+                    TextResult::Failed => SmsResult::Failed,
+                    TextResult::Unavailable => SmsResult::Unavailable,
+                    TextResult::HandedOff => SmsResult::HandedOff,
+                };
+                if matches!(result, TextResult::Sent | TextResult::HandedOff) {
+                    analytics::track(Event::EmergencyContactsAlerted, json!({ "recipient_count": count }));
+                }
+                Analytics::track(Event::EmergencySmsResult, sms_result_properties(sms, count));
+                if result == TextResult::Unavailable {
                     EmergencyModel::shared().update(|e| e.modal = SMS_ERROR.into());
                 }
             });
@@ -245,12 +276,14 @@ twinui::screen! {
         }
 
         fn leave(&mut self) {
+            analytics::event(Event::EmergencyLeave);
             self.modal.clear();
             self.ended = false;
             twinui::navigation::back();
         }
 
         fn end(&mut self) {
+            Analytics::track(Event::EmergencyCancelled, self.ended_properties());
             self.modal.clear();
             self.record(None, true);
             let _ = store().clear_active_emergency();
@@ -409,10 +442,9 @@ twinui::screen! {
                     Card(radius: radius_lg, background: card, border: border, padding: 17, spacing: sm) {
                         Text(t("emergency:wearing.label"), style: body_bold, color: text)
                         Text(wearing_hint, style: caption, color: text_secondary)
-                        TextField(wearing, placeholder: t("emergency:wearing.placeholder"), id: "emergency-wearing-input",
-                                  style: field, color: text, placeholder_color: input_placeholder, background: wearing_bg,
-                                  border: input_border, radius: radius_md, padding_x: 13, lines: 3, capitalize: sentences,
-                                  on_change: wearing_changed)
+                        TextField(wearing, placeholder: t("emergency:wearing.placeholder"),
+                                  id: "emergency-wearing-input", background: wearing_bg, border: input_border,
+                                  padding_x: 13, lines: 3, capitalize: sentences, on_change: wearing_changed)
                         Row(spacing: 0) {
                             Spacer()
                             Card(action: dismiss_wearing, id: "emergency-wearing-dismiss", background: clear, border: clear,

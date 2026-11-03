@@ -7,6 +7,9 @@ use nijii_core::readout::{self, ReadoutInput};
 use nijii_core::Profile;
 use serde_json::json;
 
+use nijii_core::alerts::DialTarget;
+
+use crate::analytics::{self, Event};
 use crate::{local_date_time, store, today, tr, translator, trv};
 
 twinui::screen! {
@@ -125,11 +128,13 @@ twinui::screen! {
         }
 
         fn back(&mut self) {
+            analytics::screen_viewed("home", "readout_back");
             twinui::navigation::back();
         }
 
         fn call_911(&mut self) {
-            twinui_links::dial(&tr("common", "emergencyNumber"));
+            analytics::event(Event::Readout_911_Called);
+            analytics::dial(&tr("common", "emergencyNumber"), DialTarget::Emergency, "readout");
         }
 
         fn toggle_script(&mut self) {
@@ -151,6 +156,7 @@ twinui::screen! {
 
         fn copy_script(&mut self) {
             if twinui::clipboard::copy(&self.script()) {
+                analytics::event(Event::ReadoutScriptCopied);
                 self.copied = "script".into();
                 self.copied_at = AppClock::now_ms();
             }
@@ -159,6 +165,7 @@ twinui::screen! {
         fn copy_all(&mut self) {
             let block = self.input().map(|i| readout::build_copy_block(&i, &translator("readout"))).unwrap_or_default();
             if twinui::clipboard::copy(&block) {
+                analytics::event(Event::ReadoutDetailsCopied);
                 self.copied = "all".into();
                 self.copied_at = AppClock::now_ms();
             }
@@ -176,13 +183,15 @@ twinui::screen! {
 
         fn call_contact(&mut self, index: u32) {
             if let Some(phone) = self.phones.get(index as usize) {
-                twinui_links::dial(phone);
+                analytics::event(Event::ReadoutContactCalled);
+                analytics::dial(phone, DialTarget::Contact, "readout");
             }
         }
 
         fn call_hotline(&mut self) {
             if let Some(h) = self.profile.as_ref().and_then(|p| p.medic_alert_hotline.clone()) {
-                twinui_links::dial(&nijii_core::phone::strip_phone_formatting(&h));
+                analytics::event(Event::ReadoutMedicalertHotlineCalled);
+                analytics::dial(&nijii_core::phone::strip_phone_formatting(&h), DialTarget::Medicalert, "readout");
             }
         }
 

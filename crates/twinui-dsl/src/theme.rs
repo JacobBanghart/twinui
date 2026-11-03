@@ -27,6 +27,9 @@ pub struct Theme {
     /// (light, dark), as 0xAARRGGBB.
     pub colors: BTreeMap<String, (u32, u32)>,
     pub text: BTreeMap<String, TextToken>,
+    /// `[field]`: what a TextField that doesn't say gets (`style = "field"`, `background =
+    /// "card"`, `radius = "radius_md"`, `height = 44`…), so an app's fields look alike.
+    pub field: BTreeMap<String, toml::Value>,
 }
 
 #[derive(Clone)]
@@ -92,7 +95,14 @@ impl Theme {
                         let font_padding = t.get("font_padding").and_then(|v| v.as_bool()).unwrap_or(false);
                         theme.text.insert(key.clone(), TextToken { size, line, weight, tracking, font_padding });
                     }
-                    other => return Err(format!("{}: unknown section [{other}] (spacing, radius, colors, text)", path.display())),
+                    "field" => {
+                        const KEYS: [&str; 8] = ["style", "color", "placeholder_color", "background", "border", "radius", "height", "padding_x"];
+                        if !KEYS.contains(&key.as_str()) {
+                            return Err(format!("{}: [field] {key}: a field's look is {}", path.display(), KEYS.join(", ")));
+                        }
+                        theme.field.insert(key.clone(), value.clone());
+                    }
+                    other => return Err(format!("{}: unknown section [{other}] (spacing, radius, colors, text, field)", path.display())),
                 }
             }
         }

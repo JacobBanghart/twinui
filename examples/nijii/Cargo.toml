@@ -16,10 +16,12 @@ twinui-links = { path = "../../crates/twinui-links" }
 twinui-contacts = { path = "../../crates/twinui-contacts" }
 twinui-photos = { path = "../../crates/twinui-photos" }
 twinui-notifications = { path = "../../crates/twinui-notifications" }
+twinui-posthog = { path = "../../crates/twinui-posthog" }
 uniffi.workspace = true
 # nijii's core from its rust-port branch (a worktree next to this repo): the store, rules,
 # translations and emergency logic the hand-written apps use.
 nijii-core = { path = "../../../nijii-rust/core" }
 serde_json = "1"
+log = "0.4"
 # The same date and time crate as nijii-core (its readout takes a NaiveDate).
 chrono = { version = "0.4", default-features = false, features = ["std"] }

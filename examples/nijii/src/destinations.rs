@@ -6,6 +6,7 @@
 use nijii_core::store::DestinationEntity;
 use serde_json::json;
 
+use crate::analytics::{self, Event};
 use crate::{store, tr, trv};
 
 /// nijii's categories, with their icons.
@@ -82,7 +83,8 @@ twinui::screen! {
             let mut ordered = self.rows.clone();
             let moved = ordered.remove(from);
             ordered.insert(to, moved);
-            if store().reorder_destinations(&ordered).is_err() {
+            if let Err(e) = store().reorder_destinations(&ordered) {
+                analytics::save_failed("destinations", "reorder", &e);
                 twinui::dialog::alert(&tr("common", "error"), &tr("destinations", "errors.reorderFailed"), &tr("common", "ok"));
             }
             self.reload();
@@ -132,11 +134,17 @@ twinui::screen! {
             }
         }
 
-        fn add(&mut self) { self.open(None); }
+        fn add(&mut self) {
+            analytics::event(Event::DestinationAddTapped);
+            self.open(None);
+        }
 
         fn edit(&mut self, index: u32) {
             let d = self.rows.get(index as usize).cloned();
-            if d.is_some() { self.open(d); }
+            if d.is_some() {
+                analytics::event(Event::DestinationEditTapped);
+                self.open(d);
+            }
         }
 
         fn view(&mut self, index: u32) { self.viewing = Some(index as usize); }
@@ -231,10 +239,16 @@ twinui::screen! {
             };
             match saved {
                 Ok(()) => {
+                    analytics::track(Event::DestinationSaved, json!({
+                        "is_edit": self.editing.is_some(), "category": self.category, "risk_level": self.risk,
+                    }));
                     self.reload();
                     self.close();
                 }
-                Err(_) => twinui::dialog::alert(&tr("common", "error"), &tr("destinations", "errors.saveFailed"), &tr("common", "ok")),
+                Err(e) => {
+                    analytics::save_failed("destinations", "save", &e);
+                    twinui::dialog::alert(&tr("common", "error"), &tr("destinations", "errors.saveFailed"), &tr("common", "ok"));
+                }
             }
         }
 
@@ -248,6 +262,13 @@ twinui::screen! {
                 true,
                 move || {
                     let deleted = store().delete_destination(d.id);
+                    match &deleted {
+                        Ok(()) => analytics::track(Event::DestinationDeleted, json!({ "category": d.category, "risk_level": d.risk_level })),
+                        Err(e) => {
+                            analytics::save_failed("destinations", "delete", e);
+                            twinui::dialog::alert(&tr("common", "error"), &tr("destinations", "errors.deleteFailed"), &tr("common", "ok"));
+                        }
+                    }
                     PlacesModel::shared().update(|p| {
                         if deleted.is_ok() {
                             p.reload();
@@ -261,6 +282,7 @@ twinui::screen! {
         /// The address in the phone's maps app.
         fn maps(&mut self, index: u32) {
             if let Some(address) = self.rows.get(index as usize).and_then(|d| d.address.clone()) {
+                analytics::event(Event::DestinationOpenInMaps);
                 twinui_links::open(&format!("geo:0,0?q={}", encode(&address)));
             }
         }
@@ -295,9 +317,8 @@ twinui::screen! {
         Column(spacing: 0) {
             Text(label, style: body_bold, color: text)
             Spacer(size: xs)
-            TextField(value, placeholder: hint, id: tag, style: field, color: text, placeholder_color: input_placeholder,
-                      background: input_background, border: input_border, radius: radius_md, height: 44, padding_x: md,
-                      capitalize: sentences)
+            TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
+                      height: 44, capitalize: sentences)
             Spacer(size: md)
         }
     }
@@ -306,9 +327,8 @@ twinui::screen! {
         Column(spacing: 0) {
             Text(label, style: body_bold, color: text)
             Spacer(size: xs)
-            TextField(value, placeholder: hint, id: tag, style: field, color: text, placeholder_color: input_placeholder,
-                      background: input_background, border: input_border, radius: radius_md, padding_x: md, lines: 4,
-                      capitalize: sentences)
+            TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
+                      lines: 4, capitalize: sentences)
             Spacer(size: md)
         }
     }

@@ -19,6 +19,23 @@ enum TwinPlatform {
                 MainActor.assumeIsolated { changed() }
             }
         }
+        // twinui::platform::on_first_frame: process start to the first frame on screen. The
+        // first window appearing is near enough; the run loop's next turn is after its first draw.
+        var token: NSObjectProtocol?
+        token = NotificationCenter.default.addObserver(forName: UIWindow.didBecomeVisibleNotification, object: nil, queue: .main) { _ in
+            if let token { NotificationCenter.default.removeObserver(token) }
+            DispatchQueue.main.async { platformFirstFrame(startupMs: Int64((Date().timeIntervalSince(processStart)) * 1000)) }
+        }
+    }
+
+    /// When the process started (sysctl's kinfo_proc).
+    private static var processStart: Date {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var name: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&name, 4, &info, &size, nil, 0) == 0 else { return Date() }
+        let start = info.kp_proc.p_starttime
+        return Date(timeIntervalSince1970: TimeInterval(start.tv_sec) + TimeInterval(start.tv_usec) / 1_000_000)
     }
 
     /// The appearance changed (the generated root view watches colorScheme and calls this).

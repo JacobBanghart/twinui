@@ -85,15 +85,14 @@ twinui::components! {
 
     // The onboarding text input: 48 tall, 1 dp border, radius lg, 18/22 text.
     component Input(value, hint, tag) {
-        TextField(value, placeholder: hint, id: tag, style: input, color: text, placeholder_color: input_placeholder,
-                  background: input_background, border: input_border, radius: radius_lg, height: 48, padding_x: lg,
-                  capitalize: words)
+        TextField(value, placeholder: hint, id: tag, style: input, background: input_background,
+                  border: input_border, radius: radius_lg, height: 48, padding_x: lg, capitalize: words)
     }
 
     // The smaller onboarding input (Appearance, Contact): 16/20 text.
     component SmallInput(value, hint, tag) {
-        TextField(value, placeholder: hint, id: tag, style: input_small, color: text, placeholder_color: input_placeholder,
-                  background: input_background, border: input_border, radius: radius_lg, height: 48, padding_x: lg)
+        TextField(value, placeholder: hint, id: tag, style: input_small, background: input_background,
+                  border: input_border, radius: radius_lg, height: 48, padding_x: lg)
     }
 
     // PrimaryButton (after Name): 18/24 semibold on primary, md above and below.
@@ -142,9 +141,8 @@ twinui::components! {
         Column(spacing: 0) {
             Text(label, style: body_bold, color: text)
             Spacer(size: xs)
-            TextField(value, placeholder: hint, id: tag, style: field, color: text, placeholder_color: input_placeholder,
-                      background: input_background, border: input_border, radius: radius_md, height: 44, padding_x: md,
-                      capitalize: sentences)
+            TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
+                      height: 44, capitalize: sentences)
             Spacer(size: md)
         }
     }
@@ -154,9 +152,8 @@ twinui::components! {
         Column(spacing: 0) {
             Text(label, style: body_bold, color: text)
             Spacer(size: xs)
-            TextField(value, placeholder: hint, id: tag, style: field, color: text, placeholder_color: input_placeholder,
-                      background: input_background, border: input_border, radius: radius_md, padding_x: md, lines: 4,
-                      capitalize: sentences)
+            TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
+                      lines: 4, capitalize: sentences)
             Spacer(size: md)
         }
     }

@@ -18,6 +18,38 @@ static DEBUGGABLE: AtomicBool = AtomicBool::new(false);
 static UTC_OFFSET_MINUTES: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
 type LinkHandler = Box<dyn Fn(&str) + Send + Sync>;
 static LINKS: Mutex<Option<LinkHandler>> = Mutex::new(None);
+type FirstFrame = Box<dyn FnOnce(i64) + Send>;
+/// The handler, or the startup time if the frame came first.
+static FIRST_FRAME: Mutex<(Option<FirstFrame>, Option<i64>)> = Mutex::new((None, None));
+
+/// Once, with how long the cold start took (ms from the process starting to the first frame
+/// on screen): the field measure of load time. If that frame has been drawn already, now.
+pub fn on_first_frame(handle: impl FnOnce(i64) + Send + 'static) {
+    let mut first = FIRST_FRAME.lock().unwrap_or_else(PoisonError::into_inner);
+    match first.1 {
+        Some(ms) => {
+            drop(first);
+            handle(ms);
+        }
+        None => first.0 = Some(Box::new(handle)),
+    }
+}
+
+/// The runtime, after the app's first frame (once per process).
+#[uniffi::export]
+pub fn platform_first_frame(startup_ms: i64) {
+    let handle = {
+        let mut first = FIRST_FRAME.lock().unwrap_or_else(PoisonError::into_inner);
+        if first.1.is_some() {
+            return;
+        }
+        first.1 = Some(startup_ms);
+        first.0.take()
+    };
+    if let Some(handle) = handle {
+        handle(startup_ms);
+    }
+}
 
 /// Handles the links the app is opened with (twinui.toml `links` names their schemes).
 pub fn on_link(handle: impl Fn(&str) + Send + Sync + 'static) {
@@ -84,6 +116,9 @@ pub fn system_dark_mode() -> bool {
 /// The runtime, at startup. The data directory is set once; later calls only update the rest.
 #[uniffi::export]
 pub fn platform_started(data_dir: String, locale: String, dark_mode: bool, utc_offset_minutes: i32, debuggable: bool) {
+    // The app's `log` lines, in logcat under "twinui".
+    #[cfg(target_os = "android")]
+    android_logger::init_once(android_logger::Config::default().with_tag("twinui").with_max_level(log::LevelFilter::Info));
     let _ = DATA_DIR.set(PathBuf::from(data_dir));
     DEBUGGABLE.store(debuggable, Ordering::Relaxed);
     platform_changed(locale, dark_mode, utc_offset_minutes);
@@ -99,6 +134,18 @@ pub fn platform_changed(locale: String, dark_mode: bool, utc_offset_minutes: i32
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_first_frame_reaches_a_handler_set_before_or_after_it() {
+        use std::sync::atomic::{AtomicI64, Ordering};
+        static SEEN: AtomicI64 = AtomicI64::new(0);
+        super::on_first_frame(|ms| SEEN.store(ms, Ordering::SeqCst));
+        super::platform_first_frame(812);
+        super::platform_first_frame(999);
+        assert_eq!(SEEN.load(Ordering::SeqCst), 812);
+        super::on_first_frame(|ms| SEEN.store(ms + 1, Ordering::SeqCst));
+        assert_eq!(SEEN.load(Ordering::SeqCst), 813);
+    }
+
     #[test]
     fn language_is_the_locales_first_part() {
         super::platform_started("/tmp/app".into(), "es-419".into(), true, -420, true);

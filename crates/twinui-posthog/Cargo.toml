@@ -1,0 +1,19 @@
+[package]
+name = "twinui-posthog"
+description = "Product analytics with PostHog's own SDKs: events, screen views and an identity, from Rust"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+serde_json = "1"
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "posthog"
+android-namespace = "dev.twinui.posthog"
+android-install = "dev.twinui.posthog.TwinPostHog.install"
+android-dependencies = ["com.posthog:posthog-android:3.72.1"]
+ios-install = "TwinPostHog.install"
+ios-packages = [{ name = "PostHog", url = "https://github.com/PostHog/posthog-ios", from = "3.0.0" }]

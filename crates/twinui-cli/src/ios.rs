@@ -153,9 +153,24 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
     } else {
         format!("        CODE_SIGN_ENTITLEMENTS: {product}.entitlements\n")
     };
+    // Swift packages the capabilities use, each linked to the app.
+    let mut packages: Vec<&crate::project::SwiftPackage> = Vec::new();
+    for package in project.capabilities.iter().flat_map(|c| &c.meta.ios_packages) {
+        if !packages.iter().any(|p| p.name == package.name) {
+            packages.push(package);
+        }
+    }
+    let (packages_section, dependencies) = if packages.is_empty() {
+        (String::new(), String::new())
+    } else {
+        (
+            format!("packages:\n{}", packages.iter().map(|p| format!("  {}:\n    url: {}\n    from: \"{}\"\n", p.name, p.url, p.from)).collect::<String>()),
+            format!("    dependencies:\n{}", packages.iter().map(|p| format!("      - package: {}\n", p.name)).collect::<String>()),
+        )
+    };
     write(&out.join("project.yml"), format!(
-        "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n\
-         targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n    settings:\n      base:\n        \
+        "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n{packages_section}\
+         targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
          INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{links_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
