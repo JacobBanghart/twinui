@@ -9,7 +9,7 @@ enum TwinLinks {
     }
 
     private final class Adapter: LinksPlatform, @unchecked Sendable {
-        func open(url: String) -> Bool {
+        func openUrl(url: String) -> Bool {
             // iOS writes the body as sms:NUMBER&body=…, not ?body=.
             let spelled = url.hasPrefix("sms:") ? url.replacingOccurrences(of: "?body=", with: "&body=") : url
             guard let target = URL(string: spelled) else { return false }
