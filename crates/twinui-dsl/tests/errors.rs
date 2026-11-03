@@ -680,7 +680,8 @@ fn t_in_rust_has_the_same_checks() {
     assert!(error.contains("t! takes `name = value` (a view's t() takes `name: value`)"), "{error}");
     // The catalog, compiled in: every locale, flattened and sorted, the files watched.
     let catalog = twinui_dsl::i18n::expand_catalog(quote!(), Some(&dir)).to_string();
-    assert!(catalog.contains("(\"es\" , & [(\"home:caringFor\" , \"Cuidando a\")])"), "{catalog}");
+    assert!(catalog.contains("keys : \"common:nContacts_onecommon:nContacts_othercommon:stepshome:callhome:caringForhome:friend_femalehome:friend_malehome:greeting\""), "{catalog}");
+    assert!(catalog.contains("tag : \"es\" , text : \"Cuidando a\" , ends : & [0u32 , 0u32 , 0u32 , 0u32 , 10u32 , 10u32 , 10u32 , 10u32]"), "{catalog}");
     assert!(catalog.contains("shipped : & [\"en\"]") && catalog.contains("include_str !"), "{catalog}");
     std::fs::remove_dir_all(&dir).ok();
 }

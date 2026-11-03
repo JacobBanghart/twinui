@@ -6,10 +6,11 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use twinui::i18n::*;
 use twinui::platform::{platform_changed, platform_started};
 
-static CATALOG: Catalog = Catalog {
-    source: "en",
-    shipped: &["en"],
-    locales: &[
+fn catalog() -> &'static Catalog {
+    Catalog::build(
+        "en",
+        &["en"],
+        &[
         (
             "ar",
             &[
@@ -33,6 +34,7 @@ static CATALOG: Catalog = Catalog {
                 ("t:friend_female", "{{name}} is her friend"),
                 ("t:friend_male", "{{name}} is his friend"),
                 ("t:hi", "Hi {{ name }}, {{name, uppercase}} {{missing}} {{"),
+                    ("t:lines", "One.\nTwo."),
                 ("t:only", "Only in English"),
                 ("t:pears_one", "{{count}} pear"),
                 ("t:pears_other", "{{count}} pears"),
@@ -52,7 +54,8 @@ static CATALOG: Catalog = Catalog {
             ],
         ),
     ],
-};
+    )
+}
 
 fn count(key: &str, n: impl IntoArg) -> String {
     format(key, &[("count", arg(&n))])
@@ -62,7 +65,7 @@ fn count(key: &str, n: impl IntoArg) -> String {
 fn formats_in_the_language_in_effect() {
     platform_started("/tmp/twinui-i18n".into(), "en-US".into(), false, 0, false);
     assert_eq!(translate("t:only".into()), "t:only", "no catalog: the key");
-    install(&CATALOG);
+    install(catalog());
     let start = revision();
 
     // English plurals (CLDR: one for 1 alone), and `_zero` for 0 in any language.
@@ -127,6 +130,7 @@ fn formats_in_the_language_in_effect() {
     assert_eq!(format("t:only", &[]), "[Öñlý îñ Éñglîšh]");
     platform_changed("ar-XB".into(), false, 0);
     assert_eq!(format("t:only", &[]), "\u{200F}\u{202E}Only in English\u{202C}\u{200F}");
+    assert_eq!(format("t:lines", &[]), "\u{200F}\u{202E}One.\u{202C}\u{200F}\n\u{200F}\u{202E}Two.\u{202C}\u{200F}", "each line");
 
     // Listeners hear each change, and once when they start listening.
     static HEARD: AtomicU32 = AtomicU32::new(0);
