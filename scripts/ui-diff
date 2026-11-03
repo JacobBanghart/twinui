@@ -136,6 +136,9 @@ reference() {
     base)
       tree="$CACHE/worktrees/$sha"
       [ -d "$tree" ] || quiet git -C "$root" worktree add --detach "$tree" "$sha"
+      # examples/nijii (a workspace member) finds nijii-core at ../nijii-rust beside the
+      # checkout: give the cached worktrees the same neighbour (only read, never written).
+      [ -e "$CACHE/worktrees/nijii-rust" ] || [ ! -d "$root/../nijii-rust" ] || ln -s "$(cd "$root/../nijii-rust" && pwd)" "$CACHE/worktrees/nijii-rust"
       timeout 120 "$ADB" uninstall "$APPID" >/dev/null 2>&1 || true
       quiet bash -c "cd '$tree' && mise exec -- cargo run -q -p twinui-cli -- run android --app $EXAMPLE --abis x86_64 --serial $ANDROID_SERIAL"
       capture_all "$twin_seed" "$APPID" "$refdir"
