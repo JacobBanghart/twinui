@@ -2,7 +2,7 @@
 
 coords FILE   uiautomator XML -> "test-tag x y" per tagged node (the Toggle as "ticking")
 frames        gfxinfo framestats on stdin -> count, median, p90 and max frame time (ms) and
-              how many took over 16.7 ms
+              how many took over 34 ms (two vsyncs)
 """
 import re
 import sys
@@ -36,8 +36,9 @@ def frames(text):
         return "count=0"
     rows.sort()
     at = lambda q: rows[round((len(rows) - 1) * q)]
-    slow = sum(1 for r in rows if r > 16.7)
-    return f"count={len(rows)} median_ms={at(0.5):.1f} p90_ms={at(0.9):.1f} max_ms={rows[-1]:.1f} over16={slow}"
+    # The emulator draws at 60 Hz in software: most frames take a vsync or two anyway.
+    missed = sum(1 for r in rows if r > 34)
+    return f"count={len(rows)} median_ms={at(0.5):.1f} p90_ms={at(0.9):.1f} max_ms={rows[-1]:.1f} over34={missed}"
 
 
 def probes(text):
