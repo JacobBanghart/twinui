@@ -7,6 +7,8 @@
 
 uniffi::setup_scaffolding!();
 
+use twinui::task::{Loadable, blocking};
+
 /// twinui.toml `start`: a translator that shows a key's last part ("gallery:hello" → "hello").
 #[uniffi::export]
 pub fn start() {
@@ -32,6 +34,8 @@ twinui::screen! {
         words: Vec<String>,
         form: Form,
         ticks: i32,
+        /// twinui::task's convention: the value, `loaded.loading` and `loaded.error` bind.
+        loaded: Loadable<Vec<String>>,
     }
 
     /// A listed record: every field type a record can have.
@@ -95,6 +99,9 @@ twinui::screen! {
                 let tile = self.tiles.remove(from);
                 self.tiles.insert(to, tile);
             }
+        }
+        fn load(&mut self) {
+            self.loaded.load(blocking(|| Ok::<_, String>(vec!["loaded".to_owned()])), |gallery: &mut Gallery| &mut gallery.loaded);
         }
         fn rows(&mut self) {
             twinui::navigation::push(Rows::ROUTE);
@@ -246,6 +253,12 @@ twinui::screen! {
                 }
             }
             for word in words { Text(word, id: word) }
+
+            Caption(words: "Loading")
+            Button("Load", action: load, style: plain, id: "gallery-load")
+            if loaded.loading { Text("Loading…") }
+            Text(loaded.error)
+            for item in loaded { Text(item) }
             Text(ticks, id: tag)
 
             Modal(shown: open, on_dismiss: dismiss, scrim: scrim, max_width: 340, padding: lg,

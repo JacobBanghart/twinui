@@ -1,0 +1,15 @@
+[package]
+name = "feed"
+description = "The async spike: slow work from an action, blocking and off the UI thread"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "feed"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui.workspace = true
+uniffi.workspace = true

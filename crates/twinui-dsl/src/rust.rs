@@ -365,6 +365,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
 
             fn write(&self, f: impl FnOnce(&mut #name)) {
                 let changed = {
+                    let _writing = #private::writing(self as *const Self as usize);
                     let mut state = self.state.lock().unwrap_or_else(#private::PoisonError::into_inner);
                     let before = #snapshot::take(&state);
                     f(&mut state);
@@ -384,18 +385,27 @@ pub fn emit(screen: &Screen) -> TokenStream {
             }
 
             /// Changes the state from outside the screen's own actions (another screen's
-            /// action, background work); the screen updates as after an action.
+            /// action, background work); the screen updates as after an action. From another
+            /// thread it waits for an action running on the UI thread to finish.
             pub fn update(&self, f: impl FnOnce(&mut #name)) {
-                // From one of its own actions the state is locked already: say so, rather than
-                // deadlock.
-                if let ::std::result::Result::Err(#private::TryLockError::WouldBlock) = self.state.try_lock() {
+                // From one of its own actions, this thread holds the lock already: say so,
+                // rather than deadlock.
+                if #private::is_writing(self as *const Self as usize) {
                     panic!(#reentry);
                 }
                 self.write(f);
             }
         }
 
-        static #shared: #private::OnceLock<#private::Arc<#model>> = #private::OnceLock::new(); 
+        static #shared: #private::OnceLock<#private::Arc<#model>> = #private::OnceLock::new();
+
+        /// Finished work (twinui::task) updates the screen's one model.
+        impl ::twinui::task::Screen for #name {
+            fn update(f: impl FnOnce(&mut Self)) {
+                #model::shared().update(f);
+            }
+        }
+
         impl #name {
             /// This screen's route: `twinui::navigation::push(…::ROUTE)`.
             pub const ROUTE: &'static str = #route_name;

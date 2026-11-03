@@ -110,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
@@ -143,6 +144,9 @@ class HomeStore(val model: HomeModel) : HomeObserver {
     var hasInfo: Boolean by mutableStateOf(model.hasInfo())
         private set
 
+    /** What changed off the main thread since the last refresh posted. */
+    private val pending = mutableSetOf<String>()
+
     init {
         applyInfo()
         model.observe(this)
@@ -175,6 +179,10 @@ class HomeStore(val model: HomeModel) : HomeObserver {
     }
 
     override fun changed(names: List<String>) {
+        if (TwinMain.isMain()) refresh(names) else TwinMain.post(pending, names, ::refresh)
+    }
+
+    private fun refresh(names: Collection<String>) {
         for (name in names) {
             when (name) {
                 "has_profile" -> this.hasProfile = model.hasProfile()

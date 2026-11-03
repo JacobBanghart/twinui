@@ -9,6 +9,9 @@ license.workspace = true
 # GPU canvases (the Canvas element): wgpu, with Metal on Apple and Vulkan/GLES on Android.
 # Off by default: it's the one heavy dependency, and screens without a Canvas don't need it.
 canvas = ["dep:wgpu", "dep:pollster", "dep:raw-window-handle"]
+# twinui::task on a tokio runtime instead of its own two threads: for libraries that need
+# tokio's reactor (reqwest, hyper).
+tokio = ["dep:tokio"]
 
 [dependencies]
 twinui-macros.workspace = true
@@ -17,6 +20,7 @@ log = "0.4"
 uniffi.workspace = true
 pollster = { version = "0.4", optional = true }
 raw-window-handle = { version = "0.6", optional = true }
+tokio = { version = "1", optional = true, default-features = false, features = ["rt-multi-thread", "time", "net"] }
 wgpu = { workspace = true, optional = true, default-features = false, features = ["std", "parking_lot", "wgsl", "metal", "vulkan", "gles"] }
 
 # Rust's `log` to logcat, for every app (started with the runtime).

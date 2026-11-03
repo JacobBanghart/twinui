@@ -110,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
@@ -128,6 +129,9 @@ class KeyedStore(val model: KeyedModel) : KeyedObserver {
     var entries: List<Entry> by mutableStateOf(emptyList())
         private set
     private var entriesVersion: ULong = 0uL
+
+    /** What changed off the main thread since the last refresh posted. */
+    private val pending = mutableSetOf<String>()
 
     init {
         applyEntries()
@@ -161,6 +165,10 @@ class KeyedStore(val model: KeyedModel) : KeyedObserver {
     }
 
     override fun changed(names: List<String>) {
+        if (TwinMain.isMain()) refresh(names) else TwinMain.post(pending, names, ::refresh)
+    }
+
+    private fun refresh(names: Collection<String>) {
         for (name in names) {
             when (name) {
                 "entries" -> applyEntries()
