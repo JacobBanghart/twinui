@@ -48,8 +48,6 @@ twinui::screen! {
 
     impl Readout {
         fn photo(&self) -> String { self.profile.as_ref().and_then(|p| p.photo_uri.clone()).unwrap_or_default() }
-        fn has_photo(&self) -> bool { !self.photo().is_empty() }
-        fn no_photo(&self) -> bool { self.photo().is_empty() }
 
         fn appeared(&mut self) {
             let store = store();
@@ -203,10 +201,7 @@ twinui::screen! {
             let d = self.profile.as_ref().and_then(|p| p.date_of_birth.clone()).unwrap_or_default();
             trv("readout", "sections.identity.dob", &[("dob", json!(d))])
         }
-        fn has_last_seen(&self) -> bool { self.last_seen.is_some() }
         fn last_seen_text(&self) -> String { self.last_seen.clone().unwrap_or_default() }
-        fn show_appearance(&self) -> bool { !self.chips.is_empty() || !self.marks.is_empty() }
-        fn has_chips(&self) -> bool { !self.chips.is_empty() }
         fn needs_vehicle(&self) -> bool {
             readout::needs_vehicle_check(self.profile.as_ref().and_then(|p| p.mobility_level.as_deref()))
         }
@@ -214,12 +209,8 @@ twinui::screen! {
             let level = self.profile.as_ref().and_then(|p| p.mobility_level.clone()).unwrap_or_default();
             tr("readout", &format!("vehicleCheck.{}", readout::vehicle_check_kind(&level).key()))
         }
-        fn has_medical(&self) -> bool { !self.medical.is_empty() }
-        fn has_communication(&self) -> bool { !self.communication.is_empty() }
         fn has_hotline(&self) -> bool { self.profile.as_ref().is_some_and(|p| p.medic_alert_hotline.as_deref().is_some_and(|h| !h.is_empty())) }
         fn hotline(&self) -> String { self.profile.as_ref().and_then(|p| p.medic_alert_hotline.clone()).unwrap_or_default() }
-        fn show_devices(&self) -> bool { !self.devices.is_empty() || self.has_hotline() }
-        fn has_contacts(&self) -> bool { !self.contacts.is_empty() }
         fn silver_body(&self) -> String {
             trv("readout", "silverAlert.body", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
         }
@@ -288,12 +279,12 @@ twinui::screen! {
                 // Who they are.
                 Card(border_width: 0.5, padding: lg, spacing: xs) {
                     Row(spacing: md) {
-                        if has_photo {
+                        if !self.photo().is_empty() {
                             Card(size: 80, radius: radius_md, background: clear, border: clear, border_width: 0, padding: 0) {
                                 Photo(photo, size: 80, id: "readout-photo", decorative: true)
                             }
                         }
-                        if no_photo {
+                        if self.photo().is_empty() {
                             Card(size: 80, radius: radius_md, background: primary_light, border: primary_light, padding: 0) {
                                 Icon("person.fill", size: 36, color: primary, decorative: true)
                             }
@@ -312,16 +303,16 @@ twinui::screen! {
                         }
                     }
                 }
-                if has_last_seen {
+                if last_seen.is_some() {
                     Card(border_width: 0.5, padding: lg, spacing: xs) {
                         Section(symbol: "clock.fill", heading: t("readout:sections.location.title"), tint_color: primary)
                         InfoLine(label: t("readout:sections.location.time"), value: last_seen_text)
                     }
                 }
-                if show_appearance {
+                if !chips.is_empty() || !marks.is_empty() {
                     Card(border_width: 0.5, padding: lg, spacing: xs) {
                         Section(symbol: "eye.fill", heading: t("readout:sections.appearance.title"), tint_color: primary)
-                        if has_chips {
+                        if !chips.is_empty() {
                             Flow(spacing: sm) {
                                 for chip in chips {
                                     Card(radius: radius_md, background: surface, border_width: 0.5, padding_x: md,
@@ -342,7 +333,7 @@ twinui::screen! {
                     }
                 }
                 Warn(words: t("readout:wearingCard"), symbol_size: 16)
-                if has_medical {
+                if !medical.is_empty() {
                     Card(border_width: 0.5, padding: lg, spacing: xs) {
                         Section(symbol: "cross.fill", heading: t("readout:sections.medical.title"), tint_color: error)
                         for row in medical {
@@ -350,7 +341,7 @@ twinui::screen! {
                         }
                     }
                 }
-                if has_communication {
+                if !communication.is_empty() {
                     Card(border_width: 0.5, padding: lg, spacing: xs) {
                         Section(symbol: "bubble.left.fill", heading: t("readout:sections.communication.title"), tint_color: primary)
                         for row in communication {
@@ -358,7 +349,7 @@ twinui::screen! {
                         }
                     }
                 }
-                if show_devices {
+                if !devices.is_empty() || self.has_hotline() {
                     Card(border_width: 0.5, padding: lg, spacing: xs) {
                         Section(symbol: "location.fill", heading: t("readout:sections.devices.title"), tint_color: primary)
                         for row in devices {
@@ -372,7 +363,7 @@ twinui::screen! {
                         }
                     }
                 }
-                if has_contacts {
+                if !contacts.is_empty() {
                     Card(border_width: 0.5, padding: lg, spacing: xs) {
                         Section(symbol: "phone.fill", heading: t("readout:contacts.title"), tint_color: success)
                         for contact, index in contacts {

@@ -58,11 +58,6 @@ twinui::screen! {
         pub medium: bool,
         pub low: bool,
         pub address: String,
-        pub has_address: bool,
-        pub tag: String,
-        pub name_tag: String,
-        pub edit_tag: String,
-        pub maps_tag: String,
     }
 
     /// A category chip in the form.
@@ -98,10 +93,9 @@ twinui::screen! {
 
         fn reload(&mut self) {
             self.rows = store().destinations().unwrap_or_default();
-            self.places = self.rows.iter().enumerate().map(|(i, d)| place(i, d)).collect();
+            self.places = self.rows.iter().map(place).collect();
         }
 
-        fn empty(&self) -> bool { self.places.is_empty() }
         fn count(&self) -> String { trv("common", "nLocations", &[("count", json!(self.places.len()))]) }
         fn empty_body(&self) -> String {
             let name = self.person.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| tr("destinations", "noDestinations.nameFallback"));
@@ -119,7 +113,6 @@ twinui::screen! {
             tr("destinations", if self.editing.is_some() { "form.editTitle" } else { "form.newTitle" })
         }
         fn save_words(&self) -> String { tr("common", if self.editing.is_some() { "update" } else { "add" }) }
-        fn is_editing(&self) -> bool { self.editing.is_some() }
 
         fn back(&mut self) {
             if self.viewing.is_some() {
@@ -158,7 +151,6 @@ twinui::screen! {
         fn edit_viewed(&mut self) {
             if let Some(i) = self.viewing.take() { self.edit(i as u32); }
         }
-        fn has_detail(&self) -> bool { self.viewing.is_some() }
 
         fn open(&mut self, d: Option<DestinationEntity>) {
             let e = d.clone().unwrap_or_default();
@@ -428,7 +420,7 @@ twinui::screen! {
                          tag: "destinations-form-reason")
                     Area(label: t("destinations:form.notesLabel"), value: form.notes, hint: t("destinations:form.notesPlaceholder"),
                          tag: "destinations-form-notes")
-                    if is_editing {
+                    if editing.is_some() {
                         DeleteButton(words: t("destinations:deleteModal.title"), tag: "destinations-form-delete", tap: delete)
                     }
                     Spacer(size: 40)
@@ -443,7 +435,7 @@ twinui::screen! {
                         }
                     }
                     Spacer(size: lg)
-                    if empty {
+                    if places.is_empty() {
                         Column(spacing: md, padding: xxl, align: center) {
                             Card(size: 88, radius: round, background: primary_light, border: primary_light, padding: 0) {
                                 Icon("mappin.and.ellipse", size: 40, color: primary, decorative: true)
@@ -464,13 +456,13 @@ twinui::screen! {
                         Text(t("destinations:reorderHint"), style: caption, color: text_secondary)
                         Spacer(size: md)
                         for place, index in places, reorder: move_place {
-                            Card(action: view(index), id: place.tag, padding: lg, spacing: sm) {
+                            Card(action: view(index), id: format!("destinations-item-{index}"), padding: lg, spacing: sm) {
                                 Row(spacing: sm) {
                                     Card(size: 28, radius: radius_md, background: category_tile, border: category_tile, padding: 0) {
                                         Icon(place.icon, size: 16, color: primary_600, decorative: true)
                                     }
-                                    Text(place.name, style: body_large, weight: semibold, color: text, lines: 1, id: place.name_tag)
-                                    Card(action: edit(index), id: place.edit_tag, size: 40, radius: radius_md, background: clear,
+                                    Text(place.name, style: body_large, weight: semibold, color: text, lines: 1, id: format!("destinations-item-{index}-name"))
+                                    Card(action: edit(index), id: format!("destinations-item-{index}-edit"), size: 40, radius: radius_md, background: clear,
                                          border: clear, padding: 0) {
                                         Icon("pencil", size: 18, color: primary_600, label: t("common:edit"))
                                     }
@@ -499,8 +491,8 @@ twinui::screen! {
                                         Text(place.category, style: small, weight: medium, color: text_secondary)
                                     }
                                 }
-                                if place.has_address {
-                                    Card(action: maps(index), id: place.maps_tag, background: clear, border: clear, radius: 0,
+                                if !place.address.is_empty() {
+                                    Card(action: maps(index), id: format!("destinations-item-{index}-maps"), background: clear, border: clear, radius: 0,
                                          padding: 0, spacing: 0) {
                                         Row(spacing: sm) {
                                             Icon("location", size: 14, color: primary_600, decorative: true)
@@ -522,7 +514,7 @@ twinui::screen! {
                     Spacer(size: 40)
                 }
             }
-            Modal(shown: has_detail, on_dismiss: close_detail) {
+            Modal(shown: viewing.is_some(), on_dismiss: close_detail) {
                 Card(radius: radius_xl, padding: lg, spacing: md) {
                     Row(spacing: md) {
                         Card(size: 28, radius: radius_md, background: category_tile, border: category_tile, padding: 0) {
@@ -567,7 +559,7 @@ twinui::screen! {
     }
 }
 
-fn place(index: usize, d: &DestinationEntity) -> Place {
+fn place(d: &DestinationEntity) -> Place {
     let (key, icon) = CATEGORIES.iter().find(|(k, _)| d.category.as_deref() == Some(*k)).copied().unwrap_or(CATEGORIES[7]);
     let risk = d.risk_level.clone().filter(|r| RISKS.contains(&r.as_str())).unwrap_or_else(|| "medium".into());
     let (label, _) = parse_other_label(d.category.as_deref(), d.notes.as_deref().unwrap_or(""));
@@ -581,11 +573,6 @@ fn place(index: usize, d: &DestinationEntity) -> Place {
         medium: risk == "medium",
         low: risk == "low",
         address: d.address.clone().unwrap_or_default(),
-        has_address: d.address.as_deref().is_some_and(|a| !a.is_empty()),
-        tag: format!("destinations-item-{index}"),
-        name_tag: format!("destinations-item-{index}-name"),
-        edit_tag: format!("destinations-item-{index}-edit"),
-        maps_tag: format!("destinations-item-{index}-maps"),
     }
 }
 

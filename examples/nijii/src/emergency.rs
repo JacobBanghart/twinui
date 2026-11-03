@@ -48,12 +48,10 @@ twinui::screen! {
     /// A checklist row, with what it shows and its test ID.
     pub struct Step {
         pub id: String,
-        pub tag: String,
         pub number: String,
         pub title: String,
         pub description: String,
         pub hint: String,
-        pub has_hint: bool,
         pub checked: bool,
         pub urgent: bool,
         /// Urgent and not done: a red border and a PRIORITY badge.
@@ -152,9 +150,7 @@ twinui::screen! {
                 .map(|s| {
                     let done = checked.contains(&s.id);
                     Step {
-                        tag: format!("emergency-step-{}", s.id),
                         number: s.step.to_string(),
-                        has_hint: s.hint.is_some(),
                         hint: s.hint.map(|h| format!("💡 {h}")).unwrap_or_default(),
                         urgent_open: s.urgent && !done,
                         show_places: s.id == "familiar_places" && !self.places.is_empty() && !done,
@@ -342,14 +338,6 @@ twinui::screen! {
             trv("emergency", "timer.stepsProgress", &[("checked", json!(checked)), ("total", json!(self.steps.len()))])
         }
 
-        fn checklist_count(&self) -> String {
-            format!("{}/{}", self.steps.iter().filter(|s| s.checked).count(), self.steps.len())
-        }
-
-        fn has_direction(&self) -> bool {
-            self.direction().is_some()
-        }
-
         fn direction_text(&self) -> String {
             self.direction().unwrap_or_default()
         }
@@ -372,12 +360,6 @@ twinui::screen! {
                 None => tr("emergency", "tips.body"),
             }
         }
-
-        fn modal_found(&self) -> bool { self.modal == FOUND }
-        fn modal_leave(&self) -> bool { self.modal == LEAVE }
-        fn modal_catch_up(&self) -> bool { self.modal == CATCH_UP_WARNING || self.modal == CATCH_UP_EXPIRED }
-        fn catch_up_expired(&self) -> bool { self.modal == CATCH_UP_EXPIRED }
-        fn modal_info(&self) -> bool { self.modal == NO_CONTACTS || self.modal == SMS_ERROR }
 
         fn catch_up_title(&self) -> String { self.catch_up_text("title") }
         fn catch_up_body(&self) -> String { self.catch_up_text("body") }
@@ -445,7 +427,7 @@ twinui::screen! {
                         Text(progress_text, style: caption, color: on_primary_90, align: center, id: "emergency-progress")
                     }
                 }
-                if has_direction {
+                if self.direction().is_some() {
                     Card(background: direction_bg, border: direction_border, padding: md, spacing: 0) {
                         Text(direction_text, style: body_bold, color: direction_text)
                     }
@@ -497,11 +479,11 @@ twinui::screen! {
                 Column(spacing: sm) {
                     Row(spacing: 0) {
                         Text(t("emergency:checklist.title"), style: title, color: text)
-                        Text(checklist_count, style: body_bold, color: text_secondary)
+                        Text(format!("{}/{}", steps.iter().filter(|s| s.checked).count(), steps.len()), style: body_bold, color: text_secondary)
                     }
                     for step, index in steps {
                         if step.checked {
-                            Card(action: toggle(index), id: step.tag, look: tile, background: primary_50, border: primary_300,
+                            Card(action: toggle(index), id: format!("emergency-step-{}", step.id), look: tile, background: primary_50, border: primary_300,
                                  opacity: 0.75) {
                                 Row(spacing: md, align: top) {
                                     Card(look: badge, background: primary_600, border: primary_600) {
@@ -515,7 +497,7 @@ twinui::screen! {
                             }
                         } else {
                             if step.urgent {
-                                Card(action: toggle(index), id: step.tag, border: error, border_width: 2, padding: 14,
+                                Card(action: toggle(index), id: format!("emergency-step-{}", step.id), border: error, border_width: 2, padding: 14,
                                      spacing: 0) {
                                     Row(spacing: md, align: top) {
                                         Card(look: badge, background: urgent_wash, border: error, border_width: 1.5) {
@@ -531,14 +513,14 @@ twinui::screen! {
                                                 }
                                             }
                                             Text(step.description, style: step_text, color: text_secondary)
-                                            if step.has_hint {
+                                            if !step.hint.is_empty() {
                                                 Text(step.hint, style: caption, italic: true, color: primary_600)
                                             }
                                         }
                                     }
                                 }
                             } else {
-                                Card(action: toggle(index), id: step.tag, look: tile) {
+                                Card(action: toggle(index), id: format!("emergency-step-{}", step.id), look: tile) {
                                     Row(spacing: md, align: top) {
                                         Card(look: badge, background: step_number_bg, border: step_number_bg) {
                                             Text(step.number, style: caption, weight: bold, color: step_number)
@@ -546,7 +528,7 @@ twinui::screen! {
                                         Column(spacing: xs) {
                                             Text(step.title, style: body_bold, color: text)
                                             Text(step.description, style: step_text, color: text_secondary)
-                                            if step.has_hint {
+                                            if !step.hint.is_empty() {
                                                 Text(step.hint, style: caption, italic: true, color: primary_600)
                                             }
                                             if step.show_places {
@@ -570,7 +552,7 @@ twinui::screen! {
                 }
                 Spacer(size: xxl)
             }
-            Modal(shown: modal_found, on_dismiss: dismiss, look: dialog) {
+            Modal(shown: modal == FOUND, on_dismiss: dismiss, look: dialog) {
                 Card(look: dialog_card) {
                     Card(size: 72, radius: round, background: success_wash, border: success_wash, padding: 0) {
                         Icon("checkmark.circle.fill", size: 40, color: success, decorative: true)
@@ -580,7 +562,7 @@ twinui::screen! {
                     ModalButton(words: t("common:ok"), tag: "emergency-modal-found-ok", fill: success, tap: dismiss)
                 }
             }
-            Modal(shown: modal_leave, on_dismiss: dismiss, look: dialog) {
+            Modal(shown: modal == LEAVE, on_dismiss: dismiss, look: dialog) {
                 Card(look: dialog_card) {
                     Text(t("emergency:modal.leave.title"), look: dialog_title)
                     Text(t("emergency:modal.leave.message"), look: dialog_message)
@@ -598,18 +580,18 @@ twinui::screen! {
                     }
                 }
             }
-            Modal(shown: modal_catch_up, on_dismiss: dismiss, look: dialog) {
+            Modal(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, on_dismiss: dismiss, look: dialog) {
                 Card(look: dialog_card) {
                     Text(catch_up_title, look: dialog_title)
                     Text(catch_up_body, look: dialog_message)
-                    if catch_up_expired {
+                    if modal == CATCH_UP_EXPIRED {
                         ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok", fill: error, tap: dismiss)
                     } else {
                         ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok", fill: primary, tap: dismiss)
                     }
                 }
             }
-            Modal(shown: modal_info, on_dismiss: dismiss, look: dialog) {
+            Modal(shown: modal == NO_CONTACTS || modal == SMS_ERROR, on_dismiss: dismiss, look: dialog) {
                 Card(look: dialog_card) {
                     Text(info_title, look: dialog_title)
                     Text(info_message, look: dialog_message)
