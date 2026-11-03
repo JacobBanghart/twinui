@@ -181,7 +181,7 @@ twinui::screen! {
                     Spacer(size: lg)
                     Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error,
                          border: error, padding_x: 20, padding_y: 14, spacing: 0, dimmed: deleting) {
-                        Row(spacing: sm, align: center) {
+                        Row(spacing: sm, justify: center) {
                             Icon("trash.fill", size: 18, color: on_primary, decorative: true)
                             Text(delete_words, style: body_bold, color: on_primary)
                         }

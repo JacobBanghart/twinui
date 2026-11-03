@@ -13,7 +13,7 @@ twinui::components! {
                         Spacer(size: 22)
                     }
                 }
-                Row(spacing: 0, align: center) {
+                Row(spacing: 0, justify: center) {
                     Text(heading, style: title, color: text, lines: 1, id: tag)
                 }
                 Spacer(size: 44)
@@ -71,7 +71,7 @@ twinui::components! {
                 Card(action: back, size: 44, background: clear, border: clear, padding: 0, radius: 0) {
                     Icon("chevron.left", size: 20, color: tint, label: t("common:back"))
                 }
-                Row(spacing: sm, align: center) {
+                Row(spacing: sm, justify: center) {
                     Card(width: w1, height: 8, radius: radius_sm, background: c1, border: c1, padding: 0) { Spacer(size: 0) }
                     Card(width: w2, height: 8, radius: radius_sm, background: c2, border: c2, padding: 0) { Spacer(size: 0) }
                     Card(width: w3, height: 8, radius: radius_sm, background: c3, border: c3, padding: 0) { Spacer(size: 0) }
@@ -116,7 +116,7 @@ twinui::components! {
     component SaveHeader(heading, tag, back_tag, save_words, save_tag, save) {
         Column(spacing: 0, padding: md) {
             Stack(align: center, fill: true) {
-                Row(spacing: 0, align: center) {
+                Row(spacing: 0, justify: center) {
                     Text(heading, style: title, color: text, lines: 1, id: tag)
                 }
                 Row(spacing: 0) {
@@ -203,7 +203,7 @@ twinui::components! {
             Spacer(size: md)
             Card(action: tap, id: tag, radius: radius_md, background: clear, border: error, padding_x: md, padding_y: 10,
                  spacing: 0) {
-                Row(spacing: xs, align: center) {
+                Row(spacing: xs, justify: center) {
                     Icon("trash", size: 14, color: error, decorative: true)
                     Text(words, style: body_bold, color: error)
                 }

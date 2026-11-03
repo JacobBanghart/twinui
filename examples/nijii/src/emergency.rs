@@ -408,7 +408,7 @@ twinui::screen! {
             // ScreenHeader with the warning icon before the title.
             Column(spacing: 0, padding: md) {
                 Stack(align: center, fill: true) {
-                    Row(spacing: xs, align: center) {
+                    Row(spacing: xs, justify: center) {
                         Icon("exclamationmark.triangle.fill", size: 18, color: error, decorative: true)
                         Text(t("emergency:screenTitle"), style: title, color: text, lines: 1, id: "emergency-title")
                     }
@@ -474,7 +474,7 @@ twinui::screen! {
                 Column(spacing: sm) {
                     Card(action: found, id: "emergency-found", radius: radius_lg, background: success, border: success, shadow: 2,
                          padding_x: xl, padding_y: lg, spacing: 0) {
-                        Row(spacing: sm, align: center) {
+                        Row(spacing: sm, justify: center) {
                             Icon("checkmark.circle.fill", size: 22, color: on_primary, decorative: true)
                             Text(t("emergency:actions.foundSafe"), style: action, color: on_primary)
                         }

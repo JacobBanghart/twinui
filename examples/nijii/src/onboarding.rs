@@ -57,7 +57,7 @@ twinui::screen! {
         if chosen {
             Card(action: tap, id: tag, radius: radius_lg, background: primary_light, border: tint, border_width: 2,
                  padding: md, spacing: 0) {
-                Row(spacing: sm, align: center) {
+                Row(spacing: sm, justify: center) {
                     Text(symbol, style: emoji_small)
                     Text(name, style: body_large, weight: semibold, color: tint)
                 }
@@ -65,7 +65,7 @@ twinui::screen! {
         } else {
             Card(action: tap, id: tag, radius: radius_lg, background: option_bg, border: clear, border_width: 2,
                  padding: md, spacing: 0) {
-                Row(spacing: sm, align: center) {
+                Row(spacing: sm, justify: center) {
                     Text(symbol, style: emoji_small)
                     Text(name, style: body_large, weight: medium, color: text_secondary)
                 }
@@ -257,7 +257,7 @@ twinui::screen! {
                 Spacer(size: sm)
                 Text(t("onboarding:photo.subtitle"), style: body, color: text_secondary)
                 Spacer(size: xl)
-                Row(spacing: 0, align: center) {
+                Row(spacing: 0, justify: center) {
                     if has_photo {
                         Photo(photo, size: 200, shape: circle, id: "onboarding-photo-preview", decorative: true)
                     }
