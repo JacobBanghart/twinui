@@ -12,7 +12,8 @@ final class NotesStore {
     let canvas0: NotesCanvas0
     let canvas0Gate = TwinFrameGate()
     private(set) var draft: String
-    private(set) var notes: [Note]
+    private(set) var notes: [Note] = []
+    private var notesVersion: UInt64 = 0
     private(set) var paused: Bool
     private(set) var hasNotes: Bool
     private(set) var summary: String
@@ -23,12 +24,12 @@ final class NotesStore {
         self.model = model
         canvas0 = model.canvas0()
         draft = model.draft()
-        notes = model.notes()
         paused = model.paused()
         hasNotes = model.hasNotes()
         summary = model.summary()
         latest = model.latest()
         statusLine = model.statusLine()
+        applyNotes()
         model.observe(observer: NotesObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -40,8 +41,7 @@ final class NotesStore {
                 let draft = model.draft()
                 if draft != self.draft { self.draft = draft }
             case "notes":
-                let notes = model.notes()
-                if notes != self.notes { self.notes = notes }
+                applyNotes()
             case "paused":
                 let paused = model.paused()
                 if paused != self.paused { self.paused = paused }
@@ -61,6 +61,22 @@ final class NotesStore {
                 break
             }
         }
+    }
+
+    /// Brings `notes` up to Rust's: only the rows that changed cross over.
+    private func applyNotes() {
+        let patch = model.notesPatch(have: notesVersion)
+        if patch.reset {
+            self.notes = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.notes.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        notesVersion = patch.version
     }
 }
 

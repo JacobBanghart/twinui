@@ -195,6 +195,15 @@ pub fn suite() -> String {
             buffer.destroy();
         });
         line(format!("bench piece n={n} what=clone+lower median_us={m:.0} bytes={bytes}"));
+        // What a store at the version before a toggle gets.
+        model.update(|s| s.rows[1].done ^= true);
+        let version = model.rows_patch(0).version;
+        let (m, _) = time(11, || {
+            let buffer = <crate::BigListRowsPatch as uniffi::Lower<crate::UniFfiTag>>::lower(model.rows_patch(version - 1));
+            bytes = buffer.len();
+            buffer.destroy();
+        });
+        line(format!("bench piece n={n} what=toggle_patch+lower median_us={m:.0} bytes={bytes}"));
     }
     out
 }
