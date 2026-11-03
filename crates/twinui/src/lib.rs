@@ -20,6 +20,7 @@ pub mod dialog;
 pub mod i18n;
 pub mod navigation;
 pub mod platform;
+pub mod view;
 
 #[doc(hidden)]
 pub mod __private {
