@@ -1,0 +1,24 @@
+[package]
+name = "twinui-http"
+description = "HTTP from Rust, through a Rust client (ureq + rustls) or the platform's (HttpURLConnection, URLSession)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[features]
+default = ["rust"]
+# The Rust client: ureq with rustls (ring) and Mozilla's roots (webpki-roots), gzip. Without it,
+# every request goes to the platform's client.
+rust = ["dep:ureq"]
+
+[dependencies]
+log = "0.4"
+uniffi.workspace = true
+ureq = { version = "3.5", optional = true }
+
+[package.metadata.twinui]
+name = "http"
+android-namespace = "dev.twinui.http"
+android-install = "dev.twinui.http.TwinHttp.install"
+ios-install = "TwinHttp.install"
+ios-frameworks = ["Foundation"]

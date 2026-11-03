@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Both clients need it: without it Android refuses the app's sockets (the Rust client's
+         too, with EACCES). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>
