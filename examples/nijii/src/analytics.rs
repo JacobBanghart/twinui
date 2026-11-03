@@ -8,6 +8,7 @@ use nijii_core::analytics::{Analytics, AnalyticsEvent, SCREEN};
 use nijii_core::store::StoreError;
 use serde_json::{Map, Value};
 use std::sync::{Arc, Mutex};
+use twinui::t;
 
 pub(crate) use nijii_core::analytics::AnalyticsEvent as Event;
 
@@ -88,9 +89,9 @@ pub(crate) fn dial(number: &str, target: DialTarget, screen: &str) -> bool {
         dial_failed(target, screen);
         let formatted = nijii_core::phone::format_phone_number(number);
         twinui::dialog::alert(
-            &crate::tr("common", "callUnavailable.title"),
-            &crate::trv("common", "callUnavailable.message", &[("number", serde_json::json!(formatted))]),
-            &crate::tr("common", "ok"),
+            &t!("common:callUnavailable.title"),
+            &t!("common:callUnavailable.message", number = formatted),
+            &t!("common:ok"),
         );
     }
     opened

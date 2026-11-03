@@ -2,13 +2,13 @@
 //! emergency logic its hand-written Android and iOS apps use) under screens written as
 //! `screen!`s. The app crate holds no Kotlin or Swift; what's left to port is marked "gap:".
 
-use std::sync::{Arc, OnceLock, PoisonError, RwLock};
+use std::sync::{Arc, OnceLock};
 
 use nijii_core::alerts::ScheduledAlert;
 use nijii_core::emergency_away::AlertScheduler;
 use nijii_core::emergency_away::EmergencyAway;
 use nijii_core::{Store, Translations, Translator};
-use serde_json::Value;
+use twinui::t;
 
 uniffi::setup_scaffolding!();
 
@@ -22,24 +22,25 @@ mod profile;
 mod readout;
 mod settings;
 
-/// nijii's translations, compiled in (build.rs).
-const LOCALES: &[(&str, &str, &str)] = include!(concat!(env!("OUT_DIR"), "/locales.rs"));
-
 struct Nijii {
     /// The store locks its own connection; screens and EmergencyAway share it.
     store: Arc<Store>,
     away: Arc<EmergencyAway>,
-    translations: Arc<Translations>,
-    /// The developer language setting, kept here (views translate while the store may be locked).
-    language: RwLock<Option<String>>,
 }
+
+/// nijii's catalog (nijii-rust's i18n/locales; twinui.toml [i18n]), compiled in once.
+static CATALOG: &twinui::i18n::Catalog = twinui::catalog!();
 
 static NIJII: OnceLock<Nijii> = OnceLock::new();
 
-/// At launch (twinui.toml `start`): the database where the RN, KMP and rust-port apps keep it
-/// (so an update keeps the data, and ui-diff-seed's rows show), and the translator views use.
+/// At launch (twinui.toml `start`): nijii's catalog (nijii-rust's i18n/locales, twinui.toml
+/// [i18n]), and the database where the RN, KMP and rust-port apps keep it (so an update keeps the
+/// data, and ui-diff-seed's rows show).
 #[uniffi::export]
 pub fn start() {
+    twinui::i18n::install(CATALOG);
+    // 11 messages say {{emergencyNumber}}; nijii's catalog has the number itself.
+    twinui::i18n::default_arg("emergencyNumber", || t!("common:emergencyNumber"));
     static ANALYTICS: std::sync::Once = std::sync::Once::new();
     ANALYTICS.call_once(analytics::start);
     NIJII.get_or_init(|| {
@@ -51,11 +52,9 @@ pub fn start() {
         if let Ok(id) = store.device_id() {
             analytics::identify(&id);
         }
-        let translations = Arc::new(Translations::from_json(LOCALES.iter().copied()));
-        let language = store.setting(Store::LANGUAGE_PREFERENCE).ok().flatten();
         let store = Arc::new(store);
         let away = Arc::new(EmergencyAway::new(store.clone(), Arc::new(Notifier)));
-        Nijii { store, away, translations, language: RwLock::new(language) }
+        Nijii { store, away }
     });
     // nijii's clock test seam, in debuggable builds (as nijii's -PtestSeams builds): its
     // emergency flows freeze and advance time with backtosafety://debug/clock links.
@@ -80,15 +79,37 @@ pub fn start() {
     if !store().is_onboarded().unwrap_or(false) {
         twinui::navigation::reset(onboarding::Welcome::ROUTE);
     }
-    twinui_notifications::channel(twinui_notifications::Channel::new(
-        COUNTDOWN_CHANNEL,
-        &tr("emergency", "alerts.channel"),
-        twinui_notifications::Importance::High,
-    ));
-    twinui::i18n::set_translator(|key| match key.split_once(':') {
-        Some((ns, key)) => tr(ns, key),
-        None => key.to_owned(),
+    // The channel's name in Settings, in the language of the moment.
+    twinui::i18n::on_change(|| {
+        twinui_notifications::channel(twinui_notifications::Channel::new(COUNTDOWN_CHANNEL, &t!("emergency:alerts.channel"), twinui_notifications::Importance::High));
     });
+}
+
+/// The catalog as nijii-core's Translations (each locale's `ns:a.b` entries nested again), for
+/// its functions that take one.
+fn core_translations() -> Translations {
+    use serde_json::{Map, Value};
+    let catalog = CATALOG;
+    let mut locales = std::collections::HashMap::new();
+    for locale in catalog.locales() {
+        let mut namespaces: std::collections::HashMap<String, Map<String, Value>> = std::collections::HashMap::new();
+        for (key, text) in catalog.entries(locale) {
+            let Some((ns, path)) = key.split_once(':') else { continue };
+            let mut node = namespaces.entry(ns.to_owned()).or_default();
+            let mut parts = path.split('.').peekable();
+            while let Some(part) = parts.next() {
+                if parts.peek().is_none() {
+                    node.insert(part.to_owned(), Value::String((*text).to_owned()));
+                } else {
+                    let next = node.entry(part.to_owned()).or_insert_with(|| Value::Object(Map::new()));
+                    let Value::Object(next) = next else { break };
+                    node = next;
+                }
+            }
+        }
+        locales.insert(locale.to_owned(), namespaces);
+    }
+    Translations::new(locales)
 }
 
 /// The app light, dark, or following the system, as nijii's theme setting says ("light",
@@ -125,9 +146,10 @@ pub(crate) fn away() -> Arc<EmergencyAway> {
     NIJII.get().expect("start() ran").away.clone()
 }
 
-/// A namespace's translator, for nijii-core's functions that take one.
+/// A namespace's translator in the app's language, for nijii-core's functions that take one.
 pub(crate) fn translator(ns: &str) -> Translator {
-    NIJII.get().expect("start() ran").translations.translator(&language(), ns)
+    static CORE: OnceLock<Arc<Translations>> = OnceLock::new();
+    CORE.get_or_init(|| Arc::new(core_translations())).translator(&twinui::i18n::language(), ns)
 }
 
 /// A time as the phone shows it, in its locale and time zone: "9:05:07 AM", "09:05:07" (JS's
@@ -163,8 +185,6 @@ const COUNTDOWN_CHANNEL: &str = "emergency-countdown";
 impl AlertScheduler for Notifier {
     fn schedule(&self, alerts: Vec<ScheduledAlert>) {
         twinui_notifications::cancel_all();
-        let t = translator("emergency");
-        let number = serde_json::json!(tr("common", "emergencyNumber"));
         // The core's times are on its clock (frozen and moved by the test seam); the phone's are
         // real. Each alert keeps its distance from now, as nijii's own scheduler does.
         let clock_now = nijii_core::clock::AppClock::now_ms();
@@ -174,8 +194,8 @@ impl AlertScheduler for Notifier {
             twinui_notifications::schedule(twinui_notifications::Alert {
                 id: i as u32 + 1,
                 channel: COUNTDOWN_CHANNEL.into(),
-                title: t.tv(&format!("alerts.{key}.title"), &[("emergencyNumber", number.clone())]),
-                body: t.tv(&format!("alerts.{key}.body"), &[("emergencyNumber", number.clone())]),
+                title: twinui::i18n::format(&format!("emergency:alerts.{key}.title"), &[]),
+                body: twinui::i18n::format(&format!("emergency:alerts.{key}.body"), &[]),
                 at_ms: real_now + (scheduled.fire_at_ms - clock_now),
                 time_sensitive: true,
             });
@@ -185,36 +205,4 @@ impl AlertScheduler for Notifier {
     fn cancel_all(&self) {
         twinui_notifications::cancel_all();
     }
-}
-
-/// The user's language: the developer setting if there is one, else the phone's.
-fn language() -> String {
-    NIJII
-        .get()
-        .and_then(|n| n.language.read().unwrap_or_else(PoisonError::into_inner).clone())
-        .unwrap_or_else(twinui::platform::language)
-}
-
-/// The language the developer chose (Settings' developer tools): kept, and used from now on.
-pub(crate) fn set_language(language: &str) {
-    let _ = store().put_setting(Store::LANGUAGE_PREFERENCE, language);
-    if let Some(nijii) = NIJII.get() {
-        *nijii.language.write().unwrap_or_else(PoisonError::into_inner) = Some(language.to_owned());
-    }
-}
-
-/// The language translations use now: the developer's choice, or the phone's.
-pub(crate) fn current_language() -> String {
-    language()
-}
-
-/// `ns:key` in the user's language.
-pub(crate) fn tr(ns: &str, key: &str) -> String {
-    trv(ns, key, &[])
-}
-
-/// With values for its `{{placeholders}}` (and `count` for plurals).
-pub(crate) fn trv(ns: &str, key: &str, vars: &[(&str, Value)]) -> String {
-    let translations = &NIJII.get().expect("start() ran").translations;
-    translations.translator(&language(), ns).tv(key, vars)
 }
