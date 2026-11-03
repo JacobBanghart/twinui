@@ -164,6 +164,8 @@ pub enum ViewRef {
     Token(TokenKind, Ident),
     /// A component the screen declares.
     Component(Ident),
+    /// A view expression, as an editor-only method of the state (see `Checker::editor_expr`).
+    Expr(proc_macro2::TokenStream),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1161,6 +1163,7 @@ impl<'a> Checker<'a> {
             );
             ok = false;
         }
+        self.editor_expr(expr, &fields, row);
         if !ok {
             return None;
         }
@@ -1201,7 +1204,7 @@ impl<'a> Checker<'a> {
             n += 1;
             name = format!("{base}_{n}");
         }
-        let name = Ident::new(&name, first);
+        let name = Ident::new(&name, Span::call_site());
         let attrs = quote::quote! {
             #[doc(hidden)]
             #[allow(unused_variables, unused_parens, clippy::all)]
@@ -1229,6 +1232,35 @@ impl<'a> Checker<'a> {
         };
         self.exprs.push(ExprMethod { name: name.clone(), key, ty, method });
         Some((name, index))
+    }
+
+    /// For the editor alone: `expr` in a method where every field of the state is a local (the
+    /// ones it names bound with its own tokens, so rename and go to definition reach the view),
+    /// so completion inside it offers them. Noted with the view's names (a [`ViewRef`]), so it's
+    /// emitted first in the expansion whether the screen checks or not, as completion needs.
+    fn editor_expr(&mut self, expr: &syn::Expr, named: &[Ident], row: Option<usize>) {
+        let Some(screen) = self.screen.clone() else { return };
+        let name = quote::format_ident!("__twinui_editor_{}", self.refs.iter().filter(|r| matches!(r, ViewRef::Expr(_))).count());
+        let binds = self.fields.iter().map(|(field, _)| {
+            let local = named.iter().find(|n| *n == field).cloned().unwrap_or_else(|| Ident::new(&field.to_string(), Span::call_site()));
+            quote::quote!(let #local = &self.#local;)
+        });
+        let body = match row.map(|at| &self.scopes[at]) {
+            Some(scope) => {
+                let (list, item) = (&scope.list, &scope.item);
+                let index = scope.index.clone().map_or_else(|| quote::quote!(_), |i| quote::quote!(#i));
+                quote::quote!(for (#index, #item) in self.#list.iter().enumerate() { let _ = #expr; })
+            }
+            None => quote::quote!(let _ = #expr;),
+        };
+        self.refs.push(ViewRef::Expr(quote::quote! {
+            impl #screen {
+                fn #name(&self) {
+                    #(#binds)*
+                    #body
+                }
+            }
+        }));
     }
 
     /// `role == "family"` (`op` "==") or `set(role, "family")` (`op` "set"): the method the

@@ -1,0 +1,5 @@
+[
+ {"name": "completion after a dot: `self.direction().is_s|`", "needle": "if self.direction().is_s {", "word": "is_s", "offset": 4, "ask": ["completion"]},
+ {"name": "completion of a field in an expression: `Text(format!(\"{}\", sec|`", "needle": "format!(\"{}\", sec)", "word": "sec)", "offset": 3, "ask": ["completion"]},
+ {"name": "hover in a mistyped row expression: `if step.hint.len()`", "needle": "if step.hint.len() {", "word": "len", "offset": 1, "ask": ["hover"]}
+]
