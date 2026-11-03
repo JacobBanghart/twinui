@@ -368,7 +368,7 @@ twinui::screen! {
                         Spacer(size: xs)
                         // The field and the calendar button share one border, as nijii's.
                         Card(radius: radius_md, background: card, border: border, padding_x: md, padding_y: 0, spacing: 0) {
-                            Row(spacing: 0, align: center) {
+                            Row(spacing: 0) {
                                 TextField(form.date_of_birth, placeholder: "MM/DD/YYYY", id: "profile-field-dateOfBirth",
                                           background: clear, border: clear, radius: 0, height: 42, padding_x: 0,
                                           keyboard: number, on_change: format_dob)

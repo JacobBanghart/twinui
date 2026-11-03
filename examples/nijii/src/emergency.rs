@@ -34,6 +34,10 @@ twinui::screen! {
         wearing: String,
         show_wearing: bool,
         seconds_left: i32,
+        /// Left (stopped) since the countdown was last read: coming back re-reads it, as nijii's
+        /// ON_START does. A resume alone (the shade, a link) leaves it to `tick`, so a mark
+        /// passed meanwhile still alerts.
+        stopped: bool,
         name: Option<String>,
         techniques: Option<String>,
         dominant_hand: Option<String>,
@@ -96,7 +100,9 @@ twinui::screen! {
             self.active = Some(active);
             self.rebuild_steps();
             let now = AppClock::now_ms();
-            self.seconds_left = self.remaining(now) as i32;
+            if loaded || std::mem::take(&mut self.stopped) {
+                self.seconds_left = self.remaining(now) as i32;
+            }
             // Opened on a search whose time is already up.
             if loaded && self.seconds_left <= 0 {
                 twinui_haptics::play(Haptic::Error);
@@ -113,6 +119,7 @@ twinui::screen! {
 
         /// Off the screen: the countdown's alerts become notifications.
         fn left(&mut self) {
+            self.stopped = true;
             let _ = away().left(AppClock::now_ms());
         }
 
@@ -655,4 +662,44 @@ fn chrono_like_iso(ms: i64) -> String {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z", rem / 3600, rem / 60 % 60, rem % 60, ms.rem_euclid(1000))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// A resume alone (the shade pulled down, a link opened) doesn't swallow a countdown mark:
+    /// the next tick still alerts, as nijii's countdown does across ON_PAUSE/ON_RESUME.
+    #[test]
+    fn a_resume_keeps_the_marks_for_the_tick() {
+        let dir = std::env::temp_dir().join(format!("nijii-countdown-{}", std::process::id()));
+        twinui::platform::platform_started(dir.to_string_lossy().into(), "en-US".into(), false, 0, true);
+        crate::start();
+        AppClock::set_test_seams(true);
+        AppClock::handle_link("backtosafety://debug/clock?at=2026-11-02T17:00:00Z");
+        static ALERTS: AtomicUsize = AtomicUsize::new(0);
+        nijii_core::analytics::Analytics::set_sink(|name, _| {
+            if name == "countdown_alert" {
+                ALERTS.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+
+        let model = EmergencyModel::shared();
+        model.update(|m| m.appeared());
+        model.update(|m| m.tick());
+        AppClock::handle_link("backtosafety://debug/clock?advance=610");
+        // The link resumes the activity: on_appear runs before the next tick.
+        model.update(|m| m.appeared());
+        model.update(|m| m.tick());
+        assert_eq!(ALERTS.load(Ordering::SeqCst), 1, "the 5-minute warning");
+
+        // Left (stopped) and back: the countdown is re-read, and EmergencyAway's catch-up has it.
+        model.update(|m| m.left());
+        AppClock::handle_link("backtosafety://debug/clock?advance=60");
+        model.update(|m| m.appeared());
+        model.update(|m| m.tick());
+        assert_eq!(ALERTS.load(Ordering::SeqCst), 1, "no in-app alert for time spent away");
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
