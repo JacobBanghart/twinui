@@ -206,6 +206,29 @@ The comparison found a fix: cargo-ndk was also copying nijii-core's own cdylib i
 2.3 MB per ABI that nothing used. The CLI now ships only the app's library and points every
 dependency's UniFFI bindings at it (`uniffi.component.<name>.libraryOverride`).
 
+## Emulator memory
+
+The emulators on the devbox kept growing until the memory watchdog stopped them at 12 GB.
+That's the emulator, not the app. The box has no GPU, so the emulator renders on the CPU
+(Mesa's lavapipe through gfxstream) and its allocator keeps what it frees.
+`TCMALLOC_AGGRESSIVE_DECOMMIT=true` slows the growth; it doesn't stop it.
+
+Measured with `target/memprobe/run.sh`: a fresh emulator for each run, the same six of
+nijii's flows, and a sample every 5 seconds of the emulator's resident memory and the app's
+own (`dumpsys meminfo`, total PSS). Release builds of both apps.
+
+| run | flows | emulator, peak | the app (PSS) | frames drawn in 60 s idle on Home |
+|---|---|---|---|---|
+| twinui, tcmalloc decommit on | 6 of 6 | 9.8 GB | 35 MB | 0 |
+| hand-written, tcmalloc decommit on | 6 of 6 | 10.2 GB | 31 MB | 0 |
+| twinui, without it | 6 of 6 | 11.3 GB | 34 MB | 0 |
+| hand-written, without it | stopped | 12.5 GB 11 s after its install | — | — |
+
+Both apps leave the emulator about the same size, both draw nothing when idle, and the apps
+themselves use 31 to 35 MB. The emulator grew while nothing was drawn (6.7 to 8.5 GB in a
+minute in an earlier run), and the growth varies a lot from boot to boot; on 2026-10-11 a
+rust-port run's emulator reached 31 GB. Phones don't do this: it's the CPU rendering here.
+
 ## Closed after review
 
 - **Analytics:** above.
