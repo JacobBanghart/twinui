@@ -135,19 +135,33 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
             info_settings.push_str(&format!("        INFOPLIST_KEY_{key}: \"{}\"\n", value.replace('\\', "\\\\").replace('"', "\\\"")));
         }
     }
-    // The URL schemes the app opens (twinui.toml `links`): not a build setting, so a partial
-    // Info.plist that Xcode merges into the one it generates.
+    // The URL schemes the app opens (twinui.toml `links`) and the languages it has (the
+    // catalog's shipped ones): not build settings, so a partial Info.plist that Xcode merges
+    // into the one it generates.
     let mut links_setting = String::new();
+    let mut partial = String::new();
     if !project.config.app.links.is_empty() {
         let schemes: String = project.config.app.links.iter().map(|s| format!("                <string>{}</string>\n", xml(s))).collect();
-        write(&out.join("Links-Info.plist"), format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- {} -->\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
-             <plist version=\"1.0\">\n<dict>\n    <key>CFBundleURLTypes</key>\n    <array>\n        <dict>\n            <key>CFBundleURLName</key>\n            <string>{}</string>\n            <key>CFBundleURLSchemes</key>\n            <array>\n{schemes}            </array>\n        </dict>\n    </array>\n</dict>\n</plist>\n",
-            HEADER.trim_start_matches("// ").trim(),
+        partial.push_str(&format!(
+            "    <key>CFBundleURLTypes</key>\n    <array>\n        <dict>\n            <key>CFBundleURLName</key>\n            <string>{}</string>\n            <key>CFBundleURLSchemes</key>\n            <array>\n{schemes}            </array>\n        </dict>\n    </array>\n",
             xml(&app.id),
-        ))?;
-        links_setting.push_str("        INFOPLIST_FILE: Links-Info.plist\n");
+        ));
     }
+    let release_locales = project.locales(true);
+    if !release_locales.is_empty() {
+        let locales: String = release_locales.iter().map(|l| format!("        <string>{}</string>\n", xml(l))).collect();
+        partial.push_str(&format!("    <key>CFBundleLocalizations</key>\n    <array>\n{locales}    </array>\n"));
+    }
+    let _ = std::fs::remove_file(out.join("Links-Info.plist"));
+    if !partial.is_empty() {
+        write(&out.join("App-Info.plist"), format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- {} -->\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+             <plist version=\"1.0\">\n<dict>\n{partial}</dict>\n</plist>\n",
+            HEADER.trim_start_matches("// ").trim(),
+        ))?;
+        links_setting.push_str("        INFOPLIST_FILE: App-Info.plist\n");
+    }
+    let (development_language, release_settings) = localizations(project, &out)?;
     let entitlements_setting = if entitlements.is_empty() {
         String::new()
     } else {
@@ -169,23 +183,58 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         )
     };
     write(&out.join("project.yml"), format!(
-        "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n{packages_section}\
+        "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n{development_language}  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n{packages_section}\
          targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
          INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{links_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
-         LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n",
+         LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n{release_settings}",
         id = app.id,
         version = app.version,
         build = app.build,
-        name = app.name.replace('"', "\\\""),
+        name = project.words(&app.name, None)?.replace('"', "\\\""),
         ldflags = ldflags.join(", "),
         device = TARGETS[0],
         simulator = TARGETS[1],
     ))?;
     eprintln!("twinui: iOS project in {}", out.display());
     Ok(out)
+}
+
+/// The app's languages for iOS: a `<locale>.lproj/InfoPlist.strings` per locale of the catalog,
+/// with the app's name and the permission prompts in it (Settings › the app › Language offers
+/// the languages with an .lproj, and the per-app language is read back through them). A
+/// Release build leaves out the ones not shipped. Returns XcodeGen's `developmentLanguage` and
+/// the Release settings.
+fn localizations(project: &Project, out: &Path) -> Result<(String, String), String> {
+    let sources = out.join("Sources");
+    for entry in std::fs::read_dir(&sources).into_iter().flatten().flatten() {
+        if entry.path().extension().is_some_and(|e| e == "lproj") {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+    let Some(catalog) = &project.catalog else { return Ok((String::new(), String::new())) };
+    let strings = |text: &str| text.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n");
+    for locale in project.locales(false) {
+        let name = project.words(&project.config.app.name, Some(&locale))?;
+        let mut lines = vec![format!("\"CFBundleDisplayName\" = \"{}\";", strings(&name)), format!("\"CFBundleName\" = \"{}\";", strings(&name))];
+        for capability in &project.capabilities {
+            for (key, setting) in &capability.meta.ios_info {
+                let words = project.setting_words(capability, setting, "iOS shows it when asking for the permission")?;
+                lines.push(format!("\"{key}\" = \"{}\";", strings(&project.words(&words, Some(&locale))?)));
+            }
+        }
+        write(&sources.join(format!("{locale}.lproj/InfoPlist.strings")), format!("/* {} */\n{}\n", HEADER.trim_start_matches("# ").trim(), lines.join("\n")))?;
+    }
+    let shipped = project.locales(true);
+    let unshipped: Vec<String> = project.locales(false).into_iter().filter(|l| !shipped.contains(l)).map(|l| format!("'*/{l}.lproj/*'")).collect();
+    let release = if unshipped.is_empty() {
+        String::new()
+    } else {
+        format!("      configs:\n        Release:\n          EXCLUDED_SOURCE_FILE_NAMES: [{}]\n", unshipped.join(", "))
+    };
+    Ok((format!("  developmentLanguage: {}\n", catalog.source), release))
 }
 
 /// The static libraries for device and simulator, the project, and a simulator build.

@@ -60,7 +60,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues

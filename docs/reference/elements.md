@@ -13,6 +13,10 @@ Where an element reads a bool (`if`, `shown:`, `enabled:`, `dimmed:`) or words (
 - A row expression reads the row's item or index; it's computed for every row and read at the row's index. `if` and Text/`id:` take one in `for` and List rows; `shown:`, `enabled:` and `dimmed:` take expressions of the state only.
 - An expression that panics panics in the action that changed the state, and in the screen's first read.
 
+## Translations
+
+Where an element takes words, `t("ns:key")` shows the message `key` of the catalog's namespace `ns` (twinui.toml `[i18n]`) in the app's language. Arguments fill its `{{placeholders}}`: `t("common:nContacts", count: contacts.len())`, `t("contacts:deleteModal.message", name: contact.name)`. Each is a field, a getter, `item.field`, a literal, or a Rust expression; `count` picks the plural form and `context` the variant. With arguments it's a method of the state (`t_common_n_contacts`), like an expression. The compiler checks that the key is in the catalog's source language, that the arguments are its placeholders (less the `defaults`), and that a plural gets `count`. In Rust, `twinui::t!("ns:key", name = value)` is the same, checked the same way.
+
 ## Column
 
 Children top to bottom (SwiftUI `VStack`, Compose `Column`).
@@ -110,7 +114,7 @@ The app's own dialog: its children over a dimmed screen while `shown:` is true.
 
 ## Text
 
-Words: a literal, `t("ns:key")`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
+Words: a literal, `t("ns:key", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
 
 First, unnamed: the text.
 
@@ -134,7 +138,7 @@ First, unnamed: the String field it edits.
 
 | attribute | takes | |
 |---|---|---|
-| `placeholder` | words: "…" or t("ns:key") | Shown while empty. |
+| `placeholder` | words: "…" or t("ns:key", name: value…) | Shown while empty. |
 | `on_submit` | an action | The keyboard's return calls it. |
 | `style` | a theme.toml [text] style | The text's style; makes it a styled field (the app's look, not the platform's). |
 | `color` | a color token | The text's color (styled fields). |
@@ -159,7 +163,7 @@ First, unnamed: the title.
 |---|---|---|
 | `action` | an action | Tapping calls it. Required. |
 | `style` | prominent \| plain \| destructive | The platform's button style. Default prominent. |
-| `label` | words: "…" or t("ns:key") | What screen readers read, instead of the title. |
+| `label` | words: "…" or t("ns:key", name: value…) | What screen readers read, instead of the title. |
 
 ## Toggle
 
@@ -204,7 +208,7 @@ A picture from the crate's assets/.
 |---|---|---|
 | `asset` | "file.png" in assets/ | The picture. Required. |
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
-| `label` | words: "…" or t("ns:key") | What screen readers read. |
+| `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
 | `size` | a number or a spacing/radius token | Width and height. Default 48. |
 | `shape` | square \| rounded \| circle | Its clip. Default square. |
 
@@ -217,7 +221,7 @@ First, unnamed: the String holding the path or file:// URI.
 | attribute | takes | |
 |---|---|---|
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
-| `label` | words: "…" or t("ns:key") | What screen readers read. |
+| `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
 | `size` | a number or a spacing/radius token | Width and height. Default 48. |
 | `shape` | square \| rounded \| circle | Its clip. Default square. |
 
@@ -232,7 +236,7 @@ First, unnamed: the symbol's name.
 | `size` | a number or a spacing/radius token | Its size in points. Default 20. |
 | `color` | a color token | Its color. The platform's without it. |
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
-| `label` | words: "…" or t("ns:key") | What screen readers read. |
+| `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
 
 ## Progress
 

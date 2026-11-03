@@ -8,7 +8,8 @@ enum TwinPlatform {
     static func start() {
         datePlatform(platform: TwinDates())
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        platformStarted(dataDir: documents.path, locale: Locale.current.identifier(.bcp47), darkMode: dark, utcOffsetMinutes: offset, debuggable: debuggable)
+        platformStarted(dataDir: documents.path, locale: locale, darkMode: dark, utcOffsetMinutes: offset, debuggable: debuggable)
+        TwinLanguage.install()
         // The locale, the time zone, and the UTC offset (daylight saving time starts or ends, or
         // the app comes back after a while) can all change while the app runs.
         let changes: [Notification.Name] = [
@@ -43,7 +44,16 @@ enum TwinPlatform {
     /// The appearance changed (the generated root view watches colorScheme and calls this).
     @MainActor
     static func changed() {
-        platformChanged(locale: Locale.current.identifier(.bcp47), darkMode: dark, utcOffsetMinutes: offset)
+        platformChanged(locale: locale, darkMode: dark, utcOffsetMinutes: offset)
+    }
+
+    /// The app's language (its per-app language, among the .lproj folders it has) with the
+    /// phone's region: "es-US".
+    private static var locale: String {
+        let current = Locale.current
+        guard let language = Bundle.main.preferredLocalizations.first, language != "Base" else { return current.identifier(.bcp47) }
+        if language.contains("-") { return language }
+        return current.region.map { "\(language)-\($0.identifier)" } ?? language
     }
 
     private static var debuggable: Bool {
@@ -60,11 +70,12 @@ enum TwinPlatform {
     private static var dark: Bool { UITraitCollection.current.userInterfaceStyle == .dark }
 }
 
-/// twinui::platform::format_date: the skeleton as a localized template, in the current locale
-/// and time zone.
+/// twinui::platform::format_date: the skeleton as a localized template, in the app's language and
+/// the current time zone.
 final class TwinDates: DatePlatform, @unchecked Sendable {
-    func formatDate(epochMs: Int64, skeleton: String) -> String {
+    func formatDate(epochMs: Int64, skeleton: String, locale: String) -> String {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: locale)
         formatter.setLocalizedDateFormatFromTemplate(skeleton)
         return formatter.string(from: Date(timeIntervalSince1970: Double(epochMs) / 1000))
     }

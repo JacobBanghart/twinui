@@ -20,6 +20,20 @@ pub struct Project {
     pub screens: Vec<twinui_dsl::Screen>,
     /// The crate's theme.toml (design tokens); empty without one.
     pub theme: twinui_dsl::theme::Theme,
+    /// The translations twinui.toml's `[i18n]` names: the languages the OS is told about, and
+    /// the words of `{ t = "ns:key" }` settings.
+    pub catalog: Option<twinui_dsl::i18n::Catalog>,
+}
+
+/// Words in twinui.toml: as written, or `{ t = "ns:key" }` from the catalog (so the app's name
+/// and its permission prompts are localized like the rest).
+#[derive(Deserialize, Clone, Debug)]
+#[serde(untagged)]
+pub enum Words {
+    Text(String),
+    Key {
+        t: String,
+    },
 }
 
 #[derive(Deserialize)]
@@ -34,7 +48,7 @@ pub struct Config {
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct AppConfig {
     pub id: String,
-    pub name: String,
+    pub name: Words,
     pub version: String,
     pub build: u32,
     pub root: String,
@@ -180,6 +194,14 @@ impl Project {
 
         let screens = find_screens(&dir)?;
         let theme = twinui_dsl::theme::Theme::load(&dir)?;
+        let catalog = twinui_dsl::i18n::Catalog::load(&dir)?;
+        let problems = catalog.as_ref().map(twinui_dsl::i18n::Catalog::parity).unwrap_or_default();
+        for problem in problems.iter().take(20) {
+            eprintln!("twinui: i18n: {problem}");
+        }
+        if problems.len() > 20 {
+            eprintln!("twinui: i18n: … and {} more", problems.len() - 20);
+        }
         if !screens.iter().any(|s| s.name == config.app.root) {
             let names: Vec<_> = screens.iter().map(|s| s.name.to_string()).collect();
             return Err(format!("twinui.toml: root = \"{}\", but the screens are: {}", config.app.root, names.join(", ")));
@@ -194,7 +216,34 @@ impl Project {
             capabilities,
             screens,
             theme,
+            catalog,
         })
+        .and_then(|project| {
+            project.words(&project.config.app.name, None).map_err(|e| format!("twinui.toml [app] name: {e}"))?;
+            Ok(project)
+        })
+    }
+
+    /// `words` in `locale` (None: the source language).
+    pub fn words(&self, words: &Words, locale: Option<&str>) -> Result<String, String> {
+        match words {
+            Words::Text(text) => Ok(text.clone()),
+            Words::Key { t } => {
+                let catalog = self.catalog.as_ref().ok_or_else(|| format!("{{ t = \"{t}\" }} needs a catalog: [i18n] in twinui.toml"))?;
+                let locale = locale.unwrap_or(&catalog.source);
+                catalog.text(locale, t).map(str::to_owned).ok_or_else(|| format!("no `{t}` in the catalog ({})", catalog.source))
+            }
+        }
+    }
+
+    /// The locales the OS is told the app has: the shipped ones in a release build, every one
+    /// in the catalog in a debug build (the source first).
+    pub fn locales(&self, release: bool) -> Vec<String> {
+        let Some(catalog) = &self.catalog else { return Vec::new() };
+        let mut locales = vec![catalog.source.clone()];
+        let all: Vec<&String> = if release { catalog.shipped.iter().collect() } else { catalog.locales.keys().collect() };
+        locales.extend(all.into_iter().filter(|l| **l != catalog.source).cloned());
+        locales
     }
 
     /// Where the generated native projects go: target/twinui/<app>/<platform>.
@@ -213,15 +262,20 @@ impl Project {
         self.target_dir.join("debug").join(file)
     }
 
-    /// A value from a capability's section of twinui.toml, required.
+    /// A value from a capability's section of twinui.toml, required, in the source language.
     pub fn setting(&self, capability: &Capability, key: &str, why: &str) -> Result<String, String> {
+        let words = self.setting_words(capability, key, why)?;
+        self.words(&words, None).map_err(|e| format!("twinui.toml [{}] {key}: {e}", capability.meta.name))
+    }
+
+    /// A value from a capability's section of twinui.toml, required: words, or `{ t = "ns:key" }`.
+    pub fn setting_words(&self, capability: &Capability, key: &str, why: &str) -> Result<Words, String> {
         self.config
             .sections
             .get(&capability.meta.name)
             .and_then(|section| section.get(key))
-            .and_then(|value| value.as_str())
-            .map(str::to_owned)
-            .ok_or_else(|| format!("{} needs `{key} = \"…\"` under [{}] in twinui.toml: {why}", capability.package, capability.meta.name))
+            .and_then(|value| value.clone().try_into::<Words>().ok())
+            .ok_or_else(|| format!("{} needs `{key} = \"…\"` (or `{{ t = \"ns:key\" }}`) under [{}] in twinui.toml: {why}", capability.package, capability.meta.name))
     }
 }
 
