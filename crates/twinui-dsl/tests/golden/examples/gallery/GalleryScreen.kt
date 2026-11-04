@@ -215,6 +215,12 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var exprNameToUppercase: String by mutableStateOf(model.exprNameToUppercase())
         private set
+    var exprOn: Boolean by mutableStateOf(model.exprOn())
+        private set
+    var exprIndex: List<Boolean> by mutableStateOf(model.exprIndex())
+        private set
+    var exprFormatGalleryPanelIndex: List<String> by mutableStateOf(model.exprFormatGalleryPanelIndex())
+        private set
     var exprTileScoreIndex: List<Boolean> by mutableStateOf(model.exprTileScoreIndex())
         private set
     var exprFormatGalleryTileIndex: List<String> by mutableStateOf(model.exprFormatGalleryTileIndex())
@@ -222,6 +228,8 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
     var exprFormatIndexTileTitle: List<String> by mutableStateOf(model.exprFormatIndexTileTitle())
         private set
     var exprWordLen: List<String> by mutableStateOf(model.exprWordLen())
+        private set
+    var exprStrictOn: Boolean by mutableStateOf(model.exprStrictOn())
         private set
     var exprStrictOpen: Boolean by mutableStateOf(model.exprStrictOpen())
         private set
@@ -353,10 +361,14 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "expr_ratio" -> this.exprRatio = model.exprRatio()
                 "expr_strict" -> this.exprStrict = model.exprStrict()
                 "expr_name_to_uppercase" -> this.exprNameToUppercase = model.exprNameToUppercase()
+                "expr_on" -> this.exprOn = model.exprOn()
+                "expr_index" -> this.exprIndex = model.exprIndex()
+                "expr_format_gallery_panel_index" -> this.exprFormatGalleryPanelIndex = model.exprFormatGalleryPanelIndex()
                 "expr_tile_score_index" -> this.exprTileScoreIndex = model.exprTileScoreIndex()
                 "expr_format_gallery_tile_index" -> this.exprFormatGalleryTileIndex = model.exprFormatGalleryTileIndex()
                 "expr_format_index_tile_title" -> this.exprFormatIndexTileTitle = model.exprFormatIndexTileTitle()
                 "expr_word_len" -> this.exprWordLen = model.exprWordLen()
+                "expr_strict_on" -> this.exprStrictOn = model.exprStrictOn()
                 "expr_strict_open" -> this.exprStrictOpen = model.exprStrictOpen()
             }
         }
@@ -922,12 +934,81 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             )
         }
         Text(
+            text = "COMPONENTS WITH CHILDREN",
+            style = Tokens.label,
+            color = Tokens.muted,
+        )
+        GalleryPanel(
+            store = store,
+            heading = translate("gallery:panel"),
+            symbol = Icons.Filled.Star,
+            tag = "gallery-panel",
+            tap = { store.model.show() },
+            open = store.on,
+            aside = {
+                Text(
+                    text = store.summary,
+                    style = Tokens.label,
+                )
+            },
+            content = {
+                Text(
+                    text = store.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (store.on) {
+                    Button(
+                        onClick = { store.model.show() },
+                    ) {
+                        Text("In a panel")
+                    }
+                } else {
+                    TextButton(
+                        onClick = { store.model.show() },
+                    ) {
+                        Text("In a panel")
+                    }
+                }
+            },
+        )
+        GalleryPanel2(
+            store = store,
+            heading = store.summary,
+            symbol = Icons.Filled.Favorite,
+            tag = "gallery-panel-plain",
+            tap = { store.model.dismiss() },
+            open = store.exprOn,
+            content = {
+                Text(
+                    text = "Without an aside",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+        )
+        store.words.forEachIndexed { index, word ->
+            GalleryPanel3(
+                store = store,
+                heading = word,
+                symbol = Icons.Filled.Language,
+                tag = word,
+                tap = { store.model.remove(index.toUInt()) },
+                open = store.exprIndex.getOrElse(index) { false },
+                content = {
+                    Text(
+                        text = word,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.testTag(store.exprFormatGalleryPanelIndex.getOrElse(index) { "" }),
+                    )
+                },
+            )
+        }
+        Text(
             text = "ROWS OF RECORDS",
             style = Tokens.label,
             color = Tokens.muted,
         )
         if (store.hasTiles) {
-            GalleryPart2(store)
+            GalleryPart5(store)
         }
         store.words.forEach { word ->
             Text(
@@ -994,6 +1075,19 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 }
             }
         }
+        GallerySheet(
+            store = store,
+            shown = store.exprStrictOn,
+            heading = translate("gallery:sheet"),
+            content = {
+                Button(
+                    onClick = { store.model.dismiss() },
+                    modifier = Modifier.testTag("gallery-sheet-close"),
+                ) {
+                    Text("Close")
+                }
+            },
+        )
         if (store.exprStrictOpen) {
             Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
@@ -1059,10 +1153,162 @@ private fun ColumnScope.GalleryPart1(store: GalleryStore) {
     }
 }
 
+/** The `Panel` component, as GalleryScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPanel(
+    store: GalleryStore,
+    heading: String,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    tag: String,
+    tap: () -> Unit,
+    open: Boolean,
+    aside: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag(tag).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { tap() }.padding(0.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = symbol,
+                    contentDescription = null,
+                    tint = Tokens.accent,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = heading,
+                    style = Tokens.label,
+                    color = Tokens.accent,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        aside()
+        if (open) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+/** The `Panel` component, as GalleryScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPanel2(
+    store: GalleryStore,
+    heading: String,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    tag: String,
+    tap: () -> Unit,
+    open: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag(tag).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { tap() }.padding(0.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = symbol,
+                    contentDescription = null,
+                    tint = Tokens.accent,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = heading,
+                    style = Tokens.label,
+                    color = Tokens.accent,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        if (open) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+/** The `Panel` component, as GalleryScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPanel3(
+    store: GalleryStore,
+    heading: String,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    tag: String,
+    tap: () -> Unit,
+    open: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag(tag).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { tap() }.padding(0.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = symbol,
+                    contentDescription = null,
+                    tint = Tokens.muted,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = heading,
+                    style = Tokens.label,
+                    color = Tokens.muted,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        if (open) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                content()
+            }
+        }
+    }
+}
+
 /** GalleryScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.GalleryPart2(store: GalleryStore) {
+private fun ColumnScope.GalleryPart5(store: GalleryStore) {
     TwinReorderable(store.tiles, onMove = { from, to -> store.model.moved(from.toUInt(), to.toUInt()) }) { index, tile ->
         Column(Modifier.fillMaxWidth()) {
             Row(
@@ -1116,6 +1362,33 @@ private fun ColumnScope.GalleryPart2(store: GalleryStore) {
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.testTag(store.exprFormatGalleryTileIndex.getOrElse(index) { "" }),
                 )
+            }
+        }
+    }
+}
+
+/** The `Sheet` component, as GalleryScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GallerySheet(
+    store: GalleryStore,
+    shown: Boolean,
+    heading: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (shown) {
+        Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = heading,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    content()
+                }
             }
         }
     }

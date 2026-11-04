@@ -48,10 +48,14 @@ final class GalleryStore {
     private(set) var exprRatio: Bool
     private(set) var exprStrict: Bool
     private(set) var exprNameToUppercase: String
+    private(set) var exprOn: Bool
+    private(set) var exprIndex: [Bool]
+    private(set) var exprFormatGalleryPanelIndex: [String]
     private(set) var exprTileScoreIndex: [Bool]
     private(set) var exprFormatGalleryTileIndex: [String]
     private(set) var exprFormatIndexTileTitle: [String]
     private(set) var exprWordLen: [String]
+    private(set) var exprStrictOn: Bool
     private(set) var exprStrictOpen: Bool
 
     init(model: GalleryModel = GalleryModel.shared()) {
@@ -87,10 +91,14 @@ final class GalleryStore {
         exprRatio = model.exprRatio()
         exprStrict = model.exprStrict()
         exprNameToUppercase = model.exprNameToUppercase()
+        exprOn = model.exprOn()
+        exprIndex = model.exprIndex()
+        exprFormatGalleryPanelIndex = model.exprFormatGalleryPanelIndex()
         exprTileScoreIndex = model.exprTileScoreIndex()
         exprFormatGalleryTileIndex = model.exprFormatGalleryTileIndex()
         exprFormatIndexTileTitle = model.exprFormatIndexTileTitle()
         exprWordLen = model.exprWordLen()
+        exprStrictOn = model.exprStrictOn()
         exprStrictOpen = model.exprStrictOpen()
         applyTiles()
         applyWords()
@@ -196,6 +204,15 @@ final class GalleryStore {
             case "expr_name_to_uppercase":
                 let exprNameToUppercase = model.exprNameToUppercase()
                 if exprNameToUppercase != self.exprNameToUppercase { self.exprNameToUppercase = exprNameToUppercase }
+            case "expr_on":
+                let exprOn = model.exprOn()
+                if exprOn != self.exprOn { self.exprOn = exprOn }
+            case "expr_index":
+                let exprIndex = model.exprIndex()
+                if exprIndex != self.exprIndex { self.exprIndex = exprIndex }
+            case "expr_format_gallery_panel_index":
+                let exprFormatGalleryPanelIndex = model.exprFormatGalleryPanelIndex()
+                if exprFormatGalleryPanelIndex != self.exprFormatGalleryPanelIndex { self.exprFormatGalleryPanelIndex = exprFormatGalleryPanelIndex }
             case "expr_tile_score_index":
                 let exprTileScoreIndex = model.exprTileScoreIndex()
                 if exprTileScoreIndex != self.exprTileScoreIndex { self.exprTileScoreIndex = exprTileScoreIndex }
@@ -208,6 +225,9 @@ final class GalleryStore {
             case "expr_word_len":
                 let exprWordLen = model.exprWordLen()
                 if exprWordLen != self.exprWordLen { self.exprWordLen = exprWordLen }
+            case "expr_strict_on":
+                let exprStrictOn = model.exprStrictOn()
+                if exprStrictOn != self.exprStrictOn { self.exprStrictOn = exprStrictOn }
             case "expr_strict_open":
                 let exprStrictOpen = model.exprStrictOpen()
                 if exprStrictOpen != self.exprStrictOpen { self.exprStrictOpen = exprStrictOpen }
@@ -656,6 +676,63 @@ struct GalleryScreen: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Looked")
                     .accessibilityAddTraits(.isButton)
+                Text("Components with children")
+                    .font(Tokens.label)
+                    .foregroundStyle(Tokens.muted)
+                    .tracking(Tokens.labelTracking)
+                    .textCase(.uppercase)
+                GalleryPanel(
+                    store: store,
+                    heading: translate(key: "gallery:panel"),
+                    symbol: "star.fill",
+                    tag: "gallery-panel",
+                    tap: { store.model.show() },
+                    open: store.on,
+                    aside: {
+                        Text(store.summary)
+                            .font(Tokens.label)
+                            .tracking(Tokens.labelTracking)
+                    },
+                    content: {
+                        Text(store.name)
+                        if store.on {
+                            Button("In a panel") {
+                                store.model.show()
+                            }
+                                .buttonStyle(.borderedProminent)
+                        } else {
+                            Button("In a panel") {
+                                store.model.show()
+                            }
+                                .buttonStyle(.borderless)
+                        }
+                    }
+                )
+                GalleryPanel2(
+                    store: store,
+                    heading: store.summary,
+                    symbol: "heart.fill",
+                    tag: "gallery-panel-plain",
+                    tap: { store.model.dismiss() },
+                    open: store.exprOn,
+                    content: {
+                        Text("Without an aside")
+                    }
+                )
+                ForEach(Array(store.words.enumerated()), id: \.offset) { index, word in
+                    GalleryPanel3(
+                        store: store,
+                        heading: word,
+                        symbol: "globe",
+                        tag: word,
+                        tap: { store.model.remove(index: UInt32(index)) },
+                        open: (store.exprIndex.indices.contains(index) ? store.exprIndex[index] : false),
+                        content: {
+                            Text(word)
+                                .accessibilityIdentifier((store.exprFormatGalleryPanelIndex.indices.contains(index) ? store.exprFormatGalleryPanelIndex[index] : ""))
+                        }
+                    )
+                }
                 Text("Rows of records")
                     .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
@@ -743,6 +820,18 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 16)
                     }
                 }
+                GallerySheet(
+                    store: store,
+                    shown: store.exprStrictOn,
+                    heading: translate(key: "gallery:sheet"),
+                    content: {
+                        Button("Close") {
+                            store.model.dismiss()
+                        }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("gallery-sheet-close")
+                    }
+                )
                 if store.exprStrictOpen {
                     ZStack {
                         Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
@@ -769,5 +858,216 @@ struct GalleryScreen: View {
                 onTick: { store.model.tick() }
             )
             .navigationBarBackButtonHidden(true) // back: store.model.back()
+    }
+}
+
+/// The `Panel` component, as GalleryScreen uses it.
+private struct GalleryPanel<AsideContent: View, Content: View>: View {
+    var store: GalleryStore
+    var heading: String
+    var symbol: String
+    var tag: String
+    var tap: () -> Void
+    var open: Bool
+    var aside: AsideContent
+    var content: Content
+
+    init(store: GalleryStore, heading: String, symbol: String, tag: String, tap: @escaping () -> Void, open: Bool, @ViewBuilder aside: () -> AsideContent, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.symbol = symbol
+        self.tag = tag
+        self.tap = tap
+        self.open = open
+        self.aside = aside()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 16))
+                        .foregroundStyle(Tokens.accent)
+                        .accessibilityHidden(true)
+                    Text(heading)
+                        .font(Tokens.label)
+                        .foregroundStyle(Tokens.accent)
+                        .tracking(Tokens.labelTracking)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .padding(0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { tap() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(tag)
+            aside
+            if open {
+                VStack(alignment: .leading, spacing: 8) {
+                    content
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+    }
+}
+
+/// The `Panel` component, as GalleryScreen uses it.
+private struct GalleryPanel2<Content: View>: View {
+    var store: GalleryStore
+    var heading: String
+    var symbol: String
+    var tag: String
+    var tap: () -> Void
+    var open: Bool
+    var content: Content
+
+    init(store: GalleryStore, heading: String, symbol: String, tag: String, tap: @escaping () -> Void, open: Bool, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.symbol = symbol
+        self.tag = tag
+        self.tap = tap
+        self.open = open
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 16))
+                        .foregroundStyle(Tokens.accent)
+                        .accessibilityHidden(true)
+                    Text(heading)
+                        .font(Tokens.label)
+                        .foregroundStyle(Tokens.accent)
+                        .tracking(Tokens.labelTracking)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .padding(0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { tap() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(tag)
+            if open {
+                VStack(alignment: .leading, spacing: 8) {
+                    content
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+    }
+}
+
+/// The `Panel` component, as GalleryScreen uses it.
+private struct GalleryPanel3<Content: View>: View {
+    var store: GalleryStore
+    var heading: String
+    var symbol: String
+    var tag: String
+    var tap: () -> Void
+    var open: Bool
+    var content: Content
+
+    init(store: GalleryStore, heading: String, symbol: String, tag: String, tap: @escaping () -> Void, open: Bool, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.symbol = symbol
+        self.tag = tag
+        self.tap = tap
+        self.open = open
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 16))
+                        .foregroundStyle(Tokens.muted)
+                        .accessibilityHidden(true)
+                    Text(heading)
+                        .font(Tokens.label)
+                        .foregroundStyle(Tokens.muted)
+                        .tracking(Tokens.labelTracking)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .padding(0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { tap() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(tag)
+            if open {
+                VStack(alignment: .leading, spacing: 8) {
+                    content
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+    }
+}
+
+/// The `Sheet` component, as GalleryScreen uses it.
+private struct GallerySheet<Content: View>: View {
+    var store: GalleryStore
+    var shown: Bool
+    var heading: String
+    var content: Content
+
+    init(store: GalleryStore, shown: Bool, heading: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.shown = shown
+        self.heading = heading
+        self.content = content()
+    }
+
+    var body: some View {
+        if shown {
+            ZStack {
+                Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { store.model.dismiss() }
+                VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(heading)
+                        content
+                    }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                }
+                    .padding(.horizontal, 20)
+            }
+        }
     }
 }
