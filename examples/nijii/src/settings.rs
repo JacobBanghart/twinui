@@ -226,3 +226,62 @@ twinui::screen! {
 
 /// The build number (twinui.toml `build`, nijii's version.json).
 const BUILD: u32 = 13;
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use super::{SettingsModel, SettingsObserver};
+    use crate::contacts::{ContactsModel, ContactsObserver};
+
+    /// A store as the generated ones are: told the names, it reads them back from the model.
+    #[derive(Default)]
+    struct Store {
+        model: Mutex<Option<Arc<SettingsModel>>>,
+        told: Mutex<Vec<Vec<String>>>,
+    }
+    impl SettingsObserver for Store {
+        fn changed(&self, names: Vec<String>) {
+            if let Some(model) = self.model.lock().unwrap().clone() {
+                let _ = model.version();
+            }
+            self.told.lock().unwrap().push(names);
+        }
+    }
+    #[derive(Default)]
+    struct Told(Mutex<Vec<Vec<String>>>);
+    impl ContactsObserver for Told {
+        fn changed(&self, names: Vec<String>) {
+            self.0.lock().unwrap().push(names);
+        }
+    }
+
+    /// Settings chooses a language in its own action: the other screens are told to re-read
+    /// what they show (the count is words), and Settings only by its action's own change: told
+    /// while its state is locked, a store that reads back would wait on itself.
+    #[test]
+    fn a_language_chosen_in_an_action_refreshes_every_screen() {
+        // A debuggable build offers every locale of the catalog.
+        twinui::platform::platform_started(std::env::temp_dir().display().to_string(), "en-US".into(), false, 0, true);
+        twinui::i18n::install(crate::CATALOG);
+        let settings = SettingsModel::shared();
+        let contacts = ContactsModel::shared();
+        let store = Arc::new(Store::default());
+        *store.model.lock().unwrap() = Some(settings.clone());
+        settings.observe(store.clone());
+        let told = Arc::new(Told::default());
+        contacts.observe(told.clone());
+
+        settings.choose_spanish();
+        assert_eq!(twinui::i18n::language(), "es");
+        let contacts_told = told.0.lock().unwrap().clone();
+        assert_eq!(contacts_told.len(), 1, "{contacts_told:?}");
+        assert!(contacts_told[0].contains(&"t_common_n_contacts".to_string()), "{contacts_told:?}");
+        let settings_told = store.told.lock().unwrap().clone();
+        assert_eq!(settings_told.len(), 1, "only the action's own change: {settings_told:?}");
+        assert!(settings_told[0].contains(&"language_is_es".to_string()), "{settings_told:?}");
+
+        settings.choose_english();
+        assert_eq!(twinui::i18n::language(), "en");
+    }
+}
