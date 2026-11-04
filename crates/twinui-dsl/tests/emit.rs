@@ -476,3 +476,171 @@ fn split_screens_are_the_whole_screens_cut_up() {
     }
     assert!(pieces > 50, "nijii's screens split into {pieces} pieces");
 }
+
+/// A screen with one component that takes children, used twice and inside a row.
+fn sections_screen() -> twinui_dsl::Screen {
+    twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { open: String, name: String, notes: Vec<Note> }
+            struct Note { words: String, done: bool }
+            impl S {
+                fn toggle_a(&mut self) {}
+                fn toggle_b(&mut self) {}
+                fn tick(&mut self, index: u32) {}
+            }
+            component Section(heading, tag, tap, shown) {
+                Card(padding: 0, spacing: 0) {
+                    Card(action: tap, id: tag, padding: 16) {
+                        Row(spacing: 8) {
+                            Icon("person.fill", size: 16, decorative: true)
+                            Text(heading, weight: bold)
+                        }
+                    }
+                    if shown {
+                        Column(padding: 16) { children }
+                    }
+                }
+            }
+            view {
+                Column {
+                    Section(heading: t("s:a"), tag: "section-a", tap: toggle_a, shown: open == "a") {
+                        Text(name)
+                    }
+                    Section(heading: "B", tag: "section-b", tap: toggle_b, shown: open == "b") {
+                        Text("Bee")
+                        for note, index in notes {
+                            Section(heading: note.words, tag: "note", tap: tick(index), shown: note.done) {
+                                Text(note.words)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap()
+}
+
+fn emit_both(screen: &twinui_dsl::Screen) -> (String, String) {
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    (twinui_dsl::kotlin::emit(screen, &options), twinui_dsl::swift::emit(screen))
+}
+
+#[test]
+fn a_component_with_children_is_a_function_of_its_own() {
+    let (kotlin, swift) = emit_both(&sections_screen());
+    // One composable for the uses whose words are passed (a translation, a row's field), one for
+    // "B": a literal Text is a localized key in SwiftUI and a String isn't, so it stays written in.
+    assert!(kotlin.contains("private fun ColumnScope.SSection(\n    store: SStore,\n    heading: String,\n    tag: String,\n    tap: () -> Unit,\n    shown: Boolean,\n    content: @Composable ColumnScope.() -> Unit,\n) {"), "{kotlin}");
+    assert!(kotlin.contains("private fun ColumnScope.SSection2(") && !kotlin.contains("SSection3"), "{kotlin}");
+    assert_eq!(kotlin.matches("SSection(\n").count(), 3, "defined once, called twice: {kotlin}");
+    for passed in ["heading = translate(\"s:a\"),", "tap = { store.model.toggleA() },", "shown = store.openIsA,", "heading = note.words,", "tap = { store.model.tick(index.toUInt()) },", "shown = note.done,"] {
+        assert!(kotlin.contains(passed), "{passed} in {kotlin}");
+    }
+    for inside in [".testTag(tag)", ".clickable(role = Role.Button) { tap() }", "if (shown) {", "text = heading,", "content()"] {
+        assert!(kotlin.contains(inside), "{inside} in {kotlin}");
+    }
+    assert!(swift.contains("private struct SSection<Content: View>: View {"), "{swift}");
+    assert!(swift.contains("init(store: SStore, heading: String, tag: String, tap: @escaping () -> Void, shown: Bool, @ViewBuilder content: () -> Content) {"), "{swift}");
+    for inside in [".accessibilityIdentifier(tag)", ".onTapGesture { tap() }", "if shown {", "Text(heading)", "self.content = content()"] {
+        assert!(swift.contains(inside), "{inside} in {swift}");
+    }
+    assert!(swift.contains("shown: note.done,\n") && swift.contains("content: {\n"), "{swift}");
+}
+
+#[test]
+fn named_and_optional_slots() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { shown: bool, name: String }
+            impl S { fn dismiss(&mut self) {} }
+            component Dialog(title, open, top, foot?) {
+                Modal(shown: open, on_dismiss: dismiss) {
+                    Card {
+                        top
+                        Text(title)
+                        children
+                        foot
+                    }
+                }
+            }
+            view {
+                Column {
+                    Text(name)
+                    Dialog(title: t("d:a"), open: shown) {
+                        top { Icon("xmark", size: 12, decorative: true) }
+                        Button("OK", action: dismiss)
+                        foot { Text(name) }
+                    }
+                    Dialog(title: t("d:b"), open: !shown) {
+                        top { Text(name) }
+                        Button("OK", action: dismiss)
+                    }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let (kotlin, swift) = emit_both(&screen);
+    // Named slots in the parameters' order, then `children` (Compose's trailing lambda).
+    assert!(kotlin.contains("    top: @Composable ColumnScope.() -> Unit,\n    foot: @Composable ColumnScope.() -> Unit,\n    content: @Composable ColumnScope.() -> Unit,\n"), "{kotlin}");
+    assert!(kotlin.contains("private fun ColumnScope.SDialog2(") && kotlin.contains("if (open) {"), "without foot, another: {kotlin}");
+    assert!(kotlin.matches("foot()").count() == 1, "{kotlin}");
+    assert!(swift.contains("private struct SDialog<TopContent: View, FootContent: View, Content: View>: View {"), "{swift}");
+    // The Modal's in the overlay, as a Modal is; nothing where it sits in the layout.
+    let overlay = &swift[swift.find(".overlay {").expect("an overlay")..];
+    assert!(overlay.contains("SDialog(") && overlay.contains("SDialog2("), "{swift}");
+    let layout = &swift[..swift.find(".overlay {").unwrap()];
+    assert!(!layout.contains("SDialog"), "{swift}");
+}
+
+#[test]
+fn a_slot_in_a_row_is_written_in_place() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { name: String }
+            component Line(title) { Row(spacing: 4) { Text(title) children } }
+            view { Column { Line(title: name) { Text(name) } } }
+        },
+        None,
+    )
+    .unwrap();
+    let (kotlin, swift) = emit_both(&screen);
+    // A row's first Text fills it: what fills depends on the children, so it's laid out inline.
+    assert!(!kotlin.contains("SLine") && !swift.contains("SLine"), "{kotlin}");
+    assert_eq!(kotlin.matches("Modifier.weight(1f)").count(), 1, "{kotlin}");
+}
+
+#[test]
+fn a_component_with_children_at_the_root_gets_the_screens_modifier() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { name: String }
+            component Page(title) { Column(padding: 8) { Text(title) children } }
+            view { Page(title: name) { Text(name) } }
+        },
+        None,
+    )
+    .unwrap();
+    let (kotlin, _) = emit_both(&screen);
+    assert!(kotlin.contains("private fun SPage(\n    store: SStore,\n    modifier: Modifier,"), "{kotlin}");
+    assert!(kotlin.contains("        modifier = modifier,\n"), "{kotlin}");
+    assert!(kotlin.contains("modifier = modifier.fillMaxSize()"), "{kotlin}");
+}
+
+#[test]
+fn big_children_are_split_inside_the_content() {
+    twinui_dsl::kotlin::split_at(8);
+    twinui_dsl::swift::split_at(8);
+    let (kotlin, swift) = emit_both(&sections_screen());
+    twinui_dsl::kotlin::split_at(usize::MAX);
+    twinui_dsl::swift::split_at(usize::MAX);
+    // The component's own body stays whole (a piece of it would need its parameters); the
+    // children passed it are the screen's, and split as anywhere else.
+    let function = &kotlin[kotlin.find("private fun ColumnScope.SSection(").unwrap()..];
+    let function = &function[..function.find("\n}\n").unwrap()];
+    assert!(!function.contains("Part"), "{kotlin}");
+    assert!(kotlin.contains("private fun ColumnScope.SPart") && swift.contains("private struct SPart"), "{kotlin}");
+}
