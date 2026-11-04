@@ -85,32 +85,33 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 
 ### Elements
 
-| Element | Arguments | SwiftUI | Compose |
-|---|---|---|---|
-| `Column` | `spacing`, `padding` | `VStack` | `Column` |
-| `Scroll` | `spacing`, `padding` | `ScrollView` + `VStack` | `Column` + `verticalScroll` |
-| `Row` | `spacing`, `align: center` (children at natural width, centered) | `HStack` | `Row` |
-| `Stack` | `align: center\|top_start\|top_end\|bottom_start\|bottom_end`; children layered (a badge over a picture) | `ZStack` | `Box` |
-| `Text` | `"literal"` or a binding; `style: title\|headline\|body\|caption`, `weight`, `upper: true`, `lines`, `tracking`, `align: center` | `Text` | `Text` |
-| `Card` | `padding` (or `padding_x`/`padding_y`), `spacing`, `radius`, `border_width`, `size` (a fixed square, contents centred), `action` (tappable, read as one element) | `VStack` + rounded border | `Column` + border, `clickable` |
-| `for x in items { }` | a `Vec<String>` or `Vec` of records field; children per item (not lazy) | `ForEach` | `forEach` |
-| `Icon` | an SF Symbols name (30 mapped to Material), `size`, `color`, `label` or `decorative: true` | `Image(systemName:)` | `Icon` (material-icons-core) |
-| `if c { } else { }` | a bool field or `&self -> bool` method, `!` to negate | `if` | `if` |
-| `TextField` | String field; `placeholder`, `on_submit: action` | `TextField` | `OutlinedTextField` |
-| `Button` | `"title"`; `action: f` or `f(index)`; `style: prominent\|plain\|destructive`; `label` | `Button` | `Button` / `TextButton` |
-| `Toggle` | `"title"`; `bind: bool_field` | `Toggle` | toggleable `Row` + `Switch` |
-| `List` | `Vec<String>` field; `\|item, index\|`; `padding`; an optional `header(spacing) { … }` that scrolls with the rows; a row | `List` + `ForEach` | `LazyColumn` |
-| `Canvas` | `shader`, `uniforms`, `animate` (bool field/method: draw every frame only while true; otherwise once per change), `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
-| `Image` | `asset: "file.png"` (from the crate's `assets/`), `label` or `decorative: true`, `size`, `shape: square\|rounded\|circle` | `Image` (asset catalog) | `Image` + `painterResource` |
-| `Divider` | `color`; a hairline rule (down a Row) | `Divider` | `HorizontalDivider` / `VerticalDivider` |
-| `Spacer` | `size` (a fixed gap, number or spacing token); without it, takes the free space | `Spacer` / clear frame | `Spacer` |
-| `Native` | `"Name"`, then any `param: value`: state (any field or `&self` method), `bind(field)`, an action, a string or a number | the app's `struct Name: View` (its `ios/`) | the app's `@Composable fun Name` (its `android/kotlin/`) |
+Every element, every attribute it takes, `if`, `for`, expressions and components are in
+[docs/reference/elements.md](docs/reference/elements.md). It's generated from the checker, so
+it's complete and current (the editor shows the same words when hovering a view). The
+elements: Column, Row, Stack, Flow, Scroll, Card, Modal, Text, TextField, Button, Toggle, List,
+Canvas, Image, Photo, Icon, Progress, Spacer, Divider and Native.
 
-A screen can declare `component Name(param, …) { … }` pieces between its impl and its view; a
-use (`Name(param: value, …)`) is expanded inline with the arguments in place of the parameters.
+A screen can declare `component Name(param, …) { … }` pieces between its impl and its view, used
+as `Name(param: value, …)`. A component takes children where its body says `children`, and a
+parameter written alone in its body is a named slot:
 
-Components every screen in a crate can use go in its `src/components.rs`, inside
-`twinui::components! { … }` (the macro and the CLI read it, as they do theme.toml).
+```rust
+component Section(heading, open) {
+    Card(padding: 0) {
+        Text(heading, style: title)
+        if open { Column(padding: lg) { children } }
+    }
+}
+
+Section(heading: t("profile:medical"), open: expanded == "medical") {
+    ProfileField(…)    // the screen's own fields, actions and rows
+}
+```
+
+A use of a component with children becomes a function of its own, a `@Composable` with content
+lambdas and a SwiftUI View generic over its content. Components every screen in a crate can use
+go in `twinui::components! { … }` in its `src/components.rs`, a module of the crate
+(`mod components;`).
 
 Words for people can be `t("ns:key")` instead of a literal (Text, Button titles and labels,
 TextField placeholders, Toggle titles, Icon and Image labels): the generated views show
