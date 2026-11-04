@@ -75,9 +75,17 @@ struct ContactScreen: View {
     var store: ContactStore = .shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ContactPart3(store: store)
-            VStack(alignment: .leading, spacing: 12) {
+        ContactOnboardingStep(
+            store: store,
+            heading: translate(key: "onboarding:contact.title"),
+            dots: {
+                VStack(alignment: .leading, spacing: 0) {
+                    ContactPart2(store: store)
+                    Color.clear.frame(height: 32)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            },
+            footer: {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "onboarding:contact.skip"))
                         .font(Tokens.body)
@@ -109,6 +117,71 @@ struct ContactScreen: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("onboarding-contact-continue")
+            },
+            content: {
+                Text(translate(key: "onboarding:contact.subtitle"))
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.bodyTracking)
+                Color.clear.frame(height: 32)
+                ContactPart3(store: store)
+                Color.clear.frame(height: 24)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "onboarding:contact.infoBox.title"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 8)
+                    Text(translate(key: "onboarding:contact.infoBox.body"))
+                        .font(Tokens.info)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.infoTracking)
+                }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                Color.clear.frame(height: 20)
+            }
+        )
+    }
+}
+
+/// The `OnboardingStep` component, as ContactScreen uses it.
+private struct ContactOnboardingStep<DotsContent: View, FooterContent: View, Content: View>: View {
+    var store: ContactStore
+    var heading: String
+    var dots: DotsContent
+    var footer: FooterContent
+    var content: Content
+
+    init(store: ContactStore, heading: String, @ViewBuilder dots: () -> DotsContent, @ViewBuilder footer: () -> FooterContent, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.dots = dots()
+        self.footer = footer()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 20)
+                    dots
+                    Text(heading)
+                        .font(Tokens.title)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.titleTracking)
+                    Color.clear.frame(height: 8)
+                    content
+                }
+                    .padding(.horizontal, 24).padding(.vertical, 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+                .background(Tokens.background)
+            VStack(alignment: .leading, spacing: 12) {
+                footer
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -119,7 +192,7 @@ struct ContactScreen: View {
 }
 
 /// ContactScreen's piece.
-private struct ContactPart1: View {
+private struct ContactPart2: View {
     var store: ContactStore
 
     var body: some View {
@@ -175,7 +248,7 @@ private struct ContactPart1: View {
 }
 
 /// ContactScreen's piece with `onboarding-contact-name`.
-private struct ContactPart2: View {
+private struct ContactPart3: View {
     var store: ContactStore
 
     var body: some View {
@@ -240,54 +313,5 @@ private struct ContactPart2: View {
             }
         }
             .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// ContactScreen's piece with `onboarding-contact-name`.
-private struct ContactPart3: View {
-    var store: ContactStore
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: 20)
-                VStack(alignment: .leading, spacing: 0) {
-                    ContactPart1(store: store)
-                    Color.clear.frame(height: 32)
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(translate(key: "onboarding:contact.title"))
-                    .font(Tokens.title)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.titleTracking)
-                Color.clear.frame(height: 8)
-                Text(translate(key: "onboarding:contact.subtitle"))
-                    .font(Tokens.body)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.bodyTracking)
-                Color.clear.frame(height: 32)
-                ContactPart2(store: store)
-                Color.clear.frame(height: 24)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "onboarding:contact.infoBox.title"))
-                        .font(Tokens.bodyBold)
-                        .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
-                    Color.clear.frame(height: 8)
-                    Text(translate(key: "onboarding:contact.infoBox.body"))
-                        .font(Tokens.info)
-                        .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.infoTracking)
-                }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                Color.clear.frame(height: 20)
-            }
-                .padding(.horizontal, 24).padding(.vertical, 0)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .background(Tokens.background)
     }
 }

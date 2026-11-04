@@ -582,10 +582,15 @@ private fun RowScope.ReadoutPart3(store: ReadoutStore) {
     }
 }
 
-/** ReadoutScreen's piece. */
+/** The `Section` component, as ReadoutScreen uses it. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
+private fun ColumnScope.ReadoutSection(
+    store: ReadoutStore,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    heading: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -596,39 +601,19 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Filled.Schedule,
+                imageVector = symbol,
                 contentDescription = null,
                 tint = Tokens.primary,
                 modifier = Modifier.size(14.dp),
             )
             Text(
-                text = translate("readout:sections.location.title").uppercase(),
+                text = heading.uppercase(),
                 style = Tokens.section,
                 color = Tokens.primary,
                 modifier = Modifier.weight(1f),
             )
         }
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = translate("readout:sections.location.time").uppercase(),
-                style = Tokens.infoLabel,
-                color = Tokens.textSecondary,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = store.lastSeenText,
-                style = Tokens.modalText,
-                color = Tokens.text,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(8.dp))
-        }
+        content()
     }
 }
 
@@ -636,266 +621,66 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Visibility,
-                contentDescription = null,
-                tint = Tokens.primary,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = translate("readout:sections.appearance.title").uppercase(),
-                style = Tokens.section,
-                color = Tokens.primary,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (!store.exprChipsIsEmpty) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                store.chips.forEach { chip ->
-                    Column(
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+    ReadoutSection(
+        store = store,
+        symbol = Icons.Filled.Visibility,
+        heading = translate("readout:sections.appearance.title"),
+        content = {
+            if (!store.exprChipsIsEmpty) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    store.chips.forEach { chip ->
+                        Column(
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = chip.label,
+                                style = Tokens.small,
+                                color = Tokens.textSecondary,
+                            )
+                            Text(
+                                text = chip.value,
+                                style = Tokens.bodyBold,
+                                color = Tokens.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            if (store.needsVehicle) {
+                Spacer(Modifier.height(8.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.warningWash).border(1.dp, Tokens.warningBorder, RoundedCornerShape(12.dp)).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = chip.label,
-                            style = Tokens.small,
-                            color = Tokens.textSecondary,
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = Tokens.warning,
+                            modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = chip.value,
-                            style = Tokens.bodyBold,
-                            color = Tokens.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            text = store.vehicleNote,
+                            style = Tokens.field,
+                            color = Tokens.warningText,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
-        }
-        if (store.needsVehicle) {
-            Spacer(Modifier.height(8.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.warningWash).border(1.dp, Tokens.warningBorder, RoundedCornerShape(12.dp)).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Warning,
-                        contentDescription = null,
-                        tint = Tokens.warning,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = store.vehicleNote,
-                        style = Tokens.field,
-                        color = Tokens.warningText,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-        store.marks.forEach { row ->
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = row.label.uppercase(),
-                    style = Tokens.infoLabel,
-                    color = Tokens.textSecondary,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = row.value,
-                    style = Tokens.modalText,
-                    color = Tokens.text,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-/** ReadoutScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ReadoutPart6(store: ReadoutStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.LocalHospital,
-                contentDescription = null,
-                tint = Tokens.error,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = translate("readout:sections.medical.title").uppercase(),
-                style = Tokens.section,
-                color = Tokens.error,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        store.medical.forEach { row ->
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = row.label.uppercase(),
-                    style = Tokens.infoLabel,
-                    color = Tokens.textSecondary,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = row.value,
-                    style = Tokens.modalText,
-                    color = Tokens.text,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-/** ReadoutScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.ChatBubble,
-                contentDescription = null,
-                tint = Tokens.primary,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = translate("readout:sections.communication.title").uppercase(),
-                style = Tokens.section,
-                color = Tokens.primary,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        store.communication.forEach { row ->
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = row.label.uppercase(),
-                    style = Tokens.infoLabel,
-                    color = Tokens.textSecondary,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = row.value,
-                    style = Tokens.modalText,
-                    color = Tokens.text,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-/** ReadoutScreen's piece with `readout-medicalert-hotline`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.LocationOn,
-                contentDescription = null,
-                tint = Tokens.primary,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = translate("readout:sections.devices.title").uppercase(),
-                style = Tokens.section,
-                color = Tokens.primary,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        store.devices.forEach { row ->
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = row.label.uppercase(),
-                    style = Tokens.infoLabel,
-                    color = Tokens.textSecondary,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = row.value,
-                    style = Tokens.modalText,
-                    color = Tokens.text,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-        if (store.hasHotline) {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("readout-medicalert-hotline").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.callHotline() }.padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
+            store.marks.forEach { row ->
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -903,13 +688,13 @@ private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
                     HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = translate("readout:sections.devices.medicAlertHotline").uppercase(),
+                        text = row.label.uppercase(),
                         style = Tokens.infoLabel,
                         color = Tokens.textSecondary,
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = store.hotline,
+                        text = row.value,
                         style = Tokens.modalText,
                         color = Tokens.text,
                         maxLines = 4,
@@ -918,7 +703,141 @@ private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
                     Spacer(Modifier.height(8.dp))
                 }
             }
+        },
+    )
+}
+
+/** The `Section` component, as ReadoutScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ReadoutSection2(
+    store: ReadoutStore,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    heading: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = symbol,
+                contentDescription = null,
+                tint = Tokens.error,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = heading.uppercase(),
+                style = Tokens.section,
+                color = Tokens.error,
+                modifier = Modifier.weight(1f),
+            )
         }
+        content()
+    }
+}
+
+/** ReadoutScreen's piece with `readout-medicalert-hotline`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
+    ReadoutSection(
+        store = store,
+        symbol = Icons.Filled.LocationOn,
+        heading = translate("readout:sections.devices.title"),
+        content = {
+            store.devices.forEach { row ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = row.label.uppercase(),
+                        style = Tokens.infoLabel,
+                        color = Tokens.textSecondary,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = row.value,
+                        style = Tokens.modalText,
+                        color = Tokens.text,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+            if (store.hasHotline) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().testTag("readout-medicalert-hotline").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.callHotline() }.padding(0.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = translate("readout:sections.devices.medicAlertHotline").uppercase(),
+                            style = Tokens.infoLabel,
+                            color = Tokens.textSecondary,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = store.hotline,
+                            style = Tokens.modalText,
+                            color = Tokens.text,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** The `Section` component, as ReadoutScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ReadoutSection3(
+    store: ReadoutStore,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    heading: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = symbol,
+                contentDescription = null,
+                tint = Tokens.success,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = heading.uppercase(),
+                style = Tokens.section,
+                color = Tokens.success,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        content()
     }
 }
 
@@ -1156,7 +1075,34 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             }
         }
         if (store.exprLastSeenIsSome) {
-            ReadoutPart4(store)
+            ReadoutSection(
+                store = store,
+                symbol = Icons.Filled.Schedule,
+                heading = translate("readout:sections.location.title"),
+                content = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = translate("readout:sections.location.time").uppercase(),
+                            style = Tokens.infoLabel,
+                            color = Tokens.textSecondary,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = store.lastSeenText,
+                            style = Tokens.modalText,
+                            color = Tokens.text,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
+                },
+            )
         }
         if (store.exprChipsIsEmptyMarksIsEmpty) {
             ReadoutPart5(store)
@@ -1185,39 +1131,81 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             }
         }
         if (!store.exprMedicalIsEmpty) {
-            ReadoutPart6(store)
+            ReadoutSection2(
+                store = store,
+                symbol = Icons.Filled.LocalHospital,
+                heading = translate("readout:sections.medical.title"),
+                content = {
+                    store.medical.forEach { row ->
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                        ) {
+                            HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = row.label.uppercase(),
+                                style = Tokens.infoLabel,
+                                color = Tokens.textSecondary,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = row.value,
+                                style = Tokens.modalText,
+                                color = Tokens.text,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                    }
+                },
+            )
         }
         if (!store.exprCommunicationIsEmpty) {
-            ReadoutPart7(store)
+            ReadoutSection(
+                store = store,
+                symbol = Icons.Filled.ChatBubble,
+                heading = translate("readout:sections.communication.title"),
+                content = {
+                    store.communication.forEach { row ->
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                        ) {
+                            HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = row.label.uppercase(),
+                                style = Tokens.infoLabel,
+                                color = Tokens.textSecondary,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = row.value,
+                                style = Tokens.modalText,
+                                color = Tokens.text,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                    }
+                },
+            )
         }
         if (store.exprDevicesIsEmptySelfHasHotline) {
-            ReadoutPart8(store)
+            ReadoutPart7(store)
         }
         if (!store.exprContactsIsEmpty) {
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Phone,
-                        contentDescription = null,
-                        tint = Tokens.success,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = translate("readout:contacts.title").uppercase(),
-                        style = Tokens.section,
-                        color = Tokens.success,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                ReadoutPart9(store)
-            }
+            ReadoutSection3(
+                store = store,
+                symbol = Icons.Filled.Phone,
+                heading = translate("readout:contacts.title"),
+                content = {
+                    ReadoutPart9(store)
+                },
+            )
         }
         ReadoutPart10(store)
         Column(

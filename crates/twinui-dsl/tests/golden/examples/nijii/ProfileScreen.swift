@@ -247,11 +247,11 @@ struct ProfileScreen: View {
                     ProfilePart2(store: store)
                     ProfilePart7(store: store)
                     Color.clear.frame(height: 12)
+                    ProfilePart10(store: store)
+                    Color.clear.frame(height: 12)
                     ProfilePart11(store: store)
                     Color.clear.frame(height: 12)
-                    ProfilePart13(store: store)
-                    Color.clear.frame(height: 12)
-                    ProfilePart15(store: store)
+                    ProfilePart12(store: store)
                     Color.clear.frame(height: 12)
                     Color.clear.frame(height: 40)
                 }
@@ -386,8 +386,84 @@ private struct ProfilePart2: View {
     }
 }
 
+/// The `Section` component, as ProfileScreen uses it.
+private struct ProfileSection<Content: View>: View {
+    var store: ProfileStore
+    var symbol: String
+    var heading: String
+    var tag: String
+    var tap: () -> Void
+    var open: Bool
+    var content: Content
+
+    init(store: ProfileStore, symbol: String, heading: String, tag: String, tap: @escaping () -> Void, open: Bool, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.symbol = symbol
+        self.heading = heading
+        self.tag = tag
+        self.tap = tap
+        self.open = open
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .center, spacing: 8) {
+                        Image(systemName: symbol)
+                            .font(.system(size: 16))
+                            .foregroundStyle(Tokens.primary)
+                            .accessibilityHidden(true)
+                    }
+                        .padding(0)
+                        .frame(width: 36, height: 36)
+                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                    Text(heading)
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if open {
+                        Image(systemName: "chevron.up")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Tokens.textSecondary)
+                            .accessibilityHidden(true)
+                    } else {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Tokens.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .onTapGesture { tap() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(tag)
+            if open {
+                VStack(alignment: .leading, spacing: 0) {
+                    content
+                }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+            .padding(0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+    }
+}
+
 /// ProfileScreen's piece with `profile-field-dateOfBirth`.
-private struct ProfilePart3: View {
+private struct ProfilePart4: View {
     var store: ProfileStore
 
     var body: some View {
@@ -442,7 +518,7 @@ private struct ProfilePart3: View {
 }
 
 /// ProfileScreen's piece with `profile-field-height`.
-private struct ProfilePart4: View {
+private struct ProfilePart5: View {
     var store: ProfileStore
 
     var body: some View {
@@ -492,7 +568,7 @@ private struct ProfilePart4: View {
 }
 
 /// ProfileScreen's piece with `profile-field-hairColor`.
-private struct ProfilePart5: View {
+private struct ProfilePart6: View {
     var store: ProfileStore
 
     var body: some View {
@@ -540,136 +616,86 @@ private struct ProfilePart5: View {
 }
 
 /// ProfileScreen's piece with `profile-field-name`.
-private struct ProfilePart6: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.name"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translate(key: "profile:fields.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.words)
-                    .padding(.horizontal, 12)
-                    .frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-name")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.nickname"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formNickname }, set: { store.model.setFormNickname(value: $0) }), prompt: Text(translate(key: "profile:fields.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.words)
-                    .padding(.horizontal, 12)
-                    .frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-nickname")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ProfilePart3(store: store)
-            ProfilePart4(store: store)
-            ProfilePart5(store: store)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.identifyingMarks"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.identifyingMarksHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), prompt: Text(translate(key: "profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-identifyingMarks")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// ProfileScreen's piece with `profile-section-personal`.
 private struct ProfilePart7: View {
     var store: ProfileStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 8) {
-                        Image(systemName: "person.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .padding(0)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                    Text(translate(key: "profile:sections.personal"))
+        ProfileSection(
+            store: store,
+            symbol: "person.fill",
+            heading: translate(key: "profile:sections.personal"),
+            tag: "profile-section-personal",
+            tap: { store.model.togglePersonal() },
+            open: store.expandedIsPersonal,
+            content: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.name"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if store.expandedIsPersonal {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    }
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translate(key: "profile:fields.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.words)
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-name")
+                    Color.clear.frame(height: 16)
                 }
-            }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.togglePersonal() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-section-personal")
-            if store.expandedIsPersonal {
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.nickname"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formNickname }, set: { store.model.setFormNickname(value: $0) }), prompt: Text(translate(key: "profile:fields.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.words)
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-nickname")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                ProfilePart4(store: store)
+                ProfilePart5(store: store)
                 ProfilePart6(store: store)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.identifyingMarks"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.identifyingMarksHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), prompt: Text(translate(key: "profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-identifyingMarks")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }
-            .padding(0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+        )
     }
 }
 
@@ -860,561 +886,411 @@ private struct ProfilePart10: View {
     var store: ProfileStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.medicalConditions"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), prompt: Text(translate(key: "profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-medicalConditions")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.medications"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), prompt: Text(translate(key: "profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-medications")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.allergies"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), prompt: Text(translate(key: "profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-allergies")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.cognitiveStatus"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.cognitiveStatusHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), prompt: Text(translate(key: "profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-cognitiveStatus")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.dominantHand"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.dominantHandHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                ProfilePart8(store: store)
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ProfilePart9(store: store)
-        }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// ProfileScreen's piece with `profile-section-medical`.
-private struct ProfilePart11: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 8) {
-                        Image(systemName: "cross.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .padding(0)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                    Text(translate(key: "profile:sections.medical"))
+        ProfileSection(
+            store: store,
+            symbol: "cross.fill",
+            heading: translate(key: "profile:sections.medical"),
+            tag: "profile-section-medical",
+            tap: { store.model.toggleMedical() },
+            open: store.expandedIsMedical,
+            content: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.medicalConditions"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if store.expandedIsMedical {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    }
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), prompt: Text(translate(key: "profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-medicalConditions")
+                    Color.clear.frame(height: 16)
                 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.medications"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), prompt: Text(translate(key: "profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-medications")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.allergies"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), prompt: Text(translate(key: "profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-allergies")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.cognitiveStatus"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.cognitiveStatusHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), prompt: Text(translate(key: "profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-cognitiveStatus")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.dominantHand"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.dominantHandHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    ProfilePart8(store: store)
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                ProfilePart9(store: store)
             }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.toggleMedical() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-section-medical")
-            if store.expandedIsMedical {
-                ProfilePart10(store: store)
-            }
-        }
-            .padding(0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+        )
     }
 }
 
 /// ProfileScreen's piece with `profile-field-communicationPreference`.
-private struct ProfilePart12: View {
+private struct ProfilePart11: View {
     var store: ProfileStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.communicationPreference"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), prompt: Text(translate(key: "profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-communicationPreference")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.escalationSigns"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.escalationSignsHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), prompt: Text(translate(key: "profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-escalationSigns")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.deescalationTechniques"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.deescalationTechniquesHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), prompt: Text(translate(key: "profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-deescalationTechniques")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.approachGuidance"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), prompt: Text(translate(key: "profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-approachGuidance")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.likes"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.likesHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), prompt: Text(translate(key: "profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-likes")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.dislikesTriggers"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.dislikesTriggersHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), prompt: Text(translate(key: "profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-dislikesTriggers")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.safeWord"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.safeWordHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formSafeWord }, set: { store.model.setFormSafeWord(value: $0) }), prompt: Text(translate(key: "profile:fields.safeWordPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-safeWord")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// ProfileScreen's piece with `profile-section-communication`.
-private struct ProfilePart13: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 8) {
-                        Image(systemName: "bubble.left.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .padding(0)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                    Text(translate(key: "profile:sections.communication"))
+        ProfileSection(
+            store: store,
+            symbol: "bubble.left.fill",
+            heading: translate(key: "profile:sections.communication"),
+            tag: "profile-section-communication",
+            tap: { store.model.toggleCommunication() },
+            open: store.expandedIsCommunication,
+            content: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.communicationPreference"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if store.expandedIsCommunication {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    }
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), prompt: Text(translate(key: "profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-communicationPreference")
+                    Color.clear.frame(height: 16)
                 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.escalationSigns"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.escalationSignsHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), prompt: Text(translate(key: "profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-escalationSigns")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.deescalationTechniques"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.deescalationTechniquesHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), prompt: Text(translate(key: "profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-deescalationTechniques")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.approachGuidance"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), prompt: Text(translate(key: "profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-approachGuidance")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.likes"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.likesHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), prompt: Text(translate(key: "profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-likes")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.dislikesTriggers"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.dislikesTriggersHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), prompt: Text(translate(key: "profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-dislikesTriggers")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.safeWord"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.safeWordHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formSafeWord }, set: { store.model.setFormSafeWord(value: $0) }), prompt: Text(translate(key: "profile:fields.safeWordPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-safeWord")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.toggleCommunication() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-section-communication")
-            if store.expandedIsCommunication {
-                ProfilePart12(store: store)
-            }
-        }
-            .padding(0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+        )
     }
 }
 
 /// ProfileScreen's piece with `profile-field-locativeDeviceInfo`.
-private struct ProfilePart14: View {
+private struct ProfilePart12: View {
     var store: ProfileStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.locativeDeviceInfo"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.locativeDeviceInfoHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), prompt: Text(translate(key: "profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-locativeDeviceInfo")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.idBracelets"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.idBraceletsHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), prompt: Text(translate(key: "profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-idBracelets")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.medicAlertId"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formMedicAlertId }, set: { store.model.setFormMedicAlertId(value: $0) }), prompt: Text(translate(key: "profile:fields.medicAlertIdPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .onChange(of: store.formMedicAlertId) { store.model.formatMedicAlertId() }
-                    .padding(.horizontal, 12)
-                    .frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-medicAlertId")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.medicAlertHotline"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.medicAlertHotlineHint"))
-                    .font(Tokens.caption)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
-                Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formMedicAlertHotline }, set: { store.model.setFormMedicAlertHotline(value: $0) }), prompt: Text(translate(key: "profile:fields.medicAlertHotlinePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .font(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .keyboardType(.phonePad)
-                    .onChange(of: store.formMedicAlertHotline) { store.model.formatHotline() }
-                    .padding(.horizontal, 12)
-                    .frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-field-medicAlertHotline")
-                Color.clear.frame(height: 16)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// ProfileScreen's piece with `profile-section-devices`.
-private struct ProfilePart15: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 8) {
-                        Image(systemName: "location.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .padding(0)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                    Text(translate(key: "profile:sections.devices"))
+        ProfileSection(
+            store: store,
+            symbol: "location.fill",
+            heading: translate(key: "profile:sections.devices"),
+            tag: "profile-section-devices",
+            tap: { store.model.toggleDevices() },
+            open: store.expandedIsDevices,
+            content: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.locativeDeviceInfo"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if store.expandedIsDevices {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    }
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.locativeDeviceInfoHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), prompt: Text(translate(key: "profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-locativeDeviceInfo")
+                    Color.clear.frame(height: 16)
                 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.idBracelets"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.idBraceletsHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), prompt: Text(translate(key: "profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-idBracelets")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.medicAlertId"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formMedicAlertId }, set: { store.model.setFormMedicAlertId(value: $0) }), prompt: Text(translate(key: "profile:fields.medicAlertIdPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .onChange(of: store.formMedicAlertId) { store.model.formatMedicAlertId() }
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-medicAlertId")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "profile:fields.medicAlertHotline"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.bodyBoldTracking)
+                    Color.clear.frame(height: 4)
+                    Text(translate(key: "profile:fields.medicAlertHotlineHint"))
+                        .font(Tokens.caption)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .tracking(Tokens.captionTracking)
+                    Color.clear.frame(height: 4)
+                    TextField("", text: Binding(get: { store.formMedicAlertHotline }, set: { store.model.setFormMedicAlertHotline(value: $0) }), prompt: Text(translate(key: "profile:fields.medicAlertHotlinePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .font(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .keyboardType(.phonePad)
+                        .onChange(of: store.formMedicAlertHotline) { store.model.formatHotline() }
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-field-medicAlertHotline")
+                    Color.clear.frame(height: 16)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.toggleDevices() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-section-devices")
-            if store.expandedIsDevices {
-                ProfilePart14(store: store)
-            }
-        }
-            .padding(0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+        )
     }
 }

@@ -279,40 +279,92 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
             EmergencyPart1(store)
         }
         EmergencyPart6(store)
-        if (store.exprModalFound) {
-            Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-                val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-                SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
-                Box(Modifier.fillMaxSize().background(Tokens.overlay).pointerInput(Unit) { detectTapGestures { } }.padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.semantics { testTagsAsResourceId = true }) {
-                        EmergencyPart7(store)
+        EmergencyDialog(
+            store = store,
+            shown = store.exprModalFound,
+            heading = translate("emergency:modal.found.title"),
+            message = translate("emergency:modal.found.message"),
+            top = {
+                Column(
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.successWash).border(1.dp, Tokens.successWash, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = Tokens.success,
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+            },
+            content = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().testTag("emergency-modal-found-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = translate("common:ok"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.onPrimary,
+                    )
+                }
+            },
+        )
+        EmergencyPart9(store)
+        EmergencyDialog2(
+            store = store,
+            shown = store.exprModalCatchUpWarningModal,
+            heading = store.catchUpTitle,
+            message = store.catchUpBody,
+            content = {
+                if (store.exprModalCatchUpExpired) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = translate("common:ok"),
+                            style = Tokens.bodyBold,
+                            color = Tokens.onPrimary,
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = translate("common:ok"),
+                            style = Tokens.bodyBold,
+                            color = Tokens.onPrimary,
+                        )
                     }
                 }
-            }
-        }
-        if (store.exprModalLeave) {
-            Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-                val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-                SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
-                Box(Modifier.fillMaxSize().background(Tokens.overlay).pointerInput(Unit) { detectTapGestures { } }.padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.semantics { testTagsAsResourceId = true }) {
-                        EmergencyPart8(store)
-                    }
+            },
+        )
+        EmergencyDialog2(
+            store = store,
+            shown = store.exprModalNoContactsModalSmsError,
+            heading = store.infoTitle,
+            message = store.infoMessage,
+            content = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().testTag("emergency-modal-info-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = translate("common:ok"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.onPrimary,
+                    )
                 }
-            }
-        }
-        if (store.exprModalCatchUpWarningModal) {
-            Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-                val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-                SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
-                Box(Modifier.fillMaxSize().background(Tokens.overlay).pointerInput(Unit) { detectTapGestures { } }.padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.semantics { testTagsAsResourceId = true }) {
-                        EmergencyPart9(store)
-                    }
-                }
-            }
-        }
-        EmergencyPart10(store)
+            },
+        )
     }
 }
 
@@ -846,175 +898,62 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
     }
 }
 
-/** EmergencyScreen's piece with `emergency-modal-found-ok`. */
+/** The `Dialog` component, as EmergencyScreen uses it. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.EmergencyPart7(store: EmergencyStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(16.dp)).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(
-            modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.successWash).border(1.dp, Tokens.successWash, RoundedCornerShape(9999.dp)).padding(0.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.CheckCircle,
-                contentDescription = null,
-                tint = Tokens.success,
-                modifier = Modifier.size(40.dp),
-            )
-        }
-        Text(
-            text = translate("emergency:modal.found.title"),
-            style = Tokens.title,
-            color = Tokens.text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = translate("emergency:modal.found.message"),
-            style = Tokens.modalText,
-            color = Tokens.textSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().testTag("emergency-modal-found-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = translate("common:ok"),
-                style = Tokens.bodyBold,
-                color = Tokens.onPrimary,
-            )
-        }
-    }
-}
-
-/** EmergencyScreen's piece with `emergency-modal-leave-stay`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(16.dp)).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = translate("emergency:modal.leave.title"),
-            style = Tokens.title,
-            color = Tokens.text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = translate("emergency:modal.leave.message"),
-            style = Tokens.modalText,
-            color = Tokens.textSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("emergency-modal-leave-stay").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("emergency:modal.leave.stay"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f).testTag("emergency-modal-leave-leave").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.leave() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("emergency:modal.leave.leave"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.onPrimary,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.testTag("emergency-modal-leave-end").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.end() }.padding(horizontal = 0.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = translate("emergency:modal.leave.end"),
-                style = Tokens.bodyBold,
-                color = Tokens.error,
-            )
-        }
-    }
-}
-
-/** EmergencyScreen's piece with `emergency-modal-catchup-ok`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.EmergencyPart9(store: EmergencyStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(16.dp)).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = store.catchUpTitle,
-            style = Tokens.title,
-            color = Tokens.text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = store.catchUpBody,
-            style = Tokens.modalText,
-            color = Tokens.textSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (store.exprModalCatchUpExpired) {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("common:ok"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.onPrimary,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("common:ok"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.onPrimary,
-                )
+private fun ColumnScope.EmergencyDialog(
+    store: EmergencyStore,
+    shown: Boolean,
+    heading: String,
+    message: String,
+    top: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (shown) {
+        Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
+            Box(Modifier.fillMaxSize().background(Tokens.overlay).pointerInput(Unit) { detectTapGestures { } }.padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+                Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.semantics { testTagsAsResourceId = true }) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(16.dp)).padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        top()
+                        Text(
+                            text = heading,
+                            style = Tokens.title,
+                            color = Tokens.text,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = message,
+                            style = Tokens.modalText,
+                            color = Tokens.textSecondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        content()
+                    }
+                }
             }
         }
     }
 }
 
-/** EmergencyScreen's piece with `emergency-modal-info-ok`. */
+/** The `Dialog` component, as EmergencyScreen uses it. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.EmergencyPart10(store: EmergencyStore) {
-    if (store.exprModalNoContactsModalSmsError) {
+private fun ColumnScope.EmergencyDialog2(
+    store: EmergencyStore,
+    shown: Boolean,
+    heading: String,
+    message: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (shown) {
         Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val window = (LocalView.current.parent as? DialogWindowProvider)?.window
             SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
@@ -1026,33 +965,75 @@ private fun ColumnScope.EmergencyPart10(store: EmergencyStore) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            text = store.infoTitle,
+                            text = heading,
                             style = Tokens.title,
                             color = Tokens.text,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            text = store.infoMessage,
+                            text = message,
                             style = Tokens.modalText,
                             color = Tokens.textSecondary,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Column(
-                            modifier = Modifier.fillMaxWidth().testTag("emergency-modal-info-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = translate("common:ok"),
-                                style = Tokens.bodyBold,
-                                color = Tokens.onPrimary,
-                            )
-                        }
+                        content()
                     }
                 }
             }
         }
     }
+}
+
+/** EmergencyScreen's piece with `emergency-modal-leave-stay`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.EmergencyPart9(store: EmergencyStore) {
+    EmergencyDialog2(
+        store = store,
+        shown = store.exprModalLeave,
+        heading = translate("emergency:modal.leave.title"),
+        message = translate("emergency:modal.leave.message"),
+        content = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).testTag("emergency-modal-leave-stay").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = translate("emergency:modal.leave.stay"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.text,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f).testTag("emergency-modal-leave-leave").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.leave() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = translate("emergency:modal.leave.leave"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.onPrimary,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.testTag("emergency-modal-leave-end").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.end() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                Text(
+                    text = translate("emergency:modal.leave.end"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.error,
+                )
+            }
+        },
+    )
 }
