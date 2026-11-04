@@ -90,16 +90,15 @@ struct NoteDetailScreen: View {
                 .font(.title.bold())
             Text(store.added)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Tokens.textSecondary)
             Button("Delete note", role: .destructive) {
                 store.model.delete()
             }
                 .buttonStyle(.borderless)
             if store.hasOthers {
                 Text("Other notes")
-                    .font(Tokens.label)
-                    .foregroundStyle(Tokens.muted)
-                    .tracking(Tokens.labelTracking)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.overline)
                     .textCase(.uppercase)
                 ForEach(Array(store.others.enumerated()), id: \.offset) { _, other in
                     Text(other)

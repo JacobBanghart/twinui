@@ -660,7 +660,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).then(dev.twinui.runtime.TwinDraw.sweep(store.progress.toFloat(), MaterialTheme.colorScheme.primary)).then(dev.twinui.runtime.TwinDraw.dashedBorder(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))).padding(0.dp),
+                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).then(dev.twinui.runtime.TwinDraw.sweep(store.progress.toFloat(), Tokens.primary)).then(dev.twinui.runtime.TwinDraw.dashedBorder(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))).padding(0.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -673,7 +673,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             }
             Column(
                 modifier = Modifier.width(100.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -683,7 +683,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             }
             Column(
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
                     text = "Rigid",
@@ -881,7 +881,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             Box(Modifier.fillMaxWidth(store.ratio.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Tokens.accent))
         }
         Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.primary))
+            Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
         }
         GalleryBadge(
             value = store.ratio,
@@ -913,8 +913,8 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             modifier = Modifier.testTag(store.exprFormatGalleryCountWordsLen),
         )
         Column(
-            modifier = Modifier.fillMaxWidth().alpha(if (store.exprStrict) 1f else 0.5f).alpha(if (store.exprRatio) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clearAndSetSemantics { contentDescription = "Looked"; role = Role.Button }.clickable(enabled = store.exprStrict, role = Role.Button) { store.model.show() }.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().alpha(if (store.exprStrict) 1f else 0.5f).alpha(if (store.exprRatio) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.paletteViolet300A20).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clearAndSetSemantics { contentDescription = "Looked"; role = Role.Button }.clickable(enabled = store.exprStrict, role = Role.Button) { store.model.show() }.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
                 text = store.exprNameToUppercase,

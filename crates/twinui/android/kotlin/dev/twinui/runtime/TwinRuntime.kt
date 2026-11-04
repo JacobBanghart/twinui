@@ -8,7 +8,9 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -151,12 +153,18 @@ object TwinRuntime {
 }
 
 /**
- * Material 3 with the wallpaper's colors where the phone has them (Android 12+), light or dark as
- * the app chose (twinui::appearance): the configuration below says so, so every
+ * Material 3 in the app's theme.toml roles ([scheme], [typography]: the generated Tokens'), light
+ * or dark as the app chose (twinui::appearance): the configuration below says so, so every
  * isSystemInDarkTheme() in the screens and the theme.toml colors follows it, and so do the bars.
+ * Under the roles, Material's own colors, or with [dynamicColor] the wallpaper's (Android 12+).
  */
 @Composable
-fun TwinTheme(content: @Composable () -> Unit) {
+fun TwinTheme(
+    dynamicColor: Boolean = true,
+    scheme: @Composable (ColorScheme) -> ColorScheme = { it },
+    typography: @Composable (Typography) -> Typography = { it },
+    content: @Composable () -> Unit,
+) {
     val system = LocalConfiguration.current
     val appearance by TwinAppearance.chosen
     val config = when (appearance) {
@@ -169,12 +177,13 @@ fun TwinTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalConfiguration provides config) {
         val dark = isSystemInDarkTheme()
         val context = LocalContext.current
-        val colors = when {
-            Build.VERSION.SDK_INT >= 31 && dark -> dynamicDarkColorScheme(context)
-            Build.VERSION.SDK_INT >= 31 -> dynamicLightColorScheme(context)
+        val base = when {
+            dynamicColor && Build.VERSION.SDK_INT >= 31 && dark -> dynamicDarkColorScheme(context)
+            dynamicColor && Build.VERSION.SDK_INT >= 31 -> dynamicLightColorScheme(context)
             dark -> darkColorScheme()
             else -> lightColorScheme()
         }
+        val colors = scheme(base)
         // Dark icons on a light app, light ones on a dark app, whatever the system shows.
         val view = LocalView.current
         SideEffect {
@@ -184,6 +193,6 @@ fun TwinTheme(content: @Composable () -> Unit) {
                 isAppearanceLightNavigationBars = !dark
             }
         }
-        MaterialTheme(colorScheme = colors, content = content)
+        MaterialTheme(colorScheme = colors, typography = typography(Typography()), content = content)
     }
 }

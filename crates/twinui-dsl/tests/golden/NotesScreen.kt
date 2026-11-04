@@ -322,7 +322,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     Text(
                         text = store.statusLine.uppercase(),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Tokens.textSecondary,
                         modifier = Modifier.weight(1f).testTag("notes-status"),
                     )
                     TextButton(
@@ -335,7 +335,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                 }
                 if (store.hasNotes) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().testTag("notes-latest").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openLatest() }.padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("notes-latest").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openLatest() }.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
@@ -345,14 +345,14 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         ) {
                             Text(
                                 text = "NEWEST NOTE",
-                                style = Tokens.label,
-                                color = Tokens.accent,
+                                style = Tokens.overline,
+                                color = Tokens.primary,
                                 modifier = Modifier.weight(1f),
                             )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = null,
-                                tint = Tokens.accent,
+                                tint = Tokens.primary,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -380,7 +380,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                 Text(
                     text = note.added,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Tokens.muted,
+                    color = Tokens.textSecondary,
                 )
                 TextButton(
                     onClick = { store.model.remove(index.toUInt()) },

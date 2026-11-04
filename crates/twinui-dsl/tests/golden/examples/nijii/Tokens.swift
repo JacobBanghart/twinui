@@ -3,16 +3,13 @@
 import SwiftUI
 import UIKit
 
-/// The app's theme.toml: colors follow the system's light or dark mode.
+/// The app's theme.toml: colors follow the system's light or dark mode; text styles follow
+/// Dynamic Type (each relative to the UIKit style nearest its size), up to their max_scale.
 enum Tokens {
+    static let accent = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.541, green: 0.431, blue: 0.749, alpha: 1.000) : UIColor(red: 0.541, green: 0.431, blue: 0.749, alpha: 1.000) })
     static let background = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.039, green: 0.039, blue: 0.039, alpha: 1.000) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) })
     static let border = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.149, green: 0.149, blue: 0.149, alpha: 1.000) : UIColor(red: 0.898, green: 0.898, blue: 0.898, alpha: 1.000) })
-    static let card = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.090, green: 0.090, blue: 0.090, alpha: 1.000) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) })
-    static let categoryTile = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.541, green: 0.431, blue: 0.749, alpha: 0.082) : UIColor(red: 0.541, green: 0.431, blue: 0.749, alpha: 0.082) })
     static let clear = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.000, green: 0.000, blue: 0.000, alpha: 0.000) : UIColor(red: 0.000, green: 0.000, blue: 0.000, alpha: 0.000) })
-    static let directionBg = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.890, green: 0.847, blue: 0.584, alpha: 1.000) : UIColor(red: 0.890, green: 0.847, blue: 0.584, alpha: 1.000) })
-    static let directionBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.812, green: 0.737, blue: 0.373, alpha: 1.000) : UIColor(red: 0.812, green: 0.737, blue: 0.373, alpha: 1.000) })
-    static let directionText = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.361, green: 0.255, blue: 0.576, alpha: 1.000) : UIColor(red: 0.361, green: 0.255, blue: 0.576, alpha: 1.000) })
     static let emergencyActive = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.725, green: 0.110, blue: 0.110, alpha: 1.000) : UIColor(red: 0.725, green: 0.110, blue: 0.110, alpha: 1.000) })
     static let emergencyIdle = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 1.000) : UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 1.000) })
     static let error = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 1.000) : UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 1.000) })
@@ -21,109 +18,86 @@ enum Tokens {
     static let inputBackground = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.090, green: 0.090, blue: 0.090, alpha: 1.000) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) })
     static let inputBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.251, green: 0.251, blue: 0.251, alpha: 1.000) : UIColor(red: 0.831, green: 0.831, blue: 0.831, alpha: 1.000) })
     static let inputPlaceholder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.451, green: 0.451, blue: 0.451, alpha: 1.000) : UIColor(red: 0.639, green: 0.639, blue: 0.639, alpha: 1.000) })
-    static let knob = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) })
     static let onPrimary = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) })
     static let onPrimary25 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.251) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.251) })
     static let onPrimary75 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.749) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.749) })
     static let onPrimary90 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.902) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.902) })
     static let onPrimaryFaint = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.702) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.702) })
     static let onPrimarySoft = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.800) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.800) })
-    static let onPrimaryWash = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.200) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.200) })
     static let optionBg = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.102) : UIColor(red: 0.961, green: 0.961, blue: 0.961, alpha: 1.000) })
     static let overlay = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.000, green: 0.000, blue: 0.000, alpha: 0.600) : UIColor(red: 0.000, green: 0.000, blue: 0.000, alpha: 0.400) })
+    static let paletteAmber500A10 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.102) : UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.102) })
+    static let paletteAmber500A25 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.251) : UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.251) })
+    static let paletteAmber500A333 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.333) : UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.333) })
+    static let paletteAmber500A82 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.082) : UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.082) })
+    static let paletteGold100 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.890, green: 0.847, blue: 0.584, alpha: 1.000) : UIColor(red: 0.890, green: 0.847, blue: 0.584, alpha: 1.000) })
+    static let paletteGold300 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.812, green: 0.737, blue: 0.373, alpha: 1.000) : UIColor(red: 0.812, green: 0.737, blue: 0.373, alpha: 1.000) })
+    static let paletteGrayA15 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.502, green: 0.502, blue: 0.502, alpha: 0.149) : UIColor(red: 0.502, green: 0.502, blue: 0.502, alpha: 0.149) })
+    static let paletteGreen500A10 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.102) : UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.102) })
+    static let paletteGreen500A125 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.125) : UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.125) })
+    static let paletteGreen500A333 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.333) : UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.333) })
+    static let palettePurple300 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.722, green: 0.651, blue: 0.855, alpha: 1.000) : UIColor(red: 0.722, green: 0.651, blue: 0.855, alpha: 1.000) })
+    static let palettePurple600A82 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.541, green: 0.431, blue: 0.749, alpha: 0.082) : UIColor(red: 0.541, green: 0.431, blue: 0.749, alpha: 0.082) })
+    static let palettePurple700 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) : UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) })
+    static let palettePurple800 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.361, green: 0.255, blue: 0.576, alpha: 1.000) : UIColor(red: 0.361, green: 0.255, blue: 0.576, alpha: 1.000) })
+    static let paletteRed500A10 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.102) : UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.102) })
+    static let paletteRed500A333 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.333) : UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.333) })
+    static let paletteRed500A94 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.094) : UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.094) })
+    static let paletteWhite = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) })
+    static let paletteWhiteA20 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.200) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.200) })
     static let primary = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.722, green: 0.651, blue: 0.855, alpha: 1.000) : UIColor(red: 0.247, green: 0.157, blue: 0.459, alpha: 1.000) })
-    static let primary300 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.722, green: 0.651, blue: 0.855, alpha: 1.000) : UIColor(red: 0.722, green: 0.651, blue: 0.855, alpha: 1.000) })
-    static let primary50 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.247, green: 0.157, blue: 0.459, alpha: 1.000) : UIColor(red: 0.953, green: 0.941, blue: 0.976, alpha: 1.000) })
-    static let primary600 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.541, green: 0.431, blue: 0.749, alpha: 1.000) : UIColor(red: 0.541, green: 0.431, blue: 0.749, alpha: 1.000) })
-    static let primary700 = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) : UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) })
     static let primaryLight = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.247, green: 0.157, blue: 0.459, alpha: 1.000) : UIColor(red: 0.882, green: 0.851, blue: 0.941, alpha: 1.000) })
-    static let riskHighBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.333) : UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.333) })
-    static let riskHighWash = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.102) : UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.102) })
-    static let riskLowBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.333) : UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.333) })
-    static let riskLowWash = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.102) : UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.102) })
-    static let riskMediumBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.333) : UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.333) })
-    static let riskMediumWash = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.102) : UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.102) })
-    static let rule = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.502, green: 0.502, blue: 0.502, alpha: 0.149) : UIColor(red: 0.502, green: 0.502, blue: 0.502, alpha: 0.149) })
     static let silverBg = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.247, green: 0.157, blue: 0.459, alpha: 1.000) : UIColor(red: 0.890, green: 0.847, blue: 0.584, alpha: 1.000) })
     static let silverBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) : UIColor(red: 0.812, green: 0.737, blue: 0.373, alpha: 1.000) })
     static let silverText = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.831, green: 0.831, blue: 0.831, alpha: 1.000) : UIColor(red: 0.251, green: 0.251, blue: 0.251, alpha: 1.000) })
     static let silverTitle = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.890, green: 0.847, blue: 0.584, alpha: 1.000) : UIColor(red: 0.247, green: 0.157, blue: 0.459, alpha: 1.000) })
+    static let stepDone = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.247, green: 0.157, blue: 0.459, alpha: 1.000) : UIColor(red: 0.953, green: 0.941, blue: 0.976, alpha: 1.000) })
     static let stepNumber = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.831, green: 0.831, blue: 0.831, alpha: 1.000) : UIColor(red: 0.322, green: 0.322, blue: 0.322, alpha: 1.000) })
     static let stepNumberBg = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.251, green: 0.251, blue: 0.251, alpha: 1.000) : UIColor(red: 0.898, green: 0.898, blue: 0.898, alpha: 1.000) })
     static let success = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 1.000) : UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 1.000) })
-    static let successWash = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.125) : UIColor(red: 0.133, green: 0.773, blue: 0.369, alpha: 0.125) })
-    static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.149, green: 0.149, blue: 0.149, alpha: 1.000) : UIColor(red: 0.980, green: 0.980, blue: 0.980, alpha: 1.000) })
+    static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.090, green: 0.090, blue: 0.090, alpha: 1.000) : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.000) })
+    static let surfaceVariant = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.149, green: 0.149, blue: 0.149, alpha: 1.000) : UIColor(red: 0.980, green: 0.980, blue: 0.980, alpha: 1.000) })
     static let text = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.980, green: 0.980, blue: 0.980, alpha: 1.000) : UIColor(red: 0.090, green: 0.090, blue: 0.090, alpha: 1.000) })
     static let textDisabled = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.322, green: 0.322, blue: 0.322, alpha: 1.000) : UIColor(red: 0.639, green: 0.639, blue: 0.639, alpha: 1.000) })
     static let textSecondary = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.639, green: 0.639, blue: 0.639, alpha: 1.000) : UIColor(red: 0.322, green: 0.322, blue: 0.322, alpha: 1.000) })
     static let textSecondaryDim = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.639, green: 0.639, blue: 0.639, alpha: 0.702) : UIColor(red: 0.322, green: 0.322, blue: 0.322, alpha: 0.702) })
+    static let timer = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) : UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) })
     static let tint = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.722, green: 0.651, blue: 0.855, alpha: 1.000) : UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) })
     static let tipsBg = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.247, green: 0.157, blue: 0.459, alpha: 0.376) : UIColor(red: 0.953, green: 0.941, blue: 0.976, alpha: 1.000) })
     static let tipsBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) : UIColor(red: 0.882, green: 0.851, blue: 0.941, alpha: 1.000) })
     static let tipsText = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.722, green: 0.651, blue: 0.855, alpha: 1.000) : UIColor(red: 0.471, green: 0.353, blue: 0.690, alpha: 1.000) })
     static let tipsTitle = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.804, green: 0.753, blue: 0.898, alpha: 1.000) : UIColor(red: 0.361, green: 0.255, blue: 0.576, alpha: 1.000) })
-    static let urgentWash = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.094) : UIColor(red: 0.937, green: 0.267, blue: 0.267, alpha: 0.094) })
     static let warning = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 1.000) : UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 1.000) })
-    static let warningBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.251) : UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.251) })
     static let warningText = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.890, green: 0.847, blue: 0.584, alpha: 1.000) : UIColor(red: 0.251, green: 0.251, blue: 0.251, alpha: 1.000) })
-    static let warningWash = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.082) : UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 0.082) })
-    static let wearingBg = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.149, green: 0.149, blue: 0.149, alpha: 1.000) : UIColor(red: 0.980, green: 0.980, blue: 0.980, alpha: 1.000) })
-    static let action = Font.system(size: 18, weight: .semibold)
-    static let actionTracking: CGFloat = 0
-    static let badge = Font.system(size: 10, weight: .bold)
-    static let badgeTracking: CGFloat = 0.5
-    static let body = Font.system(size: 16)
-    static let bodyTracking: CGFloat = 0
-    static let bodyBold = Font.system(size: 16, weight: .semibold)
-    static let bodyBoldTracking: CGFloat = 0
-    static let bodyLarge = Font.system(size: 18)
-    static let bodyLargeTracking: CGFloat = 0
-    static let button = Font.system(size: 18, weight: .semibold)
-    static let buttonTracking: CGFloat = 0
-    static let caption = Font.system(size: 13)
-    static let captionTracking: CGFloat = 0.1
-    static let countdown = Font.system(size: 60, weight: .bold)
-    static let countdownTracking: CGFloat = 2
-    static let display = Font.system(size: 32, weight: .bold)
-    static let displayTracking: CGFloat = -0.5
-    static let emoji = Font.system(size: 22)
-    static let emojiTracking: CGFloat = 0
-    static let emojiLarge = Font.system(size: 24)
-    static let emojiLargeTracking: CGFloat = 0
-    static let emojiSmall = Font.system(size: 20)
-    static let emojiSmallTracking: CGFloat = 0
-    static let field = Font.system(size: 16)
-    static let fieldTracking: CGFloat = 0
-    static let headline = Font.system(size: 24, weight: .bold)
-    static let headlineTracking: CGFloat = -0.25
-    static let iconLarge = Font.system(size: 48)
-    static let iconLargeTracking: CGFloat = 0
-    static let info = Font.system(size: 14)
-    static let infoTracking: CGFloat = 0
-    static let infoLabel = Font.system(size: 13)
-    static let infoLabelTracking: CGFloat = 0.5
-    static let input = Font.system(size: 18)
-    static let inputTracking: CGFloat = 0
-    static let inputSmall = Font.system(size: 16)
-    static let inputSmallTracking: CGFloat = 0
-    static let modalText = Font.system(size: 16)
-    static let modalTextTracking: CGFloat = 0
-    static let note = Font.system(size: 14)
-    static let noteTracking: CGFloat = 0
-    static let option = Font.system(size: 14)
-    static let optionTracking: CGFloat = 0
-    static let section = Font.system(size: 12, weight: .semibold)
-    static let sectionTracking: CGFloat = 0.5
-    static let small = Font.system(size: 11)
-    static let smallTracking: CGFloat = 0.2
-    static let stepText = Font.system(size: 16)
-    static let stepTextTracking: CGFloat = 0
-    static let subtitle = Font.system(size: 20, weight: .bold)
-    static let subtitleTracking: CGFloat = 0
-    static let tips = Font.system(size: 16)
-    static let tipsTracking: CGFloat = 0
-    static let title = Font.system(size: 20, weight: .semibold)
-    static let titleTracking: CGFloat = 0
-    static let welcomeTitle = Font.system(size: 36, weight: .bold)
-    static let welcomeTitleTracking: CGFloat = -0.5
+    static let action = TwinFont(size: 18, line: 24, weight: .semibold, tracking: 0, relativeTo: .body, maxScale: nil)
+    static let badge = TwinFont(size: 10, line: 12, weight: .bold, tracking: 0.5, relativeTo: .caption2, maxScale: nil)
+    static let body = TwinFont(size: 16, line: 24, weight: .regular, tracking: 0, relativeTo: .callout, maxScale: nil)
+    static let bodyBold = TwinFont(size: 16, line: 24, weight: .semibold, tracking: 0, relativeTo: .callout, maxScale: nil)
+    static let bodyLarge = TwinFont(size: 18, line: 28, weight: .regular, tracking: 0, relativeTo: .body, maxScale: nil)
+    static let button = TwinFont(size: 18, line: 24, weight: .semibold, tracking: 0, relativeTo: .body, maxScale: nil)
+    static let caption = TwinFont(size: 13, line: 18, weight: .regular, tracking: 0.1, relativeTo: .footnote, maxScale: nil)
+    static let countdown = TwinFont(size: 60, line: 72, weight: .bold, tracking: 2, relativeTo: .largeTitle, maxScale: 1.3)
+    static let display = TwinFont(size: 32, line: 40, weight: .bold, tracking: -0.5, relativeTo: .largeTitle, maxScale: nil)
+    static let emoji = TwinFont(size: 22, line: 24, weight: .regular, tracking: 0, relativeTo: .title2, maxScale: nil)
+    static let emojiLarge = TwinFont(size: 24, line: 24, weight: .regular, tracking: 0, relativeTo: .title2, maxScale: nil)
+    static let emojiSmall = TwinFont(size: 20, line: 24, weight: .regular, tracking: 0, relativeTo: .title3, maxScale: nil)
+    static let field = TwinFont(size: 16, line: 20, weight: .regular, tracking: 0, relativeTo: .callout, maxScale: nil)
+    static let headline = TwinFont(size: 24, line: 32, weight: .bold, tracking: -0.25, relativeTo: .title2, maxScale: nil)
+    static let iconLarge = TwinFont(size: 48, line: 56, weight: .regular, tracking: 0, relativeTo: .largeTitle, maxScale: nil)
+    static let info = TwinFont(size: 14, line: 22, weight: .regular, tracking: 0, relativeTo: .subheadline, maxScale: nil)
+    static let infoLabel = TwinFont(size: 13, line: 18, weight: .regular, tracking: 0.5, relativeTo: .footnote, maxScale: nil)
+    static let input = TwinFont(size: 18, line: 22, weight: .regular, tracking: 0, relativeTo: .body, maxScale: nil)
+    static let inputSmall = TwinFont(size: 16, line: 20, weight: .regular, tracking: 0, relativeTo: .callout, maxScale: nil)
+    static let modalText = TwinFont(size: 16, line: 22, weight: .regular, tracking: 0, relativeTo: .callout, maxScale: nil)
+    static let note = TwinFont(size: 14, line: 24, weight: .regular, tracking: 0, relativeTo: .subheadline, maxScale: nil)
+    static let option = TwinFont(size: 14, line: 24, weight: .regular, tracking: 0, relativeTo: .subheadline, maxScale: nil)
+    static let section = TwinFont(size: 12, line: 24, weight: .semibold, tracking: 0.5, relativeTo: .caption1, maxScale: nil)
+    static let small = TwinFont(size: 11, line: 16, weight: .regular, tracking: 0.2, relativeTo: .caption2, maxScale: nil)
+    static let stepText = TwinFont(size: 16, line: 20, weight: .regular, tracking: 0, relativeTo: .callout, maxScale: nil)
+    static let subtitle = TwinFont(size: 20, line: nil, weight: .bold, tracking: 0, relativeTo: .title3, maxScale: nil)
+    static let tips = TwinFont(size: 16, line: 24, weight: .regular, tracking: 0, relativeTo: .callout, maxScale: nil)
+    static let title = TwinFont(size: 20, line: 28, weight: .semibold, tracking: 0, relativeTo: .title3, maxScale: nil)
+    static let welcomeTitle = TwinFont(size: 36, line: 44, weight: .bold, tracking: -0.5, relativeTo: .largeTitle, maxScale: nil)
+    /// The accent: native controls, alerts and links wear the theme's primary.
+    static let tint: Color? = primary
 }

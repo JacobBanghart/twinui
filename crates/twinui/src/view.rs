@@ -30,9 +30,9 @@ impl Column {
     ///
     /// Takes start | center.
     pub const align: Attribute = Attribute;
-    /// A color behind it and its padding.
+    /// A color behind it and its padding; Text and Icons inside that name no color get its `on` role.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const background: Attribute = Attribute;
 }
 
@@ -126,9 +126,9 @@ impl Scroll {
     ///
     /// Takes start | center.
     pub const align: Attribute = Attribute;
-    /// A color behind it.
+    /// A color behind it; Text and Icons inside that name no color get its `on` role.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const background: Attribute = Attribute;
     /// Set true while the content is scrolled past its top (by more than 10 points).
     ///
@@ -136,7 +136,7 @@ impl Scroll {
     pub const scrolled: Attribute = Attribute;
 }
 
-/// A rounded, bordered column; with `action:`, tappable and read as one element.
+/// A rounded column on the theme's surface, edged unless it names its own fill; with `action:`, tappable and read as one element.
 ///
 /// Attributes: `id`, `spacing`, `padding`, `radius`, `action`, `background`, `border`, `border_width`, `border_style`, `progress`, `progress_color`, `shadow`, `rigid`, `align`, `padding_x`, `padding_y`, `size`, `width`, `min_width`, `height`, `opacity`, `label`, `dimmed`, `enabled`.
 pub struct Card;
@@ -146,7 +146,7 @@ impl Card {
     ///
     /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
-    /// The gap between children. Default 8.
+    /// The gap between children. Default 0.
     ///
     /// Takes a number or a spacing/radius token.
     pub const spacing: Attribute = Attribute;
@@ -162,15 +162,15 @@ impl Card {
     ///
     /// Takes an action.
     pub const action: Attribute = Attribute;
-    /// Fill color. The platform's surface without it.
+    /// Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one), edged.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const background: Attribute = Attribute;
-    /// Border color. The platform's outline without it.
+    /// Edge color. Without it, the theme's `border` (the platform's outline) on a Card that names no fill, and no edge on one that does.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const border: Attribute = Attribute;
-    /// Border width in points. Default 1.
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
     ///
     /// Takes a number or a spacing/radius token.
     pub const border_width: Attribute = Attribute;
@@ -182,9 +182,9 @@ impl Card {
     ///
     /// Takes an f64 field or method.
     pub const progress: Attribute = Attribute;
-    /// The `progress:` fill.
+    /// The `progress:` fill. Default the theme's `primary`.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const progress_color: Attribute = Attribute;
     /// Elevation in points.
     ///
@@ -260,7 +260,7 @@ impl Modal {
     pub const on_dismiss: Attribute = Attribute;
     /// A color dimming the screen (the platform's dimming without it).
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const scrim: Attribute = Attribute;
     /// The most the content takes.
     ///
@@ -288,13 +288,13 @@ impl Text {
     ///
     /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
-    /// The type style. Default body.
+    /// The type style: the app's own of that name first. Default body (the theme's `body` when it has one).
     ///
     /// Takes title | headline | body | caption, or a theme.toml [text] style.
     pub const style: Attribute = Attribute;
-    /// Its color. The platform's text color without it.
+    /// Its color. Without it, the `on` role of the fill it sits on, else the theme's `text` (a `caption` on no fill: `text_secondary`), else the platform's.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const color: Attribute = Attribute;
     /// Overrides the style's weight.
     ///
@@ -326,7 +326,7 @@ impl Text {
     pub const strike: Attribute = Attribute;
 }
 
-/// An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [field]).
+/// An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [defaults.TextField]).
 ///
 /// First, unnamed: the String field it edits.
 ///
@@ -350,21 +350,21 @@ impl TextField {
     ///
     /// Takes a theme.toml [text] style.
     pub const style: Attribute = Attribute;
-    /// The text's color (styled fields).
+    /// The text's color (styled fields). Default as a Text's.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const color: Attribute = Attribute;
     /// The placeholder's color (styled fields).
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const placeholder_color: Attribute = Attribute;
     /// Fill color; makes it a styled field.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const background: Attribute = Attribute;
     /// Border color; makes it a styled field.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const border: Attribute = Attribute;
     /// Corner radius (styled fields). Default 12.
     ///
@@ -580,9 +580,9 @@ impl Icon {
     ///
     /// Takes a number or a spacing/radius token.
     pub const size: Attribute = Attribute;
-    /// Its color. The platform's without it.
+    /// Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const color: Attribute = Attribute;
     /// Hidden from screen readers (instead of a `label:`).
     ///
@@ -614,13 +614,13 @@ impl Progress {
     ///
     /// Takes a number or a spacing/radius token.
     pub const radius: Attribute = Attribute;
-    /// The filled part.
+    /// The filled part. Default the theme's `primary`.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const color: Attribute = Attribute;
     /// The unfilled part.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const track: Attribute = Attribute;
 }
 
@@ -652,7 +652,7 @@ impl Divider {
     pub const id: Attribute = Attribute;
     /// The rule's color. The platform's without it.
     ///
-    /// Takes a color token.
+    /// Takes a color role.
     pub const color: Attribute = Attribute;
     /// In points. Default 1.
     ///

@@ -304,7 +304,7 @@ struct ReadoutScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 0) {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 22))
@@ -315,7 +315,6 @@ struct ReadoutScreen: View {
                     }
                         .padding(0)
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                        .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                         .contentShape(RoundedRectangle(cornerRadius: 0))
                         .onTapGesture { store.model.back() }
                         .accessibilityElement(children: .combine)
@@ -323,9 +322,8 @@ struct ReadoutScreen: View {
                         .accessibilityIdentifier("readout-back")
                     HStack(spacing: 0) {
                         Text(translate(key: "readout:screenTitle"))
-                            .font(Tokens.title)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.titleTracking)
+                            .twinFont(Tokens.title)
                             .lineLimit(1)
                             .accessibilityIdentifier("readout-title")
                     }
@@ -361,9 +359,8 @@ private struct ReadoutPart1: View {
                             .foregroundStyle(Tokens.success)
                             .accessibilityHidden(true)
                         Text(translate(key: "readout:sections.script.label"))
-                            .font(Tokens.section)
                             .foregroundStyle(Tokens.success)
-                            .tracking(Tokens.sectionTracking)
+                            .twinFont(Tokens.section)
                             .textCase(.uppercase)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -383,7 +380,6 @@ private struct ReadoutPart1: View {
                 .padding(0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.toggleScript() }
                 .accessibilityElement(children: .combine)
@@ -391,32 +387,28 @@ private struct ReadoutPart1: View {
                 .accessibilityIdentifier("readout-script-toggle")
             if store.expanded {
                 Text(translate(key: "readout:sections.script.hint"))
-                    .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
+                    .twinFont(Tokens.caption)
                 Text(store.script)
-                    .font(Tokens.modalText)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.modalTextTracking)
+                    .twinFont(Tokens.modalText)
                     .accessibilityIdentifier("readout-script-text")
                 if store.hasMissing {
                     Color.clear.frame(height: 8)
                     Text(store.missing)
-                        .font(Tokens.caption)
                         .foregroundStyle(Tokens.warning)
-                        .tracking(Tokens.captionTracking)
+                        .twinFont(Tokens.caption)
                         .accessibilityIdentifier("readout-script-missing")
                 }
             } else {
                 Text(translate(key: "readout:sections.script.collapsed"))
-                    .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
+                    .twinFont(Tokens.caption)
             }
         }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
     }
 }
@@ -428,17 +420,16 @@ private struct ReadoutPart2: View {
     var body: some View {
         HStack(spacing: 12) {
             if !store.exprSelfPhotoIsEmpty {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     TwinPhoto(path: store.photo, size: 80, shape: Rectangle(), label: nil)
                         .accessibilityIdentifier("readout-photo")
                 }
                     .padding(0)
                     .frame(width: 80, height: 80)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.clear, lineWidth: 0))
             }
             if store.exprSelfPhotoIsEmpty {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Image(systemName: "person.fill")
                         .font(.system(size: 36))
                         .foregroundStyle(Tokens.primary)
@@ -447,20 +438,17 @@ private struct ReadoutPart2: View {
                     .padding(0)
                     .frame(width: 80, height: 80)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primaryLight, lineWidth: 1))
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(store.name)
-                    .font(Tokens.headline)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.headlineTracking)
+                    .twinFont(Tokens.headline)
                     .lineLimit(1)
                 if store.hasNickname {
                     Text(store.goesBy)
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyTracking)
                         .italic()
+                        .twinFont(Tokens.body)
                         .lineLimit(1)
                 }
                 if store.hasDob {
@@ -470,9 +458,8 @@ private struct ReadoutPart2: View {
                             .foregroundStyle(Tokens.textSecondary)
                             .accessibilityHidden(true)
                         Text(store.dob)
-                            .font(Tokens.caption)
                             .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.captionTracking)
+                            .twinFont(Tokens.caption)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
@@ -494,9 +481,8 @@ private struct ReadoutPart3: View {
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
                 Text(translate(key: "readout:sections.appearance.title"))
-                    .font(Tokens.section)
                     .foregroundStyle(Tokens.primary)
-                    .tracking(Tokens.sectionTracking)
+                    .twinFont(Tokens.section)
                     .textCase(.uppercase)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -505,17 +491,15 @@ private struct ReadoutPart3: View {
                     ForEach(Array(store.chips.enumerated()), id: \.offset) { _, chip in
                         VStack(alignment: .center, spacing: 0) {
                             Text(chip.label)
-                                .font(Tokens.small)
                                 .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.smallTracking)
+                                .twinFont(Tokens.small)
                             Text(chip.value)
-                                .font(Tokens.bodyBold)
                                 .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.bodyBoldTracking)
+                                .twinFont(Tokens.bodyBold)
                                 .lineLimit(1)
                         }
                             .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surfaceVariant))
                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 0.5))
                     }
                 }
@@ -529,31 +513,28 @@ private struct ReadoutPart3: View {
                             .foregroundStyle(Tokens.warning)
                             .accessibilityHidden(true)
                         Text(store.vehicleNote)
-                            .font(Tokens.field)
                             .foregroundStyle(Tokens.warningText)
-                            .tracking(Tokens.fieldTracking)
+                            .twinFont(Tokens.field)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.warningWash))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.warningBorder, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.paletteAmber500A82))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.paletteAmber500A25, lineWidth: 1))
             }
             ForEach(Array(store.marks.enumerated()), id: \.offset) { _, row in
                 VStack(alignment: .leading, spacing: 0) {
-                    Rectangle().fill(Tokens.rule).frame(height: 1)
+                    Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
                     Color.clear.frame(height: 8)
                     Text(row.label)
-                        .font(Tokens.infoLabel)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.infoLabelTracking)
+                        .twinFont(Tokens.infoLabel)
                         .textCase(.uppercase)
                     Color.clear.frame(height: 2)
                     Text(row.value)
-                        .font(Tokens.modalText)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.modalTextTracking)
+                        .twinFont(Tokens.modalText)
                         .lineLimit(4)
                     Color.clear.frame(height: 8)
                 }
@@ -562,7 +543,7 @@ private struct ReadoutPart3: View {
         }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
     }
 }
@@ -579,26 +560,23 @@ private struct ReadoutPart4: View {
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
                 Text(translate(key: "readout:sections.devices.title"))
-                    .font(Tokens.section)
                     .foregroundStyle(Tokens.primary)
-                    .tracking(Tokens.sectionTracking)
+                    .twinFont(Tokens.section)
                     .textCase(.uppercase)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             ForEach(Array(store.devices.enumerated()), id: \.offset) { _, row in
                 VStack(alignment: .leading, spacing: 0) {
-                    Rectangle().fill(Tokens.rule).frame(height: 1)
+                    Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
                     Color.clear.frame(height: 8)
                     Text(row.label)
-                        .font(Tokens.infoLabel)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.infoLabelTracking)
+                        .twinFont(Tokens.infoLabel)
                         .textCase(.uppercase)
                     Color.clear.frame(height: 2)
                     Text(row.value)
-                        .font(Tokens.modalText)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.modalTextTracking)
+                        .twinFont(Tokens.modalText)
                         .lineLimit(4)
                     Color.clear.frame(height: 8)
                 }
@@ -607,18 +585,16 @@ private struct ReadoutPart4: View {
             if store.hasHotline {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Rectangle().fill(Tokens.rule).frame(height: 1)
+                        Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
                         Color.clear.frame(height: 8)
                         Text(translate(key: "readout:sections.devices.medicAlertHotline"))
-                            .font(Tokens.infoLabel)
                             .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.infoLabelTracking)
+                            .twinFont(Tokens.infoLabel)
                             .textCase(.uppercase)
                         Color.clear.frame(height: 2)
                         Text(store.hotline)
-                            .font(Tokens.modalText)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.modalTextTracking)
+                            .twinFont(Tokens.modalText)
                             .lineLimit(4)
                         Color.clear.frame(height: 8)
                     }
@@ -627,7 +603,6 @@ private struct ReadoutPart4: View {
                     .padding(0)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 0))
                     .onTapGesture { store.model.callHotline() }
                     .accessibilityElement(children: .combine)
@@ -637,7 +612,7 @@ private struct ReadoutPart4: View {
         }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
     }
 }
@@ -654,9 +629,8 @@ private struct ReadoutPart5: View {
                     .foregroundStyle(Tokens.success)
                     .accessibilityHidden(true)
                 Text(translate(key: "readout:contacts.title"))
-                    .font(Tokens.section)
                     .foregroundStyle(Tokens.success)
-                    .tracking(Tokens.sectionTracking)
+                    .twinFont(Tokens.section)
                     .textCase(.uppercase)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -666,14 +640,12 @@ private struct ReadoutPart5: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(contact.name)
-                            .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
+                            .twinFont(Tokens.bodyBold)
                             .lineLimit(1)
                         Text(contact.detail)
-                            .font(Tokens.caption)
                             .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.captionTracking)
+                            .twinFont(Tokens.caption)
                             .lineLimit(1)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -684,14 +656,12 @@ private struct ReadoutPart5: View {
                                 .foregroundStyle(Tokens.onPrimary)
                                 .accessibilityHidden(true)
                             Text(contact.phone)
-                                .font(Tokens.bodyBold)
                                 .foregroundStyle(Tokens.onPrimary)
-                                .tracking(Tokens.bodyBoldTracking)
+                                .twinFont(Tokens.bodyBold)
                         }
                     }
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 1))
                         .contentShape(RoundedRectangle(cornerRadius: 8))
                         .onTapGesture { store.model.callContact(index: UInt32(index)) }
                         .accessibilityElement(children: .combine)
@@ -702,7 +672,7 @@ private struct ReadoutPart5: View {
         }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
     }
 }
@@ -721,18 +691,16 @@ private struct ReadoutPart6: View {
                             .foregroundStyle(Tokens.onPrimary)
                             .accessibilityHidden(true)
                         Text(translate(key: "readout:copiedScriptButton"))
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.onPrimary)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                     } else {
                         Image(systemName: "doc.on.clipboard.fill")
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.onPrimary)
                             .accessibilityHidden(true)
                         Text(translate(key: "readout:copyScriptButton"))
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.onPrimary)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                     }
                 }
                     .frame(maxWidth: .infinity)
@@ -740,7 +708,6 @@ private struct ReadoutPart6: View {
                 .padding(.horizontal, 0).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.copyScript() }
                 .accessibilityElement(children: .combine)
@@ -754,25 +721,23 @@ private struct ReadoutPart6: View {
                             .foregroundStyle(Tokens.success)
                             .accessibilityHidden(true)
                         Text(translate(key: "readout:copiedFullButton"))
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                     } else {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.text)
                             .accessibilityHidden(true)
                         Text(translate(key: "readout:copyFullButton"))
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                     }
                 }
                     .frame(maxWidth: .infinity)
             }
                 .padding(.horizontal, 0).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.copyAll() }
@@ -793,15 +758,12 @@ private struct ReadoutPart7: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "readout:callButton"))
-                        .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.onPrimary)
-                        .fontWeight(.bold)
-                        .tracking(Tokens.bodyLargeTracking)
+                        .twinFont(Tokens.bodyLarge, weight: .bold)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 16)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.error))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 1))
                     .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.call911() }
@@ -814,7 +776,7 @@ private struct ReadoutPart7: View {
                 }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
                 if store.exprLastSeenIsSome {
                     VStack(alignment: .leading, spacing: 4) {
@@ -824,25 +786,22 @@ private struct ReadoutPart7: View {
                                 .foregroundStyle(Tokens.primary)
                                 .accessibilityHidden(true)
                             Text(translate(key: "readout:sections.location.title"))
-                                .font(Tokens.section)
                                 .foregroundStyle(Tokens.primary)
-                                .tracking(Tokens.sectionTracking)
+                                .twinFont(Tokens.section)
                                 .textCase(.uppercase)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         VStack(alignment: .leading, spacing: 0) {
-                            Rectangle().fill(Tokens.rule).frame(height: 1)
+                            Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
                             Color.clear.frame(height: 8)
                             Text(translate(key: "readout:sections.location.time"))
-                                .font(Tokens.infoLabel)
                                 .foregroundStyle(Tokens.textSecondary)
-                                .tracking(Tokens.infoLabelTracking)
+                                .twinFont(Tokens.infoLabel)
                                 .textCase(.uppercase)
                             Color.clear.frame(height: 2)
                             Text(store.lastSeenText)
-                                .font(Tokens.modalText)
                                 .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.modalTextTracking)
+                                .twinFont(Tokens.modalText)
                                 .lineLimit(4)
                             Color.clear.frame(height: 8)
                         }
@@ -850,7 +809,7 @@ private struct ReadoutPart7: View {
                     }
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
                 }
                 if store.exprChipsIsEmptyMarksIsEmpty {
@@ -863,16 +822,15 @@ private struct ReadoutPart7: View {
                             .foregroundStyle(Tokens.warning)
                             .accessibilityHidden(true)
                         Text(translate(key: "readout:wearingCard"))
-                            .font(Tokens.field)
                             .foregroundStyle(Tokens.warningText)
-                            .tracking(Tokens.fieldTracking)
+                            .twinFont(Tokens.field)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.warningWash))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.warningBorder, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.paletteAmber500A82))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.paletteAmber500A25, lineWidth: 1))
                 if !store.exprMedicalIsEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 4) {
@@ -881,26 +839,23 @@ private struct ReadoutPart7: View {
                                 .foregroundStyle(Tokens.error)
                                 .accessibilityHidden(true)
                             Text(translate(key: "readout:sections.medical.title"))
-                                .font(Tokens.section)
                                 .foregroundStyle(Tokens.error)
-                                .tracking(Tokens.sectionTracking)
+                                .twinFont(Tokens.section)
                                 .textCase(.uppercase)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         ForEach(Array(store.medical.enumerated()), id: \.offset) { _, row in
                             VStack(alignment: .leading, spacing: 0) {
-                                Rectangle().fill(Tokens.rule).frame(height: 1)
+                                Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
                                 Color.clear.frame(height: 8)
                                 Text(row.label)
-                                    .font(Tokens.infoLabel)
                                     .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.infoLabelTracking)
+                                    .twinFont(Tokens.infoLabel)
                                     .textCase(.uppercase)
                                 Color.clear.frame(height: 2)
                                 Text(row.value)
-                                    .font(Tokens.modalText)
                                     .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.modalTextTracking)
+                                    .twinFont(Tokens.modalText)
                                     .lineLimit(4)
                                 Color.clear.frame(height: 8)
                             }
@@ -909,7 +864,7 @@ private struct ReadoutPart7: View {
                     }
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
                 }
                 if !store.exprCommunicationIsEmpty {
@@ -920,26 +875,23 @@ private struct ReadoutPart7: View {
                                 .foregroundStyle(Tokens.primary)
                                 .accessibilityHidden(true)
                             Text(translate(key: "readout:sections.communication.title"))
-                                .font(Tokens.section)
                                 .foregroundStyle(Tokens.primary)
-                                .tracking(Tokens.sectionTracking)
+                                .twinFont(Tokens.section)
                                 .textCase(.uppercase)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         ForEach(Array(store.communication.enumerated()), id: \.offset) { _, row in
                             VStack(alignment: .leading, spacing: 0) {
-                                Rectangle().fill(Tokens.rule).frame(height: 1)
+                                Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
                                 Color.clear.frame(height: 8)
                                 Text(row.label)
-                                    .font(Tokens.infoLabel)
                                     .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.infoLabelTracking)
+                                    .twinFont(Tokens.infoLabel)
                                     .textCase(.uppercase)
                                 Color.clear.frame(height: 2)
                                 Text(row.value)
-                                    .font(Tokens.modalText)
                                     .foregroundStyle(Tokens.text)
-                                    .tracking(Tokens.modalTextTracking)
+                                    .twinFont(Tokens.modalText)
                                     .lineLimit(4)
                                 Color.clear.frame(height: 8)
                             }
@@ -948,7 +900,7 @@ private struct ReadoutPart7: View {
                     }
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
                 }
                 if store.exprDevicesIsEmptySelfHasHotline {
@@ -960,13 +912,11 @@ private struct ReadoutPart7: View {
                 ReadoutPart6(store: store)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translate(key: "readout:silverAlert.title"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.silverTitle)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     Text(store.silverBody)
-                        .font(Tokens.modalText)
                         .foregroundStyle(Tokens.silverText)
-                        .tracking(Tokens.modalTextTracking)
+                        .twinFont(Tokens.modalText)
                 }
                     .padding(17)
                     .frame(maxWidth: .infinity, alignment: .leading)

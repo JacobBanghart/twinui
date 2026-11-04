@@ -163,7 +163,7 @@ struct NotesScreen: View {
                 HStack(spacing: 8) {
                     Text(store.statusLine)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Tokens.textSecondary)
                         .textCase(.uppercase)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("notes-status")
@@ -177,14 +177,13 @@ struct NotesScreen: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 8) {
                             Text("Newest note")
-                                .font(Tokens.label)
-                                .foregroundStyle(Tokens.accent)
-                                .tracking(Tokens.labelTracking)
+                                .foregroundStyle(Tokens.primary)
+                                .twinFont(Tokens.overline)
                                 .textCase(.uppercase)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 16))
-                                .foregroundStyle(Tokens.accent)
+                                .foregroundStyle(Tokens.primary)
                                 .accessibilityHidden(true)
                         }
                         Text(store.latest ?? "")
@@ -193,8 +192,8 @@ struct NotesScreen: View {
                     }
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.surface))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.border, lineWidth: 1))
                         .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
                         .contentShape(RoundedRectangle(cornerRadius: 16))
                         .onTapGesture { store.model.openLatest() }
@@ -211,7 +210,7 @@ struct NotesScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(note.added)
                         .font(.caption)
-                        .foregroundStyle(Tokens.muted)
+                        .foregroundStyle(Tokens.textSecondary)
                     Button("✕") {
                         store.model.remove(index: UInt32(index))
                     }

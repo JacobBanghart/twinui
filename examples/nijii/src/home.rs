@@ -146,8 +146,8 @@ twinui::screen! {
     component QuickAction(symbol, label, detail, tap, tag) {
         // A 44 circle, 8 to the title, 4 to the subtitle, padding lg; 17 = lg + nijii's 1 dp
         // border, which takes space there and is drawn inside here.
-        Card(action: tap, id: tag, padding: 17, spacing: 0, align: center) {
-            Card(size: 44, radius: round, background: primary_light, border: primary_light, padding: 0) {
+        Card(action: tap, id: tag, padding: 17, align: center) {
+            Card(size: 44, radius: round, background: primary_light, padding: 0) {
                 Text(symbol, style: emoji)
             }
             Spacer(size: sm)
@@ -159,10 +159,9 @@ twinui::screen! {
 
     component EmergencyButton(fill) {
         // The idle red sweeps across the active one as the search window runs out.
-        Card(action: open_emergency, id: "home-start-emergency", label: button_label, radius: radius_xl, background: fill,
-             border: clear, progress: sweep, progress_color: emergency_idle, shadow: 4, padding_x: xl, padding_y: lg) {
+        Card(action: open_emergency, id: "home-start-emergency", label: button_label, radius: radius_xl, background: fill, progress: sweep, progress_color: emergency_idle, shadow: 4, padding_x: xl, padding_y: lg) {
             Row(spacing: md) {
-                Card(size: 44, radius: round, background: on_primary_wash, border: on_primary_wash, padding: 0) {
+                Card(look: on_primary_circle) {
                     Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
                 }
                 Column(spacing: 2) {
@@ -188,13 +187,13 @@ twinui::screen! {
                 }
                 Stack(id: "home-profile", align: bottom_end) {
                     if !photo.is_empty() {
-                        Card(action: open_profile, size: 56, radius: round, background: clear, border: clear, border_width: 0,
+                        Card(action: open_profile, size: 56, radius: round, background: clear,
                              padding: 0) {
                             Photo(photo, size: 56, shape: circle, id: "home-photo", decorative: true)
                         }
                     }
                     if photo.is_empty() {
-                        Card(action: open_profile, size: 56, radius: round, background: primary_light, padding: 0) {
+                        Card(action: open_profile, size: 56, radius: round, background: primary_light, border: border, padding: 0) {
                             Icon("person.fill", size: 28, color: text_secondary, decorative: true)
                         }
                     }
@@ -221,7 +220,7 @@ twinui::screen! {
                 Card(action: open_readout, id: "home-readout", padding: 17, spacing: md) {
                     Row(spacing: xxs) {
                         Text(t("home:emergencyInfo.title"), style: body_bold, color: text)
-                        Card(radius: radius_md, background: primary_light, border: primary_light, padding_x: sm,
+                        Card(radius: radius_md, background: primary_light, padding_x: sm,
                              padding_y: xs, rigid: true) {
                             Row(spacing: xxs) {
                                 Text(t("home:emergencyInfo.script911"), style: caption, color: tint, weight: semibold)

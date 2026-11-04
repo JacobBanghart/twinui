@@ -7,7 +7,7 @@ twinui::components! {
     component ScreenHeader(heading, tag, back_tag) {
         Column(padding: md) {
             Row(spacing: 0) {
-                Card(action: back, id: back_tag, background: clear, border: clear, padding: 0, radius: 0, rigid: true) {
+                Card(action: back, id: back_tag, background: clear, padding: 0, radius: 0, rigid: true) {
                     Row(spacing: 0) {
                         Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
                         Spacer(size: 22)
@@ -46,7 +46,7 @@ twinui::components! {
 
     // A tappable ListItem, with test IDs on the row and its value.
     component TappableListItem(label, value, tag, value_tag, tap) {
-        Card(action: tap, id: tag, background: clear, border: clear, padding: 0, radius: 0, spacing: 0) {
+        Card(action: tap, id: tag, background: clear, padding: 0, radius: 0) {
             Spacer(size: sm)
             Text(label, style: caption, color: text_secondary)
             Spacer(size: xxs)
@@ -58,7 +58,7 @@ twinui::components! {
 
     // The 44 dp colored circles with a white icon (Contacts' call and edit).
     component CircleAction(symbol, fill, tap, tag, label) {
-        Card(action: tap, id: tag, size: 44, radius: round, background: fill, border: fill, padding: 0) {
+        Card(action: tap, id: tag, size: 44, radius: round, background: fill, padding: 0) {
             Icon(symbol, size: 16, color: on_primary, label: label)
         }
     }
@@ -68,14 +68,14 @@ twinui::components! {
     component StepHeader(w1, c1, w2, c2, w3, c3, w4, c4) {
         Column {
             Row(spacing: 0) {
-                Card(action: back, size: 44, background: clear, border: clear, padding: 0, radius: 0) {
+                Card(action: back, size: 44, background: clear, padding: 0, radius: 0) {
                     Icon("chevron.left", size: 20, color: tint, label: t("common:back"))
                 }
                 Row(spacing: sm, justify: center) {
-                    Card(width: w1, height: 8, radius: radius_sm, background: c1, border: c1, padding: 0) { Spacer(size: 0) }
-                    Card(width: w2, height: 8, radius: radius_sm, background: c2, border: c2, padding: 0) { Spacer(size: 0) }
-                    Card(width: w3, height: 8, radius: radius_sm, background: c3, border: c3, padding: 0) { Spacer(size: 0) }
-                    Card(width: w4, height: 8, radius: radius_sm, background: c4, border: c4, padding: 0) { Spacer(size: 0) }
+                    Card(width: w1, height: 8, radius: radius_sm, background: c1, padding: 0) { Spacer(size: 0) }
+                    Card(width: w2, height: 8, radius: radius_sm, background: c2, padding: 0) { Spacer(size: 0) }
+                    Card(width: w3, height: 8, radius: radius_sm, background: c3, padding: 0) { Spacer(size: 0) }
+                    Card(width: w4, height: 8, radius: radius_sm, background: c4, padding: 0) { Spacer(size: 0) }
                 }
                 Spacer(size: 44)
             }
@@ -97,7 +97,7 @@ twinui::components! {
 
     // PrimaryButton (after Name): 18/24 semibold on primary, md above and below.
     component PrimaryButton(words, tag, tap) {
-        Card(action: tap, id: tag, background: primary, border: primary, padding_x: 0, padding_y: md, spacing: 0,
+        Card(action: tap, id: tag, background: primary, padding_x: 0, padding_y: md,
              align: center) {
             Text(words, style: button, color: on_primary)
         }
@@ -105,7 +105,7 @@ twinui::components! {
 
     // SkipButton: a quiet text button, sm above and below.
     component SkipButton(words, tag, tap) {
-        Card(action: tap, id: tag, background: clear, border: clear, radius: 0, padding_x: 0, padding_y: sm, spacing: 0,
+        Card(action: tap, id: tag, background: clear, radius: 0, padding_x: 0, padding_y: sm,
              align: center) {
             Text(words, color: text_disabled)
         }
@@ -120,15 +120,15 @@ twinui::components! {
                     Text(heading, style: title, color: text, lines: 1, id: tag)
                 }
                 Row(spacing: 0) {
-                    Card(action: back, id: back_tag, background: clear, border: clear, padding: 0, radius: 0, rigid: true) {
+                    Card(action: back, id: back_tag, background: clear, padding: 0, radius: 0, rigid: true) {
                         Row(spacing: 0) {
                             Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
                             Spacer(size: 22)
                         }
                     }
                     Spacer()
-                    Card(action: save, id: save_tag, rigid: true, radius: radius_md, background: tint, border: tint, padding_x: md,
-                         padding_y: xs, min_width: 72, spacing: 0, align: center) {
+                    Card(action: save, id: save_tag, rigid: true, radius: radius_md, background: tint, padding_x: md,
+                         padding_y: xs, min_width: 72, align: center) {
                         Text(save_words, style: body_bold, color: on_primary, lines: 1)
                     }
                 }
@@ -161,8 +161,8 @@ twinui::components! {
     // OptionChip: an icon and a caption (500) in a bordered pill; filled with `fill` when chosen.
     component Chip(symbol, words, tag, chosen, tap) {
         if chosen {
-            Card(action: tap, id: tag, radius: radius_md, background: primary, border: primary, padding_x: md, padding_y: sm,
-                 rigid: true, spacing: 0) {
+            Card(action: tap, id: tag, radius: radius_md, background: primary, padding_x: md, padding_y: sm,
+                 rigid: true) {
                 Row(spacing: 6) {
                     Icon(symbol, size: 14, color: on_primary, decorative: true)
                     Text(words, style: caption, weight: medium, color: on_primary)
@@ -170,7 +170,7 @@ twinui::components! {
             }
         } else {
             Card(action: tap, id: tag, radius: radius_md, background: input_background, border: input_border, padding_x: md,
-                 padding_y: sm, rigid: true, spacing: 0) {
+                 padding_y: sm, rigid: true) {
                 Row(spacing: 6) {
                     Icon(symbol, size: 14, color: icon, decorative: true)
                     Text(words, style: caption, weight: medium, color: text)
@@ -182,16 +182,16 @@ twinui::components! {
     // The form's on/off switch: 50x30, a 24 knob at either end.
     component Switch(on) {
         if on {
-            Card(width: 50, height: 30, radius: 15, background: success, border: success, padding: 3, spacing: 0) {
+            Card(width: 50, height: 30, radius: 15, background: success, padding: 3) {
                 Row(spacing: 0) {
                     Spacer(size: 20)
-                    Card(size: 24, radius: round, background: knob, border: knob, padding: 0) { Spacer(size: 0) }
+                    Card(look: knob) { Spacer(size: 0) }
                 }
             }
         } else {
-            Card(width: 50, height: 30, radius: 15, background: border, padding: 3, spacing: 0) {
+            Card(width: 50, height: 30, radius: 15, background: border, padding: 3) {
                 Row(spacing: 0) {
-                    Card(size: 24, radius: round, background: knob, border: knob, padding: 0) { Spacer(size: 0) }
+                    Card(look: knob) { Spacer(size: 0) }
                 }
             }
         }
@@ -201,8 +201,7 @@ twinui::components! {
     component DeleteButton(words, tag, tap) {
         Column {
             Spacer(size: md)
-            Card(action: tap, id: tag, radius: radius_md, background: clear, border: error, padding_x: md, padding_y: 10,
-                 spacing: 0) {
+            Card(action: tap, id: tag, radius: radius_md, background: clear, border: error, padding_x: md, padding_y: 10) {
                 Row(spacing: xs, justify: center) {
                     Icon("trash", size: 14, color: error, decorative: true)
                     Text(words, style: body_bold, color: error)
