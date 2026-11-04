@@ -6,6 +6,9 @@
 //! [`install_http_pins`], so the Rust client enforces the same pins with the same meaning on each
 //! platform: what a request may reach doesn't depend on the client.
 
+// Without the `rust` feature only the platform's client enforces pins; the matching is unused.
+#![cfg_attr(not(feature = "rust"), allow(dead_code))]
+
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{PoisonError, RwLock};
 

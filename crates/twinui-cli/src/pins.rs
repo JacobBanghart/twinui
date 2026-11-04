@@ -221,7 +221,7 @@ fn parse_date(date: &str) -> Option<i64> {
 
 /// Standard base64 (padded), or None.
 fn decode_base64(text: &str) -> Option<Vec<u8>> {
-    if text.len() % 4 != 0 {
+    if !text.len().is_multiple_of(4) {
         return None;
     }
     let value = |c: u8| match c {
