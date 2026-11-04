@@ -160,8 +160,55 @@ struct SettingsScreen: View {
     }
 }
 
+/// The `SettingsCard` component, as SettingsScreen uses it.
+private struct SettingsSettingsCard<Content: View>: View {
+    var store: SettingsStore
+    var symbol: String
+    var heading: String
+    var words: String
+    var content: Content
+
+    init(store: SettingsStore, symbol: String, heading: String, words: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.symbol = symbol
+        self.heading = heading
+        self.words = words
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 20))
+                        .foregroundStyle(Tokens.text)
+                        .accessibilityHidden(true)
+                    Text(heading)
+                        .font(Tokens.subtitle)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.subtitleTracking)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Color.clear.frame(height: 8)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(words)
+                .font(Tokens.body)
+                .foregroundStyle(Tokens.textSecondary)
+                .tracking(Tokens.bodyTracking)
+            Color.clear.frame(height: 16)
+            content
+        }
+            .padding(17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+    }
+}
+
 /// SettingsScreen's piece with `settings-theme-system`.
-private struct SettingsPart1: View {
+private struct SettingsPart2: View {
     var store: SettingsStore
 
     var body: some View {
@@ -211,7 +258,7 @@ private struct SettingsPart1: View {
 }
 
 /// SettingsScreen's piece with `settings-theme-light`.
-private struct SettingsPart2: View {
+private struct SettingsPart3: View {
     var store: SettingsStore
 
     var body: some View {
@@ -261,7 +308,7 @@ private struct SettingsPart2: View {
 }
 
 /// SettingsScreen's piece with `settings-theme-dark`.
-private struct SettingsPart3: View {
+private struct SettingsPart4: View {
     var store: SettingsStore
 
     var body: some View {
@@ -310,19 +357,31 @@ private struct SettingsPart3: View {
     }
 }
 
-/// SettingsScreen's piece with `settings-delete-account`.
-private struct SettingsPart4: View {
+/// The `SettingsCard` component, as SettingsScreen uses it.
+private struct SettingsSettingsCard2<Content: View>: View {
     var store: SettingsStore
+    var symbol: String
+    var heading: String
+    var words: String
+    var content: Content
+
+    init(store: SettingsStore, symbol: String, heading: String, words: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.symbol = symbol
+        self.heading = heading
+        self.words = words
+        self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    Image(systemName: "trash.fill")
+                    Image(systemName: symbol)
                         .font(.system(size: 20))
                         .foregroundStyle(Tokens.error)
                         .accessibilityHidden(true)
-                    Text(translate(key: "settings:sections.deleteAccount.title"))
+                    Text(heading)
                         .font(Tokens.subtitle)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.subtitleTracking)
@@ -331,34 +390,12 @@ private struct SettingsPart4: View {
                 Color.clear.frame(height: 8)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(translate(key: "settings:sections.deleteAccount.description"))
+            Text(words)
                 .font(Tokens.body)
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.bodyTracking)
             Color.clear.frame(height: 16)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: "trash.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .accessibilityHidden(true)
-                    Text(store.deleteWords)
-                        .font(Tokens.bodyBold)
-                        .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
-                }
-                    .frame(maxWidth: .infinity)
-            }
-                .padding(.horizontal, 20).padding(.vertical, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
-                .opacity(store.deleting ? 0.5 : 1)
-                .contentShape(RoundedRectangle(cornerRadius: 8))
-                .onTapGesture { store.model.deleteAccount() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("settings-delete-account")
+            content
         }
             .padding(17)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -368,7 +405,7 @@ private struct SettingsPart4: View {
 }
 
 /// SettingsScreen's piece with `settings-language-en`.
-private struct SettingsPart5: View {
+private struct SettingsPart6: View {
     var store: SettingsStore
 
     var body: some View {
@@ -442,61 +479,6 @@ private struct SettingsPart5: View {
                     .accessibilityIdentifier("settings-language-es")
             }
         }
-    }
-}
-
-/// SettingsScreen's piece with `settings-language-en`.
-private struct SettingsPart6: View {
-    var store: SettingsStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: "wrench.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Tokens.text)
-                        .accessibilityHidden(true)
-                    Text(translate(key: "settings:sections.devTools.title"))
-                        .font(Tokens.subtitle)
-                        .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.subtitleTracking)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Color.clear.frame(height: 8)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(translate(key: "settings:sections.devTools.description"))
-                .font(Tokens.body)
-                .foregroundStyle(Tokens.textSecondary)
-                .tracking(Tokens.bodyTracking)
-            Color.clear.frame(height: 16)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: "globe")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Tokens.text)
-                        .accessibilityHidden(true)
-                    Text(translate(key: "settings:languageSection.title"))
-                        .font(Tokens.subtitle)
-                        .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.subtitleTracking)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Color.clear.frame(height: 8)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(translate(key: "settings:languageSection.description"))
-                .font(Tokens.body)
-                .foregroundStyle(Tokens.textSecondary)
-                .tracking(Tokens.bodyTracking)
-            Color.clear.frame(height: 16)
-            SettingsPart5(store: store)
-        }
-            .padding(17)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
     }
 }
 
@@ -635,42 +617,82 @@ private struct SettingsPart8: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "paintbrush.fill")
-                                .font(.system(size: 20))
-                                .foregroundStyle(Tokens.text)
-                                .accessibilityHidden(true)
-                            Text(translate(key: "settings:sections.appearance.title"))
-                                .font(Tokens.subtitle)
-                                .foregroundStyle(Tokens.text)
-                                .tracking(Tokens.subtitleTracking)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                SettingsSettingsCard(
+                    store: store,
+                    symbol: "paintbrush.fill",
+                    heading: translate(key: "settings:sections.appearance.title"),
+                    words: translate(key: "settings:sections.appearance.description"),
+                    content: {
+                        HStack(spacing: 12) {
+                            SettingsPart2(store: store)
+                            SettingsPart3(store: store)
+                            SettingsPart4(store: store)
                         }
-                        Color.clear.frame(height: 8)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(translate(key: "settings:sections.appearance.description"))
-                        .font(Tokens.body)
-                        .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyTracking)
-                    Color.clear.frame(height: 16)
-                    HStack(spacing: 12) {
-                        SettingsPart1(store: store)
-                        SettingsPart2(store: store)
-                        SettingsPart3(store: store)
-                    }
-                }
-                    .padding(17)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                )
                 Color.clear.frame(height: 28)
-                SettingsPart4(store: store)
+                SettingsSettingsCard2(
+                    store: store,
+                    symbol: "trash.fill",
+                    heading: translate(key: "settings:sections.deleteAccount.title"),
+                    words: translate(key: "settings:sections.deleteAccount.description"),
+                    content: {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "trash.fill")
+                                    .font(.system(size: 18))
+                                    .foregroundStyle(Tokens.onPrimary)
+                                    .accessibilityHidden(true)
+                                Text(store.deleteWords)
+                                    .font(Tokens.bodyBold)
+                                    .foregroundStyle(Tokens.onPrimary)
+                                    .tracking(Tokens.bodyBoldTracking)
+                            }
+                                .frame(maxWidth: .infinity)
+                        }
+                            .padding(.horizontal, 20).padding(.vertical, 14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
+                            .opacity(store.deleting ? 0.5 : 1)
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
+                            .onTapGesture { store.model.deleteAccount() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("settings-delete-account")
+                    }
+                )
                 if store.devMode {
                     Color.clear.frame(height: 28)
-                    SettingsPart6(store: store)
+                    SettingsSettingsCard(
+                        store: store,
+                        symbol: "wrench.fill",
+                        heading: translate(key: "settings:sections.devTools.title"),
+                        words: translate(key: "settings:sections.devTools.description"),
+                        content: {
+                            VStack(alignment: .leading, spacing: 0) {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "globe")
+                                        .font(.system(size: 20))
+                                        .foregroundStyle(Tokens.text)
+                                        .accessibilityHidden(true)
+                                    Text(translate(key: "settings:languageSection.title"))
+                                        .font(Tokens.subtitle)
+                                        .foregroundStyle(Tokens.text)
+                                        .tracking(Tokens.subtitleTracking)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                Color.clear.frame(height: 8)
+                            }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(translate(key: "settings:languageSection.description"))
+                                .font(Tokens.body)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .tracking(Tokens.bodyTracking)
+                            Color.clear.frame(height: 16)
+                            SettingsPart6(store: store)
+                        }
+                    )
                 }
                 Color.clear.frame(height: 28)
                 SettingsPart7(store: store)

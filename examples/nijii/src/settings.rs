@@ -156,15 +156,23 @@ twinui::screen! {
         }
     }
 
+    // AppCard: lg inside its 1 dp border (17 here), its header and what it's about over what
+    // it's given.
+    component SettingsCard(symbol, symbol_color, heading, words) {
+        Card(padding: 17, spacing: 0) {
+            SectionHeader(symbol: symbol, symbol_color: symbol_color, heading: heading)
+            Text(words, color: text_secondary)
+            Spacer(size: lg)
+            children
+        }
+    }
+
     view(on_enter: appeared) {
         Column(background: background) {
             ScreenHeader(heading: t("settings:screenTitle"), tag: "settings-title", back_tag: "settings-back")
             Scroll(spacing: 0, padding: xl, background: background) {
-                // AppCard: lg inside its 1 dp border (17 here), md below it.
-                Card(padding: 17, spacing: 0) {
-                    SectionHeader(symbol: "paintbrush.fill", symbol_color: text, heading: t("settings:sections.appearance.title"))
-                    Text(t("settings:sections.appearance.description"), color: text_secondary)
-                    Spacer(size: lg)
+                SettingsCard(symbol: "paintbrush.fill", symbol_color: text, heading: t("settings:sections.appearance.title"),
+                             words: t("settings:sections.appearance.description")) {
                     Row(spacing: md) {
                         ThemeOption(symbol: "📱", name: t("settings:themeOptions.system"), tag: "settings-theme-system",
                                     chosen: theme == "system", tap: choose_system)
@@ -175,10 +183,8 @@ twinui::screen! {
                     }
                 }
                 Spacer(size: 28)
-                Card(padding: 17, spacing: 0) {
-                    SectionHeader(symbol: "trash.fill", symbol_color: error, heading: t("settings:sections.deleteAccount.title"))
-                    Text(t("settings:sections.deleteAccount.description"), color: text_secondary)
-                    Spacer(size: lg)
+                SettingsCard(symbol: "trash.fill", symbol_color: error, heading: t("settings:sections.deleteAccount.title"),
+                             words: t("settings:sections.deleteAccount.description")) {
                     Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error,
                          border: error, padding_x: 20, padding_y: 14, spacing: 0, dimmed: deleting) {
                         Row(spacing: sm, justify: center) {
@@ -189,10 +195,8 @@ twinui::screen! {
                 }
                 if dev_mode {
                     Spacer(size: 28)
-                    Card(padding: 17, spacing: 0) {
-                        SectionHeader(symbol: "wrench.fill", symbol_color: text, heading: t("settings:sections.devTools.title"))
-                        Text(t("settings:sections.devTools.description"), color: text_secondary)
-                        Spacer(size: lg)
+                    SettingsCard(symbol: "wrench.fill", symbol_color: text, heading: t("settings:sections.devTools.title"),
+                                 words: t("settings:sections.devTools.description")) {
                         SectionHeader(symbol: "globe", symbol_color: text, heading: t("settings:languageSection.title"))
                         Text(t("settings:languageSection.description"), color: text_secondary)
                         Spacer(size: lg)

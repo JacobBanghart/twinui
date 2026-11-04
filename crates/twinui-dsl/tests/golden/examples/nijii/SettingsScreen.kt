@@ -204,7 +204,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, store: SettingsStore = Setting
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         SettingsPart1(store)
-        SettingsPart7(store)
+        SettingsPart8(store)
     }
 }
 
@@ -258,10 +258,58 @@ private fun ColumnScope.SettingsPart1(store: SettingsStore) {
     }
 }
 
+/** The `SettingsCard` component, as SettingsScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.SettingsSettingsCard(
+    store: SettingsStore,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    heading: String,
+    words: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = symbol,
+                    contentDescription = null,
+                    tint = Tokens.text,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = heading,
+                    style = Tokens.subtitle,
+                    color = Tokens.text,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        Text(
+            text = words,
+            style = Tokens.body,
+            color = Tokens.textSecondary,
+        )
+        Spacer(Modifier.height(16.dp))
+        content()
+    }
+}
+
 /** SettingsScreen's piece with `settings-theme-system`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.SettingsPart2(store: SettingsStore) {
+private fun ColumnScope.SettingsPart3(store: SettingsStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -378,10 +426,16 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
     }
 }
 
-/** SettingsScreen's piece with `settings-delete-account`. */
+/** The `SettingsCard` component, as SettingsScreen uses it. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.SettingsPart3(store: SettingsStore) {
+private fun ColumnScope.SettingsSettingsCard2(
+    store: SettingsStore,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    heading: String,
+    words: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -396,13 +450,13 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Delete,
+                    imageVector = symbol,
                     contentDescription = null,
                     tint = Tokens.error,
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
-                    text = translate("settings:sections.deleteAccount.title"),
+                    text = heading,
                     style = Tokens.subtitle,
                     color = Tokens.text,
                     modifier = Modifier.weight(1f),
@@ -411,40 +465,19 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
             Spacer(Modifier.height(8.dp))
         }
         Text(
-            text = translate("settings:sections.deleteAccount.description"),
+            text = words,
             style = Tokens.body,
             color = Tokens.textSecondary,
         )
         Spacer(Modifier.height(16.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth().testTag("settings-delete-account").alpha(if (store.deleting) 0.5f else 1f).clip(RoundedCornerShape(8.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.deleteAccount() }.padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = null,
-                    tint = Tokens.onPrimary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = store.deleteWords,
-                    style = Tokens.bodyBold,
-                    color = Tokens.onPrimary,
-                )
-            }
-        }
+        content()
     }
 }
 
 /** SettingsScreen's piece with `settings-language-en`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.SettingsPart4(store: SettingsStore) {
+private fun ColumnScope.SettingsPart5(store: SettingsStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -505,82 +538,56 @@ private fun ColumnScope.SettingsPart4(store: SettingsStore) {
     }
 }
 
-/** SettingsScreen's piece with `settings-language-en`. */
+/** SettingsScreen's `if dev_mode`: piece with `settings-language-en`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.SettingsPart5(store: SettingsStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
+private fun ColumnScope.SettingsPart6(store: SettingsStore) {
+    Spacer(Modifier.height(28.dp))
+    SettingsSettingsCard(
+        store = store,
+        symbol = Icons.Filled.Build,
+        heading = translate("settings:sections.devTools.title"),
+        words = translate("settings:sections.devTools.description"),
+        content = {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Build,
-                    contentDescription = null,
-                    tint = Tokens.text,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = translate("settings:sections.devTools.title"),
-                    style = Tokens.subtitle,
-                    color = Tokens.text,
-                    modifier = Modifier.weight(1f),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Language,
+                        contentDescription = null,
+                        tint = Tokens.text,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = translate("settings:languageSection.title"),
+                        style = Tokens.subtitle,
+                        color = Tokens.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
-        }
-        Text(
-            text = translate("settings:sections.devTools.description"),
-            style = Tokens.body,
-            color = Tokens.textSecondary,
-        )
-        Spacer(Modifier.height(16.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Language,
-                    contentDescription = null,
-                    tint = Tokens.text,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = translate("settings:languageSection.title"),
-                    style = Tokens.subtitle,
-                    color = Tokens.text,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-        Text(
-            text = translate("settings:languageSection.description"),
-            style = Tokens.body,
-            color = Tokens.textSecondary,
-        )
-        Spacer(Modifier.height(16.dp))
-        SettingsPart4(store)
-    }
+            Text(
+                text = translate("settings:languageSection.description"),
+                style = Tokens.body,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(16.dp))
+            SettingsPart5(store)
+        },
+    )
 }
 
 /** SettingsScreen's piece with `settings-version`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.SettingsPart6(store: SettingsStore) {
+private fun ColumnScope.SettingsPart7(store: SettingsStore) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -714,55 +721,56 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
 /** SettingsScreen's piece with `settings-theme-system`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.SettingsPart7(store: SettingsStore) {
+private fun ColumnScope.SettingsPart8(store: SettingsStore) {
     Column(
         modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        SettingsSettingsCard(
+            store = store,
+            symbol = Icons.Filled.Brush,
+            heading = translate("settings:sections.appearance.title"),
+            words = translate("settings:sections.appearance.description"),
+            content = {
+                SettingsPart3(store)
+            },
+        )
+        Spacer(Modifier.height(28.dp))
+        SettingsSettingsCard2(
+            store = store,
+            symbol = Icons.Filled.Delete,
+            heading = translate("settings:sections.deleteAccount.title"),
+            words = translate("settings:sections.deleteAccount.description"),
+            content = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().testTag("settings-delete-account").alpha(if (store.deleting) 0.5f else 1f).clip(RoundedCornerShape(8.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.deleteAccount() }.padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Brush,
-                        contentDescription = null,
-                        tint = Tokens.text,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = translate("settings:sections.appearance.title"),
-                        style = Tokens.subtitle,
-                        color = Tokens.text,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = null,
+                            tint = Tokens.onPrimary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = store.deleteWords,
+                            style = Tokens.bodyBold,
+                            color = Tokens.onPrimary,
+                        )
+                    }
                 }
-                Spacer(Modifier.height(8.dp))
-            }
-            Text(
-                text = translate("settings:sections.appearance.description"),
-                style = Tokens.body,
-                color = Tokens.textSecondary,
-            )
-            Spacer(Modifier.height(16.dp))
-            SettingsPart2(store)
-        }
-        Spacer(Modifier.height(28.dp))
-        SettingsPart3(store)
+            },
+        )
         if (store.devMode) {
-            Spacer(Modifier.height(28.dp))
-            SettingsPart5(store)
+            SettingsPart6(store)
         }
         Spacer(Modifier.height(28.dp))
-        SettingsPart6(store)
+        SettingsPart7(store)
         Spacer(Modifier.height(12.dp))
     }
 }

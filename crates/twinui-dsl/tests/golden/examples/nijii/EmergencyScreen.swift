@@ -199,37 +199,66 @@ struct EmergencyScreen: View {
             .background(Tokens.background)
             .accessibilityIdentifier("emergency-screen")
             .overlay {
-                if store.exprModalFound {
-                    ZStack {
-                        Tokens.overlay.ignoresSafeArea().onTapGesture {  }
-                        VStack(spacing: 0) {
-                            EmergencyPart7(store: store)
+                EmergencyDialog(
+                    store: store,
+                    shown: store.exprModalFound,
+                    heading: translate(key: "emergency:modal.found.title"),
+                    message: translate(key: "emergency:modal.found.message"),
+                    top: {
+                        VStack(alignment: .center, spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 40))
+                                .foregroundStyle(Tokens.success)
+                                .accessibilityHidden(true)
                         }
-                            .frame(maxWidth: 340)
-                            .padding(.horizontal, 24)
-                    }
-                }
-                if store.exprModalLeave {
-                    ZStack {
-                        Tokens.overlay.ignoresSafeArea().onTapGesture {  }
-                        VStack(spacing: 0) {
-                            EmergencyPart8(store: store)
+                            .padding(0)
+                            .frame(width: 72, height: 72)
+                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.successWash))
+                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.successWash, lineWidth: 1))
+                    },
+                    content: {
+                        VStack(alignment: .center, spacing: 0) {
+                            Text(translate(key: "common:ok"))
+                                .font(Tokens.bodyBold)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .tracking(Tokens.bodyBoldTracking)
                         }
-                            .frame(maxWidth: 340)
-                            .padding(.horizontal, 24)
+                            .padding(.horizontal, 16).padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
+                            .onTapGesture { store.model.dismiss() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("emergency-modal-found-ok")
                     }
-                }
-                if store.exprModalCatchUpWarningModal {
-                    ZStack {
-                        Tokens.overlay.ignoresSafeArea().onTapGesture {  }
-                        VStack(spacing: 0) {
-                            EmergencyPart9(store: store)
-                        }
-                            .frame(maxWidth: 340)
-                            .padding(.horizontal, 24)
-                    }
-                }
+                )
+                EmergencyPart9(store: store)
                 EmergencyPart10(store: store)
+                EmergencyDialog2(
+                    store: store,
+                    shown: store.exprModalNoContactsModalSmsError,
+                    heading: store.infoTitle,
+                    message: store.infoMessage,
+                    content: {
+                        VStack(alignment: .center, spacing: 0) {
+                            Text(translate(key: "common:ok"))
+                                .font(Tokens.bodyBold)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .tracking(Tokens.bodyBoldTracking)
+                        }
+                            .padding(.horizontal, 16).padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
+                            .onTapGesture { store.model.dismiss() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("emergency-modal-info-ok")
+                    }
+                )
             }
             .twinLifecycle(
                 route: "Emergency",
@@ -751,225 +780,44 @@ private struct EmergencyPart6: View {
     }
 }
 
-/// EmergencyScreen's piece with `emergency-modal-found-ok`.
-private struct EmergencyPart7: View {
+/// The `Dialog` component, as EmergencyScreen uses it.
+private struct EmergencyDialog<TopContent: View, Content: View>: View {
     var store: EmergencyStore
+    var shown: Bool
+    var heading: String
+    var message: String
+    var top: TopContent
+    var content: Content
 
-    var body: some View {
-        VStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .center, spacing: 8) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 40))
-                    .foregroundStyle(Tokens.success)
-                    .accessibilityHidden(true)
-            }
-                .padding(0)
-                .frame(width: 72, height: 72)
-                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.successWash))
-                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.successWash, lineWidth: 1))
-            Text(translate(key: "emergency:modal.found.title"))
-                .font(Tokens.title)
-                .foregroundStyle(Tokens.text)
-                .tracking(Tokens.titleTracking)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            Text(translate(key: "emergency:modal.found.message"))
-                .font(Tokens.modalText)
-                .foregroundStyle(Tokens.textSecondary)
-                .tracking(Tokens.modalTextTracking)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            VStack(alignment: .center, spacing: 0) {
-                Text(translate(key: "common:ok"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.onPrimary)
-                    .tracking(Tokens.bodyBoldTracking)
-            }
-                .padding(.horizontal, 16).padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 8))
-                .onTapGesture { store.model.dismiss() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("emergency-modal-found-ok")
-        }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+    init(store: EmergencyStore, shown: Bool, heading: String, message: String, @ViewBuilder top: () -> TopContent, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.shown = shown
+        self.heading = heading
+        self.message = message
+        self.top = top()
+        self.content = content()
     }
-}
-
-/// EmergencyScreen's piece with `emergency-modal-leave-stay`.
-private struct EmergencyPart8: View {
-    var store: EmergencyStore
 
     var body: some View {
-        VStack(alignment: .center, spacing: 12) {
-            Text(translate(key: "emergency:modal.leave.title"))
-                .font(Tokens.title)
-                .foregroundStyle(Tokens.text)
-                .tracking(Tokens.titleTracking)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            Text(translate(key: "emergency:modal.leave.message"))
-                .font(Tokens.modalText)
-                .foregroundStyle(Tokens.textSecondary)
-                .tracking(Tokens.modalTextTracking)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            HStack(spacing: 12) {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "emergency:modal.leave.stay"))
-                        .font(Tokens.bodyBold)
-                        .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
-                }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.dismiss() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("emergency-modal-leave-stay")
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "emergency:modal.leave.leave"))
-                        .font(Tokens.bodyBold)
-                        .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
-                }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.leave() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("emergency-modal-leave-leave")
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "emergency:modal.leave.end"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.error)
-                    .tracking(Tokens.bodyBoldTracking)
-            }
-                .padding(.horizontal, 0).padding(.vertical, 12)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.end() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("emergency-modal-leave-end")
-        }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
-    }
-}
-
-/// EmergencyScreen's piece with `emergency-modal-catchup-ok`.
-private struct EmergencyPart9: View {
-    var store: EmergencyStore
-
-    var body: some View {
-        VStack(alignment: .center, spacing: 12) {
-            Text(store.catchUpTitle)
-                .font(Tokens.title)
-                .foregroundStyle(Tokens.text)
-                .tracking(Tokens.titleTracking)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            Text(store.catchUpBody)
-                .font(Tokens.modalText)
-                .foregroundStyle(Tokens.textSecondary)
-                .tracking(Tokens.modalTextTracking)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            if store.exprModalCatchUpExpired {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "common:ok"))
-                        .font(Tokens.bodyBold)
-                        .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
-                }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.dismiss() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("emergency-modal-catchup-ok")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "common:ok"))
-                        .font(Tokens.bodyBold)
-                        .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
-                }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.dismiss() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("emergency-modal-catchup-ok")
-            }
-        }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
-    }
-}
-
-/// EmergencyScreen's piece with `emergency-modal-info-ok`.
-private struct EmergencyPart10: View {
-    var store: EmergencyStore
-
-    var body: some View {
-        if store.exprModalNoContactsModalSmsError {
+        if shown {
             ZStack {
                 Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                 VStack(spacing: 0) {
                     VStack(alignment: .center, spacing: 12) {
-                        Text(store.infoTitle)
+                        top
+                        Text(heading)
                             .font(Tokens.title)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.titleTracking)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
-                        Text(store.infoMessage)
+                        Text(message)
                             .font(Tokens.modalText)
                             .foregroundStyle(Tokens.textSecondary)
                             .tracking(Tokens.modalTextTracking)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
-                        VStack(alignment: .center, spacing: 0) {
-                            Text(translate(key: "common:ok"))
-                                .font(Tokens.bodyBold)
-                                .foregroundStyle(Tokens.onPrimary)
-                                .tracking(Tokens.bodyBoldTracking)
-                        }
-                            .padding(.horizontal, 16).padding(.vertical, 12)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
-                            .contentShape(RoundedRectangle(cornerRadius: 8))
-                            .onTapGesture { store.model.dismiss() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("emergency-modal-info-ok")
+                        content
                     }
                         .padding(24)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -980,5 +828,164 @@ private struct EmergencyPart10: View {
                     .padding(.horizontal, 24)
             }
         }
+    }
+}
+
+/// The `Dialog` component, as EmergencyScreen uses it.
+private struct EmergencyDialog2<Content: View>: View {
+    var store: EmergencyStore
+    var shown: Bool
+    var heading: String
+    var message: String
+    var content: Content
+
+    init(store: EmergencyStore, shown: Bool, heading: String, message: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.shown = shown
+        self.heading = heading
+        self.message = message
+        self.content = content()
+    }
+
+    var body: some View {
+        if shown {
+            ZStack {
+                Tokens.overlay.ignoresSafeArea().onTapGesture {  }
+                VStack(spacing: 0) {
+                    VStack(alignment: .center, spacing: 12) {
+                        Text(heading)
+                            .font(Tokens.title)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.titleTracking)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                        Text(message)
+                            .font(Tokens.modalText)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .tracking(Tokens.modalTextTracking)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                        content
+                    }
+                        .padding(24)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.card, lineWidth: 1))
+                }
+                    .frame(maxWidth: 340)
+                    .padding(.horizontal, 24)
+            }
+        }
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-modal-leave-stay`.
+private struct EmergencyPart9: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        EmergencyDialog2(
+            store: store,
+            shown: store.exprModalLeave,
+            heading: translate(key: "emergency:modal.leave.title"),
+            message: translate(key: "emergency:modal.leave.message"),
+            content: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .center, spacing: 0) {
+                        Text(translate(key: "emergency:modal.leave.stay"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.text)
+                            .tracking(Tokens.bodyBoldTracking)
+                    }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                        .onTapGesture { store.model.dismiss() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("emergency-modal-leave-stay")
+                    VStack(alignment: .center, spacing: 0) {
+                        Text(translate(key: "emergency:modal.leave.leave"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.onPrimary)
+                            .tracking(Tokens.bodyBoldTracking)
+                    }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                        .onTapGesture { store.model.leave() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("emergency-modal-leave-leave")
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translate(key: "emergency:modal.leave.end"))
+                        .font(Tokens.bodyBold)
+                        .foregroundStyle(Tokens.error)
+                        .tracking(Tokens.bodyBoldTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 0))
+                    .onTapGesture { store.model.end() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("emergency-modal-leave-end")
+            }
+        )
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-modal-catchup-ok`.
+private struct EmergencyPart10: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        EmergencyDialog2(
+            store: store,
+            shown: store.exprModalCatchUpWarningModal,
+            heading: store.catchUpTitle,
+            message: store.catchUpBody,
+            content: {
+                if store.exprModalCatchUpExpired {
+                    VStack(alignment: .center, spacing: 0) {
+                        Text(translate(key: "common:ok"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.onPrimary)
+                            .tracking(Tokens.bodyBoldTracking)
+                    }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                        .onTapGesture { store.model.dismiss() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("emergency-modal-catchup-ok")
+                } else {
+                    VStack(alignment: .center, spacing: 0) {
+                        Text(translate(key: "common:ok"))
+                            .font(Tokens.bodyBold)
+                            .foregroundStyle(Tokens.onPrimary)
+                            .tracking(Tokens.bodyBoldTracking)
+                    }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                        .onTapGesture { store.model.dismiss() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("emergency-modal-catchup-ok")
+                }
+            }
+        )
     }
 }

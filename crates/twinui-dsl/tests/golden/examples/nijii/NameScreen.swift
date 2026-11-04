@@ -60,9 +60,17 @@ struct NameScreen: View {
     var store: NameStore = .shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            NamePart2(store: store)
-            VStack(alignment: .leading, spacing: 12) {
+        NameOnboardingStep(
+            store: store,
+            heading: translate(key: "onboarding:name.title"),
+            dots: {
+                VStack(alignment: .leading, spacing: 0) {
+                    NamePart2(store: store)
+                    Color.clear.frame(height: 32)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            },
+            footer: {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "onboarding:name.continue"))
                         .font(Tokens.bodyLarge)
@@ -81,6 +89,89 @@ struct NameScreen: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("onboarding-name-continue")
+            },
+            content: {
+                Text(translate(key: "onboarding:name.subtitle"))
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .tracking(Tokens.bodyTracking)
+                Color.clear.frame(height: 32)
+                Text(translate(key: "onboarding:name.nameLabel"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                Color.clear.frame(height: 8)
+                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translate(key: "onboarding:name.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    .textFieldStyle(.plain)
+                    .font(Tokens.input)
+                    .foregroundStyle(Tokens.text)
+                    .textInputAutocapitalization(.words)
+                    .padding(.horizontal, 16)
+                    .frame(height: 48)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .accessibilityIdentifier("onboarding-name-input")
+                Color.clear.frame(height: 24)
+                Text(translate(key: "onboarding:name.nicknameLabel"))
+                    .font(Tokens.bodyBold)
+                    .foregroundStyle(Tokens.text)
+                    .tracking(Tokens.bodyBoldTracking)
+                Color.clear.frame(height: 8)
+                TextField("", text: Binding(get: { store.nickname }, set: { store.model.setNickname(value: $0) }), prompt: Text(translate(key: "onboarding:name.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    .textFieldStyle(.plain)
+                    .font(Tokens.input)
+                    .foregroundStyle(Tokens.text)
+                    .textInputAutocapitalization(.words)
+                    .padding(.horizontal, 16)
+                    .frame(height: 48)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .accessibilityIdentifier("onboarding-name-nickname")
+                Color.clear.frame(height: 8)
+                Text(translate(key: "onboarding:name.nicknameHint"))
+                    .font(Tokens.body)
+                    .foregroundStyle(Tokens.textDisabled)
+                    .tracking(Tokens.bodyTracking)
+            }
+        )
+    }
+}
+
+/// The `OnboardingStep` component, as NameScreen uses it.
+private struct NameOnboardingStep<DotsContent: View, FooterContent: View, Content: View>: View {
+    var store: NameStore
+    var heading: String
+    var dots: DotsContent
+    var footer: FooterContent
+    var content: Content
+
+    init(store: NameStore, heading: String, @ViewBuilder dots: () -> DotsContent, @ViewBuilder footer: () -> FooterContent, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.dots = dots()
+        self.footer = footer()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 20)
+                    dots
+                    Text(heading)
+                        .font(Tokens.title)
+                        .foregroundStyle(Tokens.text)
+                        .tracking(Tokens.titleTracking)
+                    Color.clear.frame(height: 8)
+                    content
+                }
+                    .padding(.horizontal, 24).padding(.vertical, 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+                .background(Tokens.background)
+            VStack(alignment: .leading, spacing: 12) {
+                footer
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,7 +182,7 @@ struct NameScreen: View {
 }
 
 /// NameScreen's piece.
-private struct NamePart1: View {
+private struct NamePart2: View {
     var store: NameStore
 
     var body: some View {
@@ -143,72 +234,5 @@ private struct NamePart1: View {
                 .frame(maxWidth: .infinity)
             Color.clear.frame(width: 44)
         }
-    }
-}
-
-/// NameScreen's piece with `onboarding-name-input`.
-private struct NamePart2: View {
-    var store: NameStore
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: 20)
-                VStack(alignment: .leading, spacing: 0) {
-                    NamePart1(store: store)
-                    Color.clear.frame(height: 32)
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(translate(key: "onboarding:name.title"))
-                    .font(Tokens.title)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.titleTracking)
-                Color.clear.frame(height: 8)
-                Text(translate(key: "onboarding:name.subtitle"))
-                    .font(Tokens.body)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.bodyTracking)
-                Color.clear.frame(height: 32)
-                Text(translate(key: "onboarding:name.nameLabel"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 8)
-                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translate(key: "onboarding:name.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .font(Tokens.input)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.words)
-                    .padding(.horizontal, 16)
-                    .frame(height: 48)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                    .accessibilityIdentifier("onboarding-name-input")
-                Color.clear.frame(height: 24)
-                Text(translate(key: "onboarding:name.nicknameLabel"))
-                    .font(Tokens.bodyBold)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
-                Color.clear.frame(height: 8)
-                TextField("", text: Binding(get: { store.nickname }, set: { store.model.setNickname(value: $0) }), prompt: Text(translate(key: "onboarding:name.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .font(Tokens.input)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.words)
-                    .padding(.horizontal, 16)
-                    .frame(height: 48)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                    .accessibilityIdentifier("onboarding-name-nickname")
-                Color.clear.frame(height: 8)
-                Text(translate(key: "onboarding:name.nicknameHint"))
-                    .font(Tokens.body)
-                    .foregroundStyle(Tokens.textDisabled)
-                    .tracking(Tokens.bodyTracking)
-            }
-                .padding(.horizontal, 24).padding(.vertical, 0)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .background(Tokens.background)
     }
 }
