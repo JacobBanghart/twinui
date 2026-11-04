@@ -115,6 +115,7 @@ fn component(code: &mut Code, used: &Use, parent: Parent) {
                         ParamKind::Text | ParamKind::Id => "String",
                         ParamKind::Action => "() -> Unit",
                         ParamKind::Bool => "Boolean",
+                        ParamKind::Icon => "androidx.compose.ui.graphics.vector.ImageVector",
                     };
                     f.line(format!("{}: {ty},", camel(&param.to_string())));
                 }
@@ -146,6 +147,7 @@ fn component(code: &mut Code, used: &Use, parent: Parent) {
                 Arg::Text(source) => words(source),
                 Arg::Action(on) => format!("{{ {} }}", action(on)),
                 Arg::Bool { condition, field, index } => condition_value(condition, field.as_ref(), index.as_ref()),
+                Arg::Icon { material, .. } => format!("Icons.{material}"),
             };
             code.line(format!("{} = {value},", camel(&param.to_string())));
         }
@@ -745,6 +747,8 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.line("Icon(");
             code.indent(|code| {
                 match bound {
+                    // A component's parameter: the ImageVector itself.
+                    Some(Binding::Field(name, _)) if param_name(name).is_some() => code.line(format!("imageVector = {},", state(name))),
                     Some(bound) => code.line(format!("imageVector = twinIcon({}),", binding(bound))),
                     None => code.line(format!("imageVector = Icons.{material},")),
                 }

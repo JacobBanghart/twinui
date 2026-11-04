@@ -428,6 +428,8 @@ pub enum ParamKind {
     Action,
     /// What an `if` or a Modal's `shown:` reads: a bool.
     Bool,
+    /// An Icon's symbol: its SF Symbols name (Compose: the mapped ImageVector).
+    Icon,
 }
 
 /// What a use passes a component's parameter, checked where the use is.
@@ -437,15 +439,33 @@ pub enum Arg {
     /// As an `if` reads it: a bool field or method; with `field`, that bool field of the row
     /// item named `condition`; with `index`, a row expression's value at that row.
     Bool { condition: Ident, field: Option<Ident>, index: Option<Ident> },
+    /// An SF Symbols name, and the Material icon Compose shows for it.
+    Icon { name: String, material: &'static str },
 }
 
 /// The name a component's parameter goes by in a [`Use`]'s body (as a binding's field, an
 /// action, an `if`'s condition): `__twinui_param_title` for `title`.
 pub const PARAM: &str = "__twinui_param_";
 
+/// Whether a binding is a component's parameter (in a [`Use`]'s body).
+fn is_param(binding: &Binding) -> bool {
+    matches!(binding, Binding::Field(name, _) if param_name(name).is_some())
+}
+
 /// The parameter `name` stands for in a [`Use`]'s body, if it's one: `title`.
 pub fn param_name(name: &Ident) -> Option<String> {
     name.to_string().strip_prefix(PARAM).map(str::to_string)
+}
+
+thread_local! {
+    static INLINE_COMPONENTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// For tests: every component use written in place (as before components had functions), so a
+/// screen moved to components can be compared with what it was.
+#[doc(hidden)]
+pub fn inline_components(inline: bool) {
+    INLINE_COMPONENTS.with(|c| c.set(inline));
 }
 
 /// A slot's place while a component's body is checked as a function.
@@ -614,7 +634,8 @@ impl Screen {
     /// Whether an Icon's name is bound (data picks it at runtime).
     pub fn binds_icons(&self) -> bool {
         let mut binds = false;
-        self.root.visit(&mut |element| binds |= matches!(element, Element::Icon { bound: Some(_), .. }));
+        // A component's icon parameter is passed as a symbol, not looked up.
+        self.root.visit(&mut |element| binds |= matches!(element, Element::Icon { bound: Some(bound), .. } if !is_param(bound)));
         binds
     }
 
@@ -625,7 +646,10 @@ impl Screen {
         self.root.visit(&mut |element| {
             if let Element::Icon { material, bound, .. } = element {
                 // A bound icon can be any mapped one.
-                uses |= bound.is_some() || EXTENDED_ICONS.iter().any(|(_, m)| m == material);
+                uses |= bound.as_ref().is_some_and(|b| !is_param(b)) || EXTENDED_ICONS.iter().any(|(_, m)| m == material);
+            }
+            if let Element::Use(used) = element {
+                uses |= used.args.iter().any(|a| matches!(a, Arg::Icon { material, .. } if EXTENDED_ICONS.iter().any(|(_, m)| m == material)));
             }
         });
         uses
@@ -1108,7 +1132,9 @@ impl<'a> Checker<'a> {
             Some(k) if k == kind => {}
             Some(_) => param.rejected = true,
         }
-        if kind == ParamKind::Text && param.literal {
+        // SwiftUI reads a literal Text as a localized key and a String not; an icon is passed
+        // only as a name known when the code is written (Compose passes its ImageVector).
+        if (kind == ParamKind::Text && param.literal) || (kind == ParamKind::Icon && !param.literal) {
             param.rejected = true;
         }
         Some(ident.clone())
@@ -1983,6 +2009,10 @@ impl<'a> Checker<'a> {
             }
             "Icon" => {
                 let (name, bound) = match args.positional(self, "the symbol's name") {
+                    // A component's parameter: the symbol, passed (Compose: its ImageVector).
+                    Some(value) if self.param_ref(&value, ParamKind::Icon).is_some() => {
+                        (String::new(), Some(Binding::Field(self.param_ref(&value, ParamKind::Icon).expect("a parameter"), ValueType::String)))
+                    }
                     Some(Value::Str(lit)) => (lit.value(), None),
                     Some(other) => match self.text_binding(&other) {
                         Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String) | Binding::RowExpr(..))) => (String::new(), Some(binding)),
@@ -2764,7 +2794,7 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
         let mut element = self.element(&component.body.substitute(&args).fill_slots(&filled));
         self.expanding.pop();
         // Checked as written; now, if it has children, as a function of its own.
-        if !component.slots.is_empty() && self.errors.len() == before && self.generic.is_none() && id.is_none() {
+        if !component.slots.is_empty() && self.errors.len() == before && self.generic.is_none() && id.is_none() && !INLINE_COMPONENTS.with(|c| c.get()) {
             if let Some(used) = self.generic_use(component, &args, &fills) {
                 element = Element::Use(Box::new(used));
             }
@@ -2976,6 +3006,13 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
             })),
             ParamKind::Id => self.test_id(value).map(Arg::Text),
             ParamKind::Action => self.action(value).map(Arg::Action),
+            ParamKind::Icon => match value {
+                Value::Str(lit) => {
+                    let name = lit.value();
+                    ICONS.iter().chain(EXTENDED_ICONS).find(|(sf, _)| *sf == name).map(|(_, material)| Arg::Icon { name, material })
+                }
+                _ => None,
+            },
             ParamKind::Bool => match value {
                 Value::Expr(expr) => {
                     let (condition, index) = self.expression(expr, Want::Bool, "`if`", true)?;
