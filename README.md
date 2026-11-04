@@ -263,7 +263,7 @@ known differences go in its `accepted` list and stay out of the summary's worst 
 | `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics` | capabilities |
 | `examples/notes` | the example app |
 | `examples/gallery` | every element, attribute and keyword once (tests/coverage.rs holds it to the checker): building it compiles every construct the emitters write |
-| `examples/nijii` | nijii (Back to Safety) on its own Rust core (`nijii-core`, a path dependency on the rust-port worktree at ../nijii-rust), screen by screen: PLAN.md items 16–21 |
+| `examples/nijii` | nijii (Back to Safety) on its own Rust core (`nijii-core`, a path dependency on the private rust-port checkout at ../nijii-rust): its own Cargo workspace, outside twinui's, so the repo builds without it (docs/building-nijii.md) |
 
 ## Status (2026-11-02)
 
