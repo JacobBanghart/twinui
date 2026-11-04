@@ -574,11 +574,14 @@ pub fn emit_swift(theme: &Theme) -> String {
                 relative_to(token.size)
             ));
         }
-        code.line("/// The accent: native controls, alerts and links wear the theme's primary.");
-        match theme.colors.contains_key("primary") {
-            true => code.line("static let tint: Color? = primary"),
-            false => code.line("static let tint: Color? = nil"),
-        }
+        // A type, so no role's name (lower camel case) can clash with it.
+        code.block("enum Platform", "", |code| {
+            code.line("/// The accent: native controls, alerts and links wear the theme's primary.");
+            match theme.colors.contains_key("primary") {
+                true => code.line("static let tint: Color? = Tokens.primary"),
+                false => code.line("static let tint: Color? = nil"),
+            }
+        });
     });
     code.finish()
 }

@@ -11,6 +11,8 @@ enum Tokens {
     static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.165, green: 0.129, blue: 0.251, alpha: 1.000) : UIColor(red: 0.953, green: 0.933, blue: 0.988, alpha: 1.000) })
     static let textSecondary = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.659, green: 0.643, blue: 0.741, alpha: 1.000) : UIColor(red: 0.420, green: 0.408, blue: 0.502, alpha: 1.000) })
     static let overline = TwinFont(size: 12, line: 16, weight: .semibold, tracking: 0, relativeTo: .caption1, maxScale: nil)
-    /// The accent: native controls, alerts and links wear the theme's primary.
-    static let tint: Color? = primary
+    enum Platform {
+        /// The accent: native controls, alerts and links wear the theme's primary.
+        static let tint: Color? = Tokens.primary
+    }
 }
