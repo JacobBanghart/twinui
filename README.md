@@ -123,10 +123,18 @@ change), and `format_date(epoch_ms, "yMdjms")`: a date as the phone writes it, f
 skeleton. twinui.toml's `start = "fn_name"` names a `#[uniffi::export] fn` the app calls once at
 launch, before any screen (to open a database, install a translator).
 
-An app can have a `theme.toml` of design tokens (`[spacing]`, `[radius]`, `[colors]` with
-light and dark, `[text]` styles). Lengths take numbers or token names (`padding: lg`), Text takes
-`color:` and token `style:`, Card takes `background:`, `border:` and `shadow:`. Names are
-checked at compile time, and the CLI generates `Tokens` for Compose and SwiftUI.
+An app can have a `theme.toml` of design tokens: `[spacing]`, `[radius]`, a raw `[palette]`,
+`[colors]` roles that name it (light and dark, and `on` for the color of content on them),
+`[text]` styles, `[defaults.Element]` and `[look.name]`. Lengths take numbers or token names
+(`padding: lg`); colors take roles (`color: text_secondary`; a palette name in a view is an
+error). twinui knows a core set of roles (`background`, `surface`, `text`, `text_secondary`,
+`border`, `primary`, `on_primary`, `error`, `on_error`) and type styles (`display`, `title`,
+`headline`, `body`, `label`, `caption`, `small`): its elements read them where a view says
+nothing, and they become Material's color scheme and typography and iOS's tint, so the native
+controls wear the app's colors. Text styles follow the user's text size on both platforms (to
+`max_scale` if a style sets one). Names are checked at compile time, and the CLI generates
+`Tokens` for Compose and SwiftUI. The roles and sections are in
+[docs/reference/elements.md](docs/reference/elements.md#the-theme).
 
 A view's arguments name actions run as the screen moves through its lifecycle, with the same
 meaning on both platforms (the runtime's TwinLifecycle.kt and TwinLifecycle.swift do it):
