@@ -138,6 +138,13 @@ twinui::screen! {
         }
     }
 
+    // A dialog as a component: drawn in SwiftUI's overlay as a Modal is.
+    component Sheet(shown, heading) {
+        Modal(shown: shown, on_dismiss: dismiss) {
+            Card { Text(heading) children }
+        }
+    }
+
     view(on_enter: appeared, on_exit: left, on_start: started, on_stop: stopped, on_resume: resumed,
          on_pause: paused, every_second: tick, on_back: back) {
         Scroll(spacing: md, padding: 0, padding_x: lg, padding_y: sm, align: start, background: card,
@@ -249,6 +256,21 @@ twinui::screen! {
                 Text(name.to_uppercase())
             }
 
+            Caption(words: "Components with children")
+            Panel(heading: t("gallery:panel"), symbol: "star.fill", tag: "gallery-panel", tap: show, open: on, tint: accent) {
+                aside { Text(summary, style: label) }
+                Text(name)
+                Pill(words: "In a panel", tap: show, chosen: on)
+            }
+            Panel(heading: summary, symbol: "heart.fill", tag: "gallery-panel-plain", tap: dismiss, open: !on, tint: accent) {
+                Text("Without an aside")
+            }
+            for word, index in words {
+                Panel(heading: word, symbol: "globe", tag: word, tap: remove(index), open: index == 0, tint: muted) {
+                    Text(word, id: format!("gallery-panel-{index}"))
+                }
+            }
+
             Caption(words: "Rows of records")
             if has_tiles {
                 for tile, index in tiles, reorder: moved {
@@ -279,6 +301,9 @@ twinui::screen! {
                   dismiss_outside: false, id: "gallery-modal") {
                 Text("A modal that keeps taps outside", id: "gallery-modal-text")
                 Button("Close", action: dismiss)
+            }
+            Sheet(shown: strict && on, heading: t("gallery:sheet")) {
+                Button("Close", action: dismiss, id: "gallery-sheet-close")
             }
             Modal(shown: strict && !open, dismiss_outside: true) {
                 // A dialog is its own window, so a scroll in it doesn't nest in the screen's.
