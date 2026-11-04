@@ -8,8 +8,11 @@ with their Kotlin and Swift adapters) and the `twinui` CLI (which writes each sc
 Swift, the Gradle and XcodeGen projects, and pins their toolchains). `twinui generate|build|run`
 stops when they differ: another version, or another checkout for a path dependency.
 
-1. Bump the twinui crates in the app's Cargo.toml, and use the CLI of the same release
-   (`cargo install twinui-cli --version …`, or `cargo run -p twinui-cli` in the same checkout).
+1. Read the release's section in CHANGELOG.md (**Breaking** says what the app changes;
+   docs/versioning.md what counts). Move every twinui crate in the app's Cargo.toml to the new
+   tag (`tag = "v0.3.0"`), and install the CLI of the same tag (`cargo install --locked --git
+   https://github.com/JacobBanghart/twinui --tag v0.3.0 twinui-cli`), or `cargo run -p
+   twinui-cli` in the checkout an app takes by path.
 2. `twinui doctor --app <dir>`: the versions match, the tools are there, and what the generated
    projects are pinned to (AGP, Gradle, Kotlin, Compose BOM, compileSdk/targetSdk, the iOS
    deployment target). Those move with twinui, not with the app.
@@ -21,7 +24,7 @@ stops when they differ: another version, or another checkout for a path dependen
    generate: a fix there is lost; it belongs in twinui.
 
 If the app's own Rust core uses UniFFI (nijii-core does), it must be on the same UniFFI minor
-version as twinui: one library, one set of bindings.
+version as twinui: one library, one set of bindings. `twinui doctor` fails on two.
 
 ## twinui, to new platform versions
 
@@ -40,7 +43,8 @@ toolchains in mise.toml. What comes due when:
 | UniFFI | a breaking 0.x minor two or three times a year | apps' cores move with it |
 | wgpu, naga | a major about every quarter | the Canvas feature and the checker's shader validation |
 
-For each: bump, `cargo test --workspace` (the goldens show any change in generated code; bless
-only what's intended), build every example on Android (`twinui build android --app
-examples/<app> --abis x86_64`), `scripts/swift-check-linux`, and `twinui build ios` on a Mac.
-.github/workflows/ci.yml does all of these.
+For each: bump, then `scripts/verify` (the tests, where the goldens show any change in generated
+code, so bless only what's intended; the Linux Swift check; every example's Gradle build;
+nijii's), and `twinui build ios` on a Mac. Add it to CHANGELOG.md's **Platforms** group, and
+under **Breaking** if an app must change for it (a raised minimum, a UniFFI minor:
+docs/versioning.md). .github/workflows/ci.yml runs scripts/verify too.

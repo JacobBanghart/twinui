@@ -27,6 +27,8 @@ pub struct Project {
     /// What the app's Cargo.toml asks for as `twinui` (None: it gets twinui through another
     /// crate).
     pub wanted: Option<Wanted>,
+    /// Every UniFFI in the app, as resolved: one, or the app's own beside twinui's.
+    pub uniffi: Vec<String>,
 }
 
 /// A package as cargo resolved it for the app.
@@ -217,6 +219,10 @@ impl Project {
             .collect();
         family.sort_by(|a, b| (a.name != "twinui", &a.name).cmp(&(b.name != "twinui", &b.name)));
         let wanted = app.dependencies.iter().find(|d| d.name == "twinui").map(DepSpec::wanted);
+        let mut uniffi: Vec<String> =
+            metadata.packages.iter().filter(|p| p.name == "uniffi" && seen.contains(p.id.as_str())).map(|p| p.version.clone()).collect();
+        uniffi.sort();
+        uniffi.dedup();
 
         // A screen the CLI can't read may be one written for another twinui: say so.
         let screens = find_screens(&dir).map_err(|e| match version_problem(&dsl) {
@@ -241,6 +247,7 @@ impl Project {
             dsl,
             family,
             wanted,
+            uniffi,
         })
     }
 
@@ -391,6 +398,14 @@ pub fn family_problem(family: &[Resolved]) -> Option<String> {
             twinui.source,
             odd.join(", ")
         )
+    })
+}
+
+/// More than one UniFFI in an app (its own code on another minor than twinui's): one library
+/// can't carry two sets of scaffolding, and its bindings come from one generator.
+pub fn uniffi_problem(versions: &[String]) -> Option<String> {
+    (versions.len() > 1).then(|| {
+        format!("UniFFI {} in one app: put the app's uniffi on twinui's minor version (`uniffi = \"0.32\"` for twinui's 0.32.x)", versions.join(" and "))
     })
 }
 
@@ -578,6 +593,12 @@ mod tests {
         assert!(family_problem(&checkouts).is_some());
         let checkout = [resolved("twinui", "0.2.0", "/a/twinui/crates/twinui"), resolved("twinui-links", "0.2.0", "/a/twinui/crates/twinui-links")];
         assert!(family_problem(&checkout).is_none());
+    }
+
+    #[test]
+    fn one_uniffi() {
+        assert_eq!(uniffi_problem(&["0.32.2".into()]), None);
+        assert!(uniffi_problem(&["0.31.0".into(), "0.32.2".into()]).unwrap().contains("0.31.0 and 0.32.2"));
     }
 
     #[test]
