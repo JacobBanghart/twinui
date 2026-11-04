@@ -103,12 +103,11 @@ pub fn install() {
             if CATCHING.try_with(std::cell::Cell::get).unwrap_or(0) > 0 {
                 return;
             }
+            previous(info);
             // On the phone: one crash, here, whatever the build. UniFFI would otherwise turn the
             // panic into an exception, and the next action would run on half-changed state.
             #[cfg(any(target_os = "android", target_os = "ios"))]
             std::process::abort();
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            previous(info);
         }));
     });
 }
