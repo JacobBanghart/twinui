@@ -57,7 +57,7 @@ fn notes_model_exports_only_what_the_view_uses() {
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
     assert_eq!(getters, ["has_notes", "summary", "latest", "status_line"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| (a.name.to_string(), a.with_index)).collect();
-    let expected = [("add", false), ("remove", true), ("open_latest", false), ("open", true), ("clear", false), ("appeared", false), ("remind", false), ("focus", false), ("stop_focus", false), ("call", false)];
+    let expected = [("add", false), ("remove", true), ("open_latest", false), ("open", true), ("clear", false), ("remind", false), ("focus", false), ("stop_focus", false), ("call", false)];
     assert_eq!(actions, expected.map(|(n, i)| (n.to_string(), i)));
     assert_eq!(screen.canvases.len(), 1);
 }

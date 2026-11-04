@@ -225,9 +225,5 @@ struct NotesScreen: View {
             }
         }
             .listStyle(.plain)
-            .twinLifecycle(
-                route: "Notes",
-                onResume: { store.model.appeared() }
-            )
     }
 }
