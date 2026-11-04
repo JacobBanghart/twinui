@@ -20,6 +20,7 @@ pub(crate) const TARGETS: [&str; 2] = ["aarch64-apple-ios", "aarch64-apple-ios-s
 
 pub fn generate(project: &Project) -> Result<PathBuf, String> {
     project.check_natives("ios", "struct", twinui_dsl::swift::native_stubs)?;
+    let pins = crate::pins::load(&project.config.sections)?;
     let out = project.out_dir("ios");
     let app = &project.config.app;
     let product = product_name(&project.package);
@@ -138,18 +139,32 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
             info_settings.push_str(&format!("        INFOPLIST_KEY_{key}: \"{}\"\n", value.replace('\\', "\\\\").replace('"', "\\\"")));
         }
     }
-    // The URL schemes the app opens (twinui.toml `links`): not a build setting, so a partial
-    // Info.plist that Xcode merges into the one it generates.
-    let mut links_setting = String::new();
+    // What isn't a build setting goes in a partial Info.plist that Xcode merges into the one it
+    // generates: the URL schemes the app opens (twinui.toml `links`), and certificate pins
+    // (`[[http.pins]]`: ATS's NSPinnedDomains, which URLSession enforces and twinui-http's
+    // adapter reads back for the Rust client).
+    let mut info_keys = String::new();
     if !project.config.app.links.is_empty() {
         let schemes: String = project.config.app.links.iter().map(|s| format!("                <string>{}</string>\n", xml(s))).collect();
-        write(&out.join("Links-Info.plist"), format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- {} -->\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
-             <plist version=\"1.0\">\n<dict>\n    <key>CFBundleURLTypes</key>\n    <array>\n        <dict>\n            <key>CFBundleURLName</key>\n            <string>{}</string>\n            <key>CFBundleURLSchemes</key>\n            <array>\n{schemes}            </array>\n        </dict>\n    </array>\n</dict>\n</plist>\n",
-            HEADER.trim_start_matches("// ").trim(),
+        info_keys.push_str(&format!(
+            "    <key>CFBundleURLTypes</key>\n    <array>\n        <dict>\n            <key>CFBundleURLName</key>\n            <string>{}</string>\n            <key>CFBundleURLSchemes</key>\n            <array>\n{schemes}            </array>\n        </dict>\n    </array>\n",
             xml(&app.id),
+        ));
+    }
+    if let Some(keys) = crate::pins::ios_keys(&pins) {
+        info_keys.push_str(&keys);
+    }
+    let mut info_plist_setting = String::new();
+    let _ = std::fs::remove_file(out.join("Links-Info.plist"));
+    if info_keys.is_empty() {
+        let _ = std::fs::remove_file(out.join("App-Info.plist"));
+    } else {
+        write(&out.join("App-Info.plist"), format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- {} -->\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+             <plist version=\"1.0\">\n<dict>\n{info_keys}</dict>\n</plist>\n",
+            HEADER.trim_start_matches("// ").trim(),
         ))?;
-        links_setting.push_str("        INFOPLIST_FILE: Links-Info.plist\n");
+        info_plist_setting.push_str("        INFOPLIST_FILE: App-Info.plist\n");
     }
     let entitlements_setting = if entitlements.is_empty() {
         String::new()
@@ -175,7 +190,7 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
         "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n{packages_section}\
          targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
-         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{links_setting}        \
+         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{info_plist_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n",

@@ -230,8 +230,20 @@ the key.
 | `twinui` | `screen!`; the runtime: current activity and intents, theme, GPU canvas (`canvas` feature) |
 | `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks |
 | `twinui-haptics` | `play(Haptic::Warning / Error / Alarm)`: iOS's notification feedback (and the long vibration for an alarm), Android's vibrator and reject haptic |
-| `twinui-http` | `send`/`get` with a callback answer: the platform's client (HttpURLConnection, URLSession) by default, or ureq + rustls (`rust` feature); a spike, see docs/spikes/networking.md |
+| `twinui-http` | `send`/`get` with a callback answer: the platform's client (HttpURLConnection, URLSession) by default, or ureq + rustls (`rust` feature); certificate pins from twinui.toml, held by both clients (`HttpError::Pinning`); see docs/spikes/networking.md |
 | `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + inexact alarm backstop, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); tap-to-open |
+
+Certificate pins are platform config in twinui.toml. The CLI writes them into Android's network
+security config and iOS's Info.plist (`NSPinnedDomains`), and checks them when it generates: base64
+SHA-256 keys, at least two (a backup), and a warning for an expiry that's missing or past.
+
+```toml
+[[http.pins]]
+domain = "api.example.com"
+include-subdomains = false
+expires = 2027-06-01          # Android stops enforcing them then; iOS builds after it leave them out
+ca = ["…", "…"]               # a CA's key in the chain (or leaf = […]): openssl … | openssl dgst -sha256 -binary | base64
+```
 
 ## Visual diffs
 
