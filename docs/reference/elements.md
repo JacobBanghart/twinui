@@ -13,6 +13,19 @@ Where an element reads a bool (`if`, `shown:`, `enabled:`, `dimmed:`) or words (
 - A row expression reads the row's item or index; it's computed for every row and read at the row's index. `if` and Text/`id:` take one in `for` and List rows; `shown:`, `enabled:` and `dimmed:` take expressions of the state only.
 - An expression that panics panics in the action that changed the state, and in the screen's first read.
 
+## `if` and `for`
+
+- `if cond { … } else { … }`: `cond` is a bool field or `&self -> bool` method, `!` to negate, `field == "value"` on a String field, a row's `item.field`, or a Rust expression. SwiftUI `if`, Compose `if`.
+- `for item in items { … }` (or `for item, index in items`): the children once per item of a `Vec<String>` or `Vec` of records field, laid out by the parent; not lazy (a long list is a List). `for item, index in items, reorder: moved { … }`: long-press a row and drag it; `fn moved(&mut self, from: u32, to: u32)` gets where it went. SwiftUI `ForEach`, Compose `forEach`.
+
+## Components
+
+`component Name(param, …) { … }`, between a screen's impl and its view, is a piece of view used as `Name(param: value, …)`: its body with each parameter replaced by the value given. A parameter written `param?` may be left out; the attributes it's given in the body are then left out too. Components every screen in a crate uses go in `twinui::components! { … }` in its `src/components.rs`, which must be a module of the crate (`mod components;` in src/lib.rs).
+
+A component takes children where its body says `children`: `component Section(heading) { Card { Text(heading) children } }`, used as `Section(heading: t("profile:medical")) { … }`. The children are the screen's: its fields, actions, expressions and the rows around the use. A parameter written alone as an element is a named slot, filled at the use by a block of that name among the children (`Dialog(…) { top { Icon(…) } Button(…) }`); `children?` or `top?` makes a slot optional. Children for a component without a slot, a slot left empty, an unknown slot or one given twice are errors.
+
+A use of a component with children is generated as a function of its own: a `@Composable` taking `content: @Composable ColumnScope.() -> Unit` (the slot's scope), and a SwiftUI View generic over `Content: View` with a `@ViewBuilder` init. Words, test IDs, actions, bools and icon names it's given are the function's parameters; other values (tokens, numbers, and a literal shown as Text, which SwiftUI reads as a localized key) are written into it, so uses that differ in those get a function each. A slot in a Row, a `for` or a List, a Modal below the component's root, or an `id:` on the use keeps the use written in place. A component that's a Modal is drawn where SwiftUI draws Modals, the screen's overlay.
+
 ## The view's arguments
 
 `view(on_enter: load, every_second: tick) { … }`: each takes a `fn(&mut self)` action. Per screen they come in order and in pairs (enter, start, resume … pause, stop, exit); rotation calls none. `on_appear` and `on_leave` are gone: the checker says which to use.
