@@ -35,6 +35,8 @@ enum Tokens {
     static let small = TwinFont(size: 11, line: 16, weight: .regular, tracking: 0.2, relativeTo: .caption2, maxScale: nil)
     static let subtitle = TwinFont(size: 20, line: nil, weight: .bold, tracking: 0, relativeTo: .title3, maxScale: nil)
     static let title = TwinFont(size: 20, line: 28, weight: .semibold, tracking: 0, relativeTo: .title3, maxScale: nil)
-    /// The accent: native controls, alerts and links wear the theme's primary.
-    static let tint: Color? = primary
+    enum Platform {
+        /// The accent: native controls, alerts and links wear the theme's primary.
+        static let tint: Color? = Tokens.primary
+    }
 }
