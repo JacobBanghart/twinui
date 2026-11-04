@@ -684,7 +684,7 @@ struct GalleryScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill((store.on ? Tokens.accent : Tokens.card)))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.roleIsAdmin ? Tokens.accent : (store.strict ? Tokens.muted : Tokens.cardBorder)), lineWidth: (store.open ? 2 : 1)))
-                    .shadow(color: .black.opacity(0.12), radius: (store.on ? 2 : 0), y: (store.on ? 2 : 0) / 2)
+                    .shadow(color: .black.opacity((store.on ? 2 : 0) > 0 ? 0.12 : 0), radius: (store.on ? 2 : 0), y: (store.on ? 2 : 0) / 2)
                     .opacity((store.exprCountGt3 ? 0.5 : 1))
                     .accessibilityIdentifier("gallery-chosen")
                 VStack(alignment: .leading, spacing: 8) {

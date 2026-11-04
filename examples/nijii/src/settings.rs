@@ -100,7 +100,6 @@ twinui::screen! {
                 twinui::dialog::alert(&tr("settings", "devModeAlert.title"), &tr("settings", "devModeAlert.message"), "OK");
             }
         }
-        fn schema(&self) -> String { SCHEMA_VERSION.to_string() }
 
         fn choose_english(&mut self) { self.choose_language("en"); }
         fn choose_spanish(&mut self) { self.choose_language("es"); }
@@ -110,49 +109,26 @@ twinui::screen! {
             self.language = language.into();
         }
 
-        /// The app's label (twinui.toml `name`; nijii reads it from the system).
-        fn app_name(&self) -> String { "Back to Safety".into() }
         fn version(&self) -> String {
             let version = format!("{} ({})", env!("CARGO_PKG_VERSION"), BUILD);
             if self.dev_mode { version + &crate::tr("settings", "sections.about.devSuffix") } else { version }
         }
-        fn platform(&self) -> String { std::env::consts::OS.into() }
-        /// The theme in effect: the choice, or the system's.
-        fn theme_name(&self) -> String {
-            if twinui::platform::dark_mode() { "dark".into() } else { "light".into() }
-        }
     }
 
     component ThemeOption(symbol, name, tag, chosen, tap) {
-        if chosen {
-            Card(action: tap, id: tag, background: primary_light, border: tint, border_width: 2, padding_x: 0,
-                 padding_y: lg, spacing: 0, align: center) {
-                Text(symbol, style: emoji_large)
-                Spacer(size: xs)
-                Text(name, style: option, color: tint, weight: semibold)
-            }
-        } else {
-            Card(action: tap, id: tag, background: clear, border_width: 2, padding_x: 0, padding_y: lg, spacing: 0,
-                 align: center) {
-                Text(symbol, style: emoji_large)
-                Spacer(size: xs)
-                Text(name, style: option, color: text)
-            }
+        Card(action: tap, id: tag, background: if chosen { primary_light } else { clear }, border: if chosen { tint } else { border },
+             border_width: 2, padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+            Text(symbol, style: emoji_large)
+            Spacer(size: xs)
+            Text(name, style: option, color: if chosen { tint } else { text }, weight: if chosen { semibold } else { regular })
         }
     }
 
     // Option without a symbol (the developer tools' languages).
     component LanguageOption(name, tag, chosen, tap) {
-        if chosen {
-            Card(action: tap, id: tag, background: primary_light, border: tint, border_width: 2, padding_x: 0,
-                 padding_y: lg, spacing: 0, align: center) {
-                Text(name, style: option, color: tint, weight: semibold)
-            }
-        } else {
-            Card(action: tap, id: tag, background: clear, border_width: 2, padding_x: 0, padding_y: lg, spacing: 0,
-                 align: center) {
-                Text(name, style: option, color: text)
-            }
+        Card(action: tap, id: tag, background: if chosen { primary_light } else { clear }, border: if chosen { tint } else { border },
+             border_width: 2, padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+            Text(name, style: option, color: if chosen { tint } else { text }, weight: if chosen { semibold } else { regular })
         }
     }
 
@@ -205,13 +181,14 @@ twinui::screen! {
                 Spacer(size: 28)
                 Card(padding: 17, spacing: 0) {
                     Text(t("settings:sections.about.title"), style: subtitle, color: text)
-                    ListItem(label: t("settings:sections.about.app"), value: app_name)
+                    // The app's label (twinui.toml `name`; nijii reads it from the system).
+                    ListItem(label: t("settings:sections.about.app"), value: "Back to Safety")
                     TappableListItem(label: t("settings:sections.about.version"), value: version, tag: "settings-version",
                                      value_tag: "settings-version-value", tap: version_tapped)
-                    ListItem(label: t("settings:sections.about.platform"), value: platform)
-                    ListItem(label: t("settings:sections.about.theme"), value: theme_name)
+                    ListItem(label: t("settings:sections.about.platform"), value: std::env::consts::OS)
+                    ListItem(label: t("settings:sections.about.theme"), value: if twinui::platform::dark_mode() { "dark" } else { "light" })
                     if dev_mode {
-                        ListItem(label: t("settings:sections.about.dbSchema"), value: schema)
+                        ListItem(label: t("settings:sections.about.dbSchema"), value: SCHEMA_VERSION)
                     }
                     TappableListItem(label: t("settings:sections.about.deviceId"), value: device_id, tag: "settings-device-id",
                                      value_tag: "settings-device-id-value", tap: copy_device_id)
