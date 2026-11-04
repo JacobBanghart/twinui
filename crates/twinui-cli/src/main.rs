@@ -18,6 +18,7 @@
 mod android;
 mod doctor;
 mod ios;
+mod pins;
 mod project;
 mod util;
 
