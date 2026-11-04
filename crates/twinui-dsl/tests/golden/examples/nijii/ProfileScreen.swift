@@ -44,7 +44,7 @@ final class ProfileStore {
     private(set) var formDominantHandIsUnknown: Bool
     private(set) var expandedIsCommunication: Bool
     private(set) var expandedIsDevices: Bool
-    private(set) var exprMobilityIterAnyMMOther: Bool
+    private(set) var exprSelfChoseOtherMobility: Bool
 
     init(model: ProfileModel = ProfileModel.shared()) {
         self.model = model
@@ -81,7 +81,7 @@ final class ProfileStore {
         formDominantHandIsUnknown = model.formDominantHandIsUnknown()
         expandedIsCommunication = model.expandedIsCommunication()
         expandedIsDevices = model.expandedIsDevices()
-        exprMobilityIterAnyMMOther = model.exprMobilityIterAnyMMOther()
+        exprSelfChoseOtherMobility = model.exprSelfChoseOtherMobility()
         applyMobilityOptions()
         model.observe(observer: ProfileObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -190,9 +190,9 @@ final class ProfileStore {
             case "expanded_is_devices":
                 let expandedIsDevices = model.expandedIsDevices()
                 if expandedIsDevices != self.expandedIsDevices { self.expandedIsDevices = expandedIsDevices }
-            case "expr_mobility_iter_any_m_m_other":
-                let exprMobilityIterAnyMMOther = model.exprMobilityIterAnyMMOther()
-                if exprMobilityIterAnyMMOther != self.exprMobilityIterAnyMMOther { self.exprMobilityIterAnyMMOther = exprMobilityIterAnyMMOther }
+            case "expr_self_chose_other_mobility":
+                let exprSelfChoseOtherMobility = model.exprSelfChoseOtherMobility()
+                if exprSelfChoseOtherMobility != self.exprSelfChoseOtherMobility { self.exprSelfChoseOtherMobility = exprSelfChoseOtherMobility }
             default:
                 break
             }
@@ -836,7 +836,7 @@ private struct ProfilePart9: View {
                     }
                 }
             }
-            if store.exprMobilityIterAnyMMOther {
+            if store.exprSelfChoseOtherMobility {
                 Color.clear.frame(height: 8)
                 TextField("", text: Binding(get: { store.mobilityOther }, set: { store.model.setMobilityOther(value: $0) }), prompt: Text(translate(key: "profile:fields.mobilityOtherPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)

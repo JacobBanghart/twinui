@@ -195,7 +195,7 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
         private set
     var expandedIsDevices: Boolean by mutableStateOf(model.expandedIsDevices())
         private set
-    var exprMobilityIterAnyMMOther: Boolean by mutableStateOf(model.exprMobilityIterAnyMMOther())
+    var exprSelfChoseOtherMobility: Boolean by mutableStateOf(model.exprSelfChoseOtherMobility())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -273,7 +273,7 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
                 "form_dominant_hand_is_unknown" -> this.formDominantHandIsUnknown = model.formDominantHandIsUnknown()
                 "expanded_is_communication" -> this.expandedIsCommunication = model.expandedIsCommunication()
                 "expanded_is_devices" -> this.expandedIsDevices = model.expandedIsDevices()
-                "expr_mobility_iter_any_m_m_other" -> this.exprMobilityIterAnyMMOther = model.exprMobilityIterAnyMMOther()
+                "expr_self_chose_other_mobility" -> this.exprSelfChoseOtherMobility = model.exprSelfChoseOtherMobility()
             }
         }
     }
@@ -969,7 +969,7 @@ private fun ColumnScope.ProfilePart10(store: ProfileStore) {
                 }
             }
         }
-        if (store.exprMobilityIterAnyMMOther) {
+        if (store.exprSelfChoseOtherMobility) {
             Spacer(Modifier.height(8.dp))
             BasicTextField(
                 value = store.mobilityOther,

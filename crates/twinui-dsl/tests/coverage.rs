@@ -53,7 +53,7 @@ fn accepted() -> BTreeMap<String, (BTreeSet<String>, BTreeMap<String, Vec<String
                 continue;
             }
             attributes.insert(name.to_string());
-            if method == "keyword" {
+            if method == "keyword" || method == "chosen_keyword" {
                 let list = args.split_once("&[").map(|(_, l)| l.split(']').next().unwrap_or_default()).unwrap_or_default();
                 let values = list.split(',').map(|v| v.trim().trim_matches('"').to_string()).filter(|v| !v.is_empty()).collect();
                 keywords.insert(name.to_string(), values);
@@ -197,23 +197,39 @@ fn the_gallery_uses_looks_defaults_and_every_place_an_expression_goes() {
         .map(|p| std::fs::read_to_string(p).unwrap())
         .collect();
     let lists: Vec<&String> = kotlin.iter().filter(|k| k.contains("LazyColumn(")).collect();
-    // (where, a marker in the generated Kotlin, in a screen with a List only)
-    let places: &[(&str, &str, bool)] = &[
-        ("`if` on the state", "if (store.expr", false),
-        ("Text of the state", "text = store.expr", false),
-        ("`id:` of the state", "testTag(store.expr", false),
-        ("`enabled:`", "clickable(enabled = store.expr", false),
-        ("`dimmed:`", "alpha(if (store.expr", false),
-        ("`if` in a for row", ".getOrElse(index) { false }) {", false),
-        ("Text in a for row", ".getOrElse(index) { \"\" },", false),
-        ("`id:` in a for row", ".getOrElse(index) { \"\" })", false),
-        ("Text in a for row without an index", ".getOrElse(twinRow) { \"\" }", false),
-        ("`if` in a List row", ".getOrElse(index) { false }) {", true),
-        ("Text in a List row", ".getOrElse(index) { \"\" },", true),
-        ("`id:` in a List row", ".getOrElse(index) { \"\" })", true),
+    // `prefix` then a row item's (not the store's) `.expr…`: a row expression's value, a field of
+    // its list's row record.
+    let row = |k: &String, prefix: &str| {
+        k.match_indices(prefix).any(|(at, _)| {
+            let rest = &k[at + prefix.len()..];
+            let item: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            !item.is_empty() && item != "store" && rest[item.len()..].starts_with(".expr")
+        })
+    };
+    // (where, whether it's there)
+    let places: Vec<(&str, bool)> = vec![
+        ("`if` on the state", kotlin.iter().any(|k| k.contains("if (store.expr"))),
+        ("Text of the state", kotlin.iter().any(|k| k.contains("text = store.expr"))),
+        ("`id:` of the state", kotlin.iter().any(|k| k.contains("testTag(store.expr"))),
+        ("`enabled:`", kotlin.iter().any(|k| k.contains("clickable(enabled = store.expr"))),
+        ("`dimmed:`", kotlin.iter().any(|k| k.contains("alpha(if (store.expr"))),
+        ("`if` in a for row", kotlin.iter().any(|k| row(k, "if ("))),
+        ("Text in a for row", kotlin.iter().any(|k| row(k, "text = "))),
+        ("`id:` in a for row", kotlin.iter().any(|k| row(k, ".testTag("))),
+        ("a String list's row record", kotlin.iter().any(|k| k.contains("text = word.value"))),
+        ("`if` in a List row", lists.iter().any(|k| row(k, "if ("))),
+        ("Text in a List row", lists.iter().any(|k| row(k, "text = "))),
+        ("`id:` in a List row", lists.iter().any(|k| row(k, ".testTag("))),
+        ("a color chosen by the state", kotlin.iter().any(|k| k.contains(") Tokens.") && k.contains("(if (store."))),
+        ("a color chosen in a row", kotlin.iter().any(|k| row(k, "(if ("))),
+        ("a length chosen by the state", kotlin.iter().any(|k| k.contains(".dp else "))),
+        ("an alpha chosen by the state", kotlin.iter().any(|k| k.contains("f else ") && k.contains(".alpha((if ("))),
+        ("a weight chosen by the state", kotlin.iter().any(|k| k.contains("else FontWeight."))),
+        ("an Icon chosen by the state", kotlin.iter().any(|k| k.contains("else Icons."))),
+        ("a length from an expression", kotlin.iter().any(|k| k.contains(".width(store.expr"))),
+        ("Progress of an expression", kotlin.iter().any(|k| k.contains("fillMaxWidth(store.expr"))),
     ];
-    for (place, marker, in_list) in places {
-        let found = if *in_list { lists.iter().any(|k| k.contains(marker)) } else { kotlin.iter().any(|k| k.contains(marker)) };
+    for (place, found) in places {
         if !found {
             missing.push(format!("an expression in {place}"));
         }

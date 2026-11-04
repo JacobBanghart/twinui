@@ -9,7 +9,7 @@ final class EmergencyStore {
     static let shared = EmergencyStore()
 
     let model: EmergencyModel
-    private(set) var steps: [Step] = []
+    private(set) var steps: [EmergencyStepsRow] = []
     private var stepsVersion: UInt64 = 0
     private(set) var wearing: String
     private(set) var showWearing: Bool
@@ -28,14 +28,12 @@ final class EmergencyStore {
     private(set) var infoTitle: String
     private(set) var infoMessage: String
     private(set) var exprSelfDirectionIsSome: Bool
-    private(set) var exprFormatStepsIterFilterSSChecked: String
-    private(set) var exprFormatEmergencyStepStepId: [String]
-    private(set) var exprStepHintIsEmpty: [Bool]
-    private(set) var exprModalFound: Bool
-    private(set) var exprModalLeave: Bool
-    private(set) var exprModalCatchUpWarningModal: Bool
-    private(set) var exprModalCatchUpExpired: Bool
-    private(set) var exprModalNoContactsModalSmsError: Bool
+    private(set) var exprFormatSelfStepsDoneStepsLen: String
+    private(set) var exprModalEqFound: Bool
+    private(set) var exprModalEqLeave: Bool
+    private(set) var exprModalEqCatchUpWarningOrModalEq: Bool
+    private(set) var exprModalEqCatchUpExpired: Bool
+    private(set) var exprModalEqNoContactsOrModalEq: Bool
 
     init(model: EmergencyModel = EmergencyModel.shared()) {
         self.model = model
@@ -56,14 +54,12 @@ final class EmergencyStore {
         infoTitle = model.infoTitle()
         infoMessage = model.infoMessage()
         exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
-        exprFormatStepsIterFilterSSChecked = model.exprFormatStepsIterFilterSSChecked()
-        exprFormatEmergencyStepStepId = model.exprFormatEmergencyStepStepId()
-        exprStepHintIsEmpty = model.exprStepHintIsEmpty()
-        exprModalFound = model.exprModalFound()
-        exprModalLeave = model.exprModalLeave()
-        exprModalCatchUpWarningModal = model.exprModalCatchUpWarningModal()
-        exprModalCatchUpExpired = model.exprModalCatchUpExpired()
-        exprModalNoContactsModalSmsError = model.exprModalNoContactsModalSmsError()
+        exprFormatSelfStepsDoneStepsLen = model.exprFormatSelfStepsDoneStepsLen()
+        exprModalEqFound = model.exprModalEqFound()
+        exprModalEqLeave = model.exprModalEqLeave()
+        exprModalEqCatchUpWarningOrModalEq = model.exprModalEqCatchUpWarningOrModalEq()
+        exprModalEqCatchUpExpired = model.exprModalEqCatchUpExpired()
+        exprModalEqNoContactsOrModalEq = model.exprModalEqNoContactsOrModalEq()
         applySteps()
         model.observe(observer: EmergencyObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -124,30 +120,24 @@ final class EmergencyStore {
             case "expr_self_direction_is_some":
                 let exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
                 if exprSelfDirectionIsSome != self.exprSelfDirectionIsSome { self.exprSelfDirectionIsSome = exprSelfDirectionIsSome }
-            case "expr_format_steps_iter_filter_s_s_checked":
-                let exprFormatStepsIterFilterSSChecked = model.exprFormatStepsIterFilterSSChecked()
-                if exprFormatStepsIterFilterSSChecked != self.exprFormatStepsIterFilterSSChecked { self.exprFormatStepsIterFilterSSChecked = exprFormatStepsIterFilterSSChecked }
-            case "expr_format_emergency_step_step_id":
-                let exprFormatEmergencyStepStepId = model.exprFormatEmergencyStepStepId()
-                if exprFormatEmergencyStepStepId != self.exprFormatEmergencyStepStepId { self.exprFormatEmergencyStepStepId = exprFormatEmergencyStepStepId }
-            case "expr_step_hint_is_empty":
-                let exprStepHintIsEmpty = model.exprStepHintIsEmpty()
-                if exprStepHintIsEmpty != self.exprStepHintIsEmpty { self.exprStepHintIsEmpty = exprStepHintIsEmpty }
-            case "expr_modal_found":
-                let exprModalFound = model.exprModalFound()
-                if exprModalFound != self.exprModalFound { self.exprModalFound = exprModalFound }
-            case "expr_modal_leave":
-                let exprModalLeave = model.exprModalLeave()
-                if exprModalLeave != self.exprModalLeave { self.exprModalLeave = exprModalLeave }
-            case "expr_modal_catch_up_warning_modal":
-                let exprModalCatchUpWarningModal = model.exprModalCatchUpWarningModal()
-                if exprModalCatchUpWarningModal != self.exprModalCatchUpWarningModal { self.exprModalCatchUpWarningModal = exprModalCatchUpWarningModal }
-            case "expr_modal_catch_up_expired":
-                let exprModalCatchUpExpired = model.exprModalCatchUpExpired()
-                if exprModalCatchUpExpired != self.exprModalCatchUpExpired { self.exprModalCatchUpExpired = exprModalCatchUpExpired }
-            case "expr_modal_no_contacts_modal_sms_error":
-                let exprModalNoContactsModalSmsError = model.exprModalNoContactsModalSmsError()
-                if exprModalNoContactsModalSmsError != self.exprModalNoContactsModalSmsError { self.exprModalNoContactsModalSmsError = exprModalNoContactsModalSmsError }
+            case "expr_format_self_steps_done_steps_len":
+                let exprFormatSelfStepsDoneStepsLen = model.exprFormatSelfStepsDoneStepsLen()
+                if exprFormatSelfStepsDoneStepsLen != self.exprFormatSelfStepsDoneStepsLen { self.exprFormatSelfStepsDoneStepsLen = exprFormatSelfStepsDoneStepsLen }
+            case "expr_modal_eq_found":
+                let exprModalEqFound = model.exprModalEqFound()
+                if exprModalEqFound != self.exprModalEqFound { self.exprModalEqFound = exprModalEqFound }
+            case "expr_modal_eq_leave":
+                let exprModalEqLeave = model.exprModalEqLeave()
+                if exprModalEqLeave != self.exprModalEqLeave { self.exprModalEqLeave = exprModalEqLeave }
+            case "expr_modal_eq_catch_up_warning_or_modal_eq":
+                let exprModalEqCatchUpWarningOrModalEq = model.exprModalEqCatchUpWarningOrModalEq()
+                if exprModalEqCatchUpWarningOrModalEq != self.exprModalEqCatchUpWarningOrModalEq { self.exprModalEqCatchUpWarningOrModalEq = exprModalEqCatchUpWarningOrModalEq }
+            case "expr_modal_eq_catch_up_expired":
+                let exprModalEqCatchUpExpired = model.exprModalEqCatchUpExpired()
+                if exprModalEqCatchUpExpired != self.exprModalEqCatchUpExpired { self.exprModalEqCatchUpExpired = exprModalEqCatchUpExpired }
+            case "expr_modal_eq_no_contacts_or_modal_eq":
+                let exprModalEqNoContactsOrModalEq = model.exprModalEqNoContactsOrModalEq()
+                if exprModalEqNoContactsOrModalEq != self.exprModalEqNoContactsOrModalEq { self.exprModalEqNoContactsOrModalEq = exprModalEqNoContactsOrModalEq }
             default:
                 break
             }
@@ -199,7 +189,7 @@ struct EmergencyScreen: View {
             .background(Tokens.background)
             .accessibilityIdentifier("emergency-screen")
             .overlay {
-                if store.exprModalFound {
+                if store.exprModalEqFound {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
@@ -209,7 +199,7 @@ struct EmergencyScreen: View {
                             .padding(.horizontal, 24)
                     }
                 }
-                if store.exprModalLeave {
+                if store.exprModalEqLeave {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
@@ -219,7 +209,7 @@ struct EmergencyScreen: View {
                             .padding(.horizontal, 24)
                     }
                 }
-                if store.exprModalCatchUpWarningModal {
+                if store.exprModalEqCatchUpWarningOrModalEq {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
@@ -566,7 +556,7 @@ private struct EmergencyPart5: View {
                     .onTapGesture { store.model.toggle(index: UInt32(index)) }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier((store.exprFormatEmergencyStepStepId.indices.contains(index) ? store.exprFormatEmergencyStepStepId[index] : ""))
+                    .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
             } else {
                 if step.urgent {
                     VStack(alignment: .leading, spacing: 0) {
@@ -604,7 +594,7 @@ private struct EmergencyPart5: View {
                                     .font(Tokens.stepText)
                                     .foregroundStyle(Tokens.textSecondary)
                                     .tracking(Tokens.stepTextTracking)
-                                if !(store.exprStepHintIsEmpty.indices.contains(index) ? store.exprStepHintIsEmpty[index] : false) {
+                                if !step.exprStepHintIsEmpty {
                                     Text(step.hint)
                                         .font(Tokens.caption)
                                         .foregroundStyle(Tokens.primary600)
@@ -623,7 +613,7 @@ private struct EmergencyPart5: View {
                         .onTapGesture { store.model.toggle(index: UInt32(index)) }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier((store.exprFormatEmergencyStepStepId.indices.contains(index) ? store.exprFormatEmergencyStepStepId[index] : ""))
+                        .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .top, spacing: 12) {
@@ -647,7 +637,7 @@ private struct EmergencyPart5: View {
                                     .font(Tokens.stepText)
                                     .foregroundStyle(Tokens.textSecondary)
                                     .tracking(Tokens.stepTextTracking)
-                                if !(store.exprStepHintIsEmpty.indices.contains(index) ? store.exprStepHintIsEmpty[index] : false) {
+                                if !step.exprStepHintIsEmpty {
                                     Text(step.hint)
                                         .font(Tokens.caption)
                                         .foregroundStyle(Tokens.primary600)
@@ -681,7 +671,7 @@ private struct EmergencyPart5: View {
                         .onTapGesture { store.model.toggle(index: UInt32(index)) }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier((store.exprFormatEmergencyStepStepId.indices.contains(index) ? store.exprFormatEmergencyStepStepId[index] : ""))
+                        .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
                 }
             }
         }
@@ -719,7 +709,7 @@ private struct EmergencyPart6: View {
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.titleTracking)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(store.exprFormatStepsIterFilterSSChecked)
+                        Text(store.exprFormatSelfStepsDoneStepsLen)
                             .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.textSecondary)
                             .tracking(Tokens.bodyBoldTracking)
@@ -892,7 +882,7 @@ private struct EmergencyPart9: View {
                 .tracking(Tokens.modalTextTracking)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-            if store.exprModalCatchUpExpired {
+            if store.exprModalEqCatchUpExpired {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "common:ok"))
                         .font(Tokens.bodyBold)
@@ -938,7 +928,7 @@ private struct EmergencyPart10: View {
     var store: EmergencyStore
 
     var body: some View {
-        if store.exprModalNoContactsModalSmsError {
+        if store.exprModalEqNoContactsOrModalEq {
             ZStack {
                 Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                 VStack(spacing: 0) {

@@ -9,19 +9,13 @@ final class RowsStore {
     static let shared = RowsStore()
 
     let model: RowsModel
-    private(set) var items: [String] = []
+    private(set) var items: [RowsItemsRow] = []
     private var itemsVersion: UInt64 = 0
-    private(set) var picked: Int32
-    private(set) var exprIndex: [Bool]
-    private(set) var exprFormatRowsEvenIndex: [String]
-    private(set) var exprItemToUppercase: [String]
+    private(set) var exprPicked: String
 
     init(model: RowsModel = RowsModel.shared()) {
         self.model = model
-        picked = model.picked()
-        exprIndex = model.exprIndex()
-        exprFormatRowsEvenIndex = model.exprFormatRowsEvenIndex()
-        exprItemToUppercase = model.exprItemToUppercase()
+        exprPicked = model.exprPicked()
         applyItems()
         model.observe(observer: RowsObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -31,18 +25,9 @@ final class RowsStore {
             switch name {
             case "items":
                 applyItems()
-            case "picked":
-                let picked = model.picked()
-                if picked != self.picked { self.picked = picked }
-            case "expr_index":
-                let exprIndex = model.exprIndex()
-                if exprIndex != self.exprIndex { self.exprIndex = exprIndex }
-            case "expr_format_rows_even_index":
-                let exprFormatRowsEvenIndex = model.exprFormatRowsEvenIndex()
-                if exprFormatRowsEvenIndex != self.exprFormatRowsEvenIndex { self.exprFormatRowsEvenIndex = exprFormatRowsEvenIndex }
-            case "expr_item_to_uppercase":
-                let exprItemToUppercase = model.exprItemToUppercase()
-                if exprItemToUppercase != self.exprItemToUppercase { self.exprItemToUppercase = exprItemToUppercase }
+            case "expr_picked":
+                let exprPicked = model.exprPicked()
+                if exprPicked != self.exprPicked { self.exprPicked = exprPicked }
             default:
                 break
             }
@@ -92,7 +77,7 @@ struct RowsScreen: View {
                     store.model.back()
                 }
                     .buttonStyle(.borderless)
-                Text(String(store.picked))
+                Text(store.exprPicked)
                 Button("Keyed rows") {
                     store.model.keyed()
                 }
@@ -103,18 +88,18 @@ struct RowsScreen: View {
                 .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
             ForEach(Array(store.items.enumerated()), id: \.offset) { index, item in
                 HStack(spacing: 8) {
-                    Text(item)
+                    Text(item.value)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier(item)
+                        .accessibilityIdentifier(item.value)
                     Button("Pick") {
                         store.model.pick(index: UInt32(index))
                     }
                         .buttonStyle(.borderless)
-                    GalleryRowMark(text: item, tap: { store.model.pick(index: UInt32(index)) })
-                    if (store.exprIndex.indices.contains(index) ? store.exprIndex[index] : false) {
-                        Text((store.exprItemToUppercase.indices.contains(index) ? store.exprItemToUppercase[index] : ""))
+                    GalleryRowMark(text: item.value, tap: { store.model.pick(index: UInt32(index)) })
+                    if item.exprIndexRem2Eq0 {
+                        Text(item.exprItemToUppercase)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier((store.exprFormatRowsEvenIndex.indices.contains(index) ? store.exprFormatRowsEvenIndex[index] : ""))
+                            .accessibilityIdentifier(item.exprFormatRowsEvenIndex)
                     }
                 }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))

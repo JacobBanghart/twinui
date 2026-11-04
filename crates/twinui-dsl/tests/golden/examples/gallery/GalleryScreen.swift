@@ -15,7 +15,6 @@ final class GalleryStore {
     let canvas1Gate = TwinFrameGate()
     private(set) var name: String
     private(set) var nickname: String?
-    private(set) var count: Int32
     private(set) var ratio: Double
     private(set) var on: Bool
     private(set) var scrolled: Bool
@@ -24,13 +23,12 @@ final class GalleryStore {
     private(set) var photo: String
     private(set) var symbol: String
     private(set) var tag: String
-    private(set) var tiles: [Tile] = []
+    private(set) var tiles: [GalleryTilesRow] = []
     private var tilesVersion: UInt64 = 0
-    private(set) var words: [String] = []
+    private(set) var words: [GalleryWordsRow] = []
     private var wordsVersion: UInt64 = 0
     private(set) var formEmail: String
     private(set) var formAgree: Bool
-    private(set) var ticks: Int32
     private(set) var loaded: [String] = []
     private var loadedVersion: UInt64 = 0
     private(set) var loadedLoading: Bool
@@ -42,17 +40,21 @@ final class GalleryStore {
     private(set) var roleIsChip: Bool
     private(set) var formPlanIsMonthly: Bool
     private(set) var formPlanIsEmpty: Bool
-    private(set) var exprTilesIsEmptyCount: Bool
+    private(set) var roleIsAdmin: Bool
+    private(set) var exprCount: String
+    private(set) var exprRatio: String
+    private(set) var exprNotTilesIsEmptyAndCountGe0: Bool
     private(set) var exprFormatGalleryCountWordsLen: String
     private(set) var exprFormatOfCountTilesLen: String
-    private(set) var exprRatio: Bool
-    private(set) var exprStrict: Bool
+    private(set) var exprRatioGt0p5: Bool
+    private(set) var exprNotStrict: Bool
     private(set) var exprNameToUppercase: String
-    private(set) var exprTileScoreIndex: [Bool]
-    private(set) var exprFormatGalleryTileIndex: [String]
-    private(set) var exprFormatIndexTileTitle: [String]
-    private(set) var exprWordLen: [String]
-    private(set) var exprStrictOpen: Bool
+    private(set) var exprCountGt3: Bool
+    private(set) var exprSelfProgressTimes200: Double
+    private(set) var expr4PlusRatio: Double
+    private(set) var exprRatioTimes0p5: Double
+    private(set) var exprTicks: String
+    private(set) var exprStrictAndNotOpen: Bool
 
     init(model: GalleryModel = GalleryModel.shared()) {
         self.model = model
@@ -60,7 +62,6 @@ final class GalleryStore {
         canvas1 = model.canvas1()
         name = model.name()
         nickname = model.nickname()
-        count = model.count()
         ratio = model.ratio()
         on = model.on()
         scrolled = model.scrolled()
@@ -71,7 +72,6 @@ final class GalleryStore {
         tag = model.tag()
         formEmail = model.formEmail()
         formAgree = model.formAgree()
-        ticks = model.ticks()
         loadedLoading = model.loadedLoading()
         loadedError = model.loadedError()
         hasTiles = model.hasTiles()
@@ -81,17 +81,21 @@ final class GalleryStore {
         roleIsChip = model.roleIsChip()
         formPlanIsMonthly = model.formPlanIsMonthly()
         formPlanIsEmpty = model.formPlanIsEmpty()
-        exprTilesIsEmptyCount = model.exprTilesIsEmptyCount()
+        roleIsAdmin = model.roleIsAdmin()
+        exprCount = model.exprCount()
+        exprRatio = model.exprRatio()
+        exprNotTilesIsEmptyAndCountGe0 = model.exprNotTilesIsEmptyAndCountGe0()
         exprFormatGalleryCountWordsLen = model.exprFormatGalleryCountWordsLen()
         exprFormatOfCountTilesLen = model.exprFormatOfCountTilesLen()
-        exprRatio = model.exprRatio()
-        exprStrict = model.exprStrict()
+        exprRatioGt0p5 = model.exprRatioGt0p5()
+        exprNotStrict = model.exprNotStrict()
         exprNameToUppercase = model.exprNameToUppercase()
-        exprTileScoreIndex = model.exprTileScoreIndex()
-        exprFormatGalleryTileIndex = model.exprFormatGalleryTileIndex()
-        exprFormatIndexTileTitle = model.exprFormatIndexTileTitle()
-        exprWordLen = model.exprWordLen()
-        exprStrictOpen = model.exprStrictOpen()
+        exprCountGt3 = model.exprCountGt3()
+        exprSelfProgressTimes200 = model.exprSelfProgressTimes200()
+        expr4PlusRatio = model.expr4PlusRatio()
+        exprRatioTimes0p5 = model.exprRatioTimes0p5()
+        exprTicks = model.exprTicks()
+        exprStrictAndNotOpen = model.exprStrictAndNotOpen()
         applyTiles()
         applyWords()
         applyLoaded()
@@ -109,9 +113,6 @@ final class GalleryStore {
             case "nickname":
                 let nickname = model.nickname()
                 if nickname != self.nickname { self.nickname = nickname }
-            case "count":
-                let count = model.count()
-                if count != self.count { self.count = count }
             case "ratio":
                 let ratio = model.ratio()
                 if ratio != self.ratio { self.ratio = ratio }
@@ -146,9 +147,6 @@ final class GalleryStore {
             case "form_agree":
                 let formAgree = model.formAgree()
                 if formAgree != self.formAgree { self.formAgree = formAgree }
-            case "ticks":
-                let ticks = model.ticks()
-                if ticks != self.ticks { self.ticks = ticks }
             case "loaded":
                 applyLoaded()
             case "loaded_loading":
@@ -178,39 +176,51 @@ final class GalleryStore {
             case "form_plan_is_empty":
                 let formPlanIsEmpty = model.formPlanIsEmpty()
                 if formPlanIsEmpty != self.formPlanIsEmpty { self.formPlanIsEmpty = formPlanIsEmpty }
-            case "expr_tiles_is_empty_count":
-                let exprTilesIsEmptyCount = model.exprTilesIsEmptyCount()
-                if exprTilesIsEmptyCount != self.exprTilesIsEmptyCount { self.exprTilesIsEmptyCount = exprTilesIsEmptyCount }
+            case "role_is_admin":
+                let roleIsAdmin = model.roleIsAdmin()
+                if roleIsAdmin != self.roleIsAdmin { self.roleIsAdmin = roleIsAdmin }
+            case "expr_count":
+                let exprCount = model.exprCount()
+                if exprCount != self.exprCount { self.exprCount = exprCount }
+            case "expr_ratio":
+                let exprRatio = model.exprRatio()
+                if exprRatio != self.exprRatio { self.exprRatio = exprRatio }
+            case "expr_not_tiles_is_empty_and_count_ge_0":
+                let exprNotTilesIsEmptyAndCountGe0 = model.exprNotTilesIsEmptyAndCountGe0()
+                if exprNotTilesIsEmptyAndCountGe0 != self.exprNotTilesIsEmptyAndCountGe0 { self.exprNotTilesIsEmptyAndCountGe0 = exprNotTilesIsEmptyAndCountGe0 }
             case "expr_format_gallery_count_words_len":
                 let exprFormatGalleryCountWordsLen = model.exprFormatGalleryCountWordsLen()
                 if exprFormatGalleryCountWordsLen != self.exprFormatGalleryCountWordsLen { self.exprFormatGalleryCountWordsLen = exprFormatGalleryCountWordsLen }
             case "expr_format_of_count_tiles_len":
                 let exprFormatOfCountTilesLen = model.exprFormatOfCountTilesLen()
                 if exprFormatOfCountTilesLen != self.exprFormatOfCountTilesLen { self.exprFormatOfCountTilesLen = exprFormatOfCountTilesLen }
-            case "expr_ratio":
-                let exprRatio = model.exprRatio()
-                if exprRatio != self.exprRatio { self.exprRatio = exprRatio }
-            case "expr_strict":
-                let exprStrict = model.exprStrict()
-                if exprStrict != self.exprStrict { self.exprStrict = exprStrict }
+            case "expr_ratio_gt_0p5":
+                let exprRatioGt0p5 = model.exprRatioGt0p5()
+                if exprRatioGt0p5 != self.exprRatioGt0p5 { self.exprRatioGt0p5 = exprRatioGt0p5 }
+            case "expr_not_strict":
+                let exprNotStrict = model.exprNotStrict()
+                if exprNotStrict != self.exprNotStrict { self.exprNotStrict = exprNotStrict }
             case "expr_name_to_uppercase":
                 let exprNameToUppercase = model.exprNameToUppercase()
                 if exprNameToUppercase != self.exprNameToUppercase { self.exprNameToUppercase = exprNameToUppercase }
-            case "expr_tile_score_index":
-                let exprTileScoreIndex = model.exprTileScoreIndex()
-                if exprTileScoreIndex != self.exprTileScoreIndex { self.exprTileScoreIndex = exprTileScoreIndex }
-            case "expr_format_gallery_tile_index":
-                let exprFormatGalleryTileIndex = model.exprFormatGalleryTileIndex()
-                if exprFormatGalleryTileIndex != self.exprFormatGalleryTileIndex { self.exprFormatGalleryTileIndex = exprFormatGalleryTileIndex }
-            case "expr_format_index_tile_title":
-                let exprFormatIndexTileTitle = model.exprFormatIndexTileTitle()
-                if exprFormatIndexTileTitle != self.exprFormatIndexTileTitle { self.exprFormatIndexTileTitle = exprFormatIndexTileTitle }
-            case "expr_word_len":
-                let exprWordLen = model.exprWordLen()
-                if exprWordLen != self.exprWordLen { self.exprWordLen = exprWordLen }
-            case "expr_strict_open":
-                let exprStrictOpen = model.exprStrictOpen()
-                if exprStrictOpen != self.exprStrictOpen { self.exprStrictOpen = exprStrictOpen }
+            case "expr_count_gt_3":
+                let exprCountGt3 = model.exprCountGt3()
+                if exprCountGt3 != self.exprCountGt3 { self.exprCountGt3 = exprCountGt3 }
+            case "expr_self_progress_times_200":
+                let exprSelfProgressTimes200 = model.exprSelfProgressTimes200()
+                if exprSelfProgressTimes200 != self.exprSelfProgressTimes200 { self.exprSelfProgressTimes200 = exprSelfProgressTimes200 }
+            case "expr_4_plus_ratio":
+                let expr4PlusRatio = model.expr4PlusRatio()
+                if expr4PlusRatio != self.expr4PlusRatio { self.expr4PlusRatio = expr4PlusRatio }
+            case "expr_ratio_times_0p5":
+                let exprRatioTimes0p5 = model.exprRatioTimes0p5()
+                if exprRatioTimes0p5 != self.exprRatioTimes0p5 { self.exprRatioTimes0p5 = exprRatioTimes0p5 }
+            case "expr_ticks":
+                let exprTicks = model.exprTicks()
+                if exprTicks != self.exprTicks { self.exprTicks = exprTicks }
+            case "expr_strict_and_not_open":
+                let exprStrictAndNotOpen = model.exprStrictAndNotOpen()
+                if exprStrictAndNotOpen != self.exprStrictAndNotOpen { self.exprStrictAndNotOpen = exprStrictAndNotOpen }
             default:
                 break
             }
@@ -318,10 +328,10 @@ struct GalleryScreen: View {
                     .fontWeight(.bold)
                     .italic()
                     .strikethrough()
-                Text(String(store.count))
+                Text(store.exprCount)
                     .font(Tokens.label)
                     .tracking(Tokens.labelTracking)
-                Text(String(store.ratio))
+                Text(store.exprRatio)
                 Text(store.summary)
                 if !store.scrolled {
                     Text("Scroll for more")
@@ -406,7 +416,7 @@ struct GalleryScreen: View {
                                 .buttonStyle(.borderless)
                         }
                             .accessibilityIdentifier("gallery-chip")
-                        Text(word)
+                        Text(word.value)
                     }
                 }
                     .accessibilityIdentifier("gallery-flow")
@@ -633,7 +643,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .tracking(Tokens.labelTracking)
                     .textCase(.uppercase)
-                if store.exprTilesIsEmptyCount {
+                if store.exprNotTilesIsEmptyAndCountGe0 {
                     Text("Has tiles")
                         .font(Tokens.label)
                         .foregroundStyle(Tokens.muted)
@@ -648,14 +658,45 @@ struct GalleryScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, lineWidth: 1))
-                    .opacity(store.exprRatio ? 0.5 : 1)
-                    .opacity(store.exprStrict ? 1 : 0.5)
-                    .allowsHitTesting(store.exprStrict)
+                    .opacity(store.exprRatioGt0p5 ? 0.5 : 1)
+                    .opacity(store.exprNotStrict ? 1 : 0.5)
+                    .allowsHitTesting(store.exprNotStrict)
                     .contentShape(RoundedRectangle(cornerRadius: 16))
                     .onTapGesture { store.model.show() }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Looked")
                     .accessibilityAddTraits(.isButton)
+                Text("Values chosen by the state")
+                    .font(Tokens.label)
+                    .foregroundStyle(Tokens.muted)
+                    .tracking(Tokens.labelTracking)
+                    .textCase(.uppercase)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Chosen")
+                        .foregroundStyle((!store.on ? Tokens.muted : Tokens.accent))
+                        .fontWeight((store.on ? Font.Weight.bold : Font.Weight.regular))
+                    Image(systemName: (store.open ? "chevron.up" : "chevron.down"))
+                        .font(.system(size: (store.open ? 16 : 14)))
+                        .accessibilityHidden(true)
+                    Color.clear.frame(height: (store.open ? 16 : 0))
+                }
+                    .padding((store.strict ? 16 : 8))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill((store.on ? Tokens.accent : Tokens.card)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.roleIsAdmin ? Tokens.accent : (store.strict ? Tokens.muted : Tokens.cardBorder)), lineWidth: (store.open ? 2 : 1)))
+                    .shadow(color: .black.opacity(0.12), radius: (store.on ? 2 : 0), y: (store.on ? 2 : 0) / 2)
+                    .opacity((store.exprCountGt3 ? 0.5 : 1))
+                    .accessibilityIdentifier("gallery-chosen")
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(16)
+                    .frame(width: store.exprSelfProgressTimes200, height: store.expr4PlusRatio)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
+                    .frame(maxWidth: .infinity).frame(height: 6)
+                    .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Color.accentColor).frame(width: g.size.width * min(max(store.exprRatioTimes0p5, 0), 1)) } }
                 Text("Rows of records")
                     .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
@@ -668,8 +709,8 @@ struct GalleryScreen: View {
                                 Text(tile.title)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 Text(tile.note ?? "")
-                                Text(String(tile.score))
-                                Text(String(tile.weight))
+                                Text(tile.exprTileScore)
+                                Text(tile.exprTileWeight)
                                 if tile.done {
                                     Image(systemName: "checkmark")
                                         .font(.system(size: 20))
@@ -681,23 +722,25 @@ struct GalleryScreen: View {
                                     .buttonStyle(.borderless)
                                     .accessibilityLabel("Remove")
                                 GalleryRowMark(text: tile.title, tap: { store.model.remove(index: UInt32(index)) })
-                                if (store.exprTileScoreIndex.indices.contains(index) ? store.exprTileScoreIndex[index] : false) {
+                                if tile.exprTileScoreGt5AndIndexGt0 {
                                     Text("High")
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 }
-                                Text((store.exprFormatIndexTileTitle.indices.contains(index) ? store.exprFormatIndexTileTitle[index] : ""))
-                                    .accessibilityIdentifier((store.exprFormatGalleryTileIndex.indices.contains(index) ? store.exprFormatGalleryTileIndex[index] : ""))
+                                Text(tile.exprFormatIndexPlus1TileTitle)
+                                    .accessibilityIdentifier(tile.exprFormatGalleryTileIndex)
+                                Text("Done?")
+                                    .foregroundStyle((tile.done ? Tokens.accent : (tile.exprTileScoreGt5 ? Tokens.muted : Tokens.accent)))
                             }
                                 .accessibilityIdentifier(tile.title)
                         }
                     }
                 }
                 ForEach(Array(store.words.enumerated()), id: \.offset) { _, word in
-                    Text(word)
-                        .accessibilityIdentifier(word)
+                    Text(word.value)
+                        .accessibilityIdentifier(word.value)
                 }
-                ForEach(Array(store.words.enumerated()), id: \.offset) { twinRow, word in
-                    Text((store.exprWordLen.indices.contains(twinRow) ? store.exprWordLen[twinRow] : ""))
+                ForEach(Array(store.words.enumerated()), id: \.offset) { _, word in
+                    Text(word.exprWordLen)
                 }
                 Text("Loading")
                     .font(Tokens.label)
@@ -716,7 +759,7 @@ struct GalleryScreen: View {
                 ForEach(Array(store.loaded.enumerated()), id: \.offset) { _, item in
                     Text(item)
                 }
-                Text(String(store.ticks))
+                Text(store.exprTicks)
                     .accessibilityIdentifier(store.tag)
                     .accessibilityIdentifier("gallery-modal")
             }
@@ -743,7 +786,7 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 16)
                     }
                 }
-                if store.exprStrictOpen {
+                if store.exprStrictAndNotOpen {
                     ZStack {
                         Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
