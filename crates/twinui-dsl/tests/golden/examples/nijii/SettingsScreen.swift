@@ -13,16 +13,15 @@ final class SettingsStore {
     private(set) var devMode: Bool
     private(set) var deleting: Bool
     private(set) var deleteWords: String
-    private(set) var schema: String
-    private(set) var appName: String
     private(set) var version: String
-    private(set) var platform: String
-    private(set) var themeName: String
     private(set) var themeIsSystem: Bool
     private(set) var themeIsLight: Bool
     private(set) var themeIsDark: Bool
     private(set) var languageIsEn: Bool
     private(set) var languageIsEs: Bool
+    private(set) var exprStdEnvConstsOs: String
+    private(set) var exprIfTwinuiPlatformDarkModeDarkElse: String
+    private(set) var exprSchemaVersion: String
 
     init(model: SettingsModel = SettingsModel.shared()) {
         self.model = model
@@ -30,16 +29,15 @@ final class SettingsStore {
         devMode = model.devMode()
         deleting = model.deleting()
         deleteWords = model.deleteWords()
-        schema = model.schema()
-        appName = model.appName()
         version = model.version()
-        platform = model.platform()
-        themeName = model.themeName()
         themeIsSystem = model.themeIsSystem()
         themeIsLight = model.themeIsLight()
         themeIsDark = model.themeIsDark()
         languageIsEn = model.languageIsEn()
         languageIsEs = model.languageIsEs()
+        exprStdEnvConstsOs = model.exprStdEnvConstsOs()
+        exprIfTwinuiPlatformDarkModeDarkElse = model.exprIfTwinuiPlatformDarkModeDarkElse()
+        exprSchemaVersion = model.exprSchemaVersion()
         model.observe(observer: SettingsObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -58,21 +56,9 @@ final class SettingsStore {
             case "delete_words":
                 let deleteWords = model.deleteWords()
                 if deleteWords != self.deleteWords { self.deleteWords = deleteWords }
-            case "schema":
-                let schema = model.schema()
-                if schema != self.schema { self.schema = schema }
-            case "app_name":
-                let appName = model.appName()
-                if appName != self.appName { self.appName = appName }
             case "version":
                 let version = model.version()
                 if version != self.version { self.version = version }
-            case "platform":
-                let platform = model.platform()
-                if platform != self.platform { self.platform = platform }
-            case "theme_name":
-                let themeName = model.themeName()
-                if themeName != self.themeName { self.themeName = themeName }
             case "theme_is_system":
                 let themeIsSystem = model.themeIsSystem()
                 if themeIsSystem != self.themeIsSystem { self.themeIsSystem = themeIsSystem }
@@ -88,6 +74,15 @@ final class SettingsStore {
             case "language_is_es":
                 let languageIsEs = model.languageIsEs()
                 if languageIsEs != self.languageIsEs { self.languageIsEs = languageIsEs }
+            case "expr_std_env_consts_os":
+                let exprStdEnvConstsOs = model.exprStdEnvConstsOs()
+                if exprStdEnvConstsOs != self.exprStdEnvConstsOs { self.exprStdEnvConstsOs = exprStdEnvConstsOs }
+            case "expr_if_twinui_platform_dark_mode_dark_else":
+                let exprIfTwinuiPlatformDarkModeDarkElse = model.exprIfTwinuiPlatformDarkModeDarkElse()
+                if exprIfTwinuiPlatformDarkModeDarkElse != self.exprIfTwinuiPlatformDarkModeDarkElse { self.exprIfTwinuiPlatformDarkModeDarkElse = exprIfTwinuiPlatformDarkModeDarkElse }
+            case "expr_schema_version":
+                let exprSchemaVersion = model.exprSchemaVersion()
+                if exprSchemaVersion != self.exprSchemaVersion { self.exprSchemaVersion = exprSchemaVersion }
             default:
                 break
             }
@@ -149,7 +144,7 @@ struct SettingsScreen: View {
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            SettingsPart8(store: store)
+            SettingsPart5(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -165,7 +160,7 @@ private struct SettingsPart1: View {
     var store: SettingsStore
 
     var body: some View {
-        if store.themeIsSystem {
+        HStack(spacing: 12) {
             VStack(alignment: .center, spacing: 0) {
                 Text("📱")
                     .font(Tokens.emojiLarge)
@@ -173,49 +168,19 @@ private struct SettingsPart1: View {
                 Color.clear.frame(height: 4)
                 Text(translate(key: "settings:themeOptions.system"))
                     .font(Tokens.option)
-                    .foregroundStyle(Tokens.tint)
-                    .fontWeight(.semibold)
+                    .foregroundStyle((store.themeIsSystem ? Tokens.tint : Tokens.text))
+                    .fontWeight((store.themeIsSystem ? Font.Weight.semibold : Font.Weight.regular))
                     .tracking(Tokens.optionTracking)
             }
                 .padding(.horizontal, 0).padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsSystem ? Tokens.primaryLight : Tokens.clear)))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsSystem ? Tokens.tint : Tokens.border), lineWidth: 2))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseSystem() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("settings-theme-system")
-        } else {
-            VStack(alignment: .center, spacing: 0) {
-                Text("📱")
-                    .font(Tokens.emojiLarge)
-                    .tracking(Tokens.emojiLargeTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "settings:themeOptions.system"))
-                    .font(Tokens.option)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.optionTracking)
-            }
-                .padding(.horizontal, 0).padding(.vertical, 16)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseSystem() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("settings-theme-system")
-        }
-    }
-}
-
-/// SettingsScreen's piece with `settings-theme-light`.
-private struct SettingsPart2: View {
-    var store: SettingsStore
-
-    var body: some View {
-        if store.themeIsLight {
             VStack(alignment: .center, spacing: 0) {
                 Text("☀️")
                     .font(Tokens.emojiLarge)
@@ -223,49 +188,19 @@ private struct SettingsPart2: View {
                 Color.clear.frame(height: 4)
                 Text(translate(key: "settings:themeOptions.light"))
                     .font(Tokens.option)
-                    .foregroundStyle(Tokens.tint)
-                    .fontWeight(.semibold)
+                    .foregroundStyle((store.themeIsLight ? Tokens.tint : Tokens.text))
+                    .fontWeight((store.themeIsLight ? Font.Weight.semibold : Font.Weight.regular))
                     .tracking(Tokens.optionTracking)
             }
                 .padding(.horizontal, 0).padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsLight ? Tokens.primaryLight : Tokens.clear)))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsLight ? Tokens.tint : Tokens.border), lineWidth: 2))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseLight() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("settings-theme-light")
-        } else {
-            VStack(alignment: .center, spacing: 0) {
-                Text("☀️")
-                    .font(Tokens.emojiLarge)
-                    .tracking(Tokens.emojiLargeTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "settings:themeOptions.light"))
-                    .font(Tokens.option)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.optionTracking)
-            }
-                .padding(.horizontal, 0).padding(.vertical, 16)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseLight() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("settings-theme-light")
-        }
-    }
-}
-
-/// SettingsScreen's piece with `settings-theme-dark`.
-private struct SettingsPart3: View {
-    var store: SettingsStore
-
-    var body: some View {
-        if store.themeIsDark {
             VStack(alignment: .center, spacing: 0) {
                 Text("🌙")
                     .font(Tokens.emojiLarge)
@@ -273,34 +208,14 @@ private struct SettingsPart3: View {
                 Color.clear.frame(height: 4)
                 Text(translate(key: "settings:themeOptions.dark"))
                     .font(Tokens.option)
-                    .foregroundStyle(Tokens.tint)
-                    .fontWeight(.semibold)
+                    .foregroundStyle((store.themeIsDark ? Tokens.tint : Tokens.text))
+                    .fontWeight((store.themeIsDark ? Font.Weight.semibold : Font.Weight.regular))
                     .tracking(Tokens.optionTracking)
             }
                 .padding(.horizontal, 0).padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseDark() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("settings-theme-dark")
-        } else {
-            VStack(alignment: .center, spacing: 0) {
-                Text("🌙")
-                    .font(Tokens.emojiLarge)
-                    .tracking(Tokens.emojiLargeTracking)
-                Color.clear.frame(height: 4)
-                Text(translate(key: "settings:themeOptions.dark"))
-                    .font(Tokens.option)
-                    .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.optionTracking)
-            }
-                .padding(.horizontal, 0).padding(.vertical, 16)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
+                .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsDark ? Tokens.primaryLight : Tokens.clear)))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsDark ? Tokens.tint : Tokens.border), lineWidth: 2))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseDark() }
                 .accessibilityElement(children: .combine)
@@ -311,7 +226,7 @@ private struct SettingsPart3: View {
 }
 
 /// SettingsScreen's piece with `settings-delete-account`.
-private struct SettingsPart4: View {
+private struct SettingsPart2: View {
     var store: SettingsStore
 
     var body: some View {
@@ -368,85 +283,7 @@ private struct SettingsPart4: View {
 }
 
 /// SettingsScreen's piece with `settings-language-en`.
-private struct SettingsPart5: View {
-    var store: SettingsStore
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if store.languageIsEn {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("English")
-                        .font(Tokens.option)
-                        .foregroundStyle(Tokens.tint)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.optionTracking)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseEnglish() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-language-en")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("English")
-                        .font(Tokens.option)
-                        .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.optionTracking)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseEnglish() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-language-en")
-            }
-            if store.languageIsEs {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("Español")
-                        .font(Tokens.option)
-                        .foregroundStyle(Tokens.tint)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.optionTracking)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseSpanish() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-language-es")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("Español")
-                        .font(Tokens.option)
-                        .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.optionTracking)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseSpanish() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-language-es")
-            }
-        }
-    }
-}
-
-/// SettingsScreen's piece with `settings-language-en`.
-private struct SettingsPart6: View {
+private struct SettingsPart3: View {
     var store: SettingsStore
 
     var body: some View {
@@ -491,7 +328,40 @@ private struct SettingsPart6: View {
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.bodyTracking)
             Color.clear.frame(height: 16)
-            SettingsPart5(store: store)
+            HStack(spacing: 12) {
+                VStack(alignment: .center, spacing: 0) {
+                    Text("English")
+                        .font(Tokens.option)
+                        .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
+                        .fontWeight((store.languageIsEn ? Font.Weight.semibold : Font.Weight.regular))
+                        .tracking(Tokens.optionTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEn ? Tokens.primaryLight : Tokens.clear)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEn ? Tokens.tint : Tokens.border), lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .onTapGesture { store.model.chooseEnglish() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("settings-language-en")
+                VStack(alignment: .center, spacing: 0) {
+                    Text("Español")
+                        .font(Tokens.option)
+                        .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
+                        .fontWeight((store.languageIsEs ? Font.Weight.semibold : Font.Weight.regular))
+                        .tracking(Tokens.optionTracking)
+                }
+                    .padding(.horizontal, 0).padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEs ? Tokens.primaryLight : Tokens.clear)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEs ? Tokens.tint : Tokens.border), lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .onTapGesture { store.model.chooseSpanish() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("settings-language-es")
+            }
         }
             .padding(17)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -501,7 +371,7 @@ private struct SettingsPart6: View {
 }
 
 /// SettingsScreen's piece with `settings-version`.
-private struct SettingsPart7: View {
+private struct SettingsPart4: View {
     var store: SettingsStore
 
     var body: some View {
@@ -517,7 +387,7 @@ private struct SettingsPart7: View {
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 2)
-                Text(store.appName)
+                Text("Back to Safety")
                     .font(Tokens.body)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyTracking)
@@ -556,7 +426,7 @@ private struct SettingsPart7: View {
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 2)
-                Text(store.platform)
+                Text(store.exprStdEnvConstsOs)
                     .font(Tokens.body)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyTracking)
@@ -571,7 +441,7 @@ private struct SettingsPart7: View {
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 2)
-                Text(store.themeName)
+                Text(store.exprIfTwinuiPlatformDarkModeDarkElse)
                     .font(Tokens.body)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyTracking)
@@ -587,7 +457,7 @@ private struct SettingsPart7: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.captionTracking)
                     Color.clear.frame(height: 2)
-                    Text(store.schema)
+                    Text(store.exprSchemaVersion)
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyTracking)
@@ -629,7 +499,7 @@ private struct SettingsPart7: View {
 }
 
 /// SettingsScreen's piece with `settings-theme-system`.
-private struct SettingsPart8: View {
+private struct SettingsPart5: View {
     var store: SettingsStore
 
     var body: some View {
@@ -656,24 +526,20 @@ private struct SettingsPart8: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.bodyTracking)
                     Color.clear.frame(height: 16)
-                    HStack(spacing: 12) {
-                        SettingsPart1(store: store)
-                        SettingsPart2(store: store)
-                        SettingsPart3(store: store)
-                    }
+                    SettingsPart1(store: store)
                 }
                     .padding(17)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 Color.clear.frame(height: 28)
-                SettingsPart4(store: store)
+                SettingsPart2(store: store)
                 if store.devMode {
                     Color.clear.frame(height: 28)
-                    SettingsPart6(store: store)
+                    SettingsPart3(store: store)
                 }
                 Color.clear.frame(height: 28)
-                SettingsPart7(store: store)
+                SettingsPart4(store: store)
                 Color.clear.frame(height: 12)
             }
                 .padding(24)

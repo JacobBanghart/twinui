@@ -258,22 +258,13 @@ twinui::screen! {
                 }
             });
         }
-        fn photo(&self) -> String { self.form.photo_uri.clone().unwrap_or_default() }
-        fn chose_other_mobility(&self) -> bool { self.mobility.iter().any(|m| m == "Other") }
         fn has_photo(&self) -> bool { self.form.photo_uri.as_deref().is_some_and(|p| !p.is_empty()) }
     }
 
     component HandChoice(words, tag, chosen, tap) {
-        if chosen {
-            Card(action: tap, id: tag, radius: radius_md, background: tint, border: tint, padding_x: 0, padding_y: sm,
-                 spacing: 0, align: center) {
-                Text(words, weight: medium, color: on_primary)
-            }
-        } else {
-            Card(action: tap, id: tag, radius: radius_md, background: clear, padding_x: 0, padding_y: sm, spacing: 0,
-                 align: center) {
-                Text(words, weight: medium, color: text)
-            }
+        Card(action: tap, id: tag, radius: radius_md, background: if chosen { tint } else { clear }, border: if chosen { tint } else { border },
+             padding_x: 0, padding_y: sm, spacing: 0, align: center) {
+            Text(words, weight: medium, color: if chosen { on_primary } else { text })
         }
     }
 
@@ -307,7 +298,7 @@ twinui::screen! {
             // The photo.
             Column(align: center) {
                 if has_photo {
-                    Photo(photo, size: 120, shape: circle, id: "profile-photo", decorative: true)
+                    Photo(form.photo_uri.clone().unwrap_or_default(), size: 120, shape: circle, id: "profile-photo", decorative: true)
                 }
                 if !has_photo {
                     Card(size: 120, radius: round, border_width: 2, border_style: dashed, padding: 0) {
@@ -335,11 +326,7 @@ twinui::screen! {
                             Icon("person.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.personal"), style: body_bold, color: text)
-                        if expanded == "personal" {
-                            Icon("chevron.up", size: 16, color: text_secondary, decorative: true)
-                        } else {
-                            Icon("chevron.down", size: 16, color: text_secondary, decorative: true)
-                        }
+                        Icon(if expanded == "personal" { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
                     }
                 }
                 if expanded == "personal" {
@@ -403,11 +390,7 @@ twinui::screen! {
                             Icon("cross.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.medical"), style: body_bold, color: text)
-                        if expanded == "medical" {
-                            Icon("chevron.up", size: 16, color: text_secondary, decorative: true)
-                        } else {
-                            Icon("chevron.down", size: 16, color: text_secondary, decorative: true)
-                        }
+                        Icon(if expanded == "medical" { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
                     }
                 }
                 if expanded == "medical" {
@@ -445,20 +428,13 @@ twinui::screen! {
                         Spacer(size: xs)
                         Flow(spacing: sm) {
                             for option, index in mobility_options {
-                                if option.chosen {
-                                    Card(action: toggle_mobility(index), id: option.tag, radius: round, background: tint, border: tint,
-                                         padding_x: md, padding_y: xs, rigid: true, spacing: 0) {
-                                        Text(option.words, weight: medium, color: on_primary)
-                                    }
-                                } else {
-                                    Card(action: toggle_mobility(index), id: option.tag, radius: round,
-                                         background: clear, padding_x: md, padding_y: xs, rigid: true, spacing: 0) {
-                                        Text(option.words, weight: medium, color: text)
-                                    }
+                                Card(action: toggle_mobility(index), id: option.tag, radius: round, background: if option.chosen { tint } else { clear },
+                                     border: if option.chosen { tint } else { border }, padding_x: md, padding_y: xs, rigid: true, spacing: 0) {
+                                    Text(option.words, weight: medium, color: if option.chosen { on_primary } else { text })
                                 }
                             }
                         }
-                        if self.chose_other_mobility() {
+                        if mobility.contains(&"Other".to_string()) {
                             Spacer(size: sm)
                             TextField(mobility_other, placeholder: t("profile:fields.mobilityOtherPlaceholder"),
                                       id: "profile-mobility-other-text", height: 44, capitalize: sentences)
@@ -477,11 +453,7 @@ twinui::screen! {
                             Icon("bubble.left.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.communication"), style: body_bold, color: text)
-                        if expanded == "communication" {
-                            Icon("chevron.up", size: 16, color: text_secondary, decorative: true)
-                        } else {
-                            Icon("chevron.down", size: 16, color: text_secondary, decorative: true)
-                        }
+                        Icon(if expanded == "communication" { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
                     }
                 }
                 if expanded == "communication" {
@@ -523,11 +495,7 @@ twinui::screen! {
                             Icon("location.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.devices"), style: body_bold, color: text)
-                        if expanded == "devices" {
-                            Icon("chevron.up", size: 16, color: text_secondary, decorative: true)
-                        } else {
-                            Icon("chevron.down", size: 16, color: text_secondary, decorative: true)
-                        }
+                        Icon(if expanded == "devices" { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
                     }
                 }
                 if expanded == "devices" {

@@ -296,7 +296,6 @@ twinui::screen! {
         fn detail_notes(&self) -> String {
             self.viewed().map(|d| parse_other_label(d.category.as_deref(), d.notes.as_deref().unwrap_or("")).1).unwrap_or_default()
         }
-        fn has_detail_notes(&self) -> bool { !self.detail_notes().is_empty() }
     }
 
     component Field(label, value, hint, tag) {
@@ -320,16 +319,9 @@ twinui::screen! {
     }
 
     component RiskChoice(words, tag, chosen, tap, fill) {
-        if chosen {
-            Card(action: tap, id: tag, radius: radius_md, background: fill, border: fill, border_width: 2, padding_x: 0,
-                 padding_y: md, spacing: 0, align: center) {
-                Text(words, weight: semibold, color: on_primary)
-            }
-        } else {
-            Card(action: tap, id: tag, radius: radius_md, background: clear, border: fill, border_width: 2, padding_x: 0,
-                 padding_y: md, spacing: 0, align: center) {
-                Text(words, weight: semibold, color: fill)
-            }
+        Card(action: tap, id: tag, radius: radius_md, background: if chosen { fill } else { clear }, border: fill, border_width: 2,
+             padding_x: 0, padding_y: md, spacing: 0, align: center) {
+            Text(words, weight: semibold, color: if chosen { on_primary } else { fill })
         }
     }
 
@@ -357,31 +349,14 @@ twinui::screen! {
                     Spacer(size: xs)
                     Flow(spacing: sm) {
                         for category, index in categories {
-                            if category.chosen {
-                                if category.water {
-                                    Card(action: choose_category(index), id: category.tag, radius: radius_md, background: warning,
-                                         border: warning, padding_x: md, padding_y: sm, rigid: true, spacing: 0) {
-                                        Row(spacing: 6) {
-                                            Icon(category.icon, size: 14, color: on_primary, decorative: true)
-                                            Text(category.words, style: caption, weight: medium, color: on_primary)
-                                        }
-                                    }
-                                } else {
-                                    Card(action: choose_category(index), id: category.tag, radius: radius_md, background: primary_600,
-                                         border: primary_600, padding_x: md, padding_y: sm, rigid: true, spacing: 0) {
-                                        Row(spacing: 6) {
-                                            Icon(category.icon, size: 14, color: on_primary, decorative: true)
-                                            Text(category.words, style: caption, weight: medium, color: on_primary)
-                                        }
-                                    }
-                                }
-                            } else {
-                                Card(action: choose_category(index), id: category.tag, radius: radius_md, background: input_background,
-                                     border: input_border, padding_x: md, padding_y: sm, rigid: true, spacing: 0) {
-                                    Row(spacing: 6) {
-                                        Icon(category.icon, size: 14, color: icon, decorative: true)
-                                        Text(category.words, style: caption, weight: medium, color: text)
-                                    }
+                            // Chosen: filled (water in the warning color); otherwise outlined.
+                            Card(action: choose_category(index), id: category.tag, radius: radius_md,
+                                 background: if !category.chosen { input_background } else if category.water { warning } else { primary_600 },
+                                 border: if !category.chosen { input_border } else if category.water { warning } else { primary_600 },
+                                 padding_x: md, padding_y: sm, rigid: true, spacing: 0) {
+                                Row(spacing: 6) {
+                                    Icon(category.icon, size: 14, color: if category.chosen { on_primary } else { icon }, decorative: true)
+                                    Text(category.words, style: caption, weight: medium, color: if category.chosen { on_primary } else { text })
                                 }
                             }
                         }
@@ -537,7 +512,7 @@ twinui::screen! {
                     if has_detail_reason {
                         Detail(symbol: "questionmark.circle", label: t("destinations:detail.why"), value: detail_reason)
                     }
-                    if has_detail_notes {
+                    if !self.detail_notes().is_empty() {
                         Detail(symbol: "note.text", label: t("destinations:detail.notes"), value: detail_notes)
                     }
                     Row(spacing: md) {

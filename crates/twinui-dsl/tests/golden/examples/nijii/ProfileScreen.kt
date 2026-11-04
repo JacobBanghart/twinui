@@ -177,8 +177,6 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
     var mobilityOptions: List<MobilityChoice> by mutableStateOf(emptyList())
         private set
     private var mobilityOptionsVersion: ULong = 0uL
-    var photo: String by mutableStateOf(model.photo())
-        private set
     var hasPhoto: Boolean by mutableStateOf(model.hasPhoto())
         private set
     var expandedIsPersonal: Boolean by mutableStateOf(model.expandedIsPersonal())
@@ -195,7 +193,9 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
         private set
     var expandedIsDevices: Boolean by mutableStateOf(model.expandedIsDevices())
         private set
-    var exprSelfChoseOtherMobility: Boolean by mutableStateOf(model.exprSelfChoseOtherMobility())
+    var exprFormPhotoUriCloneUnwrapOrDefault: String by mutableStateOf(model.exprFormPhotoUriCloneUnwrapOrDefault())
+        private set
+    var exprMobilityContainsOtherToString: Boolean by mutableStateOf(model.exprMobilityContainsOtherToString())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -264,7 +264,6 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
                 "form_medic_alert_hotline" -> this.formMedicAlertHotline = model.formMedicAlertHotline()
                 "mobility_other" -> this.mobilityOther = model.mobilityOther()
                 "mobility_options" -> applyMobilityOptions()
-                "photo" -> this.photo = model.photo()
                 "has_photo" -> this.hasPhoto = model.hasPhoto()
                 "expanded_is_personal" -> this.expandedIsPersonal = model.expandedIsPersonal()
                 "expanded_is_medical" -> this.expandedIsMedical = model.expandedIsMedical()
@@ -273,7 +272,8 @@ class ProfileStore(val model: ProfileModel) : ProfileObserver {
                 "form_dominant_hand_is_unknown" -> this.formDominantHandIsUnknown = model.formDominantHandIsUnknown()
                 "expanded_is_communication" -> this.expandedIsCommunication = model.expandedIsCommunication()
                 "expanded_is_devices" -> this.expandedIsDevices = model.expandedIsDevices()
-                "expr_self_chose_other_mobility" -> this.exprSelfChoseOtherMobility = model.exprSelfChoseOtherMobility()
+                "expr_form_photo_uri_clone_unwrap_or_default" -> this.exprFormPhotoUriCloneUnwrapOrDefault = model.exprFormPhotoUriCloneUnwrapOrDefault()
+                "expr_mobility_contains_other_to_string" -> this.exprMobilityContainsOtherToString = model.exprMobilityContainsOtherToString()
             }
         }
     }
@@ -302,7 +302,21 @@ fun ProfileScreen(modifier: Modifier = Modifier, store: ProfileStore = ProfileSt
         ) {
             ProfilePart1(store)
         }
-        ProfilePart16(store)
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            ProfilePart2(store)
+            ProfilePart7(store)
+            Spacer(Modifier.height(12.dp))
+            ProfilePart11(store)
+            Spacer(Modifier.height(12.dp))
+            ProfilePart13(store)
+            Spacer(Modifier.height(12.dp))
+            ProfilePart15(store)
+            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(40.dp))
+        }
     }
 }
 
@@ -377,7 +391,7 @@ private fun ColumnScope.ProfilePart2(store: ProfileStore) {
     ) {
         if (store.hasPhoto) {
             TwinPhoto(
-                path = store.photo,
+                path = store.exprFormPhotoUriCloneUnwrapOrDefault,
                 contentDescription = null,
                 modifier = Modifier.size(120.dp).testTag("profile-photo").clip(CircleShape),
             )
@@ -427,60 +441,10 @@ private fun ColumnScope.ProfilePart2(store: ProfileStore) {
     }
 }
 
-/** ProfileScreen's piece with `profile-section-personal`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ProfilePart3(store: ProfileStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().testTag("profile-section-personal").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.togglePersonal() }.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Person,
-                    contentDescription = null,
-                    tint = Tokens.primary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            Text(
-                text = translate("profile:sections.personal"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.weight(1f),
-            )
-            if (store.expandedIsPersonal) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowUp,
-                    contentDescription = null,
-                    tint = Tokens.textSecondary,
-                    modifier = Modifier.size(16.dp),
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = Tokens.textSecondary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
-    }
-}
-
 /** ProfileScreen's piece with `profile-field-dateOfBirth`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart4(store: ProfileStore) {
+private fun ColumnScope.ProfilePart3(store: ProfileStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(0.dp),
@@ -528,7 +492,7 @@ private fun ColumnScope.ProfilePart4(store: ProfileStore) {
 /** ProfileScreen's piece with `profile-field-height`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart5(store: ProfileStore) {
+private fun ColumnScope.ProfilePart4(store: ProfileStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -598,7 +562,7 @@ private fun ColumnScope.ProfilePart5(store: ProfileStore) {
 /** ProfileScreen's piece with `profile-field-hairColor`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart6(store: ProfileStore) {
+private fun ColumnScope.ProfilePart5(store: ProfileStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -664,7 +628,7 @@ private fun ColumnScope.ProfilePart6(store: ProfileStore) {
 /** ProfileScreen's piece with `profile-field-name`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart7(store: ProfileStore) {
+private fun ColumnScope.ProfilePart6(store: ProfileStore) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -737,12 +701,12 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 0.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                ProfilePart4(store)
+                ProfilePart3(store)
             }
             Spacer(Modifier.height(16.dp))
         }
+        ProfilePart4(store)
         ProfilePart5(store)
-        ProfilePart6(store)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -779,52 +743,51 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
     }
 }
 
-/** ProfileScreen's piece with `profile-section-medical`. */
+/** ProfileScreen's piece with `profile-section-personal`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart8(store: ProfileStore) {
+private fun ColumnScope.ProfilePart7(store: ProfileStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().testTag("profile-section-medical").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleMedical() }.padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag("profile-section-personal").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.togglePersonal() }.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Column(
-                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Filled.LocalHospital,
-                    contentDescription = null,
-                    tint = Tokens.primary,
-                    modifier = Modifier.size(16.dp),
+                Column(
+                    modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Person,
+                        contentDescription = null,
+                        tint = Tokens.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Text(
+                    text = translate("profile:sections.personal"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.text,
+                    modifier = Modifier.weight(1f),
                 )
-            }
-            Text(
-                text = translate("profile:sections.medical"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.weight(1f),
-            )
-            if (store.expandedIsMedical) {
                 Icon(
-                    imageVector = Icons.Filled.KeyboardArrowUp,
-                    contentDescription = null,
-                    tint = Tokens.textSecondary,
-                    modifier = Modifier.size(16.dp),
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    imageVector = (if (store.expandedIsPersonal) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                     contentDescription = null,
                     tint = Tokens.textSecondary,
                     modifier = Modifier.size(16.dp),
                 )
             }
+        }
+        if (store.expandedIsPersonal) {
+            ProfilePart6(store)
         }
     }
 }
@@ -832,92 +795,47 @@ private fun ColumnScope.ProfilePart8(store: ProfileStore) {
 /** ProfileScreen's piece with `profile-hand-left`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart9(store: ProfileStore) {
+private fun ColumnScope.ProfilePart8(store: ProfileStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (store.formDominantHandIsLeft) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("profile-hand-left").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToLeft() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("profile:fields.dominantHandLeft"),
-                    style = Tokens.body,
-                    color = Tokens.onPrimary,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("profile-hand-left").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToLeft() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("profile:fields.dominantHandLeft"),
-                    style = Tokens.body,
-                    color = Tokens.text,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f).testTag("profile-hand-left").clip(RoundedCornerShape(8.dp)).background((if (store.formDominantHandIsLeft) Tokens.tint else Tokens.clear)).border(1.dp, (if (store.formDominantHandIsLeft) Tokens.tint else Tokens.border), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToLeft() }.padding(horizontal = 0.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = translate("profile:fields.dominantHandLeft"),
+                style = Tokens.body,
+                color = (if (store.formDominantHandIsLeft) Tokens.onPrimary else Tokens.text),
+                fontWeight = FontWeight.Medium,
+            )
         }
-        if (store.formDominantHandIsRight) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("profile-hand-right").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToRight() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("profile:fields.dominantHandRight"),
-                    style = Tokens.body,
-                    color = Tokens.onPrimary,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("profile-hand-right").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToRight() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("profile:fields.dominantHandRight"),
-                    style = Tokens.body,
-                    color = Tokens.text,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f).testTag("profile-hand-right").clip(RoundedCornerShape(8.dp)).background((if (store.formDominantHandIsRight) Tokens.tint else Tokens.clear)).border(1.dp, (if (store.formDominantHandIsRight) Tokens.tint else Tokens.border), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToRight() }.padding(horizontal = 0.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = translate("profile:fields.dominantHandRight"),
+                style = Tokens.body,
+                color = (if (store.formDominantHandIsRight) Tokens.onPrimary else Tokens.text),
+                fontWeight = FontWeight.Medium,
+            )
         }
-        if (store.formDominantHandIsUnknown) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("profile-hand-unknown").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToUnknown() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("profile:fields.dominantHandUnknown"),
-                    style = Tokens.body,
-                    color = Tokens.onPrimary,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("profile-hand-unknown").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToUnknown() }.padding(horizontal = 0.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translate("profile:fields.dominantHandUnknown"),
-                    style = Tokens.body,
-                    color = Tokens.text,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f).testTag("profile-hand-unknown").clip(RoundedCornerShape(8.dp)).background((if (store.formDominantHandIsUnknown) Tokens.tint else Tokens.clear)).border(1.dp, (if (store.formDominantHandIsUnknown) Tokens.tint else Tokens.border), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormDominantHandToUnknown() }.padding(horizontal = 0.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = translate("profile:fields.dominantHandUnknown"),
+                style = Tokens.body,
+                color = (if (store.formDominantHandIsUnknown) Tokens.onPrimary else Tokens.text),
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
@@ -925,7 +843,7 @@ private fun ColumnScope.ProfilePart9(store: ProfileStore) {
 /** ProfileScreen's piece with `profile-mobility-other-text`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart10(store: ProfileStore) {
+private fun ColumnScope.ProfilePart9(store: ProfileStore) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -942,34 +860,20 @@ private fun ColumnScope.ProfilePart10(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             store.mobilityOptions.forEachIndexed { index, option ->
-                if (option.chosen) {
-                    Column(
-                        modifier = Modifier.testTag(option.tag).clip(RoundedCornerShape(9999.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.toggleMobility(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Text(
-                            text = option.words,
-                            style = Tokens.body,
-                            color = Tokens.onPrimary,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.testTag(option.tag).clip(RoundedCornerShape(9999.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.toggleMobility(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Text(
-                            text = option.words,
-                            style = Tokens.body,
-                            color = Tokens.text,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
+                Column(
+                    modifier = Modifier.testTag(option.tag).clip(RoundedCornerShape(9999.dp)).background((if (option.chosen) Tokens.tint else Tokens.clear)).border(1.dp, (if (option.chosen) Tokens.tint else Tokens.border), RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.toggleMobility(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    Text(
+                        text = option.words,
+                        style = Tokens.body,
+                        color = (if (option.chosen) Tokens.onPrimary else Tokens.text),
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
             }
         }
-        if (store.exprSelfChoseOtherMobility) {
+        if (store.exprMobilityContainsOtherToString) {
             Spacer(Modifier.height(8.dp))
             BasicTextField(
                 value = store.mobilityOther,
@@ -994,7 +898,7 @@ private fun ColumnScope.ProfilePart10(store: ProfileStore) {
 /** ProfileScreen's piece with `profile-field-medicalConditions`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart11(store: ProfileStore) {
+private fun ColumnScope.ProfilePart10(store: ProfileStore) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1129,59 +1033,58 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
                 color = Tokens.textSecondary,
             )
             Spacer(Modifier.height(4.dp))
-            ProfilePart9(store)
+            ProfilePart8(store)
             Spacer(Modifier.height(16.dp))
         }
-        ProfilePart10(store)
+        ProfilePart9(store)
     }
 }
 
-/** ProfileScreen's piece with `profile-section-communication`. */
+/** ProfileScreen's piece with `profile-section-medical`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart12(store: ProfileStore) {
+private fun ColumnScope.ProfilePart11(store: ProfileStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().testTag("profile-section-communication").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleCommunication() }.padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag("profile-section-medical").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleMedical() }.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Column(
-                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Filled.ChatBubble,
-                    contentDescription = null,
-                    tint = Tokens.primary,
-                    modifier = Modifier.size(16.dp),
+                Column(
+                    modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LocalHospital,
+                        contentDescription = null,
+                        tint = Tokens.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Text(
+                    text = translate("profile:sections.medical"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.text,
+                    modifier = Modifier.weight(1f),
                 )
-            }
-            Text(
-                text = translate("profile:sections.communication"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.weight(1f),
-            )
-            if (store.expandedIsCommunication) {
                 Icon(
-                    imageVector = Icons.Filled.KeyboardArrowUp,
-                    contentDescription = null,
-                    tint = Tokens.textSecondary,
-                    modifier = Modifier.size(16.dp),
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    imageVector = (if (store.expandedIsMedical) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                     contentDescription = null,
                     tint = Tokens.textSecondary,
                     modifier = Modifier.size(16.dp),
                 )
             }
+        }
+        if (store.expandedIsMedical) {
+            ProfilePart10(store)
         }
     }
 }
@@ -1189,7 +1092,7 @@ private fun ColumnScope.ProfilePart12(store: ProfileStore) {
 /** ProfileScreen's piece with `profile-field-communicationPreference`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart13(store: ProfileStore) {
+private fun ColumnScope.ProfilePart12(store: ProfileStore) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1416,52 +1319,51 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
     }
 }
 
-/** ProfileScreen's piece with `profile-section-devices`. */
+/** ProfileScreen's piece with `profile-section-communication`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart14(store: ProfileStore) {
+private fun ColumnScope.ProfilePart13(store: ProfileStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().testTag("profile-section-devices").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleDevices() }.padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag("profile-section-communication").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleCommunication() }.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Column(
-                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Filled.LocationOn,
-                    contentDescription = null,
-                    tint = Tokens.primary,
-                    modifier = Modifier.size(16.dp),
+                Column(
+                    modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.ChatBubble,
+                        contentDescription = null,
+                        tint = Tokens.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Text(
+                    text = translate("profile:sections.communication"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.text,
+                    modifier = Modifier.weight(1f),
                 )
-            }
-            Text(
-                text = translate("profile:sections.devices"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.weight(1f),
-            )
-            if (store.expandedIsDevices) {
                 Icon(
-                    imageVector = Icons.Filled.KeyboardArrowUp,
-                    contentDescription = null,
-                    tint = Tokens.textSecondary,
-                    modifier = Modifier.size(16.dp),
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    imageVector = (if (store.expandedIsCommunication) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                     contentDescription = null,
                     tint = Tokens.textSecondary,
                     modifier = Modifier.size(16.dp),
                 )
             }
+        }
+        if (store.expandedIsCommunication) {
+            ProfilePart12(store)
         }
     }
 }
@@ -1469,7 +1371,7 @@ private fun ColumnScope.ProfilePart14(store: ProfileStore) {
 /** ProfileScreen's piece with `profile-field-locativeDeviceInfo`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart15(store: ProfileStore) {
+private fun ColumnScope.ProfilePart14(store: ProfileStore) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1607,55 +1509,51 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
     }
 }
 
-/** ProfileScreen's piece with `profile-photo`. */
+/** ProfileScreen's piece with `profile-section-devices`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ProfilePart16(store: ProfileStore) {
+private fun ColumnScope.ProfilePart15(store: ProfileStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        ProfilePart2(store)
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
+            modifier = Modifier.fillMaxWidth().testTag("profile-section-devices").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleDevices() }.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            ProfilePart3(store)
-            if (store.expandedIsPersonal) {
-                ProfilePart7(store)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        tint = Tokens.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Text(
+                    text = translate("profile:sections.devices"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.text,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = (if (store.expandedIsDevices) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            ProfilePart8(store)
-            if (store.expandedIsMedical) {
-                ProfilePart11(store)
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            ProfilePart12(store)
-            if (store.expandedIsCommunication) {
-                ProfilePart13(store)
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(0.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
+        if (store.expandedIsDevices) {
             ProfilePart14(store)
-            if (store.expandedIsDevices) {
-                ProfilePart15(store)
-            }
         }
-        Spacer(Modifier.height(12.dp))
-        Spacer(Modifier.height(40.dp))
     }
 }
