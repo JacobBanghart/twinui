@@ -214,6 +214,8 @@ pub enum ViewRef {
     Token(TokenKind, Ident),
     /// A component the screen declares.
     Component(Ident),
+    /// A component from the crate's `components` module (`crate::components::Name`).
+    SharedComponent(Ident),
     /// A view expression, as an editor-only method of the state (see `Checker::editor_expr`).
     Expr(proc_macro2::TokenStream),
 }
@@ -764,6 +766,9 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
             return Err((syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new())));
         }
     }
+    // A loose src/components.rs: the macro and the CLI would read it, but the compiler and the
+    // editor wouldn't (no analysis, no go to definition, no checking of its own).
+    let loose = shader_root.and_then(loose_components);
     let has_components = !shared.is_empty();
     let shared_count = shared.len();
     let mut checker = Checker::new(theme, shared.into_iter().chain(raw.components.iter().cloned()).collect(), shared_count, shader_root);
@@ -791,6 +796,12 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
                 checker.error(param.span(), format!("parameter `{name}` is also theme.toml's {kind} `{name}`; inside {} it would replace both: rename the parameter", component.name));
             }
         }
+    }
+    if let Some(root) = loose {
+        checker.error(
+            raw.view_keyword,
+            format!("src/components.rs isn't a module of the crate: add `mod components;` to {root}, so the compiler and the editor see the components it holds (screen! reads them either way)"),
+        );
     }
     checker.read_records(&raw.records);
     checker.read_struct(&raw.item_struct);
@@ -2736,6 +2747,8 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
         let index = self.components.iter().position(|c| c.name == component.name).unwrap_or(0);
         if index >= self.shared_components {
             self.refs.push(ViewRef::Component(node.kind.clone()));
+        } else {
+            self.refs.push(ViewRef::SharedComponent(node.kind.clone()));
         }
         let before = self.errors.len();
         // Each child as the use's own: checked with the use's rows and components around it.
@@ -3311,6 +3324,19 @@ impl<'n> Args<'n> {
     }
 }
 
+/// The crate root (`src/lib.rs`, or `src/main.rs`) when the crate has a src/components.rs that
+/// it doesn't declare as `mod components;`. None when there's nothing to say (or the root
+/// doesn't parse: the compiler says why).
+fn loose_components(crate_dir: &Path) -> Option<String> {
+    if !crate_dir.join("src/components.rs").is_file() {
+        return None;
+    }
+    let root = ["src/lib.rs", "src/main.rs"].into_iter().find(|r| crate_dir.join(r).is_file())?;
+    let file = syn::parse_file(&std::fs::read_to_string(crate_dir.join(root)).ok()?).ok()?;
+    let declared = file.items.iter().any(|item| matches!(item, syn::Item::Mod(m) if m.ident == "components" && m.content.is_none()));
+    (!declared).then(|| root.to_string())
+}
+
 /// Names a component's function can't give a parameter: its own (`store`, `content`, the
 /// screen's `modifier`, SwiftUI's `body`) and Kotlin's and Swift's keywords.
 const RESERVED_PARAMS: &[&str] = &[
@@ -3329,7 +3355,7 @@ pub fn slot_param(slot: &Ident) -> String {
 /// Every name in a view ref, as written.
 fn view_ref_names(r: &ViewRef) -> Vec<String> {
     match r {
-        ViewRef::StateField(n) | ViewRef::Method(n) | ViewRef::Unknown(n) | ViewRef::Element(n) | ViewRef::Component(n) | ViewRef::Token(_, n) => vec![n.to_string()],
+        ViewRef::StateField(n) | ViewRef::Method(n) | ViewRef::Unknown(n) | ViewRef::Element(n) | ViewRef::Component(n) | ViewRef::SharedComponent(n) | ViewRef::Token(_, n) => vec![n.to_string()],
         ViewRef::Field(a, b) | ViewRef::RecordField(a, b) | ViewRef::Attribute(a, b) => vec![a.to_string(), b.to_string()],
         ViewRef::Expr(tokens) => vec![tokens.to_string()],
     }

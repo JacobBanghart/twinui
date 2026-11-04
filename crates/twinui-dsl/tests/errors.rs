@@ -705,3 +705,20 @@ fn shared_components_report_their_slot_mistakes() {
     .unwrap_err();
     assert!(error.to_string().contains("`children` is in Twice twice"), "{error}");
 }
+
+#[test]
+fn components_rs_is_a_module_of_the_crate() {
+    let dir = std::env::temp_dir().join(format!("twinui-loose-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(dir.join("src/components.rs"), "twinui::components! {\n    component Heading(words) { Text(words) }\n}\n").unwrap();
+    std::fs::write(dir.join("src/lib.rs"), "mod screens;\n").unwrap();
+    let screen = || twinui_dsl::parse_screen(quote! { struct S { n: i32 } view { Heading(words: "x") } }, Some(&dir));
+    let message = match screen() {
+        Ok(_) => panic!("expected an error"),
+        Err(e) => e.to_string(),
+    };
+    assert!(message.contains("src/components.rs isn't a module of the crate: add `mod components;` to src/lib.rs"), "{message}");
+    std::fs::write(dir.join("src/lib.rs"), "mod screens;\npub(crate) mod components;\n").unwrap();
+    assert!(screen().is_ok());
+    std::fs::remove_dir_all(&dir).ok();
+}

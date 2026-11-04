@@ -49,6 +49,21 @@ pub fn parse_components(tokens: TokenStream) -> syn::Result<()> {
     }
 }
 
+/// What `components! { … }` expands to: nothing for the compiler; for the editor, each
+/// component's name where it's declared and the docs of what its body writes (see
+/// [`rust::components_editor`]); or its errors.
+pub fn expand_components(tokens: TokenStream) -> TokenStream {
+    let shared = match syn::parse2::<ast::SharedComponents>(tokens.clone()) {
+        Ok(shared) => shared,
+        Err(error) => return error.to_compile_error(),
+    };
+    let mut out = rust::components_editor(&shared.0);
+    if let Err(error) = parse_components(tokens) {
+        out.extend(error.to_compile_error());
+    }
+    out
+}
+
 /// What `screen!` expands to: the Rust side of a checked screen; or its errors, with what the
 /// editor needs to keep working (see [`rust::editor`]).
 pub fn expand_screen(tokens: TokenStream, shader_root: Option<&Path>) -> TokenStream {
