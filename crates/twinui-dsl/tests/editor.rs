@@ -32,3 +32,36 @@ fn a_screen_with_errors_keeps_its_rust_for_the_editor() {
     let editor = &out[..out.find("compile_error").unwrap()];
     assert!(editor.contains("fn view"), "the editor's part comes before the errors, as on success: {out}");
 }
+
+/// What's inside a component's children is the screen's: its fields, methods and row fields are
+/// used for the editor where they're written, as anywhere in the view (hover, go to definition,
+/// rename), whether the use is a function of its own or not; and a half-typed name there expands
+/// to the same shape as a whole one (what completion compares).
+#[test]
+fn names_in_a_components_children_are_used_for_the_editor() {
+    let screen = |name: proc_macro2::TokenStream| {
+        quote! {
+            struct S { draft: String, notes: Vec<Note> }
+            struct Note { words: String }
+            impl S { fn add(&mut self) {} }
+            component Section(title) { Card { Text(title) children } }
+            view {
+                Column {
+                    Section(title: t("s:a")) {
+                        TextField(#name)
+                        Button("Add", action: add)
+                        for note in notes { Text(note.words) }
+                    }
+                }
+            }
+        }
+    };
+    let whole = expanded(screen(quote!(draft)));
+    for used in ["let _ = & state . draft ;", "let _ = S :: add ;", "let _ = | row : & Note | { let _ = & row . words ; } ;", "let _ = Section ;", "let _ = :: twinui :: view :: TextField ;"] {
+        assert!(whole.contains(used), "{used} in {whole}");
+    }
+    let half = expanded(screen(quote!(dra)));
+    assert!(half.contains("let _ = & state . dra ;"), "{half}");
+    let editor = |out: &str| out[..out.find("fn view").unwrap() + out[out.find("fn view").unwrap()..].find("mod tokens").unwrap()].matches("let _").count();
+    assert_eq!(editor(&whole), editor(&half), "the same shape:\n{whole}\n{half}");
+}

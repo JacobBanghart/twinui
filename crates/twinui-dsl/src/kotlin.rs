@@ -1,7 +1,7 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Binding, ButtonStyle, Element, NativeArg, Screen, StackAlign, TextSource, TextStyle, ValueType};
+use crate::check::{ActionRef, Arg, Binding, ButtonStyle, Element, NativeArg, ParamKind, Screen, StackAlign, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
 use crate::text::{Code, camel, kotlin_str, num, reindent};
 
 /// Where the generated Kotlin lives and what it links to.
@@ -48,6 +48,136 @@ struct Split {
     /// Inside a `for` or a List row, whose names a piece would need passed: nothing moves out.
     in_row: usize,
     functions: Vec<String>,
+    /// The components with children written so far (see [`component`]).
+    components: Vec<Component>,
+}
+
+/// A component with children, written as a composable of its own.
+#[derive(Clone)]
+struct Component {
+    /// The use's key, its parent and its scope: what has to match to call it again.
+    key: String,
+    name: String,
+    /// Each slot's parameter, with the parent and scope its children have there.
+    slots: Vec<(String, Parent, Option<&'static str>)>,
+}
+
+thread_local! {
+    /// While a component's composable is written: each slot's parameter, and where it went.
+    static SLOTS: std::cell::RefCell<Vec<(String, Option<(Parent, Option<&'static str>)>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The receiver the innermost layout gives its content (`ColumnScope`…), if any.
+fn scope() -> Option<&'static str> {
+    SPLIT.with(|s| s.borrow().as_ref().and_then(|s| s.scopes.last().copied()))
+}
+
+/// A use of a component with children: a call to its composable, written once per screen for
+/// each key, parent and scope (`private fun ColumnScope.ProfileSection(store, …, content)`).
+/// The children go in content lambdas, written where the use is, so they read its rows.
+fn component(code: &mut Code, used: &Use, parent: Parent) {
+    let scope = scope();
+    let key = format!("{}|{parent:?}|{scope:?}", used.key);
+    let existing = SPLIT.with(|s| s.borrow().as_ref().and_then(|s| s.components.iter().find(|c| c.key == key).cloned()));
+    let function = match existing {
+        Some(function) => function,
+        None => {
+            let screen = SPLIT.with(|s| s.borrow().as_ref().map(|s| s.screen.clone())).unwrap_or_default();
+            let taken = |name: &str| SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.components.iter().any(|c| c.name == name)));
+            let component = used.component.to_string();
+            let base = if ["Screen", "Store", "Model", "Observer"].contains(&component.as_str()) { format!("{screen}{component}View") } else { format!("{screen}{component}") };
+            let mut name = base.clone();
+            let mut n = 1;
+            while taken(&name) {
+                n += 1;
+                name = format!("{base}{n}");
+            }
+            // The body, inline throughout (a piece moved out would need the parameters).
+            let outer = SLOTS.with(|s| s.replace(used.slots.iter().map(|(slot, _)| (slot_param(slot), None)).collect()));
+            let mut body = code.nested();
+            in_row(|| element(&mut body, &used.body, parent));
+            let places = SLOTS.with(|s| s.replace(outer));
+            let slots: Vec<(String, Parent, Option<&'static str>)> =
+                places.into_iter().map(|(name, place)| { let (parent, scope) = place.unwrap_or((Parent::Column, None)); (name, parent, scope) }).collect();
+            let mut f = Code::default();
+            f.line(format!("/** The `{component}` component, as {screen}Screen uses it. */"));
+            f.line("@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)");
+            f.line("@Composable");
+            let receiver = scope.map_or(String::new(), |scope| format!("{scope}."));
+            f.line(format!("private fun {receiver}{name}("));
+            f.indent(|f| {
+                f.line(format!("store: {screen}Store,"));
+                if parent == Parent::Root {
+                    f.line("modifier: Modifier,");
+                }
+                for (param, kind) in &used.params {
+                    let ty = match kind {
+                        ParamKind::Text | ParamKind::Id => "String",
+                        ParamKind::Action => "() -> Unit",
+                        ParamKind::Bool => "Boolean",
+                    };
+                    f.line(format!("{}: {ty},", camel(&param.to_string())));
+                }
+                for (slot, _, scope) in &slots {
+                    f.line(format!("{slot}: @Composable {}() -> Unit,", scope.map_or(String::new(), |s| format!("{s}."))));
+                }
+            });
+            f.line(") {");
+            f.raw(&reindent(&body.finish(), code.depth(), 1));
+            f.line("}");
+            let function = Component { key, name, slots };
+            SPLIT.with(|s| {
+                if let Some(s) = s.borrow_mut().as_mut() {
+                    s.functions.push(f.finish());
+                    s.components.push(function.clone());
+                }
+            });
+            function
+        }
+    };
+    code.line(format!("{}(", function.name));
+    code.indent(|code| {
+        code.line("store = store,");
+        if parent == Parent::Root {
+            code.line("modifier = modifier,");
+        }
+        for ((param, _), arg) in used.params.iter().zip(&used.args) {
+            let value = match arg {
+                Arg::Text(source) => words(source),
+                Arg::Action(on) => format!("{{ {} }}", action(on)),
+                Arg::Bool { condition, field, index } => condition_value(condition, field.as_ref(), index.as_ref()),
+            };
+            code.line(format!("{} = {value},", camel(&param.to_string())));
+        }
+        for ((slot, parent, scope), (_, children)) in function.slots.iter().zip(&used.slots) {
+            code.lambda(format!("{slot} = {{"), ",", |code| {
+                let each = |code: &mut Code| children.iter().for_each(|c| element(code, c, *parent));
+                match scope {
+                    Some(scope) => within(scope, || each(code)),
+                    None => each(code),
+                }
+            });
+        }
+    });
+    code.line(")");
+}
+
+/// A bool an `if` reads: a field or method, a row item's field, or a row expression's value.
+fn condition_value(condition: &syn::Ident, field: Option<&syn::Ident>, index: Option<&syn::Ident>) -> String {
+    match (field, index) {
+        (Some(field), _) => format!("{condition}.{}", camel(&field.to_string())),
+        (None, Some(index)) => format!("store.{}.getOrElse({index}) {{ false }}", camel(&condition.to_string())),
+        (None, None) => state(condition),
+    }
+}
+
+/// A value of the state as the view reads it (`store.title`), or, in a component's composable,
+/// its parameter (`title`).
+fn state(name: &syn::Ident) -> String {
+    match param_name(name) {
+        Some(param) => camel(&param),
+        None => format!("store.{}", camel(&name.to_string())),
+    }
 }
 
 /// Emits `body` (children whose enclosing layout gives them `scope`) with the scope known.
@@ -108,7 +238,7 @@ fn piece(code: &mut Code, parent: Parent, what: &str, emit: impl FnOnce(&mut Cod
     code.line(call);
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 enum Parent {
     Root,
     Column,
@@ -450,7 +580,7 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.line("@Suppress(\"NAME_SHADOWING\")");
             code.line("val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
         }
-        SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), scopes: vec![], in_row: 0, functions: vec![] }));
+        SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), scopes: vec![], in_row: 0, functions: vec![], components: vec![] }));
         element(code, &screen.root, Parent::Root);
     });
     for function in SPLIT.with(|s| s.borrow_mut().take()).map(|s| s.functions).unwrap_or_default() {
@@ -519,7 +649,7 @@ fn words(source: &TextSource) -> String {
 
 fn binding(binding: &Binding) -> String {
     let (expr, ty) = match binding {
-        Binding::Field(name, ty) | Binding::Getter(name, ty) => (format!("store.{}", camel(&name.to_string())), *ty),
+        Binding::Field(name, ty) | Binding::Getter(name, ty) => (state(name), *ty),
         Binding::Item(name) => (name.to_string(), ValueType::String),
         Binding::ItemField(item, field, ty) => (format!("{item}.{}", camel(&field.to_string())), *ty),
         // A row expression's values arrive as their own list: read this row's, safely (the
@@ -536,7 +666,7 @@ fn binding(binding: &Binding) -> String {
 /// A binding's value as it is (not as text): what a Native view is passed.
 fn value(binding: &Binding) -> String {
     match binding {
-        Binding::Field(name, _) | Binding::Getter(name, _) => format!("store.{}", camel(&name.to_string())),
+        Binding::Field(name, _) | Binding::Getter(name, _) => state(name),
         Binding::Item(name) => name.to_string(),
         Binding::ItemField(item, field, _) => format!("{item}.{}", camel(&field.to_string())),
         Binding::RowExpr(getter, index) => format!("store.{}.getOrElse({index}) {{ \"\" }}", camel(&getter.to_string())),
@@ -545,7 +675,10 @@ fn value(binding: &Binding) -> String {
 
 fn action(action: &ActionRef) -> String {
     match action {
-        ActionRef::Plain(name) => format!("store.model.{}()", camel(&name.to_string())),
+        ActionRef::Plain(name) => match param_name(name) {
+            Some(param) => format!("{}()", camel(&param)),
+            None => format!("store.model.{}()", camel(&name.to_string())),
+        },
         ActionRef::WithIndex(name, arg) => format!("store.model.{}({arg}.toUInt())", camel(&name.to_string())),
     }
 }
@@ -580,6 +713,17 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
 fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
     match element {
         Element::Tagged { inner, .. } => tagged(code, inner, parent, tag),
+        Element::Use(used) => component(code, used, parent),
+        Element::Slot(index) => {
+            let scope = scope();
+            let slot = SLOTS.with(|s| {
+                let mut s = s.borrow_mut();
+                let (name, place) = &mut s[*index];
+                *place = Some((parent, scope));
+                name.clone()
+            });
+            code.line(format!("{slot}()"));
+        }
         Element::For { field, item, index, reorder: Some(reorder), children } => {
             // Long-press and drag a row; each row's elements stack in a column of their own.
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
@@ -617,7 +761,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             let value = match (field, index) {
                 (Some(field), _) => format!("{condition}.{}", camel(&field.to_string())),
                 (None, Some(index)) => format!("store.{}.getOrElse({index}) {{ false }}", camel(&condition.to_string())),
-                (None, None) => format!("store.{}", camel(&condition.to_string())),
+                (None, None) => state(condition),
             };
             // Each branch is a piece: a big one is a composable of its own.
             let branch = |code: &mut Code, children: &[Element], what: String| {
@@ -761,7 +905,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             } else {
                 "pointerInput(Unit) { detectTapGestures { } }".to_string()
             };
-            code.block(format!("if (store.{})", camel(&shown.to_string())), "", |code| {
+            code.block(format!("if ({})", state(shown)), "", |code| {
                 code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {{"), "", |code| {
                     // The app's own dimming over the whole screen: the window's is off, and
                     // the window fills the screen.
@@ -786,7 +930,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
             let width = max_width.map_or(String::new(), |w| format!(".widthIn(max = {}.dp)", num(w)));
             let outside = if *dismiss_outside { "" } else { ", dismissOnClickOutside = false" };
-            code.block(format!("if (store.{})", camel(&shown.to_string())), "", |code| {
+            code.block(format!("if ({})", state(shown)), "", |code| {
                 // A window of its own (as RN's Modal), so TalkBack and UI tests see only it.
                 code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false{outside})) {{"), "", |code| {
                     // A dialog is a window of its own: its test tags need exposing as resource ids

@@ -388,7 +388,70 @@ pub enum Element {
     /// A picture from a file (a path or a file:// URI) named by a String: a photo the user
     /// took. Nothing shows while it's empty or doesn't load.
     Photo { source: Binding, label: Option<TextSource>, size: f64, shape: Shape },
+    /// A use of a component that takes children: a call to a @Composable / View of its own,
+    /// written once for every use alike (see [`Use`]).
+    Use(Box<Use>),
+    /// In a [`Use`]'s body: where its `index`th slot's children go.
+    Slot(usize),
 }
+
+/// A component with children, as one function: its body with the parameters that differ from
+/// use to use as the function's parameters (each a [`PARAM`]-named binding, action or bool in
+/// `body`), and the children as content lambdas (Compose) / `@ViewBuilder` closures (SwiftUI).
+/// Every use with the same `key` has the same body: the emitters write it once per screen.
+pub struct Use {
+    /// The component's name.
+    pub component: Ident,
+    /// What makes two uses the same function: the component, the values written into its body
+    /// (theme tokens, numbers, icon names…), which slots are filled.
+    pub key: String,
+    /// The function's parameters, in the component's order.
+    pub params: Vec<(Ident, ParamKind)>,
+    /// What this use passes for each.
+    pub args: Vec<Arg>,
+    /// The filled slots (`children`, or a named one), in the component's order, with what this
+    /// use puts in each: checked where the use is, so they read the screen's names and rows.
+    pub slots: Vec<(Ident, Vec<Element>)>,
+    pub body: Element,
+}
+
+/// What a component's parameter is, as a function's parameter.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ParamKind {
+    /// Words shown (Text, a label): a String.
+    Text,
+    /// A test ID: a String.
+    Id,
+    /// A tap's action: a callback.
+    Action,
+    /// What an `if` or a Modal's `shown:` reads: a bool.
+    Bool,
+}
+
+/// What a use passes a component's parameter, checked where the use is.
+pub enum Arg {
+    Text(TextSource),
+    Action(ActionRef),
+    /// As an `if` reads it: a bool field or method; with `field`, that bool field of the row
+    /// item named `condition`; with `index`, a row expression's value at that row.
+    Bool { condition: Ident, field: Option<Ident>, index: Option<Ident> },
+}
+
+/// The name a component's parameter goes by in a [`Use`]'s body (as a binding's field, an
+/// action, an `if`'s condition): `__twinui_param_title` for `title`.
+pub const PARAM: &str = "__twinui_param_";
+
+/// The parameter `name` stands for in a [`Use`]'s body, if it's one: `title`.
+pub fn param_name(name: &Ident) -> Option<String> {
+    name.to_string().strip_prefix(PARAM).map(str::to_string)
+}
+
+/// A slot's place while a component's body is checked as a function.
+const SLOT: &str = "__twinui_slot_";
+
+/// A use's child in its component's body: `__twinui_fill_<components being expanded>_<rows>`
+/// at the use, around the child.
+const FILL: &str = "__twinui_fill_";
 
 impl Binding {
     /// The type of what it binds (a String row's item is a String).
@@ -493,6 +556,8 @@ impl Element {
     pub fn untagged(&self) -> &Element {
         match self {
             Element::Tagged { inner, .. } => inner.untagged(),
+            // What a component with children is laid out as: its body's root.
+            Element::Use(used) => used.body.untagged(),
             other => other,
         }
     }
@@ -521,6 +586,10 @@ impl Element {
             Element::Tagged { inner, .. } => inner.visit(f),
             Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| c.visit(f)),
             Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| c.visit(f)),
+            Element::Use(used) => {
+                used.body.visit(f);
+                used.slots.iter().flat_map(|(_, children)| children).for_each(|c| c.visit(f));
+            }
             _ => {}
         }
     }
@@ -698,6 +767,12 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
     let has_components = !shared.is_empty();
     let shared_count = shared.len();
     let mut checker = Checker::new(theme, shared.into_iter().chain(raw.components.iter().cloned()).collect(), shared_count, shader_root);
+    // Slots misused in the screen's own components (`components!` reports the shared ones').
+    for component in &raw.components {
+        for error in crate::ast::definition_errors(component) {
+            checker.errors.push(error);
+        }
+    }
     // A component's parameters replace every use of their name in its body, so one named like
     // a theme token would also replace the token (`style: title` with a `title` parameter).
     for component in &raw.components {
@@ -918,6 +993,37 @@ struct Checker<'a> {
     /// The state struct's name.
     screen: Option<Ident>,
     exprs: Vec<ExprMethod>,
+    /// While a component's body is checked as a function for every use (see [`Use`]): its
+    /// parameters, each standing for itself.
+    generic: Option<Vec<GenericParam>>,
+}
+
+/// A component's parameter while its body is checked as a function.
+struct GenericParam {
+    name: Ident,
+    /// What it's written as in the body (`__twinui_param_title`).
+    placeholder: String,
+    /// What the body uses it as; None while unused.
+    kind: Option<ParamKind>,
+    /// It can't be the function's parameter: the body uses it where a value has to be known
+    /// when the code is written (a token, a number, an icon's name), as two kinds, or it's a
+    /// literal shown as Text (SwiftUI reads a literal Text as a localized key, a String not).
+    rejected: bool,
+    /// The use gives it a string literal.
+    literal: bool,
+}
+
+/// How much of the checker's findings there were, to put it back as it was.
+struct Snapshot {
+    errors: usize,
+    refs: usize,
+    used_fields: usize,
+    used_getters: usize,
+    used_actions: usize,
+    compares: usize,
+    assigns: usize,
+    canvases: usize,
+    exprs: usize,
 }
 
 /// An element and the attributes it takes, with what each takes where the checker knows.
@@ -951,6 +1057,56 @@ impl<'a> Checker<'a> {
             field_types: Vec::new(),
             screen: None,
             exprs: Vec::new(),
+            generic: None,
+        }
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        Snapshot {
+            errors: self.errors.len(),
+            refs: self.refs.len(),
+            used_fields: self.used_fields.len(),
+            used_getters: self.used_getters.len(),
+            used_actions: self.used_actions.len(),
+            compares: self.compares.len(),
+            assigns: self.assigns.len(),
+            canvases: self.canvases.len(),
+            exprs: self.exprs.len(),
+        }
+    }
+
+    fn rollback(&mut self, to: &Snapshot) {
+        self.errors.truncate(to.errors);
+        self.refs.truncate(to.refs);
+        self.used_fields.truncate(to.used_fields);
+        self.used_getters.truncate(to.used_getters);
+        self.used_actions.truncate(to.used_actions);
+        self.compares.truncate(to.compares);
+        self.assigns.truncate(to.assigns);
+        self.canvases.truncate(to.canvases);
+        self.exprs.truncate(to.exprs);
+    }
+
+    /// While a component's body is checked as a function: `value` is its parameter, used as
+    /// `kind` (noted). The parameter's name in the body, or None for anything else.
+    fn param_ref(&mut self, value: &Value, kind: ParamKind) -> Option<Ident> {
+        let Value::Ident(ident) = value else { return None };
+        let param = self.generic.as_mut()?.iter_mut().find(|p| ident == &p.placeholder)?;
+        match param.kind {
+            None => param.kind = Some(kind),
+            Some(k) if k == kind => {}
+            Some(_) => param.rejected = true,
+        }
+        if kind == ParamKind::Text && param.literal {
+            param.rejected = true;
+        }
+        Some(ident.clone())
+    }
+
+    /// A component's parameter, checked as a function's, met where it can't be one.
+    fn reject_param(&mut self, name: &Ident) {
+        if let Some(param) = self.generic.as_mut().and_then(|g| g.iter_mut().find(|p| name == &p.placeholder)) {
+            param.rejected = true;
         }
     }
 
@@ -1070,6 +1226,7 @@ impl<'a> Checker<'a> {
 
     /// A method of the impl by the name the view wrote (noted for the editor).
     fn method(&mut self, name: &Ident) -> Option<MethodKind> {
+        self.reject_param(name);
         let kind = self.methods.iter().find(|m| m.name == *name).map(|m| m.kind.clone());
         self.note_name(name, kind.is_some(), false);
         kind
@@ -1077,6 +1234,7 @@ impl<'a> Checker<'a> {
 
     /// A field of the state by the name the view wrote (noted for the editor).
     fn field(&mut self, name: &Ident) -> Option<Option<ValueType>> {
+        self.reject_param(name);
         let ty = self.fields.iter().find(|(f, _)| f == name).map(|(_, ty)| *ty);
         self.note_name(name, ty.is_some(), true);
         ty
@@ -1456,6 +1614,9 @@ impl<'a> Checker<'a> {
     /// (String, Option<String>, i32, f64), a List row's String item, or a field of its record.
     /// A test ID: a string literal, or a String to bind (a field, getter, or row item field).
     fn test_id(&mut self, value: &Value) -> Option<TextSource> {
+        if let Some(param) = self.param_ref(value, ParamKind::Id) {
+            return Some(TextSource::Bound(Binding::Field(param, ValueType::String)));
+        }
         match value {
             Value::Str(lit) => Some(TextSource::Literal(lit.value())),
             Value::Translated(key) => Some(TextSource::Translated(key.value())),
@@ -1662,6 +1823,9 @@ impl<'a> Checker<'a> {
     }
 
     fn action(&mut self, value: &Value) -> Option<ActionRef> {
+        if let Some(param) = self.param_ref(value, ParamKind::Action) {
+            return Some(ActionRef::Plain(param));
+        }
         let (name, args) = match value {
             Value::Ident(name) => (name, &[][..]),
             Value::Call(name, args) => (name, &args[..]),
@@ -1726,6 +1890,23 @@ impl<'a> Checker<'a> {
         if let Some(component) = self.components.iter().find(|c| c.name == kind).cloned() {
             return self.expand(node, &component);
         }
+        if let Some(index) = kind.strip_prefix(SLOT).and_then(|i| i.parse().ok()) {
+            return Element::Slot(index);
+        }
+        // A use's child, put in its component's body: checked as where the use is.
+        if let Some((expanding, scopes)) = kind.strip_prefix(FILL).and_then(|at| at.split_once('_')) {
+            let (expanding, scopes): (usize, usize) = (expanding.parse().expect("a depth"), scopes.parse().expect("a depth"));
+            let inner_expanding = self.expanding.split_off(expanding.min(self.expanding.len()));
+            let inner_scopes = self.scopes.split_off(scopes.min(self.scopes.len()));
+            let element = self.element(&node.children[0]);
+            self.expanding.extend(inner_expanding);
+            self.scopes.extend(inner_scopes);
+            return element;
+        }
+        if kind == crate::ast::CHILDREN {
+            self.error(node.kind.span(), "`children` goes in a component's body, where the children of each use go");
+            return Element::Spacer;
+        }
         // What the view doesn't say comes from theme.toml: the element's `look:`, then
         // [defaults.<Element>] (a TextField's [field] last).
         if let Some(node) = self.with_theme(node) {
@@ -1742,6 +1923,7 @@ impl<'a> Checker<'a> {
             "if" => {
                 let (negated, test) = node.condition.clone().expect("if has a condition");
                 let (name, field, index) = match &test {
+                    test if self.param_ref(test, ParamKind::Bool).is_some() => (self.param_ref(test, ParamKind::Bool).expect("a parameter"), None, None),
                     Value::Expr(expr) => match self.expression(expr, Want::Bool, "`if`", true) {
                         Some((name, index)) => (name, None, index),
                         None => (node.kind.clone(), None, None),
@@ -1932,6 +2114,7 @@ impl<'a> Checker<'a> {
             }
             "Modal" => {
                 let shown = match args.named("shown") {
+                    Some(value) if self.param_ref(&value, ParamKind::Bool).is_some() => self.param_ref(&value, ParamKind::Bool).expect("a parameter"),
                     Some(value) => self.condition(&value, "`shown:`", false).map_or_else(|| node.kind.clone(), |(name, _)| name),
                     None => {
                         self.error(node.kind.span(), "Modal needs `shown: bool_field_or_method`");
@@ -1983,6 +2166,9 @@ impl<'a> Checker<'a> {
             }
             "Text" => {
                 let source = match args.positional(self, "the text") {
+                    Some(value) if self.param_ref(&value, ParamKind::Text).is_some() => {
+                        TextSource::Bound(Binding::Field(self.param_ref(&value, ParamKind::Text).expect("a parameter"), ValueType::String))
+                    }
                     Some(Value::Str(lit)) => TextSource::Literal(lit.value()),
                     Some(Value::Translated(key)) => TextSource::Translated(key.value()),
                     Some(value) => match self.text_binding(&value) {
@@ -2509,12 +2695,14 @@ impl<'a> Checker<'a> {
         Some(node)
     }
 
-    /// A component used: its body with the parameters replaced by the arguments, checked as if
-    /// written there (an `id:` wraps the whole of it).
+    /// A component used: its body with the parameters replaced by the arguments and its slots
+    /// by the children given for them, checked as if written there (an `id:` wraps the whole of
+    /// it). That's what the editor and the errors see; a component with children is then
+    /// emitted as a function of its own (see [`Self::generic_use`]).
     fn expand(&mut self, node: &Node, component: &crate::ast::Component) -> Element {
         let name = component.name.to_string();
         if self.expanding.contains(&name) {
-            self.error(node.kind.span(), format!("component {name} uses itself"));
+self.error(node.kind.span(), format!("component {name} uses itself"));
             return Element::Spacer;
         }
         let mut id = None;
@@ -2524,6 +2712,8 @@ impl<'a> Checker<'a> {
                 id = self.test_id(value);
             } else if component.params.iter().any(|p| p == param) {
                 args.push((param.to_string(), value.clone()));
+            } else if component.slots.iter().any(|p| p == param) {
+                self.error(param.span(), format!("`{param}` is {name}'s slot: give it as a block among the children, `{param} {{ … }}`"));
             } else {
                 let params: Vec<String> = component.params.iter().map(|p| p.to_string()).collect();
                 self.error(param.span(), format!("{name} has no parameter `{param}` (it takes {})", params.join(", ")));
@@ -2541,20 +2731,248 @@ impl<'a> Checker<'a> {
         if let Some(extra) = node.positional.first() {
             self.error(extra.span(), format!("{name} takes named arguments (`{}: …`)", component.params.first().map_or("…".to_string(), |p| p.to_string())));
         }
-        if let Some(child) = node.children.first() {
-            self.error(child.kind.span(), format!("{name} has no children"));
-        }
+        let fills = self.slot_fills(node, component);
         // The screen's own components are in the macro's input: the editor can jump to them.
         let index = self.components.iter().position(|c| c.name == component.name).unwrap_or(0);
         if index >= self.shared_components {
             self.refs.push(ViewRef::Component(node.kind.clone()));
         }
-        self.expanding.push(name);
-        let element = self.element(&component.body.substitute(&args));
+        let before = self.errors.len();
+        // Each child as the use's own: checked with the use's rows and components around it.
+        let at = Ident::new(&format!("{FILL}{}_{}", self.expanding.len(), self.scopes.len()), node.kind.span());
+        let filled: Vec<(String, Vec<Node>)> = fills
+            .iter()
+            .map(|(slot, nodes)| {
+                let wrapped = nodes.iter().flatten().map(|n| Node { kind: at.clone(), condition: None, else_children: Vec::new(), positional: Vec::new(), named: Vec::new(), bindings: Vec::new(), children: vec![n.clone()] });
+                (slot.to_string(), wrapped.collect())
+            })
+            .collect();
+        self.expanding.push(name.clone());
+        let mut element = self.element(&component.body.substitute(&args).fill_slots(&filled));
         self.expanding.pop();
+        // Checked as written; now, if it has children, as a function of its own.
+        if !component.slots.is_empty() && self.errors.len() == before && self.generic.is_none() && id.is_none() {
+            if let Some(used) = self.generic_use(component, &args, &fills) {
+                element = Element::Use(Box::new(used));
+            }
+        }
         match id {
             Some(id) => Element::Tagged { id, inner: Box::new(element) },
             None => element,
+        }
+    }
+
+    /// What a use gives each of the component's slots, in the component's order (None: not
+    /// filled): `name { … }` blocks among its children for named slots, the rest for `children`.
+    fn slot_fills(&mut self, node: &Node, component: &crate::ast::Component) -> Vec<(Ident, Option<Vec<Node>>)> {
+        let name = &component.name;
+        let mut fills: Vec<(Ident, Option<Vec<Node>>)> = component.slots.iter().map(|s| (s.clone(), None)).collect();
+        let mut children = Vec::new();
+        for child in &node.children {
+            let kind = child.kind.to_string();
+            let lowercase = kind.starts_with(|c: char| c.is_lowercase()) && kind != "if" && kind != "for";
+            if !lowercase || kind == crate::ast::CHILDREN {
+                children.push(child.clone());
+                continue;
+            }
+            match fills.iter_mut().find(|(slot, _)| *slot == kind) {
+                Some((_, given)) => {
+                    if !(child.positional.is_empty() && child.named.is_empty() && child.bindings.is_empty()) {
+                        self.error(child.kind.span(), format!("a slot is filled with a block alone: `{kind} {{ … }}`"));
+                    }
+                    if given.is_some() {
+                        self.error(child.kind.span(), format!("`{kind} {{ … }}` is given twice; a slot is filled once"));
+                    }
+                    *given = Some(child.children.clone());
+                }
+                None if component.params.iter().any(|p| *p == kind) => {
+                    self.error(child.kind.span(), format!("`{kind}` is a parameter of {name}, not a slot: pass it as `{kind}: …`"));
+                }
+                None => {
+                    let named: Vec<String> = component.slots.iter().filter(|s| *s != crate::ast::CHILDREN).map(|s| s.to_string()).collect();
+                    let slots = if named.is_empty() { format!("{name} has no named slots") } else { format!("its slots: {}", named.join(", ")) };
+                    self.error(child.kind.span(), format!("{name} has no slot `{kind}`{} ({slots})", guess(&named, &kind)));
+                }
+            }
+        }
+        if let Some(first) = children.first() {
+            match fills.iter_mut().find(|(slot, _)| slot == crate::ast::CHILDREN) {
+                Some((_, given)) => *given = Some(children),
+                None if component.slots.is_empty() => {
+                    self.error(first.kind.span(), format!("{name} takes no children: its body has no `children` (write `children` in it where they go)"));
+                }
+                None => {
+                    let named: Vec<String> = component.slots.iter().map(|s| format!("`{s} {{ … }}`")).collect();
+                    self.error(first.kind.span(), format!("{name} has no `children`; its children go in its slots: {}", named.join(", ")));
+                }
+            }
+        }
+        for (slot, given) in &fills {
+            if given.as_ref().is_none_or(Vec::is_empty) && !component.optional.contains(slot) {
+                if slot == crate::ast::CHILDREN {
+                    self.error(node.kind.span(), format!("{name} needs children (they go where its body says `children`); or make them optional: `children?` in its parameters"));
+                } else {
+                    self.error(node.kind.span(), format!("{name} needs `{slot} {{ … }}` among its children; or make the slot optional: `{slot}?` in its parameters"));
+                }
+            }
+        }
+        fills
+    }
+
+    /// A use of a component with children as one function: its body checked once more with the
+    /// parameters standing for themselves wherever that can be a function's parameter (words,
+    /// a test ID, an action, a bool), and the values written in everywhere else (those go in
+    /// the `key`); then what this use passes and puts in each slot, checked where the use is.
+    /// Nothing it notes stays (the use was checked as written already). None when the body
+    /// can't be one (a slot in a Row, a Modal below the root…): the use is then inline.
+    fn generic_use(&mut self, component: &crate::ast::Component, args: &[(String, Value)], fills: &[(Ident, Option<Vec<Node>>)]) -> Option<Use> {
+        let name = component.name.to_string();
+        let filled: Vec<(&Ident, &Vec<Node>)> = fills.iter().filter_map(|(slot, given)| given.as_ref().filter(|g| !g.is_empty()).map(|g| (slot, g))).collect();
+        let slot_names: Vec<String> = filled.iter().map(|(slot, _)| slot_param(slot)).collect();
+        // Parameters that stand for themselves, unless the body uses them where Rust reads them
+        // (an expression, `x == "…"`, `x.field`) or their name is taken in Kotlin or Swift.
+        let mut fixed: Vec<String> = Vec::new();
+        let mut in_rust: Vec<String> = Vec::new();
+        component.body.walk(&mut |node| {
+            let mut values: Vec<&Value> = node.positional.iter().chain(node.named.iter().map(|(_, v)| v)).collect();
+            if let Some((_, test)) = &node.condition {
+                values.push(test);
+            }
+            for value in values {
+                if !matches!(value, Value::Ident(_)) {
+                    in_rust.extend(crate::ast::names(value));
+                }
+            }
+        });
+        for (param, value) in args {
+            let taken = RESERVED_PARAMS.contains(&crate::text::camel(param).as_str()) || slot_names.contains(&crate::text::camel(param));
+            if taken || in_rust.contains(param) || !self.passable(value) {
+                fixed.push(param.clone());
+            }
+        }
+        if slot_names.iter().any(|s| s != "content" && RESERVED_PARAMS.contains(&s.as_str())) || (1..slot_names.len()).any(|i| slot_names[..i].contains(&slot_names[i])) {
+            return None;
+        }
+        let snapshot = self.snapshot();
+        for _ in 0..=args.len() {
+            let params: Vec<GenericParam> = args
+                .iter()
+                .filter(|(p, _)| !fixed.contains(p))
+                .map(|(p, v)| GenericParam { name: Ident::new(p, v.span()), placeholder: format!("{PARAM}{p}"), kind: None, rejected: false, literal: matches!(v, Value::Str(_)) })
+                .collect();
+            let substituted: Vec<(String, Value)> = args
+                .iter()
+                .map(|(p, v)| if fixed.contains(p) { (p.clone(), v.clone()) } else { (p.clone(), Value::Ident(Ident::new(&format!("{PARAM}{p}"), v.span()))) })
+                .collect();
+            // Each filled slot as a marker, an unfilled one as nothing.
+            let markers: Vec<(String, Vec<Node>)> = fills
+                .iter()
+                .map(|(slot, _)| {
+                    let at = filled.iter().position(|(s, _)| *s == slot);
+                    let marker = at.map(|i| Node {
+                        kind: Ident::new(&format!("{SLOT}{i}"), slot.span()),
+                        condition: None,
+                        else_children: Vec::new(),
+                        positional: Vec::new(),
+                        named: Vec::new(),
+                        bindings: Vec::new(),
+                        children: Vec::new(),
+                    });
+                    (slot.to_string(), marker.into_iter().collect())
+                })
+                .collect();
+            // The body reads only its parameters: not the rows around the use.
+            let scopes = std::mem::take(&mut self.scopes);
+            self.generic = Some(params);
+            self.expanding.push(name.clone());
+            let body = self.element(&component.body.substitute(&substituted).fill_slots(&markers));
+            self.expanding.pop();
+            self.scopes = scopes;
+            let params = self.generic.take().expect("checking generically");
+            let mut rejected: Vec<String> = params.iter().filter(|p| p.rejected).map(|p| p.name.to_string()).collect();
+            for p in &params {
+                let named = self.errors[snapshot.errors..].iter().any(|e| e.to_string().contains(&p.placeholder))
+                    || self.refs[snapshot.refs..].iter().any(|r| view_ref_names(r).contains(&p.placeholder));
+                if named && !rejected.contains(&p.name.to_string()) {
+                    rejected.push(p.name.to_string());
+                }
+            }
+            if !rejected.is_empty() {
+                self.rollback(&snapshot);
+                fixed.extend(rejected);
+                continue;
+            }
+            let made = (self.exprs.len(), self.compares.len(), self.assigns.len(), self.canvases.len());
+            if self.errors.len() > snapshot.errors || made != (snapshot.exprs, snapshot.compares, snapshot.assigns, snapshot.canvases) || !slots_in_place(&body, filled.len()) {
+                self.rollback(&snapshot);
+                return None;
+            }
+            // What this use passes, and its children, where the use is.
+            let used: Vec<(Ident, ParamKind)> = params.iter().filter_map(|p| p.kind.map(|k| (p.name.clone(), k))).collect();
+            let mut passed = Vec::new();
+            for (param, kind) in &used {
+                let value = &args.iter().find(|(p, _)| param == p).expect("an argument").1;
+                passed.extend(self.call_arg(value, *kind));
+            }
+            let slots: Vec<(Ident, Vec<Element>)> = filled.iter().map(|(slot, nodes)| ((*slot).clone(), nodes.iter().map(|n| self.element(n)).collect())).collect();
+            let made_now = (self.exprs.len(), self.compares.len(), self.assigns.len(), self.canvases.len());
+            let ok = passed.len() == used.len() && self.errors.len() == snapshot.errors && made_now == made;
+            self.rollback(&snapshot);
+            if !ok {
+                return None;
+            }
+            let mut key = format!("{name}(");
+            for (param, value) in args {
+                let given = if !fixed.contains(param) && used.iter().any(|(p, _)| p == param) {
+                    "_".to_string()
+                } else if fixed.contains(param) {
+                    value_key(value)
+                } else {
+                    "unused".to_string()
+                };
+                key.push_str(&format!("{param}: {given}, "));
+            }
+            key.push_str(&format!(") {{ {} }}", slot_names.join(", ")));
+            return Some(Use { component: component.name.clone(), key, params: used, args: passed, slots, body });
+        }
+        self.rollback(&snapshot);
+        None
+    }
+
+    /// Whether a use's value for a parameter can be passed to a function (rather than written
+    /// into its body): a name of the state or a row, words, a call, a comparison, Rust.
+    fn passable(&self, value: &Value) -> bool {
+        match value {
+            Value::Number(..) => false,
+            Value::Ident(name) => {
+                self.fields.iter().any(|(f, _)| f == name)
+                    || self.methods.iter().any(|m| m.name == *name)
+                    || self.scopes.iter().any(|s| s.item == *name || s.index.as_ref() == Some(name))
+            }
+            _ => true,
+        }
+    }
+
+    /// What a use passes for a parameter used as `kind`, checked where the use is.
+    fn call_arg(&mut self, value: &Value, kind: ParamKind) -> Option<Arg> {
+        match kind {
+            ParamKind::Text => Some(Arg::Text(match value {
+                Value::Str(lit) => TextSource::Literal(lit.value()),
+                Value::Translated(key) => TextSource::Translated(key.value()),
+                other => TextSource::Bound(self.text_binding(other)?),
+            })),
+            ParamKind::Id => self.test_id(value).map(Arg::Text),
+            ParamKind::Action => self.action(value).map(Arg::Action),
+            ParamKind::Bool => match value {
+                Value::Expr(expr) => {
+                    let (condition, index) = self.expression(expr, Want::Bool, "`if`", true)?;
+                    Some(Arg::Bool { condition, field: None, index })
+                }
+                other => {
+                    let (condition, field) = self.condition(other, "`if`", true)?;
+                    Some(Arg::Bool { condition, field, index: None })
+                }
+            },
         }
     }
 
@@ -2743,10 +3161,13 @@ impl<'n> Args<'n> {
         match self.positional(checker, what)? {
             Value::Str(lit) => Some(TextSource::Literal(lit.value())),
             Value::Translated(key) => Some(TextSource::Translated(key.value())),
-            other => {
-                checker.error(other.span(), format!("expected {what} as a string literal or t(\"key\")"));
-                None
-            }
+            other => match checker.param_ref(&other, ParamKind::Text) {
+                Some(param) => Some(TextSource::Bound(Binding::Field(param, ValueType::String))),
+                None => {
+                    checker.error(other.span(), format!("expected {what} as a string literal or t(\"key\")"));
+                    None
+                }
+            },
         }
     }
 
@@ -2818,10 +3239,13 @@ impl<'n> Args<'n> {
         match self.named(name)? {
             Value::Str(lit) => Some(TextSource::Literal(lit.value())),
             Value::Translated(key) => Some(TextSource::Translated(key.value())),
-            other => {
-                checker.error(other.span(), format!("`{name}:` takes a string literal or t(\"key\")"));
-                None
-            }
+            other => match checker.param_ref(&other, ParamKind::Text) {
+                Some(param) => Some(TextSource::Bound(Binding::Field(param, ValueType::String))),
+                None => {
+                    checker.error(other.span(), format!("`{name}:` takes a string literal or t(\"key\")"));
+                    None
+                }
+            },
         }
     }
 
@@ -2884,6 +3308,73 @@ impl<'n> Args<'n> {
         if let Some(log) = &mut checker.vocabulary {
             log.push((kind.to_string(), self.asked.into_iter().map(|(n, k)| (n.to_string(), k)).collect()));
         }
+    }
+}
+
+/// Names a component's function can't give a parameter: its own (`store`, `content`, the
+/// screen's `modifier`, SwiftUI's `body`) and Kotlin's and Swift's keywords.
+const RESERVED_PARAMS: &[&str] = &[
+    "store", "content", "modifier", "body", "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is",
+    "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while",
+    "associatedtype", "case", "catch", "default", "defer", "deinit", "enum", "extension", "fallthrough", "fileprivate", "func", "guard",
+    "import", "init", "inout", "internal", "let", "nil", "operator", "private", "protocol", "public", "repeat", "rethrows", "self", "static",
+    "struct", "subscript", "switch", "throws", "where", "some", "any",
+];
+
+/// A slot's parameter in the generated function: `content` for `children`, else its name.
+pub fn slot_param(slot: &Ident) -> String {
+    if slot == crate::ast::CHILDREN { "content".to_string() } else { crate::text::camel(&slot.to_string()) }
+}
+
+/// Every name in a view ref, as written.
+fn view_ref_names(r: &ViewRef) -> Vec<String> {
+    match r {
+        ViewRef::StateField(n) | ViewRef::Method(n) | ViewRef::Unknown(n) | ViewRef::Element(n) | ViewRef::Component(n) | ViewRef::Token(_, n) => vec![n.to_string()],
+        ViewRef::Field(a, b) | ViewRef::RecordField(a, b) | ViewRef::Attribute(a, b) => vec![a.to_string(), b.to_string()],
+        ViewRef::Expr(tokens) => vec![tokens.to_string()],
+    }
+}
+
+/// Whether a component's body, checked as a function, has each of its `count` slots once,
+/// each in a column-like container (a Column, Card, Scroll, Stack or Modal, or an `if` in one),
+/// and a Modal only at its root (SwiftUI draws a screen's Modals in its overlay).
+fn slots_in_place(body: &Element, count: usize) -> bool {
+    fn walk(element: &Element, column: bool, root: bool, seen: &mut Vec<usize>) -> bool {
+        match element {
+            Element::Slot(index) => {
+                seen.push(*index);
+                column
+            }
+            Element::Tagged { inner, .. } => walk(inner, column, root, seen),
+            Element::Modal { children, .. } => root && children.iter().all(|c| walk(c, true, false, seen)),
+            Element::Column { children, .. } | Element::Card { children, .. } | Element::Scroll { children, .. } | Element::Stack { children, .. } => {
+                children.iter().all(|c| walk(c, true, false, seen))
+            }
+            Element::If { then, otherwise, .. } => then.iter().chain(otherwise).all(|c| walk(c, column, false, seen)),
+            Element::Row { children, .. } | Element::Flow { children, .. } | Element::For { children, .. } => children.iter().all(|c| walk(c, false, false, seen)),
+            Element::List { header, children, .. } => header.iter().chain(children).all(|c| walk(c, false, false, seen)),
+            Element::Use(_) => false,
+            _ => true,
+        }
+    }
+    let mut seen = Vec::new();
+    let ok = walk(body, false, true, &mut seen);
+    seen.sort();
+    ok && seen == (0..count).collect::<Vec<_>>()
+}
+
+/// A value as it's written, to tell two uses apart.
+fn value_key(value: &Value) -> String {
+    match value {
+        Value::Str(lit) => format!("{:?}", lit.value()),
+        Value::Number(n, _) => n.to_string(),
+        Value::Ident(name) => name.to_string(),
+        Value::Call(name, args) => format!("{name}({})", args.iter().map(Ident::to_string).collect::<Vec<_>>().join(", ")),
+        Value::Path(item, field) => format!("{item}.{field}"),
+        Value::Translated(key) => format!("t({:?})", key.value()),
+        Value::Equals(a, b) => format!("{} == {}", value_key(a), value_key(b)),
+        Value::Set(a, b) => format!("set({}, {})", value_key(a), value_key(b)),
+        Value::Expr(expr) => quote::ToTokens::to_token_stream(&**expr).to_string(),
     }
 }
 
