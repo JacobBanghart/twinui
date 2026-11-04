@@ -14,7 +14,6 @@ final class SettingsStore {
     private(set) var deleting: Bool
     private(set) var deleteWords: String
     private(set) var schema: String
-    private(set) var appName: String
     private(set) var version: String
     private(set) var platform: String
     private(set) var themeName: String
@@ -31,7 +30,6 @@ final class SettingsStore {
         deleting = model.deleting()
         deleteWords = model.deleteWords()
         schema = model.schema()
-        appName = model.appName()
         version = model.version()
         platform = model.platform()
         themeName = model.themeName()
@@ -61,9 +59,6 @@ final class SettingsStore {
             case "schema":
                 let schema = model.schema()
                 if schema != self.schema { self.schema = schema }
-            case "app_name":
-                let appName = model.appName()
-                if appName != self.appName { self.appName = appName }
             case "version":
                 let version = model.version()
                 if version != self.version { self.version = version }
@@ -123,7 +118,7 @@ struct SettingsScreen: View {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 22))
                                 .foregroundStyle(Tokens.tint)
-                                .accessibilityLabel(translate(key: "common:back"))
+                                .accessibilityLabel(translated("common:back"))
                             Color.clear.frame(width: 22)
                         }
                     }
@@ -136,7 +131,7 @@ struct SettingsScreen: View {
                         .accessibilityAddTraits(.isButton)
                         .accessibilityIdentifier("settings-back")
                     HStack(spacing: 0) {
-                        Text(translate(key: "settings:screenTitle"))
+                        Text(translated("settings:screenTitle"))
                             .font(Tokens.title)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.titleTracking)
@@ -171,7 +166,7 @@ private struct SettingsPart1: View {
                     .font(Tokens.emojiLarge)
                     .tracking(Tokens.emojiLargeTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "settings:themeOptions.system"))
+                Text(translated("settings:themeOptions.system"))
                     .font(Tokens.option)
                     .foregroundStyle(Tokens.tint)
                     .fontWeight(.semibold)
@@ -192,7 +187,7 @@ private struct SettingsPart1: View {
                     .font(Tokens.emojiLarge)
                     .tracking(Tokens.emojiLargeTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "settings:themeOptions.system"))
+                Text(translated("settings:themeOptions.system"))
                     .font(Tokens.option)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.optionTracking)
@@ -221,7 +216,7 @@ private struct SettingsPart2: View {
                     .font(Tokens.emojiLarge)
                     .tracking(Tokens.emojiLargeTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "settings:themeOptions.light"))
+                Text(translated("settings:themeOptions.light"))
                     .font(Tokens.option)
                     .foregroundStyle(Tokens.tint)
                     .fontWeight(.semibold)
@@ -242,7 +237,7 @@ private struct SettingsPart2: View {
                     .font(Tokens.emojiLarge)
                     .tracking(Tokens.emojiLargeTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "settings:themeOptions.light"))
+                Text(translated("settings:themeOptions.light"))
                     .font(Tokens.option)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.optionTracking)
@@ -271,7 +266,7 @@ private struct SettingsPart3: View {
                     .font(Tokens.emojiLarge)
                     .tracking(Tokens.emojiLargeTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "settings:themeOptions.dark"))
+                Text(translated("settings:themeOptions.dark"))
                     .font(Tokens.option)
                     .foregroundStyle(Tokens.tint)
                     .fontWeight(.semibold)
@@ -292,7 +287,7 @@ private struct SettingsPart3: View {
                     .font(Tokens.emojiLarge)
                     .tracking(Tokens.emojiLargeTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "settings:themeOptions.dark"))
+                Text(translated("settings:themeOptions.dark"))
                     .font(Tokens.option)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.optionTracking)
@@ -322,7 +317,7 @@ private struct SettingsPart4: View {
                         .font(.system(size: 20))
                         .foregroundStyle(Tokens.error)
                         .accessibilityHidden(true)
-                    Text(translate(key: "settings:sections.deleteAccount.title"))
+                    Text(translated("settings:sections.deleteAccount.title"))
                         .font(Tokens.subtitle)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.subtitleTracking)
@@ -331,7 +326,7 @@ private struct SettingsPart4: View {
                 Color.clear.frame(height: 8)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(translate(key: "settings:sections.deleteAccount.description"))
+            Text(translated("settings:sections.deleteAccount.description"))
                 .font(Tokens.body)
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.bodyTracking)
@@ -457,7 +452,7 @@ private struct SettingsPart6: View {
                         .font(.system(size: 20))
                         .foregroundStyle(Tokens.text)
                         .accessibilityHidden(true)
-                    Text(translate(key: "settings:sections.devTools.title"))
+                    Text(translated("settings:sections.devTools.title"))
                         .font(Tokens.subtitle)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.subtitleTracking)
@@ -466,7 +461,7 @@ private struct SettingsPart6: View {
                 Color.clear.frame(height: 8)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(translate(key: "settings:sections.devTools.description"))
+            Text(translated("settings:sections.devTools.description"))
                 .font(Tokens.body)
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.bodyTracking)
@@ -477,7 +472,7 @@ private struct SettingsPart6: View {
                         .font(.system(size: 20))
                         .foregroundStyle(Tokens.text)
                         .accessibilityHidden(true)
-                    Text(translate(key: "settings:languageSection.title"))
+                    Text(translated("settings:languageSection.title"))
                         .font(Tokens.subtitle)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.subtitleTracking)
@@ -486,7 +481,7 @@ private struct SettingsPart6: View {
                 Color.clear.frame(height: 8)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(translate(key: "settings:languageSection.description"))
+            Text(translated("settings:languageSection.description"))
                 .font(Tokens.body)
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.bodyTracking)
@@ -506,18 +501,18 @@ private struct SettingsPart7: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(translate(key: "settings:sections.about.title"))
+            Text(translated("settings:sections.about.title"))
                 .font(Tokens.subtitle)
                 .foregroundStyle(Tokens.text)
                 .tracking(Tokens.subtitleTracking)
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
-                Text(translate(key: "settings:sections.about.app"))
+                Text(translated("settings:sections.about.app"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 2)
-                Text(store.appName)
+                Text(translated("home:appTitle"))
                     .font(Tokens.body)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyTracking)
@@ -527,7 +522,7 @@ private struct SettingsPart7: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
-                Text(translate(key: "settings:sections.about.version"))
+                Text(translated("settings:sections.about.version"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
@@ -551,7 +546,7 @@ private struct SettingsPart7: View {
                 .accessibilityIdentifier("settings-version")
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
-                Text(translate(key: "settings:sections.about.platform"))
+                Text(translated("settings:sections.about.platform"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
@@ -566,7 +561,7 @@ private struct SettingsPart7: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
-                Text(translate(key: "settings:sections.about.theme"))
+                Text(translated("settings:sections.about.theme"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
@@ -582,7 +577,7 @@ private struct SettingsPart7: View {
             if store.devMode {
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 8)
-                    Text(translate(key: "settings:sections.about.dbSchema"))
+                    Text(translated("settings:sections.about.dbSchema"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.captionTracking)
@@ -598,7 +593,7 @@ private struct SettingsPart7: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
-                Text(translate(key: "settings:sections.about.deviceId"))
+                Text(translated("settings:sections.about.deviceId"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
@@ -642,7 +637,7 @@ private struct SettingsPart8: View {
                                 .font(.system(size: 20))
                                 .foregroundStyle(Tokens.text)
                                 .accessibilityHidden(true)
-                            Text(translate(key: "settings:sections.appearance.title"))
+                            Text(translated("settings:sections.appearance.title"))
                                 .font(Tokens.subtitle)
                                 .foregroundStyle(Tokens.text)
                                 .tracking(Tokens.subtitleTracking)
@@ -651,7 +646,7 @@ private struct SettingsPart8: View {
                         Color.clear.frame(height: 8)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(translate(key: "settings:sections.appearance.description"))
+                    Text(translated("settings:sections.appearance.description"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.bodyTracking)

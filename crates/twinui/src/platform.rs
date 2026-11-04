@@ -93,7 +93,8 @@ pub fn utc_offset_minutes() -> i32 {
 /// The runtime's date formatter: ICU's DateFormat on Android, DateFormatter on iOS.
 #[uniffi::export(with_foreign)]
 pub trait DatePlatform: Send + Sync {
-    fn format_date(&self, epoch_ms: i64, skeleton: String) -> String;
+    /// `locale`: a BCP 47 tag, the language the app shows ([`crate::i18n::locale`]).
+    fn format_date(&self, epoch_ms: i64, skeleton: String, locale: String) -> String;
 }
 
 static DATES: RwLock<Option<Arc<dyn DatePlatform>>> = RwLock::new(None);
@@ -104,7 +105,8 @@ pub fn date_platform(platform: Arc<dyn DatePlatform>) {
     *DATES.write().unwrap_or_else(PoisonError::into_inner) = Some(platform);
 }
 
-/// `epoch_ms` as the phone writes it, in its locale and time zone, from an ICU skeleton (the
+/// `epoch_ms` as the phone writes it, in the app's language and the phone's time zone, from an
+/// ICU skeleton (the
 /// fields wanted; the locale picks their order, separators and 12- or 24-hour clock): "jms" is
 /// the time ("9:05:07 AM", "09:05:07"), "yMdjms" the date and time ("10/6/2026, 9:05:07 AM",
 /// "06/10/2026, 09:05:07"). Before the runtime starts (a host test), ISO 8601 in
@@ -112,7 +114,7 @@ pub fn date_platform(platform: Arc<dyn DatePlatform>) {
 pub fn format_date(epoch_ms: i64, skeleton: &str) -> String {
     let platform = DATES.read().unwrap_or_else(PoisonError::into_inner).clone();
     match platform {
-        Some(platform) => platform.format_date(epoch_ms, skeleton.to_owned()),
+        Some(platform) => platform.format_date(epoch_ms, skeleton.to_owned(), crate::i18n::locale()),
         None => iso_local(epoch_ms / 1000 + i64::from(utc_offset_minutes()) * 60),
     }
 }
@@ -172,6 +174,8 @@ pub fn platform_changed(locale: String, dark_mode: bool, utc_offset_minutes: i32
     *LOCALE.lock().unwrap_or_else(PoisonError::into_inner) = locale;
     DARK.store(dark_mode, Ordering::Relaxed);
     UTC_OFFSET_MINUTES.store(utc_offset_minutes, Ordering::Relaxed);
+    // The app's words follow a new locale (or the per-app language) while it runs.
+    crate::i18n::refresh();
 }
 
 #[cfg(test)]

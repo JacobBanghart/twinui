@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -147,8 +147,6 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
     var categories: List<Category> by mutableStateOf(emptyList())
         private set
     private var categoriesVersion: ULong = 0uL
-    var count: String by mutableStateOf(model.count())
-        private set
     var emptyBody: String by mutableStateOf(model.emptyBody())
         private set
     var heading: String by mutableStateOf(model.heading())
@@ -192,6 +190,8 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
     var exprEditingIsSome: Boolean by mutableStateOf(model.exprEditingIsSome())
         private set
     var exprPlacesIsEmpty: Boolean by mutableStateOf(model.exprPlacesIsEmpty())
+        private set
+    var tCommonNLocations: String by mutableStateOf(model.tCommonNLocations())
         private set
     var exprFormatDestinationsItemIndex: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndex())
         private set
@@ -283,7 +283,6 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
                 "form_distance" -> this.formDistance = model.formDistance()
                 "form_notes" -> this.formNotes = model.formNotes()
                 "categories" -> applyCategories()
-                "count" -> this.count = model.count()
                 "empty_body" -> this.emptyBody = model.emptyBody()
                 "heading" -> this.heading = model.heading()
                 "form_title" -> this.formTitle = model.formTitle()
@@ -306,6 +305,7 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
                 "form_risk_is_low" -> this.formRiskIsLow = model.formRiskIsLow()
                 "expr_editing_is_some" -> this.exprEditingIsSome = model.exprEditingIsSome()
                 "expr_places_is_empty" -> this.exprPlacesIsEmpty = model.exprPlacesIsEmpty()
+                "t_common_n_locations" -> this.tCommonNLocations = model.tCommonNLocations()
                 "expr_format_destinations_item_index" -> this.exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
                 "expr_format_destinations_item_index_name" -> this.exprFormatDestinationsItemIndexName = model.exprFormatDestinationsItemIndexName()
                 "expr_format_destinations_item_index_edit" -> this.exprFormatDestinationsItemIndexEdit = model.exprFormatDestinationsItemIndexEdit()
@@ -450,7 +450,7 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translate("common:back"),
+                        contentDescription = translated("common:back"),
                         tint = Tokens.tint,
                         modifier = Modifier.size(22.dp),
                     )
@@ -574,7 +574,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("destinations:riskLevels.high"),
+                    text = translated("destinations:riskLevels.high"),
                     style = Tokens.body,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.SemiBold,
@@ -587,7 +587,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("destinations:riskLevels.high"),
+                    text = translated("destinations:riskLevels.high"),
                     style = Tokens.body,
                     color = Tokens.error,
                     fontWeight = FontWeight.SemiBold,
@@ -601,7 +601,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("destinations:riskLevels.medium"),
+                    text = translated("destinations:riskLevels.medium"),
                     style = Tokens.body,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.SemiBold,
@@ -614,7 +614,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("destinations:riskLevels.medium"),
+                    text = translated("destinations:riskLevels.medium"),
                     style = Tokens.body,
                     color = Tokens.warning,
                     fontWeight = FontWeight.SemiBold,
@@ -628,7 +628,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("destinations:riskLevels.low"),
+                    text = translated("destinations:riskLevels.low"),
                     style = Tokens.body,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.SemiBold,
@@ -641,7 +641,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("destinations:riskLevels.low"),
+                    text = translated("destinations:riskLevels.low"),
                     style = Tokens.body,
                     color = Tokens.success,
                     fontWeight = FontWeight.SemiBold,
@@ -666,7 +666,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = translate("destinations:form.hint"),
+            text = translated("destinations:form.hint"),
             style = Tokens.body,
             color = Tokens.textSecondary,
         )
@@ -676,7 +676,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("destinations:form.nameLabel"),
+                text = translated("destinations:form.nameLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -691,7 +691,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("destinations-form-name").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formName.isEmpty()) Text(translate("destinations:form.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formName.isEmpty()) Text(translated("destinations:form.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -699,7 +699,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             Spacer(Modifier.height(12.dp))
         }
         Text(
-            text = translate("destinations:form.categoryLabel"),
+            text = translated("destinations:form.categoryLabel"),
             style = Tokens.bodyBold,
             color = Tokens.text,
         )
@@ -729,7 +729,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = translate("destinations:waterWarning"),
+                        text = translated("destinations:waterWarning"),
                         style = Tokens.caption,
                         color = Tokens.warning,
                         modifier = Modifier.weight(1f),
@@ -744,7 +744,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
-                    text = translate("destinations:form.otherCategoryLabel"),
+                    text = translated("destinations:form.otherCategoryLabel"),
                     style = Tokens.bodyBold,
                     color = Tokens.text,
                 )
@@ -759,7 +759,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
                     modifier = Modifier.fillMaxWidth().height(44.dp).testTag("destinations-form-other-category").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                     decorationBox = { inner ->
                         Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                            if (store.formOtherLabel.isEmpty()) Text(translate("destinations:form.otherCategoryPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                            if (store.formOtherLabel.isEmpty()) Text(translated("destinations:form.otherCategoryPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                             inner()
                         }
                     }
@@ -769,7 +769,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            text = translate("destinations:form.riskLabel"),
+            text = translated("destinations:form.riskLabel"),
             style = Tokens.bodyBold,
             color = Tokens.text,
         )
@@ -781,7 +781,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("destinations:form.addressLabel"),
+                text = translated("destinations:form.addressLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -796,7 +796,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("destinations-form-address").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formAddress.isEmpty()) Text(translate("destinations:form.addressPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formAddress.isEmpty()) Text(translated("destinations:form.addressPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -808,7 +808,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("destinations:form.distanceLabel"),
+                text = translated("destinations:form.distanceLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -823,7 +823,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("destinations-form-distance").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formDistance.isEmpty()) Text(translate("destinations:form.distancePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formDistance.isEmpty()) Text(translated("destinations:form.distancePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -835,7 +835,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("destinations:form.whyLabel"),
+                text = translated("destinations:form.whyLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -850,7 +850,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("destinations-form-reason").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formReason.isEmpty()) Text(translate("destinations:form.whyPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formReason.isEmpty()) Text(translated("destinations:form.whyPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -862,7 +862,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("destinations:form.notesLabel"),
+                text = translated("destinations:form.notesLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -877,7 +877,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("destinations-form-notes").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formNotes.isEmpty()) Text(translate("destinations:form.notesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formNotes.isEmpty()) Text(translated("destinations:form.notesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -906,7 +906,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = translate("destinations:deleteModal.title"),
+                            text = translated("destinations:deleteModal.title"),
                             style = Tokens.bodyBold,
                             color = Tokens.error,
                         )
@@ -942,7 +942,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translate("common:back"),
+                        contentDescription = translated("common:back"),
                         tint = Tokens.tint,
                         modifier = Modifier.size(22.dp),
                     )
@@ -990,7 +990,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
             )
         }
         Text(
-            text = translate("destinations:noDestinations.title"),
+            text = translated("destinations:noDestinations.title"),
             style = Tokens.title,
             color = Tokens.text,
             textAlign = TextAlign.Center,
@@ -1019,7 +1019,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = translate("destinations:noDestinations.button"),
+                    text = translated("destinations:noDestinations.button"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
                 )
@@ -1071,7 +1071,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Edit,
-                            contentDescription = translate("common:edit"),
+                            contentDescription = translated("common:edit"),
                             tint = Tokens.primary600,
                             modifier = Modifier.size(18.dp),
                         )
@@ -1190,7 +1190,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = translate("destinations:searchTip"),
+                    text = translated("destinations:searchTip"),
                     style = Tokens.caption,
                     color = Tokens.text,
                     modifier = Modifier.weight(1f),
@@ -1202,13 +1202,13 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
             PlacesPart6(store)
         } else {
             Text(
-                text = store.count,
+                text = store.tCommonNLocations,
                 style = Tokens.body,
                 color = Tokens.textSecondary,
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = translate("destinations:reorderHint"),
+                text = translated("destinations:reorderHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1230,7 +1230,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
-                        text = translate("destinations:addDestination"),
+                        text = translated("destinations:addDestination"),
                         style = Tokens.bodyBold,
                         color = Tokens.onPrimary,
                     )
@@ -1300,7 +1300,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = translate("destinations:detail.address"),
+                        text = translated("destinations:detail.address"),
                         style = Tokens.caption,
                         color = Tokens.textSecondary,
                         modifier = Modifier.weight(1f),
@@ -1326,7 +1326,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("destinations:detail.distance"),
+                    text = translated("destinations:detail.distance"),
                     style = Tokens.caption,
                     color = Tokens.textSecondary,
                     modifier = Modifier.weight(1f),
@@ -1351,7 +1351,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("destinations:detail.why"),
+                    text = translated("destinations:detail.why"),
                     style = Tokens.caption,
                     color = Tokens.textSecondary,
                     modifier = Modifier.weight(1f),
@@ -1376,7 +1376,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("destinations:detail.notes"),
+                    text = translated("destinations:detail.notes"),
                     style = Tokens.caption,
                     color = Tokens.textSecondary,
                     modifier = Modifier.weight(1f),
@@ -1399,7 +1399,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("common:close"),
+                    text = translated("common:close"),
                     style = Tokens.bodyBold,
                     color = Tokens.textSecondary,
                 )
@@ -1420,7 +1420,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = translate("common:edit"),
+                        text = translated("common:edit"),
                         style = Tokens.bodyBold,
                         color = Tokens.onPrimary,
                     )

@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -317,7 +317,7 @@ private fun ColumnScope.ProfilePart1(store: ProfileStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = translate("profile:screenTitle"),
+                text = translated("profile:screenTitle"),
                 style = Tokens.title,
                 color = Tokens.text,
                 maxLines = 1,
@@ -341,7 +341,7 @@ private fun ColumnScope.ProfilePart1(store: ProfileStore) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translate("common:back"),
+                        contentDescription = translated("common:back"),
                         tint = Tokens.tint,
                         modifier = Modifier.size(22.dp),
                     )
@@ -355,7 +355,7 @@ private fun ColumnScope.ProfilePart1(store: ProfileStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("profile:save"),
+                    text = translated("profile:save"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
                     maxLines = 1,
@@ -407,7 +407,7 @@ private fun ColumnScope.ProfilePart2(store: ProfileStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
-                    text = translate("profile:takePhoto"),
+                    text = translated("profile:takePhoto"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
                 )
@@ -417,7 +417,7 @@ private fun ColumnScope.ProfilePart2(store: ProfileStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
-                    text = translate("profile:choosePhoto"),
+                    text = translated("profile:choosePhoto"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
                 )
@@ -453,7 +453,7 @@ private fun ColumnScope.ProfilePart3(store: ProfileStore) {
                 )
             }
             Text(
-                text = translate("profile:sections.personal"),
+                text = translated("profile:sections.personal"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
@@ -515,7 +515,7 @@ private fun ColumnScope.ProfilePart4(store: ProfileStore) {
                 Spacer(Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Filled.DateRange,
-                    contentDescription = translate("profile:dateModal.title"),
+                    contentDescription = translated("profile:dateModal.title"),
                     tint = Tokens.textSecondary,
                     modifier = Modifier.size(18.dp),
                 )
@@ -539,7 +539,7 @@ private fun ColumnScope.ProfilePart5(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.height"),
+                text = translated("profile:fields.height"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -556,7 +556,7 @@ private fun ColumnScope.ProfilePart5(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-height").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formHeight.isEmpty()) Text(translate("profile:fields.heightPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formHeight.isEmpty()) Text(translated("profile:fields.heightPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -568,7 +568,7 @@ private fun ColumnScope.ProfilePart5(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.weight"),
+                text = translated("profile:fields.weight"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -585,7 +585,7 @@ private fun ColumnScope.ProfilePart5(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-weight").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formWeight.isEmpty()) Text(translate("profile:fields.weightPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formWeight.isEmpty()) Text(translated("profile:fields.weightPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -609,7 +609,7 @@ private fun ColumnScope.ProfilePart6(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.hairColor"),
+                text = translated("profile:fields.hairColor"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -624,7 +624,7 @@ private fun ColumnScope.ProfilePart6(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-hairColor").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formHairColor.isEmpty()) Text(translate("profile:fields.hairColorPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formHairColor.isEmpty()) Text(translated("profile:fields.hairColorPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -636,7 +636,7 @@ private fun ColumnScope.ProfilePart6(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.eyeColor"),
+                text = translated("profile:fields.eyeColor"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -651,7 +651,7 @@ private fun ColumnScope.ProfilePart6(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-eyeColor").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formEyeColor.isEmpty()) Text(translate("profile:fields.eyeColorPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formEyeColor.isEmpty()) Text(translated("profile:fields.eyeColorPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -674,7 +674,7 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.name"),
+                text = translated("profile:fields.name"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -689,7 +689,7 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-name").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formName.isEmpty()) Text(translate("profile:fields.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formName.isEmpty()) Text(translated("profile:fields.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -701,7 +701,7 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.nickname"),
+                text = translated("profile:fields.nickname"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -716,7 +716,7 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-nickname").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formNickname.isEmpty()) Text(translate("profile:fields.nicknamePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formNickname.isEmpty()) Text(translated("profile:fields.nicknamePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -728,7 +728,7 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.dateOfBirth"),
+                text = translated("profile:fields.dateOfBirth"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -748,13 +748,13 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.identifyingMarks"),
+                text = translated("profile:fields.identifyingMarks"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.identifyingMarksHint"),
+                text = translated("profile:fields.identifyingMarksHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -769,7 +769,7 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-identifyingMarks").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formIdentifyingMarks.isEmpty()) Text(translate("profile:fields.identifyingMarksPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formIdentifyingMarks.isEmpty()) Text(translated("profile:fields.identifyingMarksPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -805,7 +805,7 @@ private fun ColumnScope.ProfilePart8(store: ProfileStore) {
                 )
             }
             Text(
-                text = translate("profile:sections.medical"),
+                text = translated("profile:sections.medical"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
@@ -845,7 +845,7 @@ private fun ColumnScope.ProfilePart9(store: ProfileStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("profile:fields.dominantHandLeft"),
+                    text = translated("profile:fields.dominantHandLeft"),
                     style = Tokens.body,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.Medium,
@@ -858,7 +858,7 @@ private fun ColumnScope.ProfilePart9(store: ProfileStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("profile:fields.dominantHandLeft"),
+                    text = translated("profile:fields.dominantHandLeft"),
                     style = Tokens.body,
                     color = Tokens.text,
                     fontWeight = FontWeight.Medium,
@@ -872,7 +872,7 @@ private fun ColumnScope.ProfilePart9(store: ProfileStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("profile:fields.dominantHandRight"),
+                    text = translated("profile:fields.dominantHandRight"),
                     style = Tokens.body,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.Medium,
@@ -885,7 +885,7 @@ private fun ColumnScope.ProfilePart9(store: ProfileStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("profile:fields.dominantHandRight"),
+                    text = translated("profile:fields.dominantHandRight"),
                     style = Tokens.body,
                     color = Tokens.text,
                     fontWeight = FontWeight.Medium,
@@ -899,7 +899,7 @@ private fun ColumnScope.ProfilePart9(store: ProfileStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("profile:fields.dominantHandUnknown"),
+                    text = translated("profile:fields.dominantHandUnknown"),
                     style = Tokens.body,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.Medium,
@@ -912,7 +912,7 @@ private fun ColumnScope.ProfilePart9(store: ProfileStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("profile:fields.dominantHandUnknown"),
+                    text = translated("profile:fields.dominantHandUnknown"),
                     style = Tokens.body,
                     color = Tokens.text,
                     fontWeight = FontWeight.Medium,
@@ -931,7 +931,7 @@ private fun ColumnScope.ProfilePart10(store: ProfileStore) {
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
-            text = translate("profile:fields.mobilityLevel"),
+            text = translated("profile:fields.mobilityLevel"),
             style = Tokens.bodyBold,
             color = Tokens.text,
         )
@@ -981,7 +981,7 @@ private fun ColumnScope.ProfilePart10(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-mobility-other-text").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.mobilityOther.isEmpty()) Text(translate("profile:fields.mobilityOtherPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.mobilityOther.isEmpty()) Text(translated("profile:fields.mobilityOtherPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1004,7 +1004,7 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.medicalConditions"),
+                text = translated("profile:fields.medicalConditions"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -1019,7 +1019,7 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-medicalConditions").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formMedicalConditions.isEmpty()) Text(translate("profile:fields.medicalConditionsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formMedicalConditions.isEmpty()) Text(translated("profile:fields.medicalConditionsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1031,7 +1031,7 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.medications"),
+                text = translated("profile:fields.medications"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -1046,7 +1046,7 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-medications").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formMedications.isEmpty()) Text(translate("profile:fields.medicationsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formMedications.isEmpty()) Text(translated("profile:fields.medicationsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1058,7 +1058,7 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.allergies"),
+                text = translated("profile:fields.allergies"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -1073,7 +1073,7 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-allergies").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formAllergies.isEmpty()) Text(translate("profile:fields.allergiesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formAllergies.isEmpty()) Text(translated("profile:fields.allergiesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1085,13 +1085,13 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.cognitiveStatus"),
+                text = translated("profile:fields.cognitiveStatus"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.cognitiveStatusHint"),
+                text = translated("profile:fields.cognitiveStatusHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1106,7 +1106,7 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-cognitiveStatus").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formCognitiveStatus.isEmpty()) Text(translate("profile:fields.cognitiveStatusPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formCognitiveStatus.isEmpty()) Text(translated("profile:fields.cognitiveStatusPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1118,13 +1118,13 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.dominantHand"),
+                text = translated("profile:fields.dominantHand"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.dominantHandHint"),
+                text = translated("profile:fields.dominantHandHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1162,7 +1162,7 @@ private fun ColumnScope.ProfilePart12(store: ProfileStore) {
                 )
             }
             Text(
-                text = translate("profile:sections.communication"),
+                text = translated("profile:sections.communication"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
@@ -1199,7 +1199,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.communicationPreference"),
+                text = translated("profile:fields.communicationPreference"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -1214,7 +1214,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-communicationPreference").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formCommunicationPreference.isEmpty()) Text(translate("profile:fields.communicationPreferencePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formCommunicationPreference.isEmpty()) Text(translated("profile:fields.communicationPreferencePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1226,13 +1226,13 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.escalationSigns"),
+                text = translated("profile:fields.escalationSigns"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.escalationSignsHint"),
+                text = translated("profile:fields.escalationSignsHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1247,7 +1247,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-escalationSigns").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formEscalationSigns.isEmpty()) Text(translate("profile:fields.escalationSignsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formEscalationSigns.isEmpty()) Text(translated("profile:fields.escalationSignsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1259,13 +1259,13 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.deescalationTechniques"),
+                text = translated("profile:fields.deescalationTechniques"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.deescalationTechniquesHint"),
+                text = translated("profile:fields.deescalationTechniquesHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1280,7 +1280,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-deescalationTechniques").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formDeescalationTechniques.isEmpty()) Text(translate("profile:fields.deescalationTechniquesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formDeescalationTechniques.isEmpty()) Text(translated("profile:fields.deescalationTechniquesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1292,7 +1292,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.approachGuidance"),
+                text = translated("profile:fields.approachGuidance"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -1307,7 +1307,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-approachGuidance").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formApproachGuidance.isEmpty()) Text(translate("profile:fields.approachGuidancePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formApproachGuidance.isEmpty()) Text(translated("profile:fields.approachGuidancePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1319,13 +1319,13 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.likes"),
+                text = translated("profile:fields.likes"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.likesHint"),
+                text = translated("profile:fields.likesHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1340,7 +1340,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-likes").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formLikes.isEmpty()) Text(translate("profile:fields.likesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formLikes.isEmpty()) Text(translated("profile:fields.likesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1352,13 +1352,13 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.dislikesTriggers"),
+                text = translated("profile:fields.dislikesTriggers"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.dislikesTriggersHint"),
+                text = translated("profile:fields.dislikesTriggersHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1373,7 +1373,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-dislikesTriggers").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formDislikesTriggers.isEmpty()) Text(translate("profile:fields.dislikesTriggersPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formDislikesTriggers.isEmpty()) Text(translated("profile:fields.dislikesTriggersPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1385,13 +1385,13 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.safeWord"),
+                text = translated("profile:fields.safeWord"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.safeWordHint"),
+                text = translated("profile:fields.safeWordHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1406,7 +1406,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-safeWord").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formSafeWord.isEmpty()) Text(translate("profile:fields.safeWordPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formSafeWord.isEmpty()) Text(translated("profile:fields.safeWordPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1442,7 +1442,7 @@ private fun ColumnScope.ProfilePart14(store: ProfileStore) {
                 )
             }
             Text(
-                text = translate("profile:sections.devices"),
+                text = translated("profile:sections.devices"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
@@ -1479,13 +1479,13 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.locativeDeviceInfo"),
+                text = translated("profile:fields.locativeDeviceInfo"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.locativeDeviceInfoHint"),
+                text = translated("profile:fields.locativeDeviceInfoHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1500,7 +1500,7 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-locativeDeviceInfo").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formLocativeDeviceInfo.isEmpty()) Text(translate("profile:fields.locativeDeviceInfoPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formLocativeDeviceInfo.isEmpty()) Text(translated("profile:fields.locativeDeviceInfoPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1512,13 +1512,13 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.idBracelets"),
+                text = translated("profile:fields.idBracelets"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.idBraceletsHint"),
+                text = translated("profile:fields.idBraceletsHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1533,7 +1533,7 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("profile-field-idBracelets").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formIdBracelets.isEmpty()) Text(translate("profile:fields.idBraceletsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formIdBracelets.isEmpty()) Text(translated("profile:fields.idBraceletsPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1545,7 +1545,7 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.medicAlertId"),
+                text = translated("profile:fields.medicAlertId"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -1562,7 +1562,7 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-medicAlertId").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formMedicAlertId.isEmpty()) Text(translate("profile:fields.medicAlertIdPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formMedicAlertId.isEmpty()) Text(translated("profile:fields.medicAlertIdPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -1574,13 +1574,13 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("profile:fields.medicAlertHotline"),
+                text = translated("profile:fields.medicAlertHotline"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("profile:fields.medicAlertHotlineHint"),
+                text = translated("profile:fields.medicAlertHotlineHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -1597,7 +1597,7 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("profile-field-medicAlertHotline").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formMedicAlertHotline.isEmpty()) Text(translate("profile:fields.medicAlertHotlinePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formMedicAlertHotline.isEmpty()) Text(translated("profile:fields.medicAlertHotlinePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }

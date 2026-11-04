@@ -6,7 +6,8 @@ use nijii_core::Store;
 use serde_json::json;
 
 use crate::analytics::{self, Event};
-use crate::{store, tr};
+use crate::store;
+use twinui::t;
 
 /// SettingsScreen.kt's SCHEMA_VERSION (shown in developer mode).
 const SCHEMA_VERSION: u32 = 2;
@@ -30,7 +31,7 @@ twinui::screen! {
             let store = store();
             self.theme = store.setting(Store::THEME_PREFERENCE).ok().flatten().unwrap_or_else(|| "system".into());
             self.device_id = store.device_id().unwrap_or_else(|_| "—".into());
-            self.language = crate::current_language();
+            self.language = twinui::i18n::language();
         }
 
         fn back(&mut self) {
@@ -54,10 +55,10 @@ twinui::screen! {
                 return;
             }
             twinui::dialog::confirm(
-                &tr("settings", "deleteAccountModal.title"),
-                &tr("settings", "deleteAccountModal.message"),
-                &tr("settings", "deleteAccountModal.cancel"),
-                &tr("settings", "deleteAccountModal.confirm"),
+                &t!("settings:deleteAccountModal.title"),
+                &t!("settings:deleteAccountModal.message"),
+                &t!("settings:deleteAccountModal.cancel"),
+                &t!("settings:deleteAccountModal.confirm"),
                 true,
                 || SettingsModel::shared().update(|settings| settings.delete_everything()),
             );
@@ -74,18 +75,18 @@ twinui::screen! {
                 }
                 Err(e) => {
                     analytics::save_failed("settings", "delete_account", &e);
-                    twinui::dialog::alert(&tr("common", "error"), &tr("settings", "deleteAccountError"), "OK");
+                    twinui::dialog::alert(&t!("common:error"), &t!("settings:deleteAccountError"), &t!("common:ok"));
                 }
             }
         }
         fn delete_words(&self) -> String {
-            tr("settings", if self.deleting { "sections.deleteAccount.deletingButton" } else { "sections.deleteAccount.button" })
+            if self.deleting { t!("settings:sections.deleteAccount.deletingButton") } else { t!("settings:sections.deleteAccount.button") }
         }
 
         /// Copies the ID and says so.
         fn copy_device_id(&mut self) {
             if self.device_id != "—" && twinui::clipboard::copy(&self.device_id) {
-                twinui::dialog::alert(&tr("common", "copied"), &tr("settings", "deviceIdCopied"), "OK");
+                twinui::dialog::alert(&t!("common:copied"), &t!("settings:deviceIdCopied"), &t!("common:ok"));
             }
         }
 
@@ -97,7 +98,7 @@ twinui::screen! {
             if self.version_taps >= TAPS_TO_UNLOCK && !self.dev_mode {
                 self.dev_mode = true;
                 analytics::event(Event::SettingsDevModeUnlocked);
-                twinui::dialog::alert(&tr("settings", "devModeAlert.title"), &tr("settings", "devModeAlert.message"), "OK");
+                twinui::dialog::alert(&t!("settings:devModeAlert.title"), &t!("settings:devModeAlert.message"), &t!("common:ok"));
             }
         }
         fn schema(&self) -> String { SCHEMA_VERSION.to_string() }
@@ -106,15 +107,15 @@ twinui::screen! {
         fn choose_spanish(&mut self) { self.choose_language("es"); }
         fn choose_language(&mut self, language: &str) {
             analytics::track(Event::SettingsLanguageChanged, json!({ "language": language }));
-            crate::set_language(language);
+            // The OS's per-app language where there is one (Android 13 and up): its Settings
+            // show it, and it lasts.
+            twinui::i18n::set_language(Some(language));
             self.language = language.into();
         }
 
-        /// The app's label (twinui.toml `name`; nijii reads it from the system).
-        fn app_name(&self) -> String { "Back to Safety".into() }
         fn version(&self) -> String {
             let version = format!("{} ({})", env!("CARGO_PKG_VERSION"), BUILD);
-            if self.dev_mode { version + &crate::tr("settings", "sections.about.devSuffix") } else { version }
+            if self.dev_mode { version + &t!("settings:sections.about.devSuffix") } else { version }
         }
         fn platform(&self) -> String { std::env::consts::OS.into() }
         /// The theme in effect: the choice, or the system's.
@@ -205,7 +206,8 @@ twinui::screen! {
                 Spacer(size: 28)
                 Card(padding: 17, spacing: 0) {
                     Text(t("settings:sections.about.title"), style: subtitle, color: text)
-                    ListItem(label: t("settings:sections.about.app"), value: app_name)
+                    // The app's label (twinui.toml `name`, the same key).
+                    ListItem(label: t("settings:sections.about.app"), value: t("home:appTitle"))
                     TappableListItem(label: t("settings:sections.about.version"), value: version, tag: "settings-version",
                                      value_tag: "settings-version-value", tap: version_tapped)
                     ListItem(label: t("settings:sections.about.platform"), value: platform)

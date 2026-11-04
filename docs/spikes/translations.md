@@ -354,3 +354,220 @@ For comparison:
   - Run on the host: `cargo test --manifest-path docs/spikes/translations/measure/Cargo.toml
     --features json,fluent --release`.
   - It reads nijii's catalog from `../../../../../nijii-rust/i18n/locales`.
+
+## 5. What was built
+
+Branch `spike-i18n`, rebased on `spike-expr`. The owner's decisions (D13a–h) are in. The one
+exception is D13g, the `_zero` edit to the shared catalog, which waits because nijii-rust's
+catalog is read only.
+
+### The syntax
+
+```toml
+# twinui.toml
+[app]
+name = { t = "home:appTitle" }        # any twinui.toml words may come from the catalog
+
+[i18n]
+catalog = "../../../nijii-rust/i18n/locales"   # <locale>/<namespace>.json, i18next JSON v4
+source = "en"                         # checked against, and the fallback
+shipped = ["en"]                      # release builds; debug builds offer every locale
+defaults = ["emergencyNumber"]        # placeholders the app fills in code
+```
+
+```rust
+// a view: arguments are fields, getters, `item.field`, literals, or expressions (D13e)
+Text(t("emergency:wearing.hint"))                                  // emergencyNumber: a default
+Text(t("common:nContacts", count: contacts.len()))
+Text(t("emergency:timer.stepsProgress", checked: steps.iter().filter(|s| s.checked).count(), total: steps.len()))
+for contact in contacts { Text(t("contacts:item.call", name: contact.name)) }   // a row's
+Text(t("home:friend", context: role, name: name))                  // select: key_<context>
+
+// Rust: the same checks, a String back
+twinui::dialog::alert(&t!("common:error"), &t!("contacts:errors.importFailed"), &t!("common:ok"));
+let message = t!("contacts:deleteModal.message", name = contact.name);   // `name` alone: name = name
+twinui::i18n::format(&format!("profile:{key}"), &[])               // a runtime key: unchecked
+
+// once, at start
+static CATALOG: &twinui::i18n::Catalog = twinui::catalog!();      // compiled in
+twinui::i18n::install(CATALOG);
+twinui::i18n::default_arg("emergencyNumber", || t!("common:emergencyNumber"));   // D13f
+twinui::i18n::on_change(|| rename_the_channel());                  // now, and per change
+twinui::i18n::set_language(Some("es"));     // Android 13+: LocaleManager (D13d)
+twinui::i18n::language();                   // "es": the catalog locale in effect
+twinui::i18n::languages();                  // what a picker offers: shipped, or all in debug
+```
+
+### What the compiler says
+
+These come from the same checker for `t()` in a view and for `t!` in Rust. Each message sits
+at the key, or at the argument it's about. The tests are
+`crates/twinui-dsl/tests/errors.rs`, `translation_*` and `t_in_rust_has_the_same_checks`.
+
+| Mistake | Message |
+|---|---|
+| a typo in a key | `no `home:caringFr` in the catalog (en); did you mean `home:caringFor`?` |
+| an unknown namespace | `no namespace `hom` in the catalog (en: common.json, home.json)` |
+| no namespace | `a translation key is `namespace:key` (`common:ok`), not `caringFor`` |
+| a placeholder left out | `` `home:greeting` needs `name: …`: its text has {{name}} ("Hi {{name}}") `` |
+| an argument misspelled | `` `home:greeting` has no {{nme}}; did you mean `name`? (it takes name) `` |
+| a plural without `count` | `` `common:nContacts` is a plural (_one, _other): give it `count: …` `` |
+| a context-only message | `` `home:friend` is only said with a context (female, male): give it `context: …` `` |
+| a name in an argument's expression | the expression's own check: `no field `contact` on S; did you mean `contacts`?` |
+| `=` in a view, `:` in `t!` | `a view's t() takes `name: value` (`t!` in Rust takes `name = value`)`, and the reverse |
+| twinui.toml | `[i18n] needs `catalog = "…"``; `[i18n] shipped has `fr`, but … has no fr/`; `[i18n] has no `shiped`` |
+
+`twinui generate` also prints a catalog's parity problems: a locale missing a key, an empty
+string, different placeholders. nijii's en and es have none.
+
+### How it works
+
+- **The catalog.** The macro reads it from twinui.toml, as it reads theme.toml, and caches it
+  by file mtime for rust-analyzer's long-lived macro server. Screens and `catalog!()`
+  `include_str!` its files, so cargo rebuilds when the catalog changes.
+- **What's compiled in.** `catalog!()` flattens each locale into `ns:a.b.c` entries. All the
+  keys go in one string, and each locale's texts in another, with u32 offsets. The first
+  version used a `(&str, &str)` per entry; that cost 16 bytes and a 24-byte relocation each,
+  +104 KB in nijii.
+- **`t()` with arguments** becomes the hidden method `t_<key>` (`t_common_n_contacts`). It's
+  built by the view-expressions mechanism, `Checker::expression_named`:
+  - the free names in an argument are resolved;
+  - a row's `t()` becomes a `Vec`, read at the row's index;
+  - the snapshot diff re-sends it when its value changes.
+- **`t()` without arguments** stays the platforms' lookup. The emitters write `translated("…")`,
+  and the runtime reads the language revision there, Compose state on Android and an
+  `@Observable` on iOS, so static text re-renders.
+- **The engine** is generalized from nijii-core's (`crates/twinui/src/i18n.rs`):
+  - plurals: CLDR's (`intl_pluralrules`), and `_zero` for a count of 0 in any language;
+  - select: `key_<context>`;
+  - fallback: the source language, also for empty strings;
+  - defaults: asked each time they're used, so they follow the language;
+  - a key found nowhere shows as itself.
+- **Which language:**
+  - Inputs: the app's choice, then the platform locale. Android's is the configuration's first
+    locale, which is the per-app one on 13 and up. iOS's is `Bundle.main.preferredLocalizations`
+    with the phone's region.
+  - The choice is matched to a catalog locale by tag, then by language.
+  - A release build offers `shipped` only; a debug build offers every locale (D13c).
+  - In debug, `en-XA` shows accented, bracketed source text and `ar-XB` shows right-to-left
+    source text.
+- **A change of language:**
+  1. It bumps `revision()`.
+  2. Every shared screen model re-sends all its values. A model whose own action is running
+     (try_lock says it's locked) is skipped, because that action's own diff reports the change.
+  3. The `on_change` listeners run.
+  4. The platform's `changed(revision)` runs.
+  `platform_changed` (a configuration change, resume) re-resolves the language, so an OS-side
+  switch lands while the app runs.
+- **`set_language`:**
+  - Android 13 and up: `LocaleManager.applicationLocales`. The OS keeps the choice, and the app
+    follows when the configuration changes.
+  - Before 13: SharedPreferences, restored at start.
+  - iOS: `AppleLanguages`, which takes effect at the next launch; Rust holds the choice until
+    then.
+- **`format_date`** gets the app's locale. `DatePlatform.format_date` takes a `locale` argument.
+- **What the CLI generates:**
+  - Android:
+    - `src/release/res/xml/locales_config.xml` (shipped) and `src/debug/…` (every locale, plus
+      en-XA and ar-XB);
+    - `android:localeConfig`, `android:supportsRtl="true"`, and `isPseudoLocalesEnabled` in
+      debug;
+    - the app name as `@string/twin_app_name`, in `values[-<l>]/twin_strings.xml`. Locales not
+      shipped go in the debug source set only.
+  - iOS:
+    - `<l>.lproj/InfoPlist.strings`, with `CFBundleDisplayName`, `CFBundleName` and the
+      capabilities' usage descriptions (D13h);
+    - `CFBundleLocalizations` (shipped) in `App-Info.plist`, which also holds the URL schemes
+      `Links-Info.plist` held;
+    - XcodeGen `developmentLanguage`;
+    - a Release `EXCLUDED_SOURCE_FILE_NAMES` for the lproj folders not shipped.
+
+### nijii
+
+| | |
+|---|---|
+| Lines | −52 in `src` and `build.rs` (+186 / −238); +12 in twinui.toml, mostly comments |
+| Plumbing gone from lib.rs | build.rs, `LOCALES`, `Nijii.language`, `tr`, `trv`, `language`, `set_language`, `current_language`, the `set_translator` closure |
+| Nested `json!(tr("common", "emergencyNumber"))` | 8, all gone (a default argument). The spike's count of 13 was from before spike-expr moved some getters into views |
+| Getters gone | 7: contacts' `count` and places' `count` (`count: list.len()`), `progress_text` (an expression argument), `wearing_hint`, `call_words`, `silver_body` (the default argument), `app_name` (`t("home:appTitle")`, the key twinui.toml names) |
+| Getters kept | `contacts_subtitle` waits for the `_zero` edit (D13g). The bool-choice getters (`form_title`, `save_words`…) use `t!` now, so they're checked. The logic getters stay |
+| Checked keys | 277 `t("…")` in views (4 with arguments); every literal key in Rust is a `t!` (174 calls) |
+| Unchecked | 11 runtime keys through `twinui::i18n::format` (roles, categories, risk levels, the vehicle check, alerts, mobility) |
+| nijii-core | it gets a `Translator` built from the same compiled catalog (nested again once, lazily), at 8 call sites |
+| Fixes | the shipped gate (Spanish only in debug); the 3 `"OK"` literals are `common:ok`; the countdown channel's name follows the language |
+
+The permission prompts stay literal in twinui.toml. The mechanism (`{ t = "ns:key" }`) is
+there, but the catalog has no keys with nijii's iOS wording, and it's read only here.
+
+### Size: arm64 `libnijii.so`
+
+Release, `opt-level=z`, fat LTO, 1 codegen unit, stripped (the command in the task).
+
+| | libnijii.so (arm64) | x86_64 | app-release.apk |
+|---|---:|---:|---:|
+| before (`spike-expr`) | 3,056,304 | 3,460,528 | 9,509,448 |
+| after, a pointer per entry (a91fcaf) | 3,218,032 (+157 KB) | 3,635,840 | 9,866,496 |
+| **after, offsets (956e3b6)** | **3,146,760 (+88 KB, +3.0%)** | 3,563,984 | 9,729,104 |
+
+Where the 88 KB goes (llvm-size, arm64):
+
+- `.text`: +48 KB (the engine, CLDR's rules, the `t_*` methods and the refresh code);
+- `.eh_frame`: +14 KB;
+- `.data.rel.ro` and `.rela.dyn`: +21 KB (the offset tables, and a relocation per locale);
+- `.rodata`: −3 KB (the flattened catalog replaces the JSON that build.rs included).
+
+The spike estimated +43 KB from `intl_pluralrules` alone; the rest is the engine and the
+generated code.
+
+### Device evidence (emulator-5582, Pixel 7, Android 16, debug build)
+
+- The per-app language changed with `adb shell cmd locale set-app-locales com.backtosafety.app
+  --locales es`, then `ar-XB`, then `en`.
+- The app's process stayed the same throughout (pid 4635). The words changed in place.
+
+| | |
+|---|---|
+| ![en](translations/device/1-en.png) `device/1-en.png` | ![es](translations/device/2-es-running.png) `device/2-es-running.png`: the same process, Spanish |
+| ![ar-XB](translations/device/3-ar-XB-rtl.png) `device/3-ar-XB-rtl.png`: the pseudo-locale, mirrored (icons on the right, text right-aligned) and right to left | `device/4-en-again.png`: back to English |
+
+**nijii's 14 Maestro flows** (`PORT=5582 scripts/nijii-flows`, which matches English text):
+all pass.
+
+- In the full run, 13 passed and emergency-outcomes failed in 6 s. Maestro said "Device
+  emulator-5582 was requested, but it is not connected": the fresh emulator dropped off adb
+  before the flow started.
+- Run again alone, it passed in 79 s.
+
+| flow | s | | flow | s |
+|---|---:|---|---|---:|
+| alerts-and-calls | 74 | | emergency-resume | 62 |
+| contacts-import | 53 | | onboarding | 86 |
+| contacts | 91 | | profile-photo | 61 |
+| destinations | 99 | | profile | 88 |
+| emergency-catchup | 76 | | readout | 63 |
+| emergency-countdown | 49 | | settings-dev-mode | 45 |
+| emergency-outcomes | 79 (rerun) | | settings | 57 |
+
+`cargo test --workspace`: 88 pass, 0 fail.
+
+The ar-XB screenshot shows the headline's second line ("Stay calm.") not reversed: a line
+break ended the override. The fix, an override per line, is 956e3b6, which came after the
+screenshot.
+
+### Not done, or not checked
+
+- **iOS** is generated but not compiled, and there's no simulator run. These are unchecked:
+  - `TwinLanguage.swift`;
+  - the Observation tracking of `translated()`;
+  - `preferredLocalizations` with the generated `.lproj` folders;
+  - whether Release's `EXCLUDED_SOURCE_FILE_NAMES` really drops `es.lproj`.
+- **A release build on a device.** The release APK was built for the size table but not
+  installed. The shipped gate is covered by `crates/twinui/tests/i18n.rs` and by the generated
+  release `locales_config.xml`, which lists `en` only.
+- **D13g** (`_zero` for `contactsSaved`) and keys for the permission prompts both need edits to
+  nijii-rust's catalog.
+- **Numbers** in arguments aren't grouped by locale (`1000000`). A `format_number` platform hook
+  is the next piece.
+- **Records built at appear time** keep their words until the screen appears again. Home's info
+  labels and Places' categories are examples. A language change made through the OS does show
+  them again, because the screen appears again.

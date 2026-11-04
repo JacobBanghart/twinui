@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -239,7 +239,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
             ) {
                 if (store.hasProfile) {
                     Text(
-                        text = translate("home:caringFor").uppercase(),
+                        text = translated("home:caringFor").uppercase(),
                         style = Tokens.caption,
                         color = Tokens.textSecondary,
                         fontWeight = FontWeight.SemiBold,
@@ -285,7 +285,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = translate("home:settingsLink"),
+                    text = translated("home:settingsLink"),
                     style = Tokens.body,
                     color = Tokens.text,
                     modifier = Modifier.weight(1f),
@@ -474,7 +474,7 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = translate("home:quickActions.contacts"),
+                text = translated("home:quickActions.contacts"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -502,13 +502,13 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = translate("home:quickActions.places"),
+                text = translated("home:quickActions.places"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = translate("home:quickActions.placesSubtitle"),
+                text = translated("home:quickActions.placesSubtitle"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -530,7 +530,7 @@ private fun ColumnScope.HomePart5(store: HomeStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = translate("home:emergencyInfo.title"),
+                text = translated("home:emergencyInfo.title"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
@@ -545,7 +545,7 @@ private fun ColumnScope.HomePart5(store: HomeStore) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = translate("home:emergencyInfo.script911"),
+                        text = translated("home:emergencyInfo.script911"),
                         style = Tokens.caption,
                         color = Tokens.tint,
                         fontWeight = FontWeight.SemiBold,

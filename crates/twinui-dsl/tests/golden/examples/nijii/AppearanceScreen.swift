@@ -79,12 +79,12 @@ struct AppearanceScreen: View {
                         Color.clear.frame(height: 32)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(translate(key: "onboarding:appearance.title"))
+                    Text(translated("onboarding:appearance.title"))
                         .font(Tokens.title)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.titleTracking)
                     Color.clear.frame(height: 8)
-                    Text(translate(key: "onboarding:appearance.subtitle"))
+                    Text(translated("onboarding:appearance.subtitle"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.textSecondaryDim)
                         .tracking(Tokens.bodyTracking)
@@ -98,7 +98,7 @@ struct AppearanceScreen: View {
                 .background(Tokens.background)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "onboarding:appearance.skip"))
+                    Text(translated("onboarding:appearance.skip"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.textDisabled)
                         .tracking(Tokens.bodyTracking)
@@ -113,7 +113,7 @@ struct AppearanceScreen: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("onboarding-appearance-skip")
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "onboarding:appearance.continue"))
+                    Text(translated("onboarding:appearance.continue"))
                         .font(Tokens.button)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.buttonTracking)
@@ -146,7 +146,7 @@ private struct AppearancePart1: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 20))
                     .foregroundStyle(Tokens.tint)
-                    .accessibilityLabel(translate(key: "common:back"))
+                    .accessibilityLabel(translated("common:back"))
             }
                 .padding(0)
                 .frame(width: 44, height: 44)
@@ -200,11 +200,11 @@ private struct AppearancePart2: View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(translate(key: "onboarding:appearance.heightLabel"))
+                    Text(translated("onboarding:appearance.heightLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
-                    TextField("", text: Binding(get: { store.height }, set: { store.model.setHeight(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.heightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    TextField("", text: Binding(get: { store.height }, set: { store.model.setHeight(value: $0) }), prompt: Text(translated("onboarding:appearance.heightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .font(Tokens.inputSmall)
                         .foregroundStyle(Tokens.text)
@@ -218,11 +218,11 @@ private struct AppearancePart2: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(translate(key: "onboarding:appearance.weightLabel"))
+                    Text(translated("onboarding:appearance.weightLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
-                    TextField("", text: Binding(get: { store.weight }, set: { store.model.setWeight(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.weightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    TextField("", text: Binding(get: { store.weight }, set: { store.model.setWeight(value: $0) }), prompt: Text(translated("onboarding:appearance.weightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .font(Tokens.inputSmall)
                         .foregroundStyle(Tokens.text)
@@ -238,11 +238,11 @@ private struct AppearancePart2: View {
             }
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(translate(key: "onboarding:appearance.hairLabel"))
+                    Text(translated("onboarding:appearance.hairLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
-                    TextField("", text: Binding(get: { store.hair }, set: { store.model.setHair(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.hairPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    TextField("", text: Binding(get: { store.hair }, set: { store.model.setHair(value: $0) }), prompt: Text(translated("onboarding:appearance.hairPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .font(Tokens.inputSmall)
                         .foregroundStyle(Tokens.text)
@@ -254,11 +254,11 @@ private struct AppearancePart2: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(translate(key: "onboarding:appearance.eyeLabel"))
+                    Text(translated("onboarding:appearance.eyeLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
-                    TextField("", text: Binding(get: { store.eyes }, set: { store.model.setEyes(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.eyePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    TextField("", text: Binding(get: { store.eyes }, set: { store.model.setEyes(value: $0) }), prompt: Text(translated("onboarding:appearance.eyePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .font(Tokens.inputSmall)
                         .foregroundStyle(Tokens.text)
@@ -271,11 +271,11 @@ private struct AppearancePart2: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text(translate(key: "onboarding:appearance.marksLabel"))
+                Text(translated("onboarding:appearance.marksLabel"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
-                TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), prompt: Text(translated("onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.inputSmall)
                     .foregroundStyle(Tokens.text)

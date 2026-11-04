@@ -18,6 +18,7 @@
 mod ast;
 mod check;
 mod expr;
+pub mod i18n;
 pub mod kotlin;
 pub mod reference;
 pub mod rust;

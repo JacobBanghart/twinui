@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -135,8 +135,6 @@ class SettingsStore(val model: SettingsModel) : SettingsObserver {
         private set
     var schema: String by mutableStateOf(model.schema())
         private set
-    var appName: String by mutableStateOf(model.appName())
-        private set
     var version: String by mutableStateOf(model.version())
         private set
     var platform: String by mutableStateOf(model.platform())
@@ -173,7 +171,6 @@ class SettingsStore(val model: SettingsModel) : SettingsObserver {
                 "deleting" -> this.deleting = model.deleting()
                 "delete_words" -> this.deleteWords = model.deleteWords()
                 "schema" -> this.schema = model.schema()
-                "app_name" -> this.appName = model.appName()
                 "version" -> this.version = model.version()
                 "platform" -> this.platform = model.platform()
                 "theme_name" -> this.themeName = model.themeName()
@@ -232,7 +229,7 @@ private fun ColumnScope.SettingsPart1(store: SettingsStore) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translate("common:back"),
+                        contentDescription = translated("common:back"),
                         tint = Tokens.tint,
                         modifier = Modifier.size(22.dp),
                     )
@@ -245,7 +242,7 @@ private fun ColumnScope.SettingsPart1(store: SettingsStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = translate("settings:screenTitle"),
+                    text = translated("settings:screenTitle"),
                     style = Tokens.title,
                     color = Tokens.text,
                     maxLines = 1,
@@ -279,7 +276,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = translate("settings:themeOptions.system"),
+                    text = translated("settings:themeOptions.system"),
                     style = Tokens.option,
                     color = Tokens.tint,
                     fontWeight = FontWeight.SemiBold,
@@ -297,7 +294,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = translate("settings:themeOptions.system"),
+                    text = translated("settings:themeOptions.system"),
                     style = Tokens.option,
                     color = Tokens.text,
                 )
@@ -315,7 +312,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = translate("settings:themeOptions.light"),
+                    text = translated("settings:themeOptions.light"),
                     style = Tokens.option,
                     color = Tokens.tint,
                     fontWeight = FontWeight.SemiBold,
@@ -333,7 +330,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = translate("settings:themeOptions.light"),
+                    text = translated("settings:themeOptions.light"),
                     style = Tokens.option,
                     color = Tokens.text,
                 )
@@ -351,7 +348,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = translate("settings:themeOptions.dark"),
+                    text = translated("settings:themeOptions.dark"),
                     style = Tokens.option,
                     color = Tokens.tint,
                     fontWeight = FontWeight.SemiBold,
@@ -369,7 +366,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = translate("settings:themeOptions.dark"),
+                    text = translated("settings:themeOptions.dark"),
                     style = Tokens.option,
                     color = Tokens.text,
                 )
@@ -402,7 +399,7 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
-                    text = translate("settings:sections.deleteAccount.title"),
+                    text = translated("settings:sections.deleteAccount.title"),
                     style = Tokens.subtitle,
                     color = Tokens.text,
                     modifier = Modifier.weight(1f),
@@ -411,7 +408,7 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
             Spacer(Modifier.height(8.dp))
         }
         Text(
-            text = translate("settings:sections.deleteAccount.description"),
+            text = translated("settings:sections.deleteAccount.description"),
             style = Tokens.body,
             color = Tokens.textSecondary,
         )
@@ -529,7 +526,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
-                    text = translate("settings:sections.devTools.title"),
+                    text = translated("settings:sections.devTools.title"),
                     style = Tokens.subtitle,
                     color = Tokens.text,
                     modifier = Modifier.weight(1f),
@@ -538,7 +535,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             Spacer(Modifier.height(8.dp))
         }
         Text(
-            text = translate("settings:sections.devTools.description"),
+            text = translated("settings:sections.devTools.description"),
             style = Tokens.body,
             color = Tokens.textSecondary,
         )
@@ -559,7 +556,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
-                    text = translate("settings:languageSection.title"),
+                    text = translated("settings:languageSection.title"),
                     style = Tokens.subtitle,
                     color = Tokens.text,
                     modifier = Modifier.weight(1f),
@@ -568,7 +565,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             Spacer(Modifier.height(8.dp))
         }
         Text(
-            text = translate("settings:languageSection.description"),
+            text = translated("settings:languageSection.description"),
             style = Tokens.body,
             color = Tokens.textSecondary,
         )
@@ -586,7 +583,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
-            text = translate("settings:sections.about.title"),
+            text = translated("settings:sections.about.title"),
             style = Tokens.subtitle,
             color = Tokens.text,
         )
@@ -596,13 +593,13 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
         ) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = translate("settings:sections.about.app"),
+                text = translated("settings:sections.about.app"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = store.appName,
+                text = translated("home:appTitle"),
                 style = Tokens.body,
                 color = Tokens.text,
             )
@@ -615,7 +612,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
         ) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = translate("settings:sections.about.version"),
+                text = translated("settings:sections.about.version"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -635,7 +632,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
         ) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = translate("settings:sections.about.platform"),
+                text = translated("settings:sections.about.platform"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -654,7 +651,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
         ) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = translate("settings:sections.about.theme"),
+                text = translated("settings:sections.about.theme"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -674,7 +671,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             ) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = translate("settings:sections.about.dbSchema"),
+                    text = translated("settings:sections.about.dbSchema"),
                     style = Tokens.caption,
                     color = Tokens.textSecondary,
                 )
@@ -694,7 +691,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
         ) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = translate("settings:sections.about.deviceId"),
+                text = translated("settings:sections.about.deviceId"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
             )
@@ -739,7 +736,7 @@ private fun ColumnScope.SettingsPart7(store: SettingsStore) {
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
-                        text = translate("settings:sections.appearance.title"),
+                        text = translated("settings:sections.appearance.title"),
                         style = Tokens.subtitle,
                         color = Tokens.text,
                         modifier = Modifier.weight(1f),
@@ -748,7 +745,7 @@ private fun ColumnScope.SettingsPart7(store: SettingsStore) {
                 Spacer(Modifier.height(8.dp))
             }
             Text(
-                text = translate("settings:sections.appearance.description"),
+                text = translated("settings:sections.appearance.description"),
                 style = Tokens.body,
                 color = Tokens.textSecondary,
             )

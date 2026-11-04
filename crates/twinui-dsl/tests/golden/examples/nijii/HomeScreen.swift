@@ -127,7 +127,7 @@ struct HomeScreen: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         if store.hasProfile {
-                            Text(translate(key: "home:caringFor"))
+                            Text(translated("home:caringFor"))
                                 .font(Tokens.caption)
                                 .foregroundStyle(Tokens.textSecondary)
                                 .fontWeight(.semibold)
@@ -162,7 +162,7 @@ struct HomeScreen: View {
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.textSecondary)
                             .accessibilityHidden(true)
-                        Text(translate(key: "home:settingsLink"))
+                        Text(translated("home:settingsLink"))
                             .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.bodyTracking)
@@ -371,7 +371,7 @@ private struct HomePart4: View {
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 8)
-                Text(translate(key: "home:quickActions.contacts"))
+                Text(translated("home:quickActions.contacts"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
@@ -401,12 +401,12 @@ private struct HomePart4: View {
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 8)
-                Text(translate(key: "home:quickActions.places"))
+                Text(translated("home:quickActions.places"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "home:quickActions.placesSubtitle"))
+                Text(translated("home:quickActions.placesSubtitle"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
@@ -431,14 +431,14 @@ private struct HomePart5: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 2) {
-                Text(translate(key: "home:emergencyInfo.title"))
+                Text(translated("home:emergencyInfo.title"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 2) {
-                        Text(translate(key: "home:emergencyInfo.script911"))
+                        Text(translated("home:emergencyInfo.script911"))
                             .font(Tokens.caption)
                             .foregroundStyle(Tokens.tint)
                             .fontWeight(.semibold)

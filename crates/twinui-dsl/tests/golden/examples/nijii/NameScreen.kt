@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -179,7 +179,7 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:name.continue"),
+                    text = translated("onboarding:name.continue"),
                     style = Tokens.bodyLarge,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.SemiBold,
@@ -205,7 +205,7 @@ private fun ColumnScope.NamePart1(store: NameStore) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = translate("common:back"),
+                contentDescription = translated("common:back"),
                 tint = Tokens.tint,
                 modifier = Modifier.size(20.dp),
             )
@@ -261,19 +261,19 @@ private fun ColumnScope.NamePart2(store: NameStore) {
             Spacer(Modifier.height(32.dp))
         }
         Text(
-            text = translate("onboarding:name.title"),
+            text = translated("onboarding:name.title"),
             style = Tokens.title,
             color = Tokens.text,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = translate("onboarding:name.subtitle"),
+            text = translated("onboarding:name.subtitle"),
             style = Tokens.body,
             color = Tokens.textSecondary,
         )
         Spacer(Modifier.height(32.dp))
         Text(
-            text = translate("onboarding:name.nameLabel"),
+            text = translated("onboarding:name.nameLabel"),
             style = Tokens.bodyBold,
             color = Tokens.text,
         )
@@ -288,14 +288,14 @@ private fun ColumnScope.NamePart2(store: NameStore) {
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-name-input").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                    if (store.name.isEmpty()) Text(translate("onboarding:name.namePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
+                    if (store.name.isEmpty()) Text(translated("onboarding:name.namePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
                     inner()
                 }
             }
         )
         Spacer(Modifier.height(24.dp))
         Text(
-            text = translate("onboarding:name.nicknameLabel"),
+            text = translated("onboarding:name.nicknameLabel"),
             style = Tokens.bodyBold,
             color = Tokens.text,
         )
@@ -310,14 +310,14 @@ private fun ColumnScope.NamePart2(store: NameStore) {
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-name-nickname").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                    if (store.nickname.isEmpty()) Text(translate("onboarding:name.nicknamePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
+                    if (store.nickname.isEmpty()) Text(translated("onboarding:name.nicknamePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
                     inner()
                 }
             }
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = translate("onboarding:name.nicknameHint"),
+            text = translated("onboarding:name.nicknameHint"),
             style = Tokens.body,
             color = Tokens.textDisabled,
         )

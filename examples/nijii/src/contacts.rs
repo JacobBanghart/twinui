@@ -7,7 +7,8 @@ use serde_json::json;
 use nijii_core::alerts::DialTarget;
 
 use crate::analytics::{self, Event};
-use crate::{store, tr, trv};
+use crate::store;
+use twinui::t;
 
 /// The roles a contact can have (nijii's ROLES, in its order).
 const ROLES: [&str; 6] = ["primary_caregiver", "caregiver", "family", "neighbor", "friend", "other"];
@@ -53,24 +54,20 @@ twinui::screen! {
             self.contacts = self.rows.iter().map(item).collect();
         }
 
-        fn count(&self) -> String {
-            trv("common", "nContacts", &[("count", json!(self.contacts.len()))])
-        }
-
         fn heading(&self) -> String {
             match (self.show_form, self.editing.is_some()) {
-                (false, _) => tr("contacts", "screenTitle"),
-                (true, true) => tr("contacts", "form.editTitle"),
-                (true, false) => tr("contacts", "addContact"),
+                (false, _) => t!("contacts:screenTitle"),
+                (true, true) => t!("contacts:form.editTitle"),
+                (true, false) => t!("contacts:addContact"),
             }
         }
 
         fn form_title(&self) -> String {
-            tr("contacts", if self.editing.is_some() { "form.editTitle" } else { "form.newTitle" })
+            if self.editing.is_some() { t!("contacts:form.editTitle") } else { t!("contacts:form.newTitle") }
         }
 
         fn save_words(&self) -> String {
-            tr("common", if self.editing.is_some() { "update" } else { "add" })
+            if self.editing.is_some() { t!("common:update") } else { t!("common:add") }
         }
 
         /// Back: out of the form (asking first if there are edits), or off the screen.
@@ -81,10 +78,10 @@ twinui::screen! {
                 self.close();
             } else {
                 twinui::dialog::confirm(
-                    &tr("common", "discardChanges"),
-                    &tr("common", "unsavedChanges"),
-                    &tr("common", "keepEditing"),
-                    &tr("common", "discard"),
+                    &t!("common:discardChanges"),
+                    &t!("common:unsavedChanges"),
+                    &t!("common:keepEditing"),
+                    &t!("common:discard"),
                     true,
                     || ContactsModel::shared().update(|c| c.close()),
                 );
@@ -115,7 +112,7 @@ twinui::screen! {
             ordered.insert(to, moved);
             if let Err(e) = store().reorder_contacts(&ordered) {
                 analytics::save_failed("contacts", "reorder", &e);
-                twinui::dialog::alert(&tr("common", "error"), &tr("contacts", "errors.reorderFailed"), &tr("common", "ok"));
+                twinui::dialog::alert(&t!("common:error"), &t!("contacts:errors.reorderFailed"), &t!("common:ok"));
             }
             self.reload();
         }
@@ -130,9 +127,9 @@ twinui::screen! {
         /// A person from the address book fills a new contact's form (twinui-contacts).
         fn import(&mut self) {
             twinui_contacts::pick(|pick| {
-                let alert = |validation: bool, key: &str| {
-                    let title = tr("common", if validation { "required" } else { "error" });
-                    twinui::dialog::alert(&title, &tr("contacts", key), &tr("common", "ok"));
+                let alert = |validation: bool, message: String| {
+                    let title = if validation { t!("common:required") } else { t!("common:error") };
+                    twinui::dialog::alert(&title, &message, &t!("common:ok"));
                 };
                 match pick {
                     twinui_contacts::Pick::Picked { name, phone } => {
@@ -141,11 +138,11 @@ twinui::screen! {
                             rows.iter().any(|c| !key.is_empty() && phone_key(&c.phone) == key)
                         };
                         if phone.is_empty() {
-                            alert(true, "errors.noPhoneToImport");
+                            alert(true, t!("contacts:errors.noPhoneToImport"));
                         } else if name.is_empty() {
-                            alert(true, "errors.noNameToImport");
+                            alert(true, t!("contacts:errors.noNameToImport"));
                         } else if taken(&store().contacts().unwrap_or_default()) {
-                            alert(true, "errors.duplicatePhone");
+                            alert(true, t!("contacts:errors.duplicatePhone"));
                         } else {
                             analytics::event(Event::ContactImported);
                             ContactsModel::shared().update(|c| {
@@ -158,11 +155,11 @@ twinui::screen! {
                     }
                     // gap: nijii offers to open the app's settings here.
                     twinui_contacts::Pick::Denied => twinui::dialog::alert(
-                        &tr("contacts", "permission.title"),
-                        &tr("contacts", "permission.message"),
-                        &tr("common", "ok"),
+                        &t!("contacts:permission.title"),
+                        &t!("contacts:permission.message"),
+                        &t!("common:ok"),
                     ),
-                    twinui_contacts::Pick::Failed => alert(false, "errors.importFailed"),
+                    twinui_contacts::Pick::Failed => alert(false, t!("contacts:errors.importFailed")),
                     twinui_contacts::Pick::Cancelled => {}
                 }
             });
@@ -194,15 +191,15 @@ twinui::screen! {
         }
 
         fn save(&mut self) {
-            let required = |key: &str| {
-                twinui::dialog::alert(&tr("common", "required"), &tr("contacts", key), &tr("common", "ok"));
+            let required = |message: String| {
+                twinui::dialog::alert(&t!("common:required"), &message, &t!("common:ok"));
             };
             let form = &self.form;
             if form.name.trim().is_empty() {
-                return required("errors.nameRequired");
+                return required(t!("contacts:errors.nameRequired"));
             }
             if form.phone.trim().is_empty() {
-                return required("errors.phoneRequired");
+                return required(t!("contacts:errors.phoneRequired"));
             }
             let some = |s: &str| Some(s.to_owned()).filter(|s| !s.is_empty());
             let base = self.editing.clone().unwrap_or_default();
@@ -234,19 +231,19 @@ twinui::screen! {
                 }
                 Err(e) => {
                     analytics::save_failed("contacts", "save", &e);
-                    twinui::dialog::alert(&tr("common", "error"), &tr("contacts", "errors.saveFailed"), &tr("common", "ok"));
+                    twinui::dialog::alert(&t!("common:error"), &t!("contacts:errors.saveFailed"), &t!("common:ok"));
                 }
             }
         }
 
         fn delete(&mut self) {
             let Some(contact) = self.editing.clone() else { return };
-            let message = trv("contacts", "deleteModal.message", &[("name", json!(contact.name))]);
+            let message = t!("contacts:deleteModal.message", name = contact.name);
             twinui::dialog::confirm(
-                &tr("contacts", "deleteModal.title"),
+                &t!("contacts:deleteModal.title"),
                 &message,
-                &tr("contacts", "deleteModal.cancel"),
-                &tr("contacts", "deleteModal.confirm"),
+                &t!("contacts:deleteModal.cancel"),
+                &t!("contacts:deleteModal.confirm"),
                 true,
                 move || {
                     let deleted = store().delete_contact(contact.id);
@@ -261,7 +258,7 @@ twinui::screen! {
                         }
                     });
                     if deleted.is_err() {
-                        twinui::dialog::alert(&tr("common", "error"), &tr("contacts", "errors.deleteFailed"), &tr("common", "ok"));
+                        twinui::dialog::alert(&t!("common:error"), &t!("contacts:errors.deleteFailed"), &t!("common:ok"));
                     }
                 },
             );
@@ -366,7 +363,7 @@ twinui::screen! {
                             AddButtons(add_tag: "contacts-empty-add", import_tag: "contacts-empty-import")
                         }
                     } else {
-                        Text(count, color: text_secondary)
+                        Text(t("common:nContacts", count: contacts.len()), color: text_secondary)
                         Spacer(size: xxs)
                         Text(t("contacts:reorderHint"), style: caption, color: text_secondary)
                         // md to the first card, less the 10 its badge rises above it.
@@ -426,7 +423,7 @@ fn phone_key(phone: &str) -> String {
 
 fn item(c: &ContactEntity) -> ContactItem {
     let role = ROLES.iter().find(|r| c.role.as_deref() == Some(**r)).copied().unwrap_or("other");
-    let role = tr("contacts", &format!("roles.{role}"));
+    let role = twinui::i18n::format(&format!("contacts:roles.{role}"), &[]);
     let detail = match c.relationship.as_deref().filter(|r| !r.is_empty()) {
         Some(relationship) => format!("{role} • {relationship}"),
         None => role,

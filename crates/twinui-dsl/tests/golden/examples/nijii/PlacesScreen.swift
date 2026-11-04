@@ -20,7 +20,6 @@ final class PlacesStore {
     private(set) var formNotes: String
     private(set) var categories: [Category] = []
     private var categoriesVersion: UInt64 = 0
-    private(set) var count: String
     private(set) var emptyBody: String
     private(set) var heading: String
     private(set) var formTitle: String
@@ -43,6 +42,7 @@ final class PlacesStore {
     private(set) var formRiskIsLow: Bool
     private(set) var exprEditingIsSome: Bool
     private(set) var exprPlacesIsEmpty: Bool
+    private(set) var tCommonNLocations: String
     private(set) var exprFormatDestinationsItemIndex: [String]
     private(set) var exprFormatDestinationsItemIndexName: [String]
     private(set) var exprFormatDestinationsItemIndexEdit: [String]
@@ -59,7 +59,6 @@ final class PlacesStore {
         formReason = model.formReason()
         formDistance = model.formDistance()
         formNotes = model.formNotes()
-        count = model.count()
         emptyBody = model.emptyBody()
         heading = model.heading()
         formTitle = model.formTitle()
@@ -82,6 +81,7 @@ final class PlacesStore {
         formRiskIsLow = model.formRiskIsLow()
         exprEditingIsSome = model.exprEditingIsSome()
         exprPlacesIsEmpty = model.exprPlacesIsEmpty()
+        tCommonNLocations = model.tCommonNLocations()
         exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
         exprFormatDestinationsItemIndexName = model.exprFormatDestinationsItemIndexName()
         exprFormatDestinationsItemIndexEdit = model.exprFormatDestinationsItemIndexEdit()
@@ -121,9 +121,6 @@ final class PlacesStore {
                 if formNotes != self.formNotes { self.formNotes = formNotes }
             case "categories":
                 applyCategories()
-            case "count":
-                let count = model.count()
-                if count != self.count { self.count = count }
             case "empty_body":
                 let emptyBody = model.emptyBody()
                 if emptyBody != self.emptyBody { self.emptyBody = emptyBody }
@@ -190,6 +187,9 @@ final class PlacesStore {
             case "expr_places_is_empty":
                 let exprPlacesIsEmpty = model.exprPlacesIsEmpty()
                 if exprPlacesIsEmpty != self.exprPlacesIsEmpty { self.exprPlacesIsEmpty = exprPlacesIsEmpty }
+            case "t_common_n_locations":
+                let tCommonNLocations = model.tCommonNLocations()
+                if tCommonNLocations != self.tCommonNLocations { self.tCommonNLocations = tCommonNLocations }
             case "expr_format_destinations_item_index":
                 let exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
                 if exprFormatDestinationsItemIndex != self.exprFormatDestinationsItemIndex { self.exprFormatDestinationsItemIndex = exprFormatDestinationsItemIndex }
@@ -312,7 +312,7 @@ private struct PlacesPart1: View {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 22))
                             .foregroundStyle(Tokens.tint)
-                            .accessibilityLabel(translate(key: "common:back"))
+                            .accessibilityLabel(translated("common:back"))
                         Color.clear.frame(width: 22)
                     }
                 }
@@ -434,7 +434,7 @@ private struct PlacesPart3: View {
         HStack(spacing: 12) {
             if store.formRiskIsHigh {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "destinations:riskLevels.high"))
+                    Text(translated("destinations:riskLevels.high"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.semibold)
@@ -451,7 +451,7 @@ private struct PlacesPart3: View {
                     .accessibilityIdentifier("destinations-form-risk-high")
             } else {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "destinations:riskLevels.high"))
+                    Text(translated("destinations:riskLevels.high"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.error)
                         .fontWeight(.semibold)
@@ -469,7 +469,7 @@ private struct PlacesPart3: View {
             }
             if store.formRiskIsMedium {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "destinations:riskLevels.medium"))
+                    Text(translated("destinations:riskLevels.medium"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.semibold)
@@ -486,7 +486,7 @@ private struct PlacesPart3: View {
                     .accessibilityIdentifier("destinations-form-risk-medium")
             } else {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "destinations:riskLevels.medium"))
+                    Text(translated("destinations:riskLevels.medium"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.warning)
                         .fontWeight(.semibold)
@@ -504,7 +504,7 @@ private struct PlacesPart3: View {
             }
             if store.formRiskIsLow {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "destinations:riskLevels.low"))
+                    Text(translated("destinations:riskLevels.low"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.semibold)
@@ -521,7 +521,7 @@ private struct PlacesPart3: View {
                     .accessibilityIdentifier("destinations-form-risk-low")
             } else {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "destinations:riskLevels.low"))
+                    Text(translated("destinations:riskLevels.low"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.success)
                         .fontWeight(.semibold)
@@ -553,18 +553,18 @@ private struct PlacesPart4: View {
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.headlineTracking)
                 Color.clear.frame(height: 8)
-                Text(translate(key: "destinations:form.hint"))
+                Text(translated("destinations:form.hint"))
                     .font(Tokens.body)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.bodyTracking)
                 Color.clear.frame(height: 24)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "destinations:form.nameLabel"))
+                    Text(translated("destinations:form.nameLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translate(key: "destinations:form.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translated("destinations:form.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -577,7 +577,7 @@ private struct PlacesPart4: View {
                     Color.clear.frame(height: 12)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(translate(key: "destinations:form.categoryLabel"))
+                Text(translated("destinations:form.categoryLabel"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
@@ -593,7 +593,7 @@ private struct PlacesPart4: View {
                                 .font(.system(size: 16))
                                 .foregroundStyle(Tokens.warning)
                                 .accessibilityHidden(true)
-                            Text(translate(key: "destinations:waterWarning"))
+                            Text(translated("destinations:waterWarning"))
                                 .font(Tokens.caption)
                                 .foregroundStyle(Tokens.warning)
                                 .tracking(Tokens.captionTracking)
@@ -608,12 +608,12 @@ private struct PlacesPart4: View {
                 if store.formCategoryIsOther {
                     Color.clear.frame(height: 8)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(translate(key: "destinations:form.otherCategoryLabel"))
+                        Text(translated("destinations:form.otherCategoryLabel"))
                             .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.bodyBoldTracking)
                         Color.clear.frame(height: 4)
-                        TextField("", text: Binding(get: { store.formOtherLabel }, set: { store.model.setFormOtherLabel(value: $0) }), prompt: Text(translate(key: "destinations:form.otherCategoryPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        TextField("", text: Binding(get: { store.formOtherLabel }, set: { store.model.setFormOtherLabel(value: $0) }), prompt: Text(translated("destinations:form.otherCategoryPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                             .textFieldStyle(.plain)
                             .font(Tokens.field)
                             .foregroundStyle(Tokens.text)
@@ -628,7 +628,7 @@ private struct PlacesPart4: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Color.clear.frame(height: 16)
-                Text(translate(key: "destinations:form.riskLabel"))
+                Text(translated("destinations:form.riskLabel"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
@@ -636,12 +636,12 @@ private struct PlacesPart4: View {
                 PlacesPart3(store: store)
                 Color.clear.frame(height: 16)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "destinations:form.addressLabel"))
+                    Text(translated("destinations:form.addressLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translate(key: "destinations:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translated("destinations:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -656,12 +656,12 @@ private struct PlacesPart4: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "destinations:form.distanceLabel"))
+                    Text(translated("destinations:form.distanceLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formDistance }, set: { store.model.setFormDistance(value: $0) }), prompt: Text(translate(key: "destinations:form.distancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    TextField("", text: Binding(get: { store.formDistance }, set: { store.model.setFormDistance(value: $0) }), prompt: Text(translated("destinations:form.distancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -675,12 +675,12 @@ private struct PlacesPart4: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "destinations:form.whyLabel"))
+                    Text(translated("destinations:form.whyLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formReason }, set: { store.model.setFormReason(value: $0) }), prompt: Text(translate(key: "destinations:form.whyPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formReason }, set: { store.model.setFormReason(value: $0) }), prompt: Text(translated("destinations:form.whyPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -695,12 +695,12 @@ private struct PlacesPart4: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "destinations:form.notesLabel"))
+                    Text(translated("destinations:form.notesLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translate(key: "destinations:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translated("destinations:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -723,7 +723,7 @@ private struct PlacesPart4: View {
                                     .font(.system(size: 14))
                                     .foregroundStyle(Tokens.error)
                                     .accessibilityHidden(true)
-                                Text(translate(key: "destinations:deleteModal.title"))
+                                Text(translated("destinations:deleteModal.title"))
                                     .font(Tokens.bodyBold)
                                     .foregroundStyle(Tokens.error)
                                     .tracking(Tokens.bodyBoldTracking)
@@ -767,7 +767,7 @@ private struct PlacesPart5: View {
                 .frame(width: 88, height: 88)
                 .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                 .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-            Text(translate(key: "destinations:noDestinations.title"))
+            Text(translated("destinations:noDestinations.title"))
                 .font(Tokens.title)
                 .foregroundStyle(Tokens.text)
                 .tracking(Tokens.titleTracking)
@@ -785,7 +785,7 @@ private struct PlacesPart5: View {
                         .font(.system(size: 18))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "destinations:noDestinations.button"))
+                    Text(translated("destinations:noDestinations.button"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -836,7 +836,7 @@ private struct PlacesPart6: View {
                             Image(systemName: "pencil")
                                 .font(.system(size: 18))
                                 .foregroundStyle(Tokens.primary600)
-                                .accessibilityLabel(translate(key: "common:edit"))
+                                .accessibilityLabel(translated("common:edit"))
                         }
                             .padding(0)
                             .frame(width: 40, height: 40)
@@ -950,7 +950,7 @@ private struct PlacesPart7: View {
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.primary600)
                             .accessibilityHidden(true)
-                        Text(translate(key: "destinations:searchTip"))
+                        Text(translated("destinations:searchTip"))
                             .font(Tokens.caption)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.captionTracking)
@@ -965,12 +965,12 @@ private struct PlacesPart7: View {
                 if store.exprPlacesIsEmpty {
                     PlacesPart5(store: store)
                 } else {
-                    Text(store.count)
+                    Text(store.tCommonNLocations)
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.bodyTracking)
                     Color.clear.frame(height: 2)
-                    Text(translate(key: "destinations:reorderHint"))
+                    Text(translated("destinations:reorderHint"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.captionTracking)
@@ -982,7 +982,7 @@ private struct PlacesPart7: View {
                                 .font(.system(size: 20))
                                 .foregroundStyle(Tokens.onPrimary)
                                 .accessibilityHidden(true)
-                            Text(translate(key: "destinations:addDestination"))
+                            Text(translated("destinations:addDestination"))
                                 .font(Tokens.bodyBold)
                                 .foregroundStyle(Tokens.onPrimary)
                                 .tracking(Tokens.bodyBoldTracking)
@@ -1028,7 +1028,7 @@ private struct PlacesPart8: View {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 22))
                                 .foregroundStyle(Tokens.tint)
-                                .accessibilityLabel(translate(key: "common:back"))
+                                .accessibilityLabel(translated("common:back"))
                             Color.clear.frame(width: 22)
                         }
                     }
@@ -1096,7 +1096,7 @@ private struct PlacesPart9: View {
                             .font(.system(size: 14))
                             .foregroundStyle(Tokens.textSecondary)
                             .accessibilityHidden(true)
-                        Text(translate(key: "destinations:detail.address"))
+                        Text(translated("destinations:detail.address"))
                             .font(Tokens.caption)
                             .foregroundStyle(Tokens.textSecondary)
                             .tracking(Tokens.captionTracking)
@@ -1123,7 +1123,7 @@ private struct PlacesPart9: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "destinations:detail.distance"))
+                    Text(translated("destinations:detail.distance"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.captionTracking)
@@ -1140,7 +1140,7 @@ private struct PlacesPart9: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "destinations:detail.why"))
+                    Text(translated("destinations:detail.why"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.captionTracking)
@@ -1157,7 +1157,7 @@ private struct PlacesPart9: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "destinations:detail.notes"))
+                    Text(translated("destinations:detail.notes"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.captionTracking)
@@ -1170,7 +1170,7 @@ private struct PlacesPart9: View {
             }
             HStack(spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "common:close"))
+                    Text(translated("common:close"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -1190,7 +1190,7 @@ private struct PlacesPart9: View {
                             .font(.system(size: 14))
                             .foregroundStyle(Tokens.onPrimary)
                             .accessibilityHidden(true)
-                        Text(translate(key: "common:edit"))
+                        Text(translated("common:edit"))
                             .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.onPrimary)
                             .tracking(Tokens.bodyBoldTracking)

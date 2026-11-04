@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -182,7 +182,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:photo.skip"),
+                    text = translated("onboarding:photo.skip"),
                     style = Tokens.body,
                     color = Tokens.textDisabled,
                 )
@@ -218,7 +218,7 @@ private fun ColumnScope.PhotoPart1(store: PhotoStore) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = translate("common:back"),
+                contentDescription = translated("common:back"),
                 tint = Tokens.tint,
                 modifier = Modifier.size(20.dp),
             )
@@ -274,13 +274,13 @@ private fun ColumnScope.PhotoPart2(store: PhotoStore) {
             Spacer(Modifier.height(32.dp))
         }
         Text(
-            text = translate("onboarding:photo.title"),
+            text = translated("onboarding:photo.title"),
             style = Tokens.title,
             color = Tokens.text,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = translate("onboarding:photo.subtitle"),
+            text = translated("onboarding:photo.subtitle"),
             style = Tokens.body,
             color = Tokens.textSecondary,
         )
@@ -309,7 +309,7 @@ private fun ColumnScope.PhotoPart2(store: PhotoStore) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = translate("onboarding:photo.noPhoto"),
+                        text = translated("onboarding:photo.noPhoto"),
                         style = Tokens.body,
                         color = Tokens.textSecondary,
                     )
@@ -327,7 +327,7 @@ private fun ColumnScope.PhotoPart2(store: PhotoStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:photo.takePhoto"),
+                    text = translated("onboarding:photo.takePhoto"),
                     style = Tokens.bodyBold,
                     color = Tokens.primary,
                 )
@@ -338,7 +338,7 @@ private fun ColumnScope.PhotoPart2(store: PhotoStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:photo.chooseLibrary"),
+                    text = translated("onboarding:photo.chooseLibrary"),
                     style = Tokens.bodyBold,
                     color = Tokens.primary,
                 )
@@ -346,7 +346,7 @@ private fun ColumnScope.PhotoPart2(store: PhotoStore) {
         }
         Spacer(Modifier.height(24.dp))
         Text(
-            text = translate("onboarding:photo.tip"),
+            text = translated("onboarding:photo.tip"),
             style = Tokens.note,
             color = Tokens.textDisabled,
             textAlign = TextAlign.Center,

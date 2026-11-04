@@ -45,11 +45,12 @@ object TwinRuntime {
     fun install(application: Application) {
         this.application = application
         // What Rust can't ask the platform for itself (twinui::platform), now and on every change.
-        platformStarted(application.filesDir.absolutePath, Locale.getDefault().toLanguageTag(), dark(application.resources.configuration), offset(),
+        platformStarted(application.filesDir.absolutePath, locale(application.resources.configuration), dark(application.resources.configuration), offset(),
             application.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
         uniffi.twinui.datePlatform(Dates)
         // twinui::task's results come back on the main thread.
         uniffi.twinui.taskMainLoop(TwinMain)
+        TwinLanguage.install(application)
         TwinDialogs.install()
         TwinAppearance.install()
         application.registerComponentCallbacks(object : ComponentCallbacks {
@@ -123,13 +124,17 @@ object TwinRuntime {
     }
 
     private fun refresh(config: Configuration) {
-        platformChanged(Locale.getDefault().toLanguageTag(), dark(config), offset())
+        platformChanged(locale(config), dark(config), offset())
     }
 
-    /** twinui::platform::format_date: ICU's skeletons, in the phone's locale and time zone now. */
+    /** The configuration's first locale: the per-app language where one is set (Android 13+). */
+    private fun locale(config: Configuration): String =
+        (if (config.locales.isEmpty) Locale.getDefault() else config.locales[0]).toLanguageTag()
+
+    /** twinui::platform::format_date: ICU's skeletons, in the app's language and the phone's time zone now. */
     private object Dates : uniffi.twinui.DatePlatform {
-        override fun formatDate(epochMs: Long, skeleton: String): String =
-            android.icu.text.DateFormat.getInstanceForSkeleton(skeleton, Locale.getDefault()).format(java.util.Date(epochMs))
+        override fun formatDate(epochMs: Long, skeleton: String, locale: String): String =
+            android.icu.text.DateFormat.getInstanceForSkeleton(skeleton, Locale.forLanguageTag(locale)).format(java.util.Date(epochMs))
     }
 
     /** Tells [listener] about every intent the app is opened with (a tapped notification, a link). */
