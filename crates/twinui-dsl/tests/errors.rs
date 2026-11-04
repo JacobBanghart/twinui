@@ -745,7 +745,7 @@ fn roles_reach_the_platform() {
     let swift = twinui_dsl::theme::emit_swift(&theme);
     assert!(swift.contains("static let body = TwinFont(size: 16, line: 24, weight: .regular, tracking: 0, relativeTo: .callout, maxScale: nil)"), "{swift}");
     assert!(swift.contains("static let countdown = TwinFont(size: 60, line: 72, weight: .bold, tracking: 0, relativeTo: .largeTitle, maxScale: 1.3)"), "{swift}");
-    assert!(swift.contains("static let tint: Color? = primary"), "{swift}");
+    assert!(swift.contains("static let tint: Color? = Tokens.primary"), "{swift}");
     // A theme without colors keeps the platform's (and the wallpaper's).
     let bare = twinui_dsl::theme::emit_kotlin(&theme_at("platform-bare", "[spacing]\nsm = 8\n").unwrap(), "p");
     assert!(bare.contains("const val DYNAMIC_COLOR = true") && bare.contains("fun colorScheme(base: ColorScheme): ColorScheme = base\n"), "{bare}");

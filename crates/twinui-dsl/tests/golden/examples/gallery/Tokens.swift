@@ -16,6 +16,8 @@ enum Tokens {
     static let scrim = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.000, green: 0.000, blue: 0.000, alpha: 0.600) : UIColor(red: 0.000, green: 0.000, blue: 0.000, alpha: 0.400) })
     static let field = TwinFont(size: 18, line: 22, weight: .regular, tracking: 0, relativeTo: .body, maxScale: nil)
     static let label = TwinFont(size: 12, line: 16, weight: .semibold, tracking: 0.8, relativeTo: .caption1, maxScale: 1.5)
-    /// The accent: native controls, alerts and links wear the theme's primary.
-    static let tint: Color? = primary
+    enum Platform {
+        /// The accent: native controls, alerts and links wear the theme's primary.
+        static let tint: Color? = Tokens.primary
+    }
 }
