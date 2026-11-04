@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# twinui's verification, in stages: what CI runs, and what scripts/release runs before it tags.
+#
+#   scripts/verify                 every stage
+#   scripts/verify rust android    just these
+#
+#   rust      cargo test --workspace --locked: the checker, emitters, goldens of every example's
+#             generated code (crates/twinui-dsl/tests/examples.rs), the gallery's coverage of
+#             every element, attribute and keyword (tests/coverage.rs), the apps' model tests
+#   swift     scripts/swift-check-linux: every example generated for iOS, its Swift parsed, the
+#             bindings and stores typechecked (Swift 5 and 6 modes)
+#   android   every example in twinui's workspace generated and built with Gradle (x86_64)
+#   nijii     scripts/nijii-check with the Android build (examples/nijii is its own workspace;
+#             skipped without ../nijii-rust, unless STRICT=1)
+#   semver    scripts/semver-check: the runtime and capabilities' Rust API against the last tag
+#
+# Not here, because they need an emulator or a Mac: nijii's Maestro flows (PORT=5580
+# scripts/nijii-flows), scripts/ui-diff, and `twinui build ios` (docs/releasing.md).
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+stages=("$@")
+[ ${#stages[@]} -gt 0 ] || stages=(rust swift android nijii semver)
+cli() { nice -n 10 mise exec -- cargo run -q --locked -p twinui-cli -- "$@"; }
+for stage in "${stages[@]}"; do
+  echo "== verify: $stage"
+  case "$stage" in
+    rust) nice -n 10 mise exec -- cargo test --workspace --locked ;;
+    swift) scripts/swift-check-linux ;;
+    android)
+      for dir in examples/*/; do
+        app=$(basename "$dir")
+        # nijii: its own workspace, the nijii stage.
+        [ -f "$dir/twinui.toml" ] && [ "$app" != nijii ] || continue
+        echo "-- $app"
+        cli build android --app "examples/$app" --abis x86_64
+      done
+      ;;
+    nijii) BUILD=1 scripts/nijii-check ;;
+    semver) scripts/semver-check ;;
+    *) echo "verify: no stage $stage (rust, swift, android, nijii, semver)" >&2; exit 2 ;;
+  esac
+done
+echo "== verify: ok (${stages[*]})"
