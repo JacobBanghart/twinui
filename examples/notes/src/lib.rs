@@ -179,18 +179,17 @@ twinui::screen! {
                     Button("Clear", action: clear, style: destructive, id: "notes-clear")
                 }
                 if has_notes {
-                    Card(action: open_latest, id: "notes-latest", radius: card, background: card,
-                         border: card_border, shadow: 4) {
+                    Card(action: open_latest, id: "notes-latest", radius: card, spacing: sm, shadow: 4) {
                         Row(spacing: sm) {
-                            Text("Newest note", style: label, color: accent, upper: true)
-                            Icon("chevron.right", size: 16, color: accent, decorative: true)
+                            Text("Newest note", style: overline, color: primary, upper: true)
+                            Icon("chevron.right", size: 16, color: primary, decorative: true)
                         }
                         Text(latest, style: headline, lines: 1)
                     }
                 }
             }
             Text(note.text)
-            Text(note.added, style: caption, color: muted)
+            Text(note.added, style: caption)
             Button("✕", action: remove(index), style: plain, label: "Delete note")
         }
     }
@@ -235,7 +234,7 @@ twinui::screen! {
             Text(added, style: caption)
             Button("Delete note", action: delete, style: destructive)
             if has_others {
-                Text("Other notes", style: label, color: muted, upper: true)
+                Text("Other notes", style: overline, color: text_secondary, upper: true)
                 for other in others {
                     Text(other)
                 }

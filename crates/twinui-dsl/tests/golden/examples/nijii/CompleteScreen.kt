@@ -161,7 +161,7 @@ fun CompleteScreen(modifier: Modifier = Modifier, store: CompleteStore = Complet
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-complete-home").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.goHome() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-complete-home").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.goHome() }.padding(horizontal = 0.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -293,7 +293,7 @@ private fun ColumnScope.CompletePart2(store: CompleteStore) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
-                modifier = Modifier.size(100.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(9999.dp)).padding(0.dp),
+                modifier = Modifier.size(100.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).padding(0.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

@@ -242,7 +242,7 @@ twinui::screen! {
             // Rust expressions where a bool or words go: each becomes a hidden method of the state.
             if !tiles.is_empty() && count >= 0 { Text("Has tiles", look: note) }
             Text(format!("{} of {}", count, tiles.len()), id: format!("gallery-count-{}", words.len()))
-            Card(look: tile, enabled: !strict, dimmed: ratio > 0.5, action: show, label: "Looked") {
+            Card(look: [tile, warm], enabled: !strict, dimmed: ratio > 0.5, action: show, label: "Looked") {
                 Text(name.to_uppercase())
             }
 

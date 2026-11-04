@@ -299,15 +299,14 @@ private struct PlacesPart1: View {
         ZStack(alignment: .center) {
             HStack(spacing: 0) {
                 Text(store.heading)
-                    .font(Tokens.title)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.titleTracking)
+                    .twinFont(Tokens.title)
                     .lineLimit(1)
                     .accessibilityIdentifier("destinations-title")
             }
                 .frame(maxWidth: .infinity)
             HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 0) {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 22))
@@ -318,7 +317,6 @@ private struct PlacesPart1: View {
                 }
                     .padding(0)
                     .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 0))
                     .onTapGesture { store.model.back() }
                     .accessibilityElement(children: .combine)
@@ -327,15 +325,13 @@ private struct PlacesPart1: View {
                 Spacer()
                 VStack(alignment: .center, spacing: 0) {
                     Text(store.saveWords)
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
                     .padding(.horizontal, 12).padding(.vertical, 4)
                     .frame(minWidth: 72)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.tint, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 8))
                     .onTapGesture { store.model.save() }
                     .accessibilityElement(children: .combine)
@@ -362,15 +358,12 @@ private struct PlacesPart2: View {
                                 .foregroundStyle(Tokens.onPrimary)
                                 .accessibilityHidden(true)
                             Text(category.words)
-                                .font(Tokens.caption)
                                 .foregroundStyle(Tokens.onPrimary)
-                                .fontWeight(.medium)
-                                .tracking(Tokens.captionTracking)
+                                .twinFont(Tokens.caption, weight: .medium)
                         }
                     }
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.warning))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warning, lineWidth: 1))
                         .contentShape(RoundedRectangle(cornerRadius: 8))
                         .onTapGesture { store.model.chooseCategory(index: UInt32(index)) }
                         .accessibilityElement(children: .combine)
@@ -384,15 +377,12 @@ private struct PlacesPart2: View {
                                 .foregroundStyle(Tokens.onPrimary)
                                 .accessibilityHidden(true)
                             Text(category.words)
-                                .font(Tokens.caption)
                                 .foregroundStyle(Tokens.onPrimary)
-                                .fontWeight(.medium)
-                                .tracking(Tokens.captionTracking)
+                                .twinFont(Tokens.caption, weight: .medium)
                         }
                     }
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary600))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary600, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.accent))
                         .contentShape(RoundedRectangle(cornerRadius: 8))
                         .onTapGesture { store.model.chooseCategory(index: UInt32(index)) }
                         .accessibilityElement(children: .combine)
@@ -407,10 +397,8 @@ private struct PlacesPart2: View {
                             .foregroundStyle(Tokens.icon)
                             .accessibilityHidden(true)
                         Text(category.words)
-                            .font(Tokens.caption)
                             .foregroundStyle(Tokens.text)
-                            .fontWeight(.medium)
-                            .tracking(Tokens.captionTracking)
+                            .twinFont(Tokens.caption, weight: .medium)
                     }
                 }
                     .padding(.horizontal, 12).padding(.vertical, 8)
@@ -435,15 +423,12 @@ private struct PlacesPart3: View {
             if store.formRiskIsHigh {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "destinations:riskLevels.high"))
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.onPrimary)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body, weight: .semibold)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 2))
                     .contentShape(RoundedRectangle(cornerRadius: 8))
                     .onTapGesture { store.model.setFormRiskToHigh() }
                     .accessibilityElement(children: .combine)
@@ -452,10 +437,8 @@ private struct PlacesPart3: View {
             } else {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "destinations:riskLevels.high"))
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.error)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body, weight: .semibold)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -470,15 +453,12 @@ private struct PlacesPart3: View {
             if store.formRiskIsMedium {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "destinations:riskLevels.medium"))
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.onPrimary)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body, weight: .semibold)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.warning))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warning, lineWidth: 2))
                     .contentShape(RoundedRectangle(cornerRadius: 8))
                     .onTapGesture { store.model.setFormRiskToMedium() }
                     .accessibilityElement(children: .combine)
@@ -487,10 +467,8 @@ private struct PlacesPart3: View {
             } else {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "destinations:riskLevels.medium"))
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.warning)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body, weight: .semibold)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -505,15 +483,12 @@ private struct PlacesPart3: View {
             if store.formRiskIsLow {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "destinations:riskLevels.low"))
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.onPrimary)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body, weight: .semibold)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.success, lineWidth: 2))
                     .contentShape(RoundedRectangle(cornerRadius: 8))
                     .onTapGesture { store.model.setFormRiskToLow() }
                     .accessibilityElement(children: .combine)
@@ -522,10 +497,8 @@ private struct PlacesPart3: View {
             } else {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "destinations:riskLevels.low"))
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.success)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body, weight: .semibold)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -549,24 +522,21 @@ private struct PlacesPart4: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(store.formTitle)
-                    .font(Tokens.headline)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.headlineTracking)
+                    .twinFont(Tokens.headline)
                 Color.clear.frame(height: 8)
                 Text(translate(key: "destinations:form.hint"))
-                    .font(Tokens.body)
                     .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.bodyTracking)
+                    .twinFont(Tokens.body)
                 Color.clear.frame(height: 24)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translate(key: "destinations:form.nameLabel"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     Color.clear.frame(height: 4)
                     TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translate(key: "destinations:form.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
-                        .font(Tokens.field)
+                        .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
                         .padding(.horizontal, 12)
@@ -578,9 +548,8 @@ private struct PlacesPart4: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(translate(key: "destinations:form.categoryLabel"))
-                    .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
+                    .twinFont(Tokens.bodyBold)
                 Color.clear.frame(height: 4)
                 TwinFlow(spacing: 8) {
                     PlacesPart2(store: store)
@@ -594,28 +563,25 @@ private struct PlacesPart4: View {
                                 .foregroundStyle(Tokens.warning)
                                 .accessibilityHidden(true)
                             Text(translate(key: "destinations:waterWarning"))
-                                .font(Tokens.caption)
                                 .foregroundStyle(Tokens.warning)
-                                .tracking(Tokens.captionTracking)
+                                .twinFont(Tokens.caption)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.warningWash))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.warningWash, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.paletteAmber500A82))
                 }
                 if store.formCategoryIsOther {
                     Color.clear.frame(height: 8)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(translate(key: "destinations:form.otherCategoryLabel"))
-                            .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
+                            .twinFont(Tokens.bodyBold)
                         Color.clear.frame(height: 4)
                         TextField("", text: Binding(get: { store.formOtherLabel }, set: { store.model.setFormOtherLabel(value: $0) }), prompt: Text(translate(key: "destinations:form.otherCategoryPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                             .textFieldStyle(.plain)
-                            .font(Tokens.field)
+                            .twinFont(Tokens.field)
                             .foregroundStyle(Tokens.text)
                             .textInputAutocapitalization(.sentences)
                             .padding(.horizontal, 12)
@@ -629,21 +595,19 @@ private struct PlacesPart4: View {
                 }
                 Color.clear.frame(height: 16)
                 Text(translate(key: "destinations:form.riskLabel"))
-                    .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
+                    .twinFont(Tokens.bodyBold)
                 Color.clear.frame(height: 4)
                 PlacesPart3(store: store)
                 Color.clear.frame(height: 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translate(key: "destinations:form.addressLabel"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     Color.clear.frame(height: 4)
                     TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translate(key: "destinations:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
-                        .font(Tokens.field)
+                        .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
                         .padding(.horizontal, 12)
@@ -657,13 +621,12 @@ private struct PlacesPart4: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translate(key: "destinations:form.distanceLabel"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     Color.clear.frame(height: 4)
                     TextField("", text: Binding(get: { store.formDistance }, set: { store.model.setFormDistance(value: $0) }), prompt: Text(translate(key: "destinations:form.distancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
-                        .font(Tokens.field)
+                        .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
                         .padding(.horizontal, 12)
@@ -676,13 +639,12 @@ private struct PlacesPart4: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translate(key: "destinations:form.whyLabel"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     Color.clear.frame(height: 4)
                     TextField("", text: Binding(get: { store.formReason }, set: { store.model.setFormReason(value: $0) }), prompt: Text(translate(key: "destinations:form.whyPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
-                        .font(Tokens.field)
+                        .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
                         .padding(.horizontal, 12)
@@ -696,13 +658,12 @@ private struct PlacesPart4: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translate(key: "destinations:form.notesLabel"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     Color.clear.frame(height: 4)
                     TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translate(key: "destinations:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
-                        .font(Tokens.field)
+                        .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
                         .padding(.horizontal, 12)
@@ -724,9 +685,8 @@ private struct PlacesPart4: View {
                                     .foregroundStyle(Tokens.error)
                                     .accessibilityHidden(true)
                                 Text(translate(key: "destinations:deleteModal.title"))
-                                    .font(Tokens.bodyBold)
                                     .foregroundStyle(Tokens.error)
-                                    .tracking(Tokens.bodyBoldTracking)
+                                    .twinFont(Tokens.bodyBold)
                             }
                                 .frame(maxWidth: .infinity)
                         }
@@ -757,7 +717,7 @@ private struct PlacesPart5: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .center, spacing: 0) {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.system(size: 40))
                     .foregroundStyle(Tokens.primary)
@@ -766,17 +726,14 @@ private struct PlacesPart5: View {
                 .padding(0)
                 .frame(width: 88, height: 88)
                 .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
             Text(translate(key: "destinations:noDestinations.title"))
-                .font(Tokens.title)
                 .foregroundStyle(Tokens.text)
-                .tracking(Tokens.titleTracking)
+                .twinFont(Tokens.title)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             Text(store.emptyBody)
-                .font(Tokens.body)
                 .foregroundStyle(Tokens.textSecondary)
-                .tracking(Tokens.bodyTracking)
+                .twinFont(Tokens.body)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             VStack(alignment: .leading, spacing: 0) {
@@ -786,14 +743,12 @@ private struct PlacesPart5: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
                     Text(translate(key: "destinations:noDestinations.button"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                 }
             }
                 .padding(.horizontal, 16).padding(.vertical, 12)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.add() }
                 .accessibilityElement(children: .combine)
@@ -814,34 +769,30 @@ private struct PlacesPart6: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
-                        VStack(alignment: .center, spacing: 8) {
+                        VStack(alignment: .center, spacing: 0) {
                             Image(systemName: place.icon)
                                 .font(.system(size: 16))
-                                .foregroundStyle(Tokens.primary600)
+                                .foregroundStyle(Tokens.accent)
                                 .accessibilityHidden(true)
                         }
                             .padding(0)
                             .frame(width: 28, height: 28)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.categoryTile))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.categoryTile, lineWidth: 1))
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.palettePurple600A82))
                         Text(place.name)
-                            .font(Tokens.bodyLarge)
                             .foregroundStyle(Tokens.text)
-                            .fontWeight(.semibold)
-                            .tracking(Tokens.bodyLargeTracking)
+                            .twinFont(Tokens.bodyLarge, weight: .semibold)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityIdentifier((store.exprFormatDestinationsItemIndexName.indices.contains(index) ? store.exprFormatDestinationsItemIndexName[index] : ""))
-                        VStack(alignment: .center, spacing: 8) {
+                        VStack(alignment: .center, spacing: 0) {
                             Image(systemName: "pencil")
                                 .font(.system(size: 18))
-                                .foregroundStyle(Tokens.primary600)
+                                .foregroundStyle(Tokens.accent)
                                 .accessibilityLabel(translate(key: "common:edit"))
                         }
                             .padding(0)
                             .frame(width: 40, height: 40)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.clear, lineWidth: 1))
                             .contentShape(RoundedRectangle(cornerRadius: 8))
                             .onTapGesture { store.model.edit(index: UInt32(index)) }
                             .accessibilityElement(children: .combine)
@@ -852,48 +803,40 @@ private struct PlacesPart6: View {
                         if place.high {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(place.risk)
-                                    .font(Tokens.small)
                                     .foregroundStyle(Tokens.error)
-                                    .fontWeight(.semibold)
-                                    .tracking(Tokens.smallTracking)
+                                    .twinFont(Tokens.small, weight: .semibold)
                             }
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.riskHighWash))
-                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.riskHighBorder, lineWidth: 1))
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteRed500A10))
+                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteRed500A333, lineWidth: 1))
                         }
                         if place.medium {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(place.risk)
-                                    .font(Tokens.small)
                                     .foregroundStyle(Tokens.warning)
-                                    .fontWeight(.semibold)
-                                    .tracking(Tokens.smallTracking)
+                                    .twinFont(Tokens.small, weight: .semibold)
                             }
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.riskMediumWash))
-                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.riskMediumBorder, lineWidth: 1))
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteAmber500A10))
+                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteAmber500A333, lineWidth: 1))
                         }
                         if place.low {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(place.risk)
-                                    .font(Tokens.small)
                                     .foregroundStyle(Tokens.success)
-                                    .fontWeight(.semibold)
-                                    .tracking(Tokens.smallTracking)
+                                    .twinFont(Tokens.small, weight: .semibold)
                             }
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.riskLowWash))
-                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.riskLowBorder, lineWidth: 1))
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteGreen500A10))
+                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteGreen500A333, lineWidth: 1))
                         }
                         VStack(alignment: .leading, spacing: 0) {
                             Text(place.category)
-                                .font(Tokens.small)
                                 .foregroundStyle(Tokens.textSecondary)
-                                .fontWeight(.medium)
-                                .tracking(Tokens.smallTracking)
+                                .twinFont(Tokens.small, weight: .medium)
                         }
                             .padding(.horizontal, 8).padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.surface))
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.surfaceVariant))
                             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
                     }
                     if !(store.exprPlaceAddressIsEmpty.indices.contains(index) ? store.exprPlaceAddressIsEmpty[index] : false) {
@@ -901,12 +844,11 @@ private struct PlacesPart6: View {
                             HStack(spacing: 8) {
                                 Image(systemName: "location")
                                     .font(.system(size: 14))
-                                    .foregroundStyle(Tokens.primary600)
+                                    .foregroundStyle(Tokens.accent)
                                     .accessibilityHidden(true)
                                 Text(place.address)
-                                    .font(Tokens.caption)
-                                    .foregroundStyle(Tokens.primary700)
-                                    .tracking(Tokens.captionTracking)
+                                    .foregroundStyle(Tokens.palettePurple700)
+                                    .twinFont(Tokens.caption)
                                     .lineLimit(1)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -914,7 +856,6 @@ private struct PlacesPart6: View {
                             .padding(0)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                             .contentShape(RoundedRectangle(cornerRadius: 0))
                             .onTapGesture { store.model.maps(index: UInt32(index)) }
                             .accessibilityElement(children: .combine)
@@ -924,7 +865,7 @@ private struct PlacesPart6: View {
                 }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.view(index: UInt32(index)) }
@@ -948,32 +889,28 @@ private struct PlacesPart7: View {
                     HStack(spacing: 12) {
                         Image(systemName: "info.circle.fill")
                             .font(.system(size: 18))
-                            .foregroundStyle(Tokens.primary600)
+                            .foregroundStyle(Tokens.accent)
                             .accessibilityHidden(true)
                         Text(translate(key: "destinations:searchTip"))
-                            .font(Tokens.caption)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.captionTracking)
+                            .twinFont(Tokens.caption)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 16)
                 if store.exprPlacesIsEmpty {
                     PlacesPart5(store: store)
                 } else {
                     Text(store.count)
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body)
                     Color.clear.frame(height: 2)
                     Text(translate(key: "destinations:reorderHint"))
-                        .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.captionTracking)
+                        .twinFont(Tokens.caption)
                     Color.clear.frame(height: 12)
                     PlacesPart6(store: store)
                     VStack(alignment: .leading, spacing: 0) {
@@ -983,16 +920,14 @@ private struct PlacesPart7: View {
                                 .foregroundStyle(Tokens.onPrimary)
                                 .accessibilityHidden(true)
                             Text(translate(key: "destinations:addDestination"))
-                                .font(Tokens.bodyBold)
                                 .foregroundStyle(Tokens.onPrimary)
-                                .tracking(Tokens.bodyBoldTracking)
+                                .twinFont(Tokens.bodyBold)
                         }
                             .frame(maxWidth: .infinity)
                     }
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
                         .contentShape(RoundedRectangle(cornerRadius: 12))
                         .onTapGesture { store.model.add() }
                         .accessibilityElement(children: .combine)
@@ -1023,7 +958,7 @@ private struct PlacesPart8: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 0) {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 22))
@@ -1034,7 +969,6 @@ private struct PlacesPart8: View {
                     }
                         .padding(0)
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                        .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                         .contentShape(RoundedRectangle(cornerRadius: 0))
                         .onTapGesture { store.model.back() }
                         .accessibilityElement(children: .combine)
@@ -1042,9 +976,8 @@ private struct PlacesPart8: View {
                         .accessibilityIdentifier("destinations-back")
                     HStack(spacing: 0) {
                         Text(store.heading)
-                            .font(Tokens.title)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.titleTracking)
+                            .twinFont(Tokens.title)
                             .lineLimit(1)
                             .accessibilityIdentifier("destinations-title")
                     }
@@ -1066,26 +999,22 @@ private struct PlacesPart9: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Image(systemName: store.detailIcon)
                         .font(.system(size: 18))
-                        .foregroundStyle(Tokens.primary600)
+                        .foregroundStyle(Tokens.accent)
                         .accessibilityHidden(true)
                 }
                     .padding(0)
                     .frame(width: 28, height: 28)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.categoryTile))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.categoryTile, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.palettePurple600A82))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(store.detailName)
-                        .font(Tokens.headline)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.headlineTracking)
+                        .twinFont(Tokens.headline)
                     Text(store.detailCategory)
-                        .font(Tokens.small)
                         .foregroundStyle(Tokens.textSecondary)
-                        .fontWeight(.medium)
-                        .tracking(Tokens.smallTracking)
+                        .twinFont(Tokens.small, weight: .medium)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -1097,20 +1026,17 @@ private struct PlacesPart9: View {
                             .foregroundStyle(Tokens.textSecondary)
                             .accessibilityHidden(true)
                         Text(translate(key: "destinations:detail.address"))
-                            .font(Tokens.caption)
                             .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.captionTracking)
+                            .twinFont(Tokens.caption)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(store.detailAddress)
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                     }
                 }
                     .padding(0)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 0))
                     .onTapGesture { store.model.mapsViewed() }
                     .accessibilityElement(children: .combine)
@@ -1124,14 +1050,12 @@ private struct PlacesPart9: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                     Text(translate(key: "destinations:detail.distance"))
-                        .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.captionTracking)
+                        .twinFont(Tokens.caption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(store.detailDistance)
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body)
                 }
             }
             if store.hasDetailReason {
@@ -1141,14 +1065,12 @@ private struct PlacesPart9: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                     Text(translate(key: "destinations:detail.why"))
-                        .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.captionTracking)
+                        .twinFont(Tokens.caption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(store.detailReason)
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body)
                 }
             }
             if store.hasDetailNotes {
@@ -1158,22 +1080,19 @@ private struct PlacesPart9: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                     Text(translate(key: "destinations:detail.notes"))
-                        .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.captionTracking)
+                        .twinFont(Tokens.caption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(store.detailNotes)
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body)
                 }
             }
             HStack(spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "common:close"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 10)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -1191,16 +1110,14 @@ private struct PlacesPart9: View {
                             .foregroundStyle(Tokens.onPrimary)
                             .accessibilityHidden(true)
                         Text(translate(key: "common:edit"))
-                            .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.onPrimary)
-                            .tracking(Tokens.bodyBoldTracking)
+                            .twinFont(Tokens.bodyBold)
                     }
                         .frame(maxWidth: .infinity)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.tint, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 8))
                     .onTapGesture { store.model.editViewed() }
                     .accessibilityElement(children: .combine)
@@ -1210,7 +1127,7 @@ private struct PlacesPart9: View {
         }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.border, lineWidth: 1))
     }
 }
