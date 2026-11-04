@@ -7,6 +7,17 @@ uniffi::setup_scaffolding!();
 
 const REMINDER: u32 = 1;
 
+/// At launch (twinui.toml `start`), before any screen: a tapped reminder shows on the status line,
+/// whether Notes was in front, in the background or started by the tap.
+#[uniffi::export]
+pub fn start() {
+    twinui_notifications::on_opened(|id| {
+        if id == REMINDER {
+            NotesModel::shared().update(|notes| notes.status = "Opened from the reminder".into());
+        }
+    });
+}
+
 twinui::screen! {
     /// Notes you type, and a GPU canvas where each one orbits.
     pub struct Notes {
@@ -78,15 +89,6 @@ twinui::screen! {
             }
         }
 
-        /// Each time Notes resumes (back to the front, or a reminder tapped while it's open): was
-        /// it opened by tapping the reminder? (Polling for an event; the open would be better
-        /// pushed. A resume is the only hook that sees the tap with the app already in front.)
-        fn appeared(&mut self) {
-            if twinui_notifications::take_opened() == Some(REMINDER) {
-                self.status = "Opened from the reminder".into();
-            }
-        }
-
         /// The newest note, if there is one.
         fn latest(&self) -> Option<String> {
             self.notes.last().map(|n| n.text.clone())
@@ -150,7 +152,7 @@ twinui::screen! {
         }
     }
 
-    view(on_resume: appeared) {
+    view {
         // One scrolling list: everything above the notes is its header, so nothing is cut
         // off in landscape.
         List(notes, padding: lg, on_select: open) |note, index| {

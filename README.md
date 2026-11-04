@@ -231,7 +231,7 @@ the key.
 | `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks |
 | `twinui-haptics` | `play(Haptic::Warning / Error / Alarm)`: iOS's notification feedback (and the long vibration for an alarm), Android's vibrator and reject haptic |
 | `twinui-http` | `send`/`get` with a callback answer: the platform's client (HttpURLConnection, URLSession) by default, or ureq + rustls (`rust` feature); certificate pins from twinui.toml, held by both clients (`HttpError::Pinning`); see docs/spikes/networking.md |
-| `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + inexact alarm backstop, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); tap-to-open |
+| `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + inexact alarm backstop, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); a tapped alert pushed to `on_opened(|id| …)` on the UI thread, in front or from a cold start |
 
 Certificate pins are platform config in twinui.toml. The CLI writes them into Android's network
 security config and iOS's Info.plist (`NSPinnedDomains`), and checks them when it generates: base64
@@ -298,6 +298,8 @@ Verified on an Android 16 (API 36) emulator, built and run only through `twinui 
 - a reboot: the countdown resumes, and a reminder due while the phone was off is posted
 - Stop
 - Call opening the dialer with the number
+- the reminder tapped with Notes in front, and after its process was killed: `on_opened` (set in
+  Notes' `start`) puts it on the status line (examples/notes/flows)
 
 The merged manifest has every permission, service and receiver from the capability crates, and
 the foreground-service reason comes from twinui.toml.
