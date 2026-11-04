@@ -1,11 +1,38 @@
 import Foundation
+import Security
 
 /// twinui-http on iOS: URLSession (HTTP/2 and 3, the system proxy and VPN, App Transport
 /// Security, the URL cache). Each answer comes on the session's delegate queue, not the main
 /// thread.
+///
+/// Certificate pins (twinui.toml `[[http.pins]]`) are in Info.plist's NSPinnedDomains, which ATS
+/// enforces for URLSession; install() reads them back for the Rust client.
 enum TwinHttp {
     static func install() {
         installHttpPlatform(platform: Adapter())
+        installHttpPins(pins: pins)
+    }
+
+    /// NSAppTransportSecurity › NSPinnedDomains, as the CLI writes it: per domain,
+    /// NSIncludesSubdomains and NSPinnedCAIdentities or NSPinnedLeafIdentities. iOS has no expiry.
+    static let pins: [PinSet] = {
+        guard let ats = Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity") as? [String: Any],
+              let domains = ats["NSPinnedDomains"] as? [String: [String: Any]]
+        else { return [] }
+        return domains.flatMap { domain, config -> [PinSet] in
+            let subdomains = config["NSIncludesSubdomains"] as? Bool ?? false
+            func keys(_ name: String) -> [String] {
+                (config[name] as? [[String: Any]] ?? []).compactMap { $0["SPKI-SHA256-BASE64"] as? String }
+            }
+            return [(keys("NSPinnedCAIdentities"), PinScope.ca), (keys("NSPinnedLeafIdentities"), PinScope.leaf)]
+                .filter { !$0.0.isEmpty }
+                .map { PinSet(domain: domain.lowercased(), includeSubdomains: subdomains, pins: $0.0, scope: $0.1, expires: "") }
+        }
+    }()
+
+    /// Whether a pin set covers `host`.
+    static func pinned(_ host: String) -> Bool {
+        pins.contains { host == $0.domain || ($0.includeSubdomains && host.hasSuffix("." + $0.domain)) }
     }
 
     private final class Adapter: HttpPlatform, @unchecked Sendable {
@@ -58,12 +85,26 @@ enum TwinHttp {
             case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
                  .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot, .clientCertificateRejected,
                  .clientCertificateRequired:
+                if pinFailed(error) { return .pinning(message: error.localizedDescription) }
                 return .tls(message: error.localizedDescription)
             case .appTransportSecurityRequiresSecureConnection:
                 return .notPermitted(message: error.localizedDescription)
             default:
                 return .other(message: error.localizedDescription)
             }
+        }
+
+        /// ATS refused a pinned host's certificate, and the server's chain is trusted on its own
+        /// (the trust URLError carries evaluates): what failed was the pins. Unverified on a
+        /// device (no Mac): which URLError code ATS uses for a pin failure is undocumented, so
+        /// every TLS code is checked this way.
+        private static func pinFailed(_ error: URLError) -> Bool {
+            guard let host = error.failingURL?.host?.lowercased(), TwinHttp.pinned(host),
+                  let value = error.userInfo[NSURLErrorFailingURLPeerTrustErrorKey],
+                  CFGetTypeID(value as CFTypeRef) == SecTrustGetTypeID()
+            else { return false }
+            let trust = value as! SecTrust
+            return SecTrustEvaluateWithError(trust, nil)
         }
     }
 }

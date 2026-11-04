@@ -202,6 +202,136 @@ Use the Rust client (the `rust` feature, opted into per app or per call with `se
   pinning in code;
 - a body is streamed into Rust for processing, rather than ending up in a file or on screen.
 
+## Certificate pinning (N1, built)
+
+The owner decided pins are needed, as platform config for the platform client, and the Rust client
+holds the same pins, so what a request can reach doesn't depend on the client.
+
+**Config.** `[[http.pins]]` in twinui.toml, one entry per domain:
+
+```toml
+[[http.pins]]
+domain = "jsonplaceholder.typicode.com"
+include-subdomains = false     # the default
+expires = 2027-06-01           # a TOML date, or "2027-06-01"
+ca = ["mEflZT5…Q0c=", "hxqRlPT…3Gc=", "C5+lpZ7…r8M="]   # or leaf = […]
+```
+
+A pin is the base64 SHA-256 of a certificate's SubjectPublicKeyInfo, as
+`openssl x509 -in cert.pem -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`
+prints it. `ca` pins a CA in the chain (an intermediate or the root), and `leaf` pins the server's
+own key. An entry takes one or the other: iOS keeps them apart (`NSPinnedCAIdentities`,
+`NSPinnedLeafIdentities`) and requires a match in each one given, while Android matches any
+certificate in the chain. With both kinds in one entry, the same config would mean different
+things on each platform.
+
+**Checked when the CLI generates** (`crates/twinui-cli/src/pins.rs`, run by `generate android`
+and `generate ios` before anything is built):
+
+| Error | Why |
+|---|---|
+| a pin that isn't base64 of 32 bytes (hex, SHA-1, a typo) | the platforms would ignore it or reject the config |
+| fewer than two different pins | no backup: when the key changes, every installed copy stops reaching the host |
+| `domain` with a scheme, port, path or `*`, or the same domain twice | Android refuses a duplicate; `include-subdomains` replaces wildcards |
+| both `ca` and `leaf`, or neither; an unknown key; an `expires` that isn't a date | |
+
+| Warning | Why |
+|---|---|
+| no `expires` | pins are enforced until the app is updated; a phone that never updates breaks when the keys change |
+| `expires` today or earlier | Android doesn't enforce expired pins; the iOS build leaves them out, as iOS has no expiry and would enforce them forever |
+
+**What the CLI writes.**
+
+- Android: `res/xml/twinui_network_security.xml`, one `<domain-config>` per entry, with
+  `<pin-set expiration="…">` and `<pin digest="SHA-256">`, wired in the manifest as
+  `android:networkSecurityConfig`. Cleartext and trust anchors are left to their defaults.
+- iOS: a partial Info.plist (`App-Info.plist`, which used to be `Links-Info.plist` and still
+  carries the URL schemes) with `NSAppTransportSecurity › NSPinnedDomains › <domain>`:
+  `NSIncludesSubdomains`, and `NSPinnedCAIdentities` or `NSPinnedLeafIdentities` as a list of
+  `SPKI-SHA256-BASE64`.
+- No pins, no change: apps without `[[http.pins]]` generate exactly as before.
+
+**One error kind.** `HttpError::Pinning { message }` is new beside `Tls`. It means the chain was
+trusted, but none of its keys is pinned: either the server changed keys under a shipped app, or
+someone is in the middle. twinui-http logs every pinning failure from either client at error
+level (`twinui-http: <url>: certificate pinning failed with the <client> client: …`).
+
+- The **platform client**: Android's NetworkSecurityTrustManager throws
+  `CertificateException("Pin verification failed")` under the handshake's `SSLHandshakeException`.
+  The adapter looks for it in the cause chain.
+  On iOS, ATS refuses the connection. The adapter reports `.pinning` when the host is pinned and
+  the server trust that the URLError carries (`NSURLErrorFailingURLPeerTrustErrorKey`) evaluates
+  as trusted on its own. That is **unverified** (no Mac): Apple doesn't document which URLError
+  code a pin failure gives, so every TLS code is checked this way.
+- The **Rust client**: twinui-http now does TLS through its own ureq connector, a copy of ureq's
+  rustls transport (~60 lines). That lets a verifier of its own wrap the usual one (Mozilla's
+  roots, or the platform verifier). After the usual verifier accepts a chain, it builds the path
+  to the trust anchor with webpki and hashes each key. The path runs leaf, intermediates, anchor,
+  as Android checks it. Without a path to a Mozilla root (a private CA that only the platform
+  verifier trusts), it hashes the certificates the server sent.
+  - **Where the Rust client gets the pins:** from the platform config, read back at startup by
+    the adapters. Kotlin parses the network security config (`getIdentifier` and `XmlPullParser`);
+    Swift reads `NSPinnedDomains` from the bundle. Both hand the pins to
+    `install_http_pins(Vec<PinSet>)`. So on each platform the Rust client holds exactly what the
+    platform client does: Android's expiry, iOS's lack of one, iOS's CA/leaf split, and the most
+    specific matching domain. Off the phone (tests, tools), call `install_http_pins` directly.
+  - **The platform verifier on Android** applies the network security config's pins itself, but
+    reports a mismatch only as "not trusted". The Rust verifier tells it apart: if the usual
+    verifier refuses a chain that builds to a Mozilla root, and the chain has no pinned key, it's
+    `Pinning`.
+  - **Session resumption** skips certificate verification in rustls, so replacing the pins also
+    rebuilds the TLS config and drops its session cache. Found by the live test: without this, a
+    wrong pin set after a good request still connected. In an app the pins are set once, before
+    any request.
+
+**The network security config replaces a library's.** rustls-platform-verifier's AAR (on every
+twinui-http app's classpath, whether or not the feature is on) declares its own
+`android:networkSecurityConfig`. It allows cleartext to about 380 CRL hosts, because its
+revocation check fetches CRLs over http with `SOFT_FAIL`. Two configs can't merge, so with pins
+the app's manifest uses `tools:replace`. To keep revocation checks working, twinui-http carries
+that domain list in `android/network-security.xml`, copied from the AAR (update it with the
+verifier's version). The CLI appends any capability's `android/network-security.xml` to the
+config it writes, and refuses a pinned domain that a capability already configures (Android
+rejects duplicates). Without this, the verifier's CRL fetches would be refused and, being soft
+fails, would silently pass.
+
+**Proven on the Android emulator** (API 36, x86_64, debug build). The flow is
+`examples/feed/flows/pins.yaml` (Maestro). Feed pins jsonplaceholder to GTS Root R4 (today's
+anchor), with GTS Root R1 and ISRG Root X1 as backups. It also pins `pinning-test.badssl.com` to
+two keys no certificate has.
+
+| | platform client | Rust client (platform verifier) |
+|---|---|---|
+| jsonplaceholder, right pins | HTTP 200, the list fills | HTTP 200 |
+| pinning-test.badssl.com, wrong pins | "Failed with the platform's client: certificate pinning: javax.net.ssl.SSLHandshakeException: Pin verification failed" | "Failed with the Rust client: certificate pinning: no key in pinning-test.badssl.com's certificate chain is one it's pinned to" |
+
+Each failure also appears in logcat under the `twinui` tag. Startup logs
+`twinui-http: pins for jsonplaceholder.typicode.com, pinning-test.badssl.com`, which shows the
+adapter read the config back. The http.yaml flow still passes. Screenshots:
+`docs/spikes/networking/pins-platform.png` and `pins-rust.png`.
+
+- Host tests (twinui-http):
+  - the verifier against a test CA and leaf whose pins openssl computed: a pinned key anywhere in
+    the chain passes; a CA key pinned as a leaf fails; other hosts and expired pins aren't held to
+    them; an untrusted chain stays `Tls`; an anchor's key hashes like its certificate's;
+  - domain matching and expiry;
+  - the CLI's checks and both outputs;
+  - `a_real_host_with_right_and_wrong_pins` (ignored: it needs the internet), which passes with
+    both the bundled roots and the platform verifier.
+- Not built: pins in code, only config. Also no reporting of pin failures to a server. An app
+  can do that from the `Pinning` error.
+
+## Decided without building (N2–N5)
+
+- **N2: no background uploads.** Requests run while the app runs. Nothing uses iOS's
+  background URLSession, and the CLI doesn't forward `handleEventsForBackgroundURLSession`.
+- **N3: phone builds only.** The Rust client stays opt-in for size and TLS control, not for running
+  app cores on a server or desktop.
+- **N4: HttpURLConnection stays the Android client**, until HTTP/2 or a response cache is needed.
+  No OkHttp: its dex cost and CertificatePinner aren't needed, since the network security config
+  pins for HttpURLConnection.
+- **N5: no `[http] cleartext-hosts`** for now.
+
 ## Cost to productionize (platform default)
 
 | work | estimate |
@@ -218,6 +348,8 @@ Use the Rust client (the `rust` feature, opted into per app or per call with `se
 | Rust client: settle the verifier's first-request cost, add proxy support (read the system proxy from the adapter), a thread pool or runtime instead of a thread per request | +1 week if it's wanted |
 
 ## Open questions for the owner
+
+All five were answered on 2026-11-03 (docs/decisions.md N1–N5; pinning built above).
 
 1. **Pinning:** does any planned app need certificate pinning? If so, should pins be config
    (network security config / Info.plist: platform client) or code (Rust client)?
@@ -238,6 +370,8 @@ mise exec -- cargo test -p twinui-http -p feed                      # host: fake
 mise exec -- cargo test -p feed --test model -- --ignored --nocapture # the real API, Rust client
 mise exec -- cargo run -q -p twinui-cli -- run android --app examples/feed --abis x86_64
 adb logcat -s twinui-http        # "respond: N bytes into Rust in X µs" per platform response
+mise exec -- cargo test -p twinui-http --features platform-verifier -- --include-ignored   # pins, live too
+mise exec maestro@cli-2.11.0 -- maestro --device emulator-<port> test -e OUT=target/feed examples/feed/flows/pins.yaml
 ```
 
 Size rows: set `default = […]` in examples/feed/Cargo.toml, then

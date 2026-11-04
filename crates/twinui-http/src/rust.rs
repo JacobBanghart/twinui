@@ -1,33 +1,44 @@
 //! The Rust client: ureq (blocking HTTP/1.1) with rustls and Mozilla's roots, one thread per
 //! request. One agent for the process, so connections to a host are kept and reused.
 //!
+//! TLS is this module's own connector rather than ureq's, so that a verifier of ours can stand
+//! around the usual one (Mozilla's roots, or with `platform-verifier` the phone's) and hold the
+//! certificate chain to the app's pins (see [`crate::pins`]), as the platform's client does.
+//!
 //! Where twinui::task plugs in: `send` spawns a thread; with a runtime it would run `blocking`
 //! on the runtime's blocking pool (or a hyper/reqwest future), and the answer would complete a
 //! oneshot instead of calling back.
 
-use std::io::ErrorKind;
-use std::sync::LazyLock;
+use std::fmt;
+use std::io::{ErrorKind, Read, Write};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
 
+use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
+use rustls::{CertificateError, ClientConfig, ClientConnection, DigitallySignedStruct, SignatureScheme, StreamOwned};
 use ureq::RequestExt;
+use ureq::unversioned::resolver::DefaultResolver;
+use ureq::unversioned::transport::{
+    Buffers, ConnectProxyConnector, ConnectionDetails, Connector, Either, LazyBuffers, NextTimeout, TcpConnector, Transport,
+    TransportAdapter,
+};
 
+use crate::pins::{self, PinSet, Position};
 use crate::{Answer, Header, HttpError, Request, Response};
 
 /// Bigger bodies are refused rather than read into memory.
 const MAX_BODY: u64 = 64 << 20;
 
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
-    #[cfg(feature = "platform-verifier")]
-    let roots = ureq::tls::RootCerts::PlatformVerifier;
-    #[cfg(not(feature = "platform-verifier"))]
-    let roots = ureq::tls::RootCerts::WebPki;
-    ureq::Agent::config_builder()
-        .tls_config(ureq::tls::TlsConfig::builder().root_certs(roots).build())
+    let config = ureq::Agent::config_builder()
         // A 404 is a Response, as on the platform.
         .http_status_as_error(false)
         .user_agent(concat!("twinui-http/", env!("CARGO_PKG_VERSION")))
-        .build()
-        .new_agent()
+        .build();
+    // ureq's own chain (an HTTP proxy's CONNECT, then TCP), with our TLS last.
+    let connector = ().chain(ConnectProxyConnector::default()).chain(TcpConnector::default()).chain(Tls::default());
+    ureq::Agent::with_parts(config, connector, DefaultResolver::default())
 });
 
 /// `dev.twinui.http.TwinHttp.initVerifier(Context)`: the platform verifier's way to the JVM,
@@ -72,6 +83,7 @@ fn error(e: ureq::Error) -> HttpError {
     match e {
         ureq::Error::Timeout(_) => HttpError::Timeout,
         ureq::Error::HostNotFound | ureq::Error::ConnectionFailed => HttpError::Unreachable { message: e.to_string() },
+        ureq::Error::Rustls(ref tls) if let Some(mismatch) = pin_mismatch(tls) => HttpError::Pinning { message: mismatch.to_string() },
         ureq::Error::Tls(_) | ureq::Error::Rustls(_) => HttpError::Tls { message: e.to_string() },
         ureq::Error::Io(io) => match io.kind() {
             ErrorKind::TimedOut => HttpError::Timeout,
@@ -85,7 +97,10 @@ fn error(e: ureq::Error) -> HttpError {
             | ErrorKind::HostUnreachable
             | ErrorKind::NetworkDown
             | ErrorKind::NotConnected => HttpError::Unreachable { message: io.to_string() },
-            // A certificate rustls (or the platform verifier) refused comes as InvalidData.
+            // A certificate rustls (or the platform verifier, or the pins) refused comes as InvalidData.
+            ErrorKind::InvalidData if let Some(mismatch) = io.get_ref().and_then(|inner| inner.downcast_ref::<rustls::Error>()).and_then(pin_mismatch) => {
+                HttpError::Pinning { message: mismatch.to_string() }
+            }
             ErrorKind::InvalidData if io.get_ref().is_some_and(|inner| inner.is::<rustls::Error>()) => {
                 HttpError::Tls { message: io.to_string() }
             }
@@ -95,10 +110,242 @@ fn error(e: ureq::Error) -> HttpError {
     }
 }
 
+// ── TLS, with the pins ──────────────────────────────────────────────────────────────────────
+
+/// Wraps the connection in TLS for https: URLs: rustls, with [`Pinning`] as its verifier.
+#[derive(Default)]
+struct Tls {
+    /// Built on the first https: request (the platform verifier needs the adapter's setup), and
+    /// again when the pins change: with them goes the session cache, as rustls doesn't verify a
+    /// resumed session's certificate again.
+    config: Mutex<Option<(u64, Arc<ClientConfig>)>>,
+}
+
+impl fmt::Debug for Tls {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("twinui_http::Tls").finish()
+    }
+}
+
+impl Tls {
+    fn config(&self) -> Result<Arc<ClientConfig>, ureq::Error> {
+        let mut config = self.config.lock().unwrap_or_else(PoisonError::into_inner);
+        let generation = pins::generation();
+        if let Some((built_for, config)) = &*config
+            && *built_for == generation
+        {
+            return Ok(config.clone());
+        }
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        #[cfg(feature = "platform-verifier")]
+        let inner: Arc<dyn ServerCertVerifier> = Arc::new(rustls_platform_verifier::Verifier::new(provider.clone())?);
+        #[cfg(not(feature = "platform-verifier"))]
+        let inner: Arc<dyn ServerCertVerifier> = {
+            let roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
+            rustls::client::WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider.clone())
+                .build()
+                .map_err(|e| ureq::Error::Rustls(rustls::Error::General(e.to_string())))?
+        };
+        let verifier = Pinning { inner, algorithms: provider.signature_verification_algorithms };
+        let built = ClientConfig::builder_with_provider(provider)
+            .with_protocol_versions(rustls::ALL_VERSIONS)?
+            .dangerous()
+            // Not dangerous: Pinning only adds a check to the usual verifier's.
+            .with_custom_certificate_verifier(Arc::new(verifier))
+            .with_no_client_auth();
+        let built = Arc::new(built);
+        *config = Some((generation, built.clone()));
+        Ok(built)
+    }
+}
+
+impl<In: Transport> Connector<In> for Tls {
+    type Out = Either<In, TlsTransport>;
+
+    fn connect(&self, details: &ConnectionDetails, chained: Option<In>) -> Result<Option<Self::Out>, ureq::Error> {
+        let Some(transport) = chained else { return Ok(None) };
+        if !details.needs_tls() || transport.is_tls() {
+            return Ok(Some(Either::A(transport)));
+        }
+        let host = details.uri.host().ok_or(ureq::Error::Tls("an https: URL without a host"))?;
+        let name = ServerName::try_from(host.trim_start_matches('[').trim_end_matches(']').to_owned())
+            .map_err(|_| ureq::Error::Tls("not a host name or address"))?;
+        let mut connection = ClientConnection::new(self.config()?, name)?;
+        let mut socket = TransportAdapter::new(transport.boxed(), details.current_time.clone());
+        socket.set_timeout(details.timeout);
+        connection.complete_io(&mut socket)?;
+        let buffers = LazyBuffers::new(details.config.input_buffer_size(), details.config.output_buffer_size());
+        Ok(Some(Either::B(TlsTransport { buffers, stream: StreamOwned { conn: connection, sock: socket } })))
+    }
+}
+
+/// A TLS connection, as ureq's own RustlsTransport.
+struct TlsTransport {
+    buffers: LazyBuffers,
+    stream: StreamOwned<ClientConnection, TransportAdapter>,
+}
+
+impl fmt::Debug for TlsTransport {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("twinui_http::TlsTransport").finish()
+    }
+}
+
+impl Transport for TlsTransport {
+    fn buffers(&mut self) -> &mut dyn Buffers {
+        &mut self.buffers
+    }
+
+    fn transmit_output(&mut self, amount: usize, timeout: NextTimeout) -> Result<(), ureq::Error> {
+        self.stream.get_mut().set_timeout(timeout);
+        let output = &self.buffers.output()[..amount];
+        self.stream.write_all(output)?;
+        Ok(())
+    }
+
+    fn await_input(&mut self, timeout: NextTimeout) -> Result<bool, ureq::Error> {
+        self.stream.get_mut().set_timeout(timeout);
+        let input = self.buffers.input_append_buf();
+        let amount = self.stream.read(input)?;
+        self.buffers.input_appended(amount);
+        Ok(amount > 0)
+    }
+
+    fn is_open(&mut self) -> bool {
+        self.stream.get_mut().get_mut().is_open()
+    }
+
+    fn is_tls(&self) -> bool {
+        true
+    }
+}
+
+/// The usual verifier, then the pins: a chain it trusts must also hold a key the host is pinned
+/// to (as Android's network security config checks a trusted chain's keys, leaf to anchor).
+#[derive(Debug)]
+struct Pinning {
+    inner: Arc<dyn ServerCertVerifier>,
+    algorithms: rustls::crypto::WebPkiSupportedAlgorithms,
+}
+
+/// Why a handshake failed the pins (inside rustls's error, so it can be told apart).
+#[derive(Debug)]
+struct PinMismatch {
+    host: String,
+}
+
+impl fmt::Display for PinMismatch {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "no key in {}'s certificate chain is one it's pinned to", self.host)
+    }
+}
+
+impl std::error::Error for PinMismatch {}
+
+fn pin_mismatch(error: &rustls::Error) -> Option<&PinMismatch> {
+    match error {
+        rustls::Error::InvalidCertificate(CertificateError::Other(other)) => other.0.downcast_ref::<PinMismatch>(),
+        _ => None,
+    }
+}
+
+impl Pinning {
+    fn refuse(host: &str) -> rustls::Error {
+        let mismatch = PinMismatch { host: host.into() };
+        rustls::Error::InvalidCertificate(CertificateError::Other(rustls::OtherError(Arc::new(mismatch))))
+    }
+
+    /// The chain to the trust anchor, as a path to one of Mozilla's roots: each certificate's
+    /// place and its key's SHA-256. None if there's no such path (a private or user-installed CA,
+    /// which only the platform verifier trusts).
+    fn path(&self, end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>], now: UnixTime) -> Option<Vec<(Position, [u8; 32])>> {
+        let leaf = webpki::EndEntityCert::try_from(end_entity).ok()?;
+        let path = leaf
+            .verify_for_usage(self.algorithms.all, webpki_roots::TLS_SERVER_ROOTS, intermediates, now, webpki::KeyUsage::server_auth(), None, None)
+            .ok()?;
+        let mut chain = vec![(Position::Leaf, sha256(path.end_entity().subject_public_key_info().as_ref()))];
+        chain.extend(path.intermediate_certificates().map(|cert| (Position::Ca, sha256(cert.subject_public_key_info().as_ref()))));
+        // A trust anchor keeps only the SEQUENCE's contents.
+        chain.push((Position::Ca, sha256(&der_sequence(path.anchor().subject_public_key_info.as_ref()))));
+        Some(chain)
+    }
+
+    /// The certificates the server sent, when there's no path to a Mozilla root.
+    fn presented(end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>]) -> Vec<(Position, [u8; 32])> {
+        let spki = |cert: &CertificateDer<'_>| webpki::EndEntityCert::try_from(cert).ok().map(|c| sha256(c.subject_public_key_info().as_ref()));
+        let leaf = spki(end_entity).map(|digest| (Position::Leaf, digest));
+        leaf.into_iter().chain(intermediates.iter().filter_map(spki).map(|digest| (Position::Ca, digest))).collect()
+    }
+
+    fn check(&self, set: &PinSet, host: &str, end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>], now: UnixTime, trusted: bool) -> Result<(), ()> {
+        let path = self.path(end_entity, intermediates, now);
+        match (trusted, path) {
+            (true, Some(chain)) => set.matches(&chain).then_some(()).ok_or(()),
+            (true, None) => set.matches(&Self::presented(end_entity, intermediates)).then_some(()).ok_or(()),
+            // The usual verifier refused a chain Mozilla's roots trust. With the platform verifier
+            // on Android that's the network security config's own pin check (it says only "not
+            // trusted"): if the chain has no pinned key, that's why.
+            (false, Some(chain)) if !set.matches(&chain) => {
+                log::debug!("twinui-http: {host}: a publicly trusted chain refused, without a pinned key");
+                Err(())
+            }
+            (false, _) => Ok(()),
+        }
+    }
+}
+
+impl ServerCertVerifier for Pinning {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        server_name: &ServerName<'_>,
+        ocsp_response: &[u8],
+        now: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
+        let verdict = self.inner.verify_server_cert(end_entity, intermediates, server_name, ocsp_response, now);
+        let ServerName::DnsName(name) = server_name else { return verdict };
+        let Some(set) = pins::for_host(name.as_ref()) else { return verdict };
+        match self.check(&set, name.as_ref(), end_entity, intermediates, now, verdict.is_ok()) {
+            Ok(()) => verdict,
+            Err(()) => Err(Self::refuse(name.as_ref())),
+        }
+    }
+
+    fn verify_tls12_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.inner.verify_tls12_signature(message, cert, dss)
+    }
+
+    fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.inner.verify_tls13_signature(message, cert, dss)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.inner.supported_verify_schemes()
+    }
+}
+
+fn sha256(bytes: &[u8]) -> [u8; 32] {
+    let digest = ring::digest::digest(&ring::digest::SHA256, bytes);
+    digest.as_ref().try_into().expect("SHA-256 is 32 bytes")
+}
+
+/// `contents` as a DER SEQUENCE.
+fn der_sequence(contents: &[u8]) -> Vec<u8> {
+    let length = contents.len();
+    let mut out = vec![0x30];
+    match length {
+        0..0x80 => out.push(length as u8),
+        0x80..0x100 => out.extend([0x81, length as u8]),
+        _ => out.extend([0x82, (length >> 8) as u8, length as u8]),
+    }
+    out.extend_from_slice(contents);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::{Read, Write};
     use std::net::TcpListener;
 
     /// A one-request server on localhost: answers `reply` and hands back what it was sent.
@@ -164,5 +411,132 @@ mod tests {
         let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let error = blocking(&Request::get(&format!("http://127.0.0.1:{port}"))).unwrap_err();
         assert!(matches!(error, HttpError::Unreachable { .. }), "{error:?}");
+    }
+
+    mod pins {
+        //! The pins as the Rust client holds a handshake to them: the usual verifier stands in
+        //! (trusting or not), and the chain is a test CA and its leaf, with their keys' pins as
+        //! `openssl … | openssl dgst -sha256 -binary | base64` prints them.
+
+        use super::super::*;
+        use crate::pins::{PinScope, PinSet, install_http_pins};
+        use std::sync::PoisonError;
+
+        const CA: &[u8] = include_bytes!("testdata/ca.der");
+        const LEAF: &[u8] = include_bytes!("testdata/leaf.der");
+        const CA_PIN: &str = "c8N+ZBjA1mwrJ8ZcuLxCQV/sSZYVu1L8XXM5n1E3CRc=";
+        const LEAF_PIN: &str = "LLbTY5gQYpqSoYxrGzNkQB0a7HSTRhv40KJ2M/V+yXg=";
+        const WRONG: [&str; 2] = ["A6vO/4y6Y6wKGeErpdSN6BWxiTqFrQOkLHv9NfklLDM=", "HVCDlMydl6PTGjP/TAjUIgmVqPODZBjPLiVkI4M85pc="];
+
+        /// The usual verifier, with a fixed verdict.
+        #[derive(Debug)]
+        struct Says(bool);
+
+        impl ServerCertVerifier for Says {
+            fn verify_server_cert(&self, _: &CertificateDer<'_>, _: &[CertificateDer<'_>], _: &ServerName<'_>, _: &[u8], _: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
+                if self.0 { Ok(ServerCertVerified::assertion()) } else { Err(rustls::Error::InvalidCertificate(CertificateError::UnknownIssuer)) }
+            }
+            fn verify_tls12_signature(&self, _: &[u8], _: &CertificateDer<'_>, _: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+                unreachable!()
+            }
+            fn verify_tls13_signature(&self, _: &[u8], _: &CertificateDer<'_>, _: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+                unreachable!()
+            }
+            fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+                Vec::new()
+            }
+        }
+
+        fn pin(pins: &[&str], scope: PinScope, expires: &str) {
+            let pins = pins.iter().map(|p| p.to_string()).collect();
+            install_http_pins(vec![PinSet { domain: "pinned.test".into(), include_subdomains: false, pins, scope, expires: expires.into() }]);
+        }
+
+        fn handshake(trusted: bool, host: &str) -> Result<ServerCertVerified, rustls::Error> {
+            let verifier = Pinning { inner: Arc::new(Says(trusted)), algorithms: rustls::crypto::ring::default_provider().signature_verification_algorithms };
+            let name = ServerName::try_from(host.to_owned()).unwrap();
+            verifier.verify_server_cert(&CertificateDer::from(LEAF), &[CertificateDer::from(CA)], &name, &[], UnixTime::now())
+        }
+
+        #[test]
+        fn a_pinned_key_anywhere_in_the_chain_passes() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            pin(&[WRONG[0], CA_PIN], PinScope::Chain, "");
+            assert!(handshake(true, "pinned.test").is_ok());
+            pin(&[LEAF_PIN, WRONG[0]], PinScope::Chain, "");
+            assert!(handshake(true, "pinned.test").is_ok());
+            pin(&[CA_PIN, WRONG[0]], PinScope::Ca, "");
+            assert!(handshake(true, "pinned.test").is_ok());
+            install_http_pins(Vec::new());
+        }
+
+        #[test]
+        fn a_chain_without_a_pinned_key_is_a_pinning_error() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            pin(&WRONG, PinScope::Chain, "");
+            let refused = handshake(true, "pinned.test").unwrap_err();
+            assert!(pin_mismatch(&refused).is_some(), "{refused:?}");
+            // As it reaches the request: rustls's error inside the handshake's io::Error.
+            let error = error(ureq::Error::Io(std::io::Error::new(ErrorKind::InvalidData, refused)));
+            assert_eq!(error, HttpError::Pinning { message: "no key in pinned.test's certificate chain is one it's pinned to".into() });
+            // A CA's key pinned as the leaf's doesn't count.
+            pin(&[CA_PIN, WRONG[0]], PinScope::Leaf, "");
+            assert!(handshake(true, "pinned.test").is_err());
+            install_http_pins(Vec::new());
+        }
+
+        #[test]
+        fn other_hosts_and_expired_pins_are_not_held_to_them() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            pin(&WRONG, PinScope::Chain, "");
+            assert!(handshake(true, "other.test").is_ok());
+            pin(&WRONG, PinScope::Chain, "2020-01-01");
+            assert!(handshake(true, "pinned.test").is_ok());
+            install_http_pins(Vec::new());
+        }
+
+        #[test]
+        fn an_untrusted_chain_stays_a_tls_error() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            // Pinned or not: the test CA isn't one of Mozilla's, so this isn't the platform's pin check.
+            for pins in [[CA_PIN, WRONG[0]], WRONG] {
+                pin(&pins, PinScope::Chain, "");
+                let refused = handshake(false, "pinned.test").unwrap_err();
+                assert_eq!(refused, rustls::Error::InvalidCertificate(CertificateError::UnknownIssuer));
+                let error = error(ureq::Error::Io(std::io::Error::new(ErrorKind::InvalidData, refused)));
+                assert!(matches!(error, HttpError::Tls { .. }), "{error:?}");
+            }
+            install_http_pins(Vec::new());
+        }
+
+        #[test]
+        fn a_trust_anchors_key_hashes_as_its_certificates() {
+            // A trust anchor keeps its key without the SEQUENCE around it.
+            let ca = CertificateDer::from(CA);
+            let anchor = webpki::anchor_from_trusted_cert(&ca).unwrap();
+            assert_eq!(crate::pins::base64(&sha256(&der_sequence(anchor.subject_public_key_info.as_ref()))), CA_PIN);
+            let long = vec![0; 300];
+            assert_eq!(der_sequence(&long)[..4], [0x30, 0x82, 0x01, 0x2c]);
+        }
+
+        /// The real thing: jsonplaceholder (Google Trust Services, through Cloudflare) with its
+        /// roots pinned, then with wrong pins. Needs the internet.
+        #[test]
+        #[ignore]
+        fn a_real_host_with_right_and_wrong_pins() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            let host = "jsonplaceholder.typicode.com";
+            let set = |pins: &[&str]| PinSet { domain: host.into(), include_subdomains: false, pins: pins.iter().map(|p| p.to_string()).collect(), scope: PinScope::Ca, expires: String::new() };
+            // GTS Root R4, GTS Root R1, ISRG Root X1.
+            install_http_pins(vec![set(&["mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=", "hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=", "C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M="])]);
+            let url = format!("https://{host}/posts/1");
+            // Not kept in the pool, so the next request shakes hands again.
+            let once = || Request::get(&url).header("Connection", "close");
+            assert_eq!(blocking(&once()).unwrap().status, 200);
+            install_http_pins(vec![set(&WRONG)]);
+            let error = blocking(&once()).unwrap_err();
+            assert!(matches!(error, HttpError::Pinning { .. }), "{error:?}");
+            install_http_pins(Vec::new());
+        }
     }
 }
