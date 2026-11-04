@@ -128,16 +128,13 @@ struct HomeScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if store.hasProfile {
                             Text(translate(key: "home:caringFor"))
-                                .font(Tokens.caption)
                                 .foregroundStyle(Tokens.textSecondary)
-                                .fontWeight(.semibold)
-                                .tracking(0.8)
+                                .twinFont(Tokens.caption, weight: .semibold, tracking: 0.8)
                                 .textCase(.uppercase)
                         }
                         Text(store.title)
-                            .font(Tokens.headline)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.headlineTracking)
+                            .twinFont(Tokens.headline)
                             .lineLimit(1)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -156,16 +153,15 @@ struct HomeScreen: View {
                     HomePart5(store: store)
                     Color.clear.frame(height: 16)
                 }
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 8) {
                         Image(systemName: "gearshape")
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.textSecondary)
                             .accessibilityHidden(true)
                         Text(translate(key: "home:settingsLink"))
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.right")
                             .font(.system(size: 16))
@@ -175,7 +171,7 @@ struct HomeScreen: View {
                 }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.openSettings() }
@@ -202,21 +198,20 @@ private struct HomePart1: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             if !store.exprPhotoIsEmpty {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: nil)
                         .accessibilityIdentifier("home-photo")
                 }
                     .padding(0)
                     .frame(width: 56, height: 56)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.clear, lineWidth: 0))
                     .contentShape(RoundedRectangle(cornerRadius: 9999))
                     .onTapGesture { store.model.openProfile() }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
             }
             if store.exprPhotoIsEmpty {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Image(systemName: "person.fill")
                         .font(.system(size: 28))
                         .foregroundStyle(Tokens.textSecondary)
@@ -231,7 +226,7 @@ private struct HomePart1: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
             }
-            VStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .center, spacing: 0) {
                 Image(systemName: "pencil")
                     .font(.system(size: 10))
                     .foregroundStyle(Tokens.onPrimary)
@@ -251,9 +246,9 @@ private struct HomePart2: View {
     var store: HomeStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 28))
                         .foregroundStyle(Tokens.onPrimary)
@@ -261,17 +256,14 @@ private struct HomePart2: View {
                 }
                     .padding(0)
                     .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhiteA20))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.buttonTitle)
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     Text(store.buttonSubtitle)
-                        .font(Tokens.caption)
                         .foregroundStyle(Tokens.onPrimarySoft)
-                        .tracking(Tokens.captionTracking)
+                        .twinFont(Tokens.caption)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
@@ -289,7 +281,6 @@ private struct HomePart2: View {
                 }
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.clear, lineWidth: 1))
             .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
             .contentShape(RoundedRectangle(cornerRadius: 16))
             .onTapGesture { store.model.openEmergency() }
@@ -305,9 +296,9 @@ private struct HomePart3: View {
     var store: HomeStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 28))
                         .foregroundStyle(Tokens.onPrimary)
@@ -315,17 +306,14 @@ private struct HomePart3: View {
                 }
                     .padding(0)
                     .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhiteA20))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.buttonTitle)
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     Text(store.buttonSubtitle)
-                        .font(Tokens.caption)
                         .foregroundStyle(Tokens.onPrimarySoft)
-                        .tracking(Tokens.captionTracking)
+                        .twinFont(Tokens.caption)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
@@ -343,7 +331,6 @@ private struct HomePart3: View {
                 }
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.clear, lineWidth: 1))
             .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
             .contentShape(RoundedRectangle(cornerRadius: 16))
             .onTapGesture { store.model.openEmergency() }
@@ -361,29 +348,26 @@ private struct HomePart4: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .center, spacing: 0) {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Text("📞")
-                        .font(Tokens.emoji)
-                        .tracking(Tokens.emojiTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emoji)
                 }
                     .padding(0)
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 8)
                 Text(translate(key: "home:quickActions.contacts"))
-                    .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
+                    .twinFont(Tokens.bodyBold)
                 Color.clear.frame(height: 4)
                 Text(store.contactsSubtitle)
-                    .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
+                    .twinFont(Tokens.caption)
             }
                 .padding(17)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.openContacts() }
@@ -391,29 +375,26 @@ private struct HomePart4: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("home-contacts")
             VStack(alignment: .center, spacing: 0) {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Text("📍")
-                        .font(Tokens.emoji)
-                        .tracking(Tokens.emojiTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emoji)
                 }
                     .padding(0)
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 8)
                 Text(translate(key: "home:quickActions.places"))
-                    .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
+                    .twinFont(Tokens.bodyBold)
                 Color.clear.frame(height: 4)
                 Text(translate(key: "home:quickActions.placesSubtitle"))
-                    .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
+                    .twinFont(Tokens.caption)
             }
                 .padding(17)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.openPlaces() }
@@ -432,17 +413,14 @@ private struct HomePart5: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 2) {
                 Text(translate(key: "home:emergencyInfo.title"))
-                    .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
+                    .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 2) {
                         Text(translate(key: "home:emergencyInfo.script911"))
-                            .font(Tokens.caption)
                             .foregroundStyle(Tokens.tint)
-                            .fontWeight(.semibold)
-                            .tracking(Tokens.captionTracking)
+                            .twinFont(Tokens.caption, weight: .semibold)
                         Image(systemName: "chevron.right")
                             .font(.system(size: 14))
                             .foregroundStyle(Tokens.tint)
@@ -451,22 +429,18 @@ private struct HomePart5: View {
                 }
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primaryLight, lineWidth: 1))
             }
             if !store.exprInfoIsEmpty {
                 Rectangle().fill(Tokens.border).frame(height: 1)
                 ForEach(Array(store.info.enumerated()), id: \.offset) { _, item in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.label)
-                            .font(Tokens.small)
                             .foregroundStyle(Tokens.textSecondary)
-                            .fontWeight(.bold)
-                            .tracking(0.6)
+                            .twinFont(Tokens.small, weight: .bold, tracking: 0.6)
                             .textCase(.uppercase)
                         Text(item.value)
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                             .lineLimit(2)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -475,7 +449,7 @@ private struct HomePart5: View {
         }
             .padding(17)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 12))
             .onTapGesture { store.model.openReadout() }

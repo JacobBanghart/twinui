@@ -18,77 +18,74 @@ radius_xl = 16
 radius_sm = 4
 round = 9999
 
+# The raw values: nijii's spec/design-tokens.json palette. Only theme.toml names these; views
+# name the roles below (decisions D11g).
+[palette]
+white = "#FFFFFF"
+black = "#000000"
+gray = "#808080"
+purple = { 50 = "#F3F0F9", 100 = "#E1D9F0", 200 = "#CDC0E5", 300 = "#B8A6DA", 600 = "#8A6EBF", 700 = "#785AB0", 800 = "#5C4193", 900 = "#3F2875" }
+gold = { 100 = "#E3D895", 300 = "#CFBC5F" }
+neutral = { 50 = "#FAFAFA", 100 = "#F5F5F5", 200 = "#E5E5E5", 300 = "#D4D4D4", 400 = "#A3A3A3", 500 = "#737373", 600 = "#525252", 700 = "#404040", 800 = "#262626", 900 = "#171717", 950 = "#0A0A0A" }
+red = { 500 = "#EF4444", 700 = "#B91C1C" }
+amber = { 500 = "#F59E0B" }
+green = { 500 = "#22C55E" }
+
+# Roles: what each color is for. twinui's core roles first (a Card's fill and edge, Text's color,
+# Material's color scheme and iOS's tint are made from them), then nijii's own.
 [colors]
-text = { light = "#171717", dark = "#FAFAFA" }
-text_secondary = { light = "#525252", dark = "#A3A3A3" }
-background = { light = "#FFFFFF", dark = "#0A0A0A" }
-card = { light = "#FFFFFF", dark = "#171717" }
-border = { light = "#E5E5E5", dark = "#262626" }
-primary_light = { light = "#E1D9F0", dark = "#3F2875" }
-tint = { light = "#785AB0", dark = "#B8A6DA" }
-on_primary = "#FFFFFF"
-on_primary_soft = "#CCFFFFFF"
-on_primary_faint = "#B3FFFFFF"
-on_primary_wash = "#33FFFFFF"
-emergency_idle = "#EF4444"
-emergency_active = "#B91C1C"
-error = "#EF4444"
+background = { light = "white", dark = "neutral.950" }
+surface = { light = "white", dark = "neutral.900" }
+text = { light = "neutral.900", dark = "neutral.50" }
+text_secondary = { light = "neutral.600", dark = "neutral.400" }
+border = { light = "neutral.200", dark = "neutral.800" }
+primary = { light = "purple.900", dark = "purple.300" }
+on_primary = "white"
+error = { light = "red.500", on = "on_primary" }
+# nijii's own.
+surface_variant = { light = "neutral.50", dark = "neutral.800" }
+primary_light = { light = "purple.100", dark = "purple.900" }
+tint = { light = "purple.700", dark = "purple.300" }
+# Icons, hints and the chosen category on the places and emergency screens.
+accent = "purple.600"
+# The emergency's countdown card while there's time.
+timer = { light = "purple.700", on = "on_primary" }
+on_primary_soft = "white@80%"
+on_primary_faint = "white@70%"
+on_primary_75 = "white@75%"
+on_primary_90 = "white@90%"
+on_primary_25 = "white@25%"
+emergency_idle = "red.500"
+emergency_active = "red.700"
 clear = "#00000000"
 # What dims the screen under the emergency's dialogs (design tokens' overlay).
-overlay = { light = "#66000000", dark = "#99000000" }
-primary = { light = "#3F2875", dark = "#B8A6DA" }
-success = "#22C55E"
-text_disabled = { light = "#A3A3A3", dark = "#525252" }
-input_background = { light = "#FFFFFF", dark = "#171717" }
-input_border = { light = "#D4D4D4", dark = "#404040" }
-input_placeholder = { light = "#A3A3A3", dark = "#737373" }
-surface = { light = "#FAFAFA", dark = "#262626" }
-icon = { light = "#737373", dark = "#A3A3A3" }
-# The switch's knob: the light background in both modes.
-knob = "#FFFFFF"
-# The emergency screen: nijii's primary and neutral scales, washes of white on the timer card.
-primary_50 = { light = "#F3F0F9", dark = "#3F2875" }
-primary_300 = "#B8A6DA"
-primary_600 = "#8A6EBF"
-primary_700 = "#785AB0"
-step_number_bg = { light = "#E5E5E5", dark = "#404040" }
-step_number = { light = "#525252", dark = "#D4D4D4" }
-urgent_wash = "#18EF4444"
-on_primary_75 = "#BFFFFFFF"
-on_primary_90 = "#E6FFFFFF"
-on_primary_25 = "#40FFFFFF"
-direction_bg = "#E3D895"
-direction_border = "#CFBC5F"
-direction_text = "#5C4193"
-tips_bg = { light = "#F3F0F9", dark = "#603F2875" }
-tips_border = { light = "#E1D9F0", dark = "#785AB0" }
-tips_title = { light = "#5C4193", dark = "#CDC0E5" }
-tips_text = { light = "#785AB0", dark = "#B8A6DA" }
-wearing_bg = { light = "#FAFAFA", dark = "#262626" }
-success_wash = "#2022C55E"
-# Readout: the amber notes, the Silver Alert card, the info rows' rule.
-warning = "#F59E0B"
-warning_wash = "#15F59E0B"
-warning_border = "#40F59E0B"
-warning_text = { light = "#404040", dark = "#E3D895" }
-silver_bg = { light = "#E3D895", dark = "#3F2875" }
-silver_border = { light = "#CFBC5F", dark = "#785AB0" }
-silver_title = { light = "#3F2875", dark = "#E3D895" }
-silver_text = { light = "#404040", dark = "#D4D4D4" }
-rule = "#26808080"
-# Places: the category icon's tile, the risk badges.
-category_tile = "#158A6EBF"
-risk_high_wash = "#1AEF4444"
-risk_high_border = "#55EF4444"
-risk_medium_wash = "#1AF59E0B"
-risk_medium_border = "#55F59E0B"
-risk_low_wash = "#1A22C55E"
-risk_low_border = "#5522C55E"
+overlay = { light = "black@40%", dark = "black@60%" }
+success = "green.500"
+warning = "amber.500"
+text_disabled = { light = "neutral.400", dark = "neutral.600" }
+input_background = { light = "white", dark = "neutral.900" }
+input_border = { light = "neutral.300", dark = "neutral.700" }
+input_placeholder = { light = "neutral.400", dark = "neutral.500" }
+icon = { light = "neutral.500", dark = "neutral.400" }
+# A checked emergency step.
+step_done = { light = "purple.50", dark = "purple.900" }
+step_number_bg = { light = "neutral.200", dark = "neutral.700" }
+step_number = { light = "neutral.600", dark = "neutral.300" }
+tips_bg = { light = "purple.50", dark = "purple.900@37.6%" }
+tips_border = { light = "purple.100", dark = "purple.700" }
+tips_title = { light = "purple.800", dark = "purple.200" }
+tips_text = { light = "purple.700", dark = "purple.300" }
+# Readout: the amber notes, the Silver Alert card.
+warning_text = { light = "neutral.700", dark = "gold.100" }
+silver_bg = { light = "gold.100", dark = "purple.900" }
+silver_border = { light = "gold.300", dark = "purple.700" }
+silver_title = { light = "purple.900", dark = "gold.100" }
+silver_text = { light = "neutral.700", dark = "neutral.300" }
 # Appearance's subtitle: text_secondary at 70%.
-text_secondary_dim = { light = "#B3525252", dark = "#B3A3A3A3" }
+text_secondary_dim = { light = "neutral.600@70%", dark = "neutral.400@70%" }
 # Onboarding's feature rows and theme choices: neutral 100, a white wash in dark mode.
-feature_bg = { light = "#F5F5F5", dark = "#14FFFFFF" }
-option_bg = { light = "#F5F5F5", dark = "#1AFFFFFF" }
+feature_bg = { light = "neutral.100", dark = "white@7.8%" }
+option_bg = { light = "neutral.100", dark = "white@10%" }
 
 [text]
 # nijii's spec/design-tokens.json typography, with its letter spacing.
@@ -121,7 +118,8 @@ note = { size = 14, line = 24 }
 info = { size = 14, line = 22 }
 # The forms' inputs: body text on a 20 line.
 field = { size = 16, line = 20 }
-countdown = { size = 60, line = 72, weight = "bold", tracking = 2 }
+# The countdown grows with the user's text size to 1.3 times, no more: it has to fit its card.
+countdown = { size = 60, line = 72, weight = "bold", tracking = 2, max_scale = 1.3 }
 action = { size = 18, line = 24, weight = "semibold" }
 step_text = { size = 16, line = 20 }
 tips = { size = 16, line = 24 }
@@ -133,33 +131,28 @@ badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }
 
 # What a TextField that doesn't say gets: nijii's FormTextInput (44 tall where a field says so;
 # the text areas grow from 80).
-[field]
+[defaults.TextField]
 style = "field"
-color = "text"
 placeholder_color = "input_placeholder"
-background = "card"
+background = "surface"
 border = "border"
 radius = "radius_md"
 padding_x = "md"
 
-# What an element gets when the view doesn't say: nijii's surfaces are the card color with the
-# border color around them, at radius lg; its columns stack flush; its text is body.
+# What an element gets when the view doesn't say. A Card is already the surface color with the
+# border color around it (twinui's roles); nijii's are at radius lg. Its columns stack flush.
+# Its text is body, the `text` role (also twinui's).
 [defaults.Card]
-background = "card"
-border = "border"
 radius = "radius_lg"
 
 [defaults.Column]
 spacing = 0
 
-[defaults.Text]
-style = "body"
-
-# Looks: what an element written `look: name` gets, unless it says otherwise.
+# Looks: what an element written `look: name` gets, unless it says otherwise; with several
+# (`look: [panel, tips]`), the later wins.
 # A transparent tap target (a back chevron, a text link).
 [look.tap]
 background = "clear"
-border = "clear"
 radius = 0
 padding = 0
 rigid = true
@@ -174,7 +167,7 @@ dismiss_outside = false
 
 [look.dialog_card]
 radius = "radius_xl"
-border = "card"
+background = "surface"
 padding = "xl"
 spacing = "md"
 align = "center"
@@ -193,7 +186,6 @@ align = "center"
 radius = "radius_md"
 padding_x = "lg"
 padding_y = "md"
-spacing = 0
 align = "center"
 
 # The emergency's countdown card (its color says whether time's up).
@@ -209,12 +201,15 @@ align = "center"
 shadow = 2
 padding_x = "xl"
 padding_y = "lg"
-spacing = 0
 
 # A bordered tile 12 inside: a checklist step, the smaller action buttons.
 [look.tile]
 padding = 13
-spacing = 0
+
+# A checked step.
+[look.step_done]
+background = "step_done"
+border = "purple.300"
 
 # A step's number in a 32 circle.
 [look.badge]
@@ -222,7 +217,94 @@ size = 32
 radius = "round"
 padding = 0
 
+# An urgent step's badge: a wash of the error color inside its 1.5 point ring.
+[look.urgent]
+background = "red.500@9.4%"
+border = "error"
+border_width = 1.5
+
 # A bordered panel: 16 inside the 1 point border.
 [look.panel]
 padding = 17
 spacing = "sm"
+
+# The emergency's tips and the readout's Silver Alert card: panels in their own colors.
+[look.tips]
+background = "tips_bg"
+border = "tips_border"
+
+[look.silver]
+background = "silver_bg"
+border = "silver_border"
+
+# The emergency's "head this way" card.
+[look.direction]
+background = "gold.100"
+border = "gold.300"
+padding = "md"
+
+[look.direction_text]
+style = "body_bold"
+color = "purple.800"
+
+# The found badge: green at 12.5% in a 72 circle.
+[look.found]
+size = 72
+radius = "round"
+background = "green.500@12.5%"
+padding = 0
+
+# Home's emergency button: its icon on a white wash.
+[look.on_primary_circle]
+size = 44
+radius = "round"
+background = "white@20%"
+padding = 0
+
+# The form switch's knob.
+[look.knob]
+size = 24
+radius = "round"
+background = "white"
+padding = 0
+
+# Places: a category's icon tile, the risk badges, the water warning, a place's address.
+[look.category_tile]
+size = 28
+radius = "radius_md"
+background = "purple.600@8.2%"
+padding = 0
+
+[look.risk_high]
+radius = "radius_sm"
+background = "red.500@10%"
+border = "red.500@33.3%"
+
+[look.risk_medium]
+radius = "radius_sm"
+background = "amber.500@10%"
+border = "amber.500@33.3%"
+
+[look.risk_low]
+radius = "radius_sm"
+background = "green.500@10%"
+border = "green.500@33.3%"
+
+[look.warning_banner]
+radius = "radius_md"
+background = "amber.500@8.2%"
+padding = 10
+
+[look.address]
+style = "caption"
+color = "purple.700"
+lines = 1
+
+# Readout: the amber note, the info rows' rule.
+[look.warning_note]
+background = "amber.500@8.2%"
+border = "amber.500@25%"
+padding = "md"
+
+[look.rule]
+color = "gray@15%"

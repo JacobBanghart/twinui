@@ -3,6 +3,9 @@
 import SwiftUI
 import UIKit
 
-/// The app's theme.toml: colors follow the system's light or dark mode.
+/// The app's theme.toml: colors follow the system's light or dark mode; text styles follow
+/// Dynamic Type (each relative to the UIKit style nearest its size), up to their max_scale.
 enum Tokens {
+    /// The accent: native controls, alerts and links wear the theme's primary.
+    static let tint: Color? = nil
 }

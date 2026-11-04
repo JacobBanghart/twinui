@@ -126,13 +126,13 @@ twinui::screen! {
     component ThemeOption(symbol, name, tag, chosen, tap) {
         if chosen {
             Card(action: tap, id: tag, background: primary_light, border: tint, border_width: 2, padding_x: 0,
-                 padding_y: lg, spacing: 0, align: center) {
+                 padding_y: lg, align: center) {
                 Text(symbol, style: emoji_large)
                 Spacer(size: xs)
                 Text(name, style: option, color: tint, weight: semibold)
             }
         } else {
-            Card(action: tap, id: tag, background: clear, border_width: 2, padding_x: 0, padding_y: lg, spacing: 0,
+            Card(action: tap, id: tag, background: clear, border_width: 2, padding_x: 0, padding_y: lg,
                  align: center) {
                 Text(symbol, style: emoji_large)
                 Spacer(size: xs)
@@ -145,11 +145,11 @@ twinui::screen! {
     component LanguageOption(name, tag, chosen, tap) {
         if chosen {
             Card(action: tap, id: tag, background: primary_light, border: tint, border_width: 2, padding_x: 0,
-                 padding_y: lg, spacing: 0, align: center) {
+                 padding_y: lg, align: center) {
                 Text(name, style: option, color: tint, weight: semibold)
             }
         } else {
-            Card(action: tap, id: tag, background: clear, border_width: 2, padding_x: 0, padding_y: lg, spacing: 0,
+            Card(action: tap, id: tag, background: clear, border_width: 2, padding_x: 0, padding_y: lg,
                  align: center) {
                 Text(name, style: option, color: text)
             }
@@ -161,7 +161,7 @@ twinui::screen! {
             ScreenHeader(heading: t("settings:screenTitle"), tag: "settings-title", back_tag: "settings-back")
             Scroll(spacing: 0, padding: xl, background: background) {
                 // AppCard: lg inside its 1 dp border (17 here), md below it.
-                Card(padding: 17, spacing: 0) {
+                Card(padding: 17) {
                     SectionHeader(symbol: "paintbrush.fill", symbol_color: text, heading: t("settings:sections.appearance.title"))
                     Text(t("settings:sections.appearance.description"), color: text_secondary)
                     Spacer(size: lg)
@@ -175,12 +175,11 @@ twinui::screen! {
                     }
                 }
                 Spacer(size: 28)
-                Card(padding: 17, spacing: 0) {
+                Card(padding: 17) {
                     SectionHeader(symbol: "trash.fill", symbol_color: error, heading: t("settings:sections.deleteAccount.title"))
                     Text(t("settings:sections.deleteAccount.description"), color: text_secondary)
                     Spacer(size: lg)
-                    Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error,
-                         border: error, padding_x: 20, padding_y: 14, spacing: 0, dimmed: deleting) {
+                    Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error, padding_x: 20, padding_y: 14, dimmed: deleting) {
                         Row(spacing: sm, justify: center) {
                             Icon("trash.fill", size: 18, color: on_primary, decorative: true)
                             Text(delete_words, style: body_bold, color: on_primary)
@@ -189,7 +188,7 @@ twinui::screen! {
                 }
                 if dev_mode {
                     Spacer(size: 28)
-                    Card(padding: 17, spacing: 0) {
+                    Card(padding: 17) {
                         SectionHeader(symbol: "wrench.fill", symbol_color: text, heading: t("settings:sections.devTools.title"))
                         Text(t("settings:sections.devTools.description"), color: text_secondary)
                         Spacer(size: lg)
@@ -203,7 +202,7 @@ twinui::screen! {
                     }
                 }
                 Spacer(size: 28)
-                Card(padding: 17, spacing: 0) {
+                Card(padding: 17) {
                     Text(t("settings:sections.about.title"), style: subtitle, color: text)
                     ListItem(label: t("settings:sections.about.app"), value: app_name)
                     TappableListItem(label: t("settings:sections.about.version"), value: version, tag: "settings-version",

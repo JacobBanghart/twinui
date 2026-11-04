@@ -80,14 +80,12 @@ struct AppearanceScreen: View {
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(translate(key: "onboarding:appearance.title"))
-                        .font(Tokens.title)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.titleTracking)
+                        .twinFont(Tokens.title)
                     Color.clear.frame(height: 8)
                     Text(translate(key: "onboarding:appearance.subtitle"))
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.textSecondaryDim)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body)
                     Color.clear.frame(height: 32)
                     AppearancePart2(store: store)
                     Color.clear.frame(height: 20)
@@ -99,14 +97,12 @@ struct AppearanceScreen: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "onboarding:appearance.skip"))
-                        .font(Tokens.body)
                         .foregroundStyle(Tokens.textDisabled)
-                        .tracking(Tokens.bodyTracking)
+                        .twinFont(Tokens.body)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 0))
                     .onTapGesture { store.model.skip() }
                     .accessibilityElement(children: .combine)
@@ -114,14 +110,12 @@ struct AppearanceScreen: View {
                     .accessibilityIdentifier("onboarding-appearance-skip")
                 VStack(alignment: .center, spacing: 0) {
                     Text(translate(key: "onboarding:appearance.continue"))
-                        .font(Tokens.button)
                         .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.buttonTracking)
+                        .twinFont(Tokens.button)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.save() }
                     .accessibilityElement(children: .combine)
@@ -142,7 +136,7 @@ private struct AppearancePart1: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .center, spacing: 0) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 20))
                     .foregroundStyle(Tokens.tint)
@@ -151,40 +145,35 @@ private struct AppearancePart1: View {
                 .padding(0)
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.back() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
             HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
                     .padding(0)
                     .frame(width: 8, height: 8)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
                     .padding(0)
                     .frame(width: 8, height: 8)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
                     .padding(0)
                     .frame(width: 24, height: 8)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.primary, lineWidth: 1))
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
                     .padding(0)
                     .frame(width: 8, height: 8)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
             }
                 .frame(maxWidth: .infinity)
             Color.clear.frame(width: 44)
@@ -201,12 +190,11 @@ private struct AppearancePart2: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translate(key: "onboarding:appearance.heightLabel"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     TextField("", text: Binding(get: { store.height }, set: { store.model.setHeight(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.heightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
-                        .font(Tokens.inputSmall)
+                        .twinFont(Tokens.inputSmall)
                         .foregroundStyle(Tokens.text)
                         .keyboardType(.numberPad)
                         .onChange(of: store.height) { store.model.formatHeight() }
@@ -219,12 +207,11 @@ private struct AppearancePart2: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translate(key: "onboarding:appearance.weightLabel"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     TextField("", text: Binding(get: { store.weight }, set: { store.model.setWeight(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.weightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
-                        .font(Tokens.inputSmall)
+                        .twinFont(Tokens.inputSmall)
                         .foregroundStyle(Tokens.text)
                         .keyboardType(.numberPad)
                         .onChange(of: store.weight) { store.model.formatWeight() }
@@ -239,12 +226,11 @@ private struct AppearancePart2: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translate(key: "onboarding:appearance.hairLabel"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     TextField("", text: Binding(get: { store.hair }, set: { store.model.setHair(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.hairPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
-                        .font(Tokens.inputSmall)
+                        .twinFont(Tokens.inputSmall)
                         .foregroundStyle(Tokens.text)
                         .padding(.horizontal, 16)
                         .frame(height: 48)
@@ -255,12 +241,11 @@ private struct AppearancePart2: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translate(key: "onboarding:appearance.eyeLabel"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                     TextField("", text: Binding(get: { store.eyes }, set: { store.model.setEyes(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.eyePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
-                        .font(Tokens.inputSmall)
+                        .twinFont(Tokens.inputSmall)
                         .foregroundStyle(Tokens.text)
                         .padding(.horizontal, 16)
                         .frame(height: 48)
@@ -272,12 +257,11 @@ private struct AppearancePart2: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(translate(key: "onboarding:appearance.marksLabel"))
-                    .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
+                    .twinFont(Tokens.bodyBold)
                 TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), prompt: Text(translate(key: "onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
-                    .font(Tokens.inputSmall)
+                    .twinFont(Tokens.inputSmall)
                     .foregroundStyle(Tokens.text)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)

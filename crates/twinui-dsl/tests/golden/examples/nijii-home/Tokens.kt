@@ -4,6 +4,8 @@
 package dev.twinui.nijiihome
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
@@ -43,4 +45,36 @@ object Tokens {
     val small = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), letterSpacing = 0.2.sp)
     val subtitle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, platformStyle = PlatformTextStyle(includeFontPadding = true))
     val title = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.SemiBold)
+
+    /** Material You's wallpaper colors under the theme's ([platform] dynamic_color). */
+    const val DYNAMIC_COLOR = false
+
+    /** The theme's roles as Material's color scheme, over [base] (Material's own, or the wallpaper's). */
+    @Composable
+    fun colorScheme(base: ColorScheme): ColorScheme = base.copy(
+        background = background,
+        onBackground = text,
+        onSurface = text,
+        onSurfaceVariant = textSecondary,
+        outline = border,
+        outlineVariant = border,
+        primary = primary,
+        onPrimary = onPrimary,
+        error = error,
+    )
+
+    /** The theme's type roles as Material's typography, over [base]. */
+    @Composable
+    fun typography(base: Typography): Typography = base.copy(
+        headlineLarge = title,
+        headlineMedium = title,
+        headlineSmall = title,
+        titleLarge = headline,
+        titleMedium = headline,
+        titleSmall = headline,
+        bodyLarge = body,
+        bodyMedium = body,
+        bodySmall = caption,
+        labelSmall = small,
+    )
 }

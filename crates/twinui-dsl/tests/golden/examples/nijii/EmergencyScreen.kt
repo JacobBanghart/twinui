@@ -347,8 +347,8 @@ private fun ColumnScope.EmergencyPart1(store: EmergencyStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("emergency-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.askToLeave() }.padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("emergency-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.askToLeave() }.padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
                     modifier = Modifier,
@@ -375,7 +375,7 @@ private fun ColumnScope.EmergencyPart1(store: EmergencyStore) {
 private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
     if (store.expired) {
         Column(
-            modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(16.dp)).padding(24.dp),
+            modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.error).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -414,7 +414,7 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
         }
     } else {
         Column(
-            modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.primary700).border(1.dp, Tokens.primary700, RoundedCornerShape(16.dp)).padding(24.dp),
+            modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.timer).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -459,7 +459,7 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
 @Composable
 private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
@@ -481,7 +481,7 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
             textStyle = Tokens.field.copy(color = Tokens.text),
             cursorBrush = SolidColor(Tokens.text),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("emergency-wearing-input").clip(RoundedCornerShape(8.dp)).background(Tokens.wearingBg).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("emergency-wearing-input").clip(RoundedCornerShape(8.dp)).background(Tokens.surfaceVariant).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 13.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
                     if (store.wearing.isEmpty()) Text(translate("emergency:wearing.placeholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
@@ -496,8 +496,8 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
         ) {
             Spacer(Modifier.weight(1f))
             Column(
-                modifier = Modifier.testTag("emergency-wearing-dismiss").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.dismissWearing() }.padding(horizontal = 0.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("emergency-wearing-dismiss").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.dismissWearing() }.padding(horizontal = 0.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
                     text = translate("emergency:wearing.dismiss"),
@@ -518,7 +518,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("emergency-found").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.found() }.padding(horizontal = 24.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().testTag("emergency-found").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.found() }.padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -541,7 +541,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
         }
         if (store.expired) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("emergency-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.call() }.padding(horizontal = 24.dp, vertical = 16.dp),
+                modifier = Modifier.fillMaxWidth().testTag("emergency-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.call() }.padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -570,7 +570,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.weight(1f).testTag("emergency-readout").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.readout() }.padding(13.dp),
+                modifier = Modifier.weight(1f).testTag("emergency-readout").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.readout() }.padding(13.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -581,7 +581,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                 )
             }
             Column(
-                modifier = Modifier.weight(1f).testTag("emergency-alert-contacts").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.alertCircle() }.padding(13.dp),
+                modifier = Modifier.weight(1f).testTag("emergency-alert-contacts").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.alertCircle() }.padding(13.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -602,7 +602,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
     store.steps.forEachIndexed { index, step ->
         if (step.checked) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag(store.exprFormatEmergencyStepStepId.getOrElse(index) { "" }).alpha(0.75f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary50).border(1.dp, Tokens.primary300, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(13.dp),
+                modifier = Modifier.fillMaxWidth().testTag(store.exprFormatEmergencyStepStepId.getOrElse(index) { "" }).alpha(0.75f).clip(RoundedCornerShape(12.dp)).background(Tokens.stepDone).border(1.dp, Tokens.palettePurple300, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(13.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -611,7 +611,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                     verticalAlignment = Alignment.Top,
                 ) {
                     Column(
-                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary600).border(1.dp, Tokens.primary600, RoundedCornerShape(9999.dp)).padding(0.dp),
+                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.accent).padding(0.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -643,7 +643,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
         } else {
             if (step.urgent) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().testTag(store.exprFormatEmergencyStepStepId.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(2.dp, Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().testTag(store.exprFormatEmergencyStepStepId.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(2.dp, Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Row(
@@ -652,7 +652,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                         verticalAlignment = Alignment.Top,
                     ) {
                         Column(
-                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.urgentWash).border(1.5.dp, Tokens.error, RoundedCornerShape(9999.dp)).padding(0.dp),
+                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteRed500A94).border(1.5.dp, Tokens.error, RoundedCornerShape(9999.dp)).padding(0.dp),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -679,7 +679,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                                     modifier = Modifier.weight(1f),
                                 )
                                 Column(
-                                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.error).padding(horizontal = 8.dp, vertical = 2.dp),
                                     verticalArrangement = Arrangement.spacedBy(0.dp),
                                 ) {
                                     Text(
@@ -700,7 +700,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                                 Text(
                                     text = step.hint,
                                     style = Tokens.caption,
-                                    color = Tokens.primary600,
+                                    color = Tokens.accent,
                                     fontStyle = FontStyle.Italic,
                                 )
                             }
@@ -709,7 +709,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                 }
             } else {
                 Column(
-                    modifier = Modifier.fillMaxWidth().testTag(store.exprFormatEmergencyStepStepId.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(13.dp),
+                    modifier = Modifier.fillMaxWidth().testTag(store.exprFormatEmergencyStepStepId.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(13.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Row(
@@ -718,7 +718,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                         verticalAlignment = Alignment.Top,
                     ) {
                         Column(
-                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.stepNumberBg).border(1.dp, Tokens.stepNumberBg, RoundedCornerShape(9999.dp)).padding(0.dp),
+                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.stepNumberBg).padding(0.dp),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -747,7 +747,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                                 Text(
                                     text = step.hint,
                                     style = Tokens.caption,
-                                    color = Tokens.primary600,
+                                    color = Tokens.accent,
                                     fontStyle = FontStyle.Italic,
                                 )
                             }
@@ -764,7 +764,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                                 Text(
                                     text = step.places,
                                     style = Tokens.caption,
-                                    color = Tokens.primary600,
+                                    color = Tokens.accent,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -788,13 +788,13 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
         EmergencyPart2(store)
         if (store.exprSelfDirectionIsSome) {
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.directionBg).border(1.dp, Tokens.directionBorder, RoundedCornerShape(12.dp)).padding(12.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.paletteGold100).border(1.dp, Tokens.paletteGold300, RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
                     text = store.directionText,
                     style = Tokens.bodyBold,
-                    color = Tokens.directionText,
+                    color = Tokens.palettePurple800,
                 )
             }
         }
@@ -851,12 +851,12 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
 @Composable
 private fun ColumnScope.EmergencyPart7(store: EmergencyStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(16.dp)).padding(24.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
-            modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.successWash).border(1.dp, Tokens.successWash, RoundedCornerShape(9999.dp)).padding(0.dp),
+            modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteGreen500A125).padding(0.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -882,7 +882,7 @@ private fun ColumnScope.EmergencyPart7(store: EmergencyStore) {
             modifier = Modifier.fillMaxWidth(),
         )
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("emergency-modal-found-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("emergency-modal-found-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -900,7 +900,7 @@ private fun ColumnScope.EmergencyPart7(store: EmergencyStore) {
 @Composable
 private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(16.dp)).padding(24.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -935,7 +935,7 @@ private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
                 )
             }
             Column(
-                modifier = Modifier.weight(1f).testTag("emergency-modal-leave-leave").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.leave() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).testTag("emergency-modal-leave-leave").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.leave() }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -947,7 +947,7 @@ private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
             }
         }
         Column(
-            modifier = Modifier.testTag("emergency-modal-leave-end").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.end() }.padding(horizontal = 0.dp, vertical = 12.dp),
+            modifier = Modifier.testTag("emergency-modal-leave-end").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.end() }.padding(horizontal = 0.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -964,7 +964,7 @@ private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
 @Composable
 private fun ColumnScope.EmergencyPart9(store: EmergencyStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(16.dp)).padding(24.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -984,7 +984,7 @@ private fun ColumnScope.EmergencyPart9(store: EmergencyStore) {
         )
         if (store.exprModalCatchUpExpired) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -996,7 +996,7 @@ private fun ColumnScope.EmergencyPart9(store: EmergencyStore) {
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -1021,7 +1021,7 @@ private fun ColumnScope.EmergencyPart10(store: EmergencyStore) {
             Box(Modifier.fillMaxSize().background(Tokens.overlay).pointerInput(Unit) { detectTapGestures { } }.padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
                 Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.semantics { testTagsAsResourceId = true }) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.card, RoundedCornerShape(16.dp)).padding(24.dp),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -1040,7 +1040,7 @@ private fun ColumnScope.EmergencyPart10(store: EmergencyStore) {
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Column(
-                            modifier = Modifier.fillMaxWidth().testTag("emergency-modal-info-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().testTag("emergency-modal-info-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {

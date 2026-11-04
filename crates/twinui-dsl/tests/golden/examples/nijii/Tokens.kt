@@ -4,6 +4,8 @@
 package com.backtosafety.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
@@ -14,14 +16,10 @@ import androidx.compose.ui.unit.sp
 
 /** The app's theme.toml: colors follow the system's light or dark mode. */
 object Tokens {
+    val accent: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF8A6EBF) else Color(0xFF8A6EBF)
     val background: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF0A0A0A) else Color(0xFFFFFFFF)
     val border: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF262626) else Color(0xFFE5E5E5)
-    val card: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF171717) else Color(0xFFFFFFFF)
-    val categoryTile: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x158A6EBF) else Color(0x158A6EBF)
     val clear: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x00000000) else Color(0x00000000)
-    val directionBg: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFE3D895) else Color(0xFFE3D895)
-    val directionBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFCFBC5F) else Color(0xFFCFBC5F)
-    val directionText: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF5C4193) else Color(0xFF5C4193)
     val emergencyActive: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFB91C1C) else Color(0xFFB91C1C)
     val emergencyIdle: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFEF4444) else Color(0xFFEF4444)
     val error: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFEF4444) else Color(0xFFEF4444)
@@ -30,53 +28,57 @@ object Tokens {
     val inputBackground: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF171717) else Color(0xFFFFFFFF)
     val inputBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF404040) else Color(0xFFD4D4D4)
     val inputPlaceholder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF737373) else Color(0xFFA3A3A3)
-    val knob: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
     val onPrimary: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
     val onPrimary25: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x40FFFFFF) else Color(0x40FFFFFF)
     val onPrimary75: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xBFFFFFFF) else Color(0xBFFFFFFF)
     val onPrimary90: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xE6FFFFFF) else Color(0xE6FFFFFF)
     val onPrimaryFaint: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xB3FFFFFF) else Color(0xB3FFFFFF)
     val onPrimarySoft: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xCCFFFFFF) else Color(0xCCFFFFFF)
-    val onPrimaryWash: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x33FFFFFF) else Color(0x33FFFFFF)
     val optionBg: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1AFFFFFF) else Color(0xFFF5F5F5)
     val overlay: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x99000000) else Color(0x66000000)
+    val paletteAmber500A10: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1AF59E0B) else Color(0x1AF59E0B)
+    val paletteAmber500A25: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x40F59E0B) else Color(0x40F59E0B)
+    val paletteAmber500A333: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x55F59E0B) else Color(0x55F59E0B)
+    val paletteAmber500A82: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x15F59E0B) else Color(0x15F59E0B)
+    val paletteGold100: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFE3D895) else Color(0xFFE3D895)
+    val paletteGold300: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFCFBC5F) else Color(0xFFCFBC5F)
+    val paletteGrayA15: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x26808080) else Color(0x26808080)
+    val paletteGreen500A10: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1A22C55E) else Color(0x1A22C55E)
+    val paletteGreen500A125: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x2022C55E) else Color(0x2022C55E)
+    val paletteGreen500A333: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x5522C55E) else Color(0x5522C55E)
+    val palettePurple300: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFB8A6DA) else Color(0xFFB8A6DA)
+    val palettePurple600A82: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x158A6EBF) else Color(0x158A6EBF)
+    val palettePurple700: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF785AB0) else Color(0xFF785AB0)
+    val palettePurple800: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF5C4193) else Color(0xFF5C4193)
+    val paletteRed500A10: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1AEF4444) else Color(0x1AEF4444)
+    val paletteRed500A333: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x55EF4444) else Color(0x55EF4444)
+    val paletteRed500A94: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x18EF4444) else Color(0x18EF4444)
+    val paletteWhite: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
+    val paletteWhiteA20: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x33FFFFFF) else Color(0x33FFFFFF)
     val primary: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFB8A6DA) else Color(0xFF3F2875)
-    val primary300: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFB8A6DA) else Color(0xFFB8A6DA)
-    val primary50: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF3F2875) else Color(0xFFF3F0F9)
-    val primary600: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF8A6EBF) else Color(0xFF8A6EBF)
-    val primary700: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF785AB0) else Color(0xFF785AB0)
     val primaryLight: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF3F2875) else Color(0xFFE1D9F0)
-    val riskHighBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x55EF4444) else Color(0x55EF4444)
-    val riskHighWash: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1AEF4444) else Color(0x1AEF4444)
-    val riskLowBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x5522C55E) else Color(0x5522C55E)
-    val riskLowWash: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1A22C55E) else Color(0x1A22C55E)
-    val riskMediumBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x55F59E0B) else Color(0x55F59E0B)
-    val riskMediumWash: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1AF59E0B) else Color(0x1AF59E0B)
-    val rule: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x26808080) else Color(0x26808080)
     val silverBg: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF3F2875) else Color(0xFFE3D895)
     val silverBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF785AB0) else Color(0xFFCFBC5F)
     val silverText: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFD4D4D4) else Color(0xFF404040)
     val silverTitle: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFE3D895) else Color(0xFF3F2875)
+    val stepDone: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF3F2875) else Color(0xFFF3F0F9)
     val stepNumber: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFD4D4D4) else Color(0xFF525252)
     val stepNumberBg: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF404040) else Color(0xFFE5E5E5)
     val success: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF22C55E) else Color(0xFF22C55E)
-    val successWash: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x2022C55E) else Color(0x2022C55E)
-    val surface: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF262626) else Color(0xFFFAFAFA)
+    val surface: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF171717) else Color(0xFFFFFFFF)
+    val surfaceVariant: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF262626) else Color(0xFFFAFAFA)
     val text: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFAFAFA) else Color(0xFF171717)
     val textDisabled: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF525252) else Color(0xFFA3A3A3)
     val textSecondary: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFA3A3A3) else Color(0xFF525252)
     val textSecondaryDim: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xB3A3A3A3) else Color(0xB3525252)
+    val timer: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF785AB0) else Color(0xFF785AB0)
     val tint: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFB8A6DA) else Color(0xFF785AB0)
     val tipsBg: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x603F2875) else Color(0xFFF3F0F9)
     val tipsBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF785AB0) else Color(0xFFE1D9F0)
     val tipsText: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFB8A6DA) else Color(0xFF785AB0)
     val tipsTitle: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFCDC0E5) else Color(0xFF5C4193)
-    val urgentWash: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x18EF4444) else Color(0x18EF4444)
     val warning: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFF59E0B) else Color(0xFFF59E0B)
-    val warningBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x40F59E0B) else Color(0x40F59E0B)
     val warningText: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFE3D895) else Color(0xFF404040)
-    val warningWash: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x15F59E0B) else Color(0x15F59E0B)
-    val wearingBg: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF262626) else Color(0xFFFAFAFA)
     val action = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.SemiBold)
     val badge = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
     val body = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
@@ -84,7 +86,7 @@ object Tokens {
     val bodyLarge = TextStyle(fontSize = 18.sp, lineHeight = 28.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     val button = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.SemiBold)
     val caption = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), letterSpacing = 0.1.sp)
-    val countdown = TextStyle(fontSize = 60.sp, lineHeight = 72.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+    val countdown: TextStyle @Composable get() = dev.twinui.runtime.cappedTextStyle(TextStyle(fontSize = 60.sp, lineHeight = 72.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.Bold, letterSpacing = 2.sp), 1.3f)
     val display = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.Bold, letterSpacing = -0.5.sp)
     val emoji = TextStyle(fontSize = 22.sp, lineHeight = 24.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     val emojiLarge = TextStyle(fontSize = 24.sp, lineHeight = 24.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
@@ -106,4 +108,46 @@ object Tokens {
     val tips = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     val title = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.SemiBold)
     val welcomeTitle = TextStyle(fontSize = 36.sp, lineHeight = 44.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.Bold, letterSpacing = -0.5.sp)
+
+    /** Material You's wallpaper colors under the theme's ([platform] dynamic_color). */
+    const val DYNAMIC_COLOR = false
+
+    /** The theme's roles as Material's color scheme, over [base] (Material's own, or the wallpaper's). */
+    @Composable
+    fun colorScheme(base: ColorScheme): ColorScheme = base.copy(
+        background = background,
+        surface = surface,
+        surfaceContainerLowest = surface,
+        surfaceContainerLow = surface,
+        surfaceContainer = surface,
+        surfaceContainerHigh = surface,
+        surfaceContainerHighest = surface,
+        onBackground = text,
+        onSurface = text,
+        onSurfaceVariant = textSecondary,
+        outline = border,
+        outlineVariant = border,
+        primary = primary,
+        onPrimary = onPrimary,
+        error = error,
+        onError = onPrimary,
+    )
+
+    /** The theme's type roles as Material's typography, over [base]. */
+    @Composable
+    fun typography(base: Typography): Typography = base.copy(
+        displayLarge = display,
+        displayMedium = display,
+        displaySmall = display,
+        headlineLarge = title,
+        headlineMedium = title,
+        headlineSmall = title,
+        titleLarge = headline,
+        titleMedium = headline,
+        titleSmall = headline,
+        bodyLarge = body,
+        bodyMedium = body,
+        bodySmall = caption,
+        labelSmall = small,
+    )
 }

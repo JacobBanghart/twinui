@@ -513,7 +513,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 }
                 if *dashed {
                     code.line(format!(".overlay({shape}.strokeBorder({line}, style: StrokeStyle(lineWidth: {}, dash: [6, 6])))", num(*border_width)));
-                } else {
+                } else if *border_width > 0.0 {
                     code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", num(*border_width)));
                 }
                 if let Some(shadow) = shadow {
@@ -650,30 +650,39 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                             code.line(".foregroundStyle(.secondary)");
                         }
                     }
-                    TextStyle::Token(token) => code.line(format!(".font(Tokens.{})", camel(token))),
+                    // A theme style: after the Text's own modifiers, as it's a view's.
+                    TextStyle::Token(_) => {}
                 }
                 if let Some(color) = &options.color {
                     code.line(format!(".foregroundStyle(Tokens.{})", camel(color)));
                 }
-                if let Some(weight) = options.weight {
-                    let weight = match weight {
-                        crate::check::Weight::Regular => "regular",
-                        crate::check::Weight::Medium => "medium",
-                        crate::check::Weight::Semibold => "semibold",
-                        crate::check::Weight::Bold => "bold",
-                    };
-                    code.line(format!(".fontWeight(.{weight})"));
-                }
-                match (options.tracking, style) {
-                    (Some(tracking), _) => code.line(format!(".tracking({})", num(tracking))),
-                    (None, TextStyle::Token(token)) => code.line(format!(".tracking(Tokens.{}Tracking)", camel(token))),
-                    _ => {}
+                let weight = options.weight.map(|weight| match weight {
+                    crate::check::Weight::Regular => "regular",
+                    crate::check::Weight::Medium => "medium",
+                    crate::check::Weight::Semibold => "semibold",
+                    crate::check::Weight::Bold => "bold",
+                });
+                if !matches!(style, TextStyle::Token(_)) {
+                    if let Some(weight) = weight {
+                        code.line(format!(".fontWeight(.{weight})"));
+                    }
+                    if let Some(tracking) = options.tracking {
+                        code.line(format!(".tracking({})", num(tracking)));
+                    }
                 }
                 if options.italic {
                     code.line(".italic()");
                 }
                 if options.strike {
                     code.line(".strikethrough()");
+                }
+                if let TextStyle::Token(token) = style {
+                    // Dynamic Type and the style's line height; the Text's weight and tracking
+                    // in place of the style's.
+                    let mut args = vec![format!("Tokens.{}", camel(token))];
+                    args.extend(weight.map(|w| format!("weight: .{w}")));
+                    args.extend(options.tracking.map(|t| format!("tracking: {}", num(t))));
+                    code.line(format!(".twinFont({})", args.join(", ")));
                 }
                 if options.upper {
                     code.line(".textCase(.uppercase)");
@@ -700,7 +709,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
             code.indent(|code| {
                 code.line(".textFieldStyle(.plain)");
                 if let Some(style) = &look.style {
-                    code.line(format!(".font(Tokens.{})", camel(style)));
+                    code.line(format!(".twinFont(Tokens.{})", camel(style)));
                 }
                 if let Some(color) = &look.color {
                     code.line(format!(".foregroundStyle(Tokens.{})", camel(color)));

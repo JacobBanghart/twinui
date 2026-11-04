@@ -668,7 +668,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             if *dashed {
                 modifier.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.dashedBorder({}.dp, {line}, {shape}))", num(*border_width)));
-            } else {
+            } else if *border_width > 0.0 {
                 modifier.push_str(&format!(".border({}.dp, {line}, {shape})", num(*border_width)));
             }
             if let Some(on_tap) = on_tap {

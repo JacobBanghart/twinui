@@ -169,8 +169,9 @@ fn the_gallery_uses_every_view_hook() {
     assert!(missing.is_empty(), "examples/gallery's views don't use these hooks: {missing:?}");
 }
 
-/// What the attribute scan can't see: theme.toml's `[defaults.X]` and `[look.name]` (merged into
-/// an element before its attributes are read) and Rust expressions (a kind of value, not an
+/// What the attribute scan can't see: theme.toml's `[defaults.X]`, `[look.name]` (merged into an
+/// element before its attributes are read), its palette, roles and platform section (each
+/// changes what Tokens.kt and Tokens.swift hold) and Rust expressions (a kind of value, not an
 /// attribute). The gallery has to use each, and each place an expression goes has to show in
 /// its generated Compose (tests/examples.rs keeps those goldens current), so the gallery's build
 /// compiles the code each emits.
@@ -184,6 +185,15 @@ fn the_gallery_uses_looks_defaults_and_every_place_an_expression_goes() {
         ("a [defaults.Element] in theme.toml", theme.contains("\n[defaults.")),
         ("a [look.name] in theme.toml", theme.contains("\n[look.")),
         ("`look:` on an element", source.contains("look: ")),
+        ("several looks, `look: [a, b]`", source.contains("look: [")),
+        ("a [palette] in theme.toml", theme.contains("\n[palette]")),
+        ("a role naming the palette with an alpha (\"black@40%\")", theme.contains("@")),
+        ("a role's content color, `on = \"role\"`", theme.contains("on = \"")),
+        ("a look naming the palette", theme.split("\n[look.").skip(1).any(|look| look.lines().any(|l| l.contains('.') && l.contains('"')))),
+        ("a text style's `max_scale` (Compose's capped style)", theme.contains("max_scale")),
+        ("a core role (`primary`: Material's color scheme, iOS's tint)", theme.contains("\nprimary =")),
+        ("a core type role (`label`: Material's typography)", theme.contains("\nlabel =")),
+        ("[platform] dynamic_color", theme.contains("\n[platform]")),
     ] {
         if !ok {
             missing.push(what.to_string());

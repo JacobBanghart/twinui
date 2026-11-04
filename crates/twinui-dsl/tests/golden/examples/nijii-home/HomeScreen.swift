@@ -114,16 +114,15 @@ struct HomeScreen: View {
                     HomePart4(store: store)
                     Color.clear.frame(height: 16)
                 }
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 8) {
                         Image(systemName: "gearshape")
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.textSecondary)
                             .accessibilityHidden(true)
                         Text("Settings")
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.right")
                             .font(.system(size: 16))
@@ -161,21 +160,18 @@ private struct HomePart1: View {
             VStack(alignment: .leading, spacing: 2) {
                 if store.hasProfile {
                     Text("Caring for")
-                        .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
-                        .fontWeight(.semibold)
-                        .tracking(0.8)
+                        .twinFont(Tokens.caption, weight: .semibold, tracking: 0.8)
                         .textCase(.uppercase)
                 }
                 Text(store.title)
-                    .font(Tokens.headline)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.headlineTracking)
+                    .twinFont(Tokens.headline)
                     .lineLimit(1)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             ZStack(alignment: .bottomTrailing) {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Image(systemName: "person.fill")
                         .font(.system(size: 28))
                         .foregroundStyle(Tokens.textSecondary)
@@ -189,7 +185,7 @@ private struct HomePart1: View {
                     .onTapGesture { store.model.openProfile() }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Image(systemName: "pencil")
                         .font(.system(size: 10))
                         .foregroundStyle(Tokens.onPrimary)
@@ -211,9 +207,9 @@ private struct HomePart2: View {
 
     var body: some View {
         if store.emergency {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .center, spacing: 0) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 28))
                             .foregroundStyle(Tokens.onPrimary)
@@ -225,13 +221,11 @@ private struct HomePart2: View {
                         .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(store.buttonTitle)
-                            .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.onPrimary)
-                            .tracking(Tokens.bodyBoldTracking)
+                            .twinFont(Tokens.bodyBold)
                         Text(store.buttonSubtitle)
-                            .font(Tokens.caption)
                             .foregroundStyle(Tokens.onPrimarySoft)
-                            .tracking(Tokens.captionTracking)
+                            .twinFont(Tokens.caption)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
@@ -251,9 +245,9 @@ private struct HomePart2: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("home-start-emergency")
         } else {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .center, spacing: 0) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 28))
                             .foregroundStyle(Tokens.onPrimary)
@@ -265,13 +259,11 @@ private struct HomePart2: View {
                         .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(store.buttonTitle)
-                            .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.onPrimary)
-                            .tracking(Tokens.bodyBoldTracking)
+                            .twinFont(Tokens.bodyBold)
                         Text(store.buttonSubtitle)
-                            .font(Tokens.caption)
                             .foregroundStyle(Tokens.onPrimarySoft)
-                            .tracking(Tokens.captionTracking)
+                            .twinFont(Tokens.caption)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
@@ -301,10 +293,10 @@ private struct HomePart3: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .center, spacing: 0) {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Text("📞")
-                        .font(Tokens.emoji)
-                        .tracking(Tokens.emojiTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emoji)
                 }
                     .padding(0)
                     .frame(width: 44, height: 44)
@@ -312,14 +304,12 @@ private struct HomePart3: View {
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 8)
                 Text("Contacts")
-                    .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
+                    .twinFont(Tokens.bodyBold)
                 Color.clear.frame(height: 4)
                 Text(store.contactsSubtitle)
-                    .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
+                    .twinFont(Tokens.caption)
             }
                 .padding(17)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -331,10 +321,10 @@ private struct HomePart3: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("home-contacts")
             VStack(alignment: .center, spacing: 0) {
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Text("📍")
-                        .font(Tokens.emoji)
-                        .tracking(Tokens.emojiTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emoji)
                 }
                     .padding(0)
                     .frame(width: 44, height: 44)
@@ -342,14 +332,12 @@ private struct HomePart3: View {
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 8)
                 Text("Places")
-                    .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
+                    .twinFont(Tokens.bodyBold)
                 Color.clear.frame(height: 4)
                 Text("Likely spots")
-                    .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.captionTracking)
+                    .twinFont(Tokens.caption)
             }
                 .padding(17)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -372,17 +360,14 @@ private struct HomePart4: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 2) {
                 Text("Emergency Info")
-                    .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.bodyBoldTracking)
+                    .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 2) {
                         Text("911 Script")
-                            .font(Tokens.caption)
                             .foregroundStyle(Tokens.tint)
-                            .fontWeight(.semibold)
-                            .tracking(Tokens.captionTracking)
+                            .twinFont(Tokens.caption, weight: .semibold)
                         Image(systemName: "chevron.right")
                             .font(.system(size: 14))
                             .foregroundStyle(Tokens.tint)
@@ -398,15 +383,12 @@ private struct HomePart4: View {
                 ForEach(Array(store.info.enumerated()), id: \.offset) { _, item in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.label)
-                            .font(Tokens.small)
                             .foregroundStyle(Tokens.textSecondary)
-                            .fontWeight(.bold)
-                            .tracking(0.6)
+                            .twinFont(Tokens.small, weight: .bold, tracking: 0.6)
                             .textCase(.uppercase)
                         Text(item.value)
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                             .lineLimit(2)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)

@@ -215,7 +215,7 @@ private fun ColumnScope.SettingsPart1(store: SettingsStore) {
         ) {
             Column(
                 modifier = Modifier.testTag("settings-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
                     modifier = Modifier,
@@ -268,6 +268,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "📱",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -286,6 +287,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "📱",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -304,6 +306,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "☀️",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -322,6 +325,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "☀️",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -340,6 +344,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "🌙",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -358,6 +363,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "🌙",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
