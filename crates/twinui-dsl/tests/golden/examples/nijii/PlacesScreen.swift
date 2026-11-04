@@ -9,7 +9,7 @@ final class PlacesStore {
     static let shared = PlacesStore()
 
     let model: PlacesModel
-    private(set) var places: [Place] = []
+    private(set) var places: [PlacesPlacesRow] = []
     private var placesVersion: UInt64 = 0
     private(set) var showForm: Bool
     private(set) var formName: String
@@ -43,11 +43,6 @@ final class PlacesStore {
     private(set) var formRiskIsLow: Bool
     private(set) var exprEditingIsSome: Bool
     private(set) var exprPlacesIsEmpty: Bool
-    private(set) var exprFormatDestinationsItemIndex: [String]
-    private(set) var exprFormatDestinationsItemIndexName: [String]
-    private(set) var exprFormatDestinationsItemIndexEdit: [String]
-    private(set) var exprPlaceAddressIsEmpty: [Bool]
-    private(set) var exprFormatDestinationsItemIndexMaps: [String]
     private(set) var exprViewingIsSome: Bool
 
     init(model: PlacesModel = PlacesModel.shared()) {
@@ -82,11 +77,6 @@ final class PlacesStore {
         formRiskIsLow = model.formRiskIsLow()
         exprEditingIsSome = model.exprEditingIsSome()
         exprPlacesIsEmpty = model.exprPlacesIsEmpty()
-        exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
-        exprFormatDestinationsItemIndexName = model.exprFormatDestinationsItemIndexName()
-        exprFormatDestinationsItemIndexEdit = model.exprFormatDestinationsItemIndexEdit()
-        exprPlaceAddressIsEmpty = model.exprPlaceAddressIsEmpty()
-        exprFormatDestinationsItemIndexMaps = model.exprFormatDestinationsItemIndexMaps()
         exprViewingIsSome = model.exprViewingIsSome()
         applyPlaces()
         applyCategories()
@@ -190,21 +180,6 @@ final class PlacesStore {
             case "expr_places_is_empty":
                 let exprPlacesIsEmpty = model.exprPlacesIsEmpty()
                 if exprPlacesIsEmpty != self.exprPlacesIsEmpty { self.exprPlacesIsEmpty = exprPlacesIsEmpty }
-            case "expr_format_destinations_item_index":
-                let exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
-                if exprFormatDestinationsItemIndex != self.exprFormatDestinationsItemIndex { self.exprFormatDestinationsItemIndex = exprFormatDestinationsItemIndex }
-            case "expr_format_destinations_item_index_name":
-                let exprFormatDestinationsItemIndexName = model.exprFormatDestinationsItemIndexName()
-                if exprFormatDestinationsItemIndexName != self.exprFormatDestinationsItemIndexName { self.exprFormatDestinationsItemIndexName = exprFormatDestinationsItemIndexName }
-            case "expr_format_destinations_item_index_edit":
-                let exprFormatDestinationsItemIndexEdit = model.exprFormatDestinationsItemIndexEdit()
-                if exprFormatDestinationsItemIndexEdit != self.exprFormatDestinationsItemIndexEdit { self.exprFormatDestinationsItemIndexEdit = exprFormatDestinationsItemIndexEdit }
-            case "expr_place_address_is_empty":
-                let exprPlaceAddressIsEmpty = model.exprPlaceAddressIsEmpty()
-                if exprPlaceAddressIsEmpty != self.exprPlaceAddressIsEmpty { self.exprPlaceAddressIsEmpty = exprPlaceAddressIsEmpty }
-            case "expr_format_destinations_item_index_maps":
-                let exprFormatDestinationsItemIndexMaps = model.exprFormatDestinationsItemIndexMaps()
-                if exprFormatDestinationsItemIndexMaps != self.exprFormatDestinationsItemIndexMaps { self.exprFormatDestinationsItemIndexMaps = exprFormatDestinationsItemIndexMaps }
             case "expr_viewing_is_some":
                 let exprViewingIsSome = model.exprViewingIsSome()
                 if exprViewingIsSome != self.exprViewingIsSome { self.exprViewingIsSome = exprViewingIsSome }
@@ -831,7 +806,7 @@ private struct PlacesPart6: View {
                             .tracking(Tokens.bodyLargeTracking)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier((store.exprFormatDestinationsItemIndexName.indices.contains(index) ? store.exprFormatDestinationsItemIndexName[index] : ""))
+                            .accessibilityIdentifier(place.exprFormatDestinationsItemIndexName)
                         VStack(alignment: .center, spacing: 8) {
                             Image(systemName: "pencil")
                                 .font(.system(size: 18))
@@ -846,7 +821,7 @@ private struct PlacesPart6: View {
                             .onTapGesture { store.model.edit(index: UInt32(index)) }
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier((store.exprFormatDestinationsItemIndexEdit.indices.contains(index) ? store.exprFormatDestinationsItemIndexEdit[index] : ""))
+                            .accessibilityIdentifier(place.exprFormatDestinationsItemIndexEdit)
                     }
                     HStack(spacing: 4) {
                         if place.high {
@@ -896,7 +871,7 @@ private struct PlacesPart6: View {
                             .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.surface))
                             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
                     }
-                    if !(store.exprPlaceAddressIsEmpty.indices.contains(index) ? store.exprPlaceAddressIsEmpty[index] : false) {
+                    if !place.exprPlaceAddressIsEmpty {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(spacing: 8) {
                                 Image(systemName: "location")
@@ -919,7 +894,7 @@ private struct PlacesPart6: View {
                             .onTapGesture { store.model.maps(index: UInt32(index)) }
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier((store.exprFormatDestinationsItemIndexMaps.indices.contains(index) ? store.exprFormatDestinationsItemIndexMaps[index] : ""))
+                            .accessibilityIdentifier(place.exprFormatDestinationsItemIndexMaps)
                     }
                 }
                     .padding(16)
@@ -930,7 +905,7 @@ private struct PlacesPart6: View {
                     .onTapGesture { store.model.view(index: UInt32(index)) }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier((store.exprFormatDestinationsItemIndex.indices.contains(index) ? store.exprFormatDestinationsItemIndex[index] : ""))
+                    .accessibilityIdentifier(place.exprFormatDestinationsItemIndex)
                 Color.clear.frame(height: 12)
             }
         }

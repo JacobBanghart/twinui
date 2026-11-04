@@ -120,6 +120,7 @@ import uniffi.nijii.PlacesModel
 import uniffi.nijii.PlacesObserver
 import uniffi.nijii.Place
 import uniffi.nijii.Category
+import uniffi.nijii.PlacesPlacesRow
 
 /** The Places screen's state for Compose. Rust owns it ([PlacesModel]); this re-reads it on every change. */
 class PlacesStore(val model: PlacesModel) : PlacesObserver {
@@ -127,7 +128,7 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
         TwinNative.load("nijii")
     }
 
-    var places: List<Place> by mutableStateOf(emptyList())
+    var places: List<PlacesPlacesRow> by mutableStateOf(emptyList())
         private set
     private var placesVersion: ULong = 0uL
     var showForm: Boolean by mutableStateOf(model.showForm())
@@ -192,16 +193,6 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
     var exprEditingIsSome: Boolean by mutableStateOf(model.exprEditingIsSome())
         private set
     var exprPlacesIsEmpty: Boolean by mutableStateOf(model.exprPlacesIsEmpty())
-        private set
-    var exprFormatDestinationsItemIndex: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndex())
-        private set
-    var exprFormatDestinationsItemIndexName: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndexName())
-        private set
-    var exprFormatDestinationsItemIndexEdit: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndexEdit())
-        private set
-    var exprPlaceAddressIsEmpty: List<Boolean> by mutableStateOf(model.exprPlaceAddressIsEmpty())
-        private set
-    var exprFormatDestinationsItemIndexMaps: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndexMaps())
         private set
     var exprViewingIsSome: Boolean by mutableStateOf(model.exprViewingIsSome())
         private set
@@ -306,11 +297,6 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
                 "form_risk_is_low" -> this.formRiskIsLow = model.formRiskIsLow()
                 "expr_editing_is_some" -> this.exprEditingIsSome = model.exprEditingIsSome()
                 "expr_places_is_empty" -> this.exprPlacesIsEmpty = model.exprPlacesIsEmpty()
-                "expr_format_destinations_item_index" -> this.exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
-                "expr_format_destinations_item_index_name" -> this.exprFormatDestinationsItemIndexName = model.exprFormatDestinationsItemIndexName()
-                "expr_format_destinations_item_index_edit" -> this.exprFormatDestinationsItemIndexEdit = model.exprFormatDestinationsItemIndexEdit()
-                "expr_place_address_is_empty" -> this.exprPlaceAddressIsEmpty = model.exprPlaceAddressIsEmpty()
-                "expr_format_destinations_item_index_maps" -> this.exprFormatDestinationsItemIndexMaps = model.exprFormatDestinationsItemIndexMaps()
                 "expr_viewing_is_some" -> this.exprViewingIsSome = model.exprViewingIsSome()
             }
         }
@@ -1035,7 +1021,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     TwinReorderable(store.places, onMove = { from, to -> store.model.movePlace(from.toUInt(), to.toUInt()) }) { index, place ->
         Column(Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndex.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
+                modifier = Modifier.fillMaxWidth().testTag(place.exprFormatDestinationsItemIndex).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
@@ -1062,10 +1048,10 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).testTag(store.exprFormatDestinationsItemIndexName.getOrElse(index) { "" }),
+                        modifier = Modifier.weight(1f).testTag(place.exprFormatDestinationsItemIndexName),
                     )
                     Column(
-                        modifier = Modifier.size(40.dp).testTag(store.exprFormatDestinationsItemIndexEdit.getOrElse(index) { "" }).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
+                        modifier = Modifier.size(40.dp).testTag(place.exprFormatDestinationsItemIndexEdit).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -1133,9 +1119,9 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                         )
                     }
                 }
-                if (!store.exprPlaceAddressIsEmpty.getOrElse(index) { false }) {
+                if (!place.exprPlaceAddressIsEmpty) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndexMaps.getOrElse(index) { "" }).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.maps(index.toUInt()) }.padding(0.dp),
+                        modifier = Modifier.fillMaxWidth().testTag(place.exprFormatDestinationsItemIndexMaps).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.maps(index.toUInt()) }.padding(0.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         Row(

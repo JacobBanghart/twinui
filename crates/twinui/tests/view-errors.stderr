@@ -1,0 +1,56 @@
+error: no field `contcts` on UnknownField; did you mean `contacts`? (available: contacts); anything else an expression names needs its path (`crate::contcts`)
+  --> src/lib.rs:34:29
+   |
+34 |         view { Column { if !contcts.is_empty() { Text("some") } } }
+   |                             ^^^^^^^
+
+error: a closure (`|x| …`) can't go in a view expression: a view holds one Rust expression; move the logic into a `fn` on ClosureAndBlock's impl (`fn …(&self) -> T`) and call it here as `self.…()`
+  --> src/lib.rs:45:61
+   |
+45 |                 Text(format!("{} done", steps.iter().filter(|s| s.checked).count()))
+   |                                                             ^
+
+error: a block (`{ … }`) can't go in a view expression: a view holds one Rust expression; move the logic into a `fn` on ClosureAndBlock's impl (`fn …(&self) -> T`) and call it here as `self.…()`
+  --> src/lib.rs:46:22
+   |
+46 |                 Text({ let n = steps.len(); n })
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0308]: mismatched types
+  --> src/lib.rs:10:28
+   |
+10 |         view { Column { if contacts.len() { Text("some") } } }
+   |                            ^^^^^^^^^^^^^^ expected `bool`, found `usize`
+
+error[E0277]: a view can't show `bool` as text
+  --> src/lib.rs:18:30
+   |
+18 |         view { Column { Text(editing.is_some()) } }
+   |                              ^^^^^^^^^^^^^^^^^ Text shows a String, &str, char, number, or an Option of one
+   |
+   = help: the trait `twinui::__private::ViewText` is not implemented for `bool`
+   = note: make words of it in the expression: `format!("…", …)`, `.to_string()`, or one of its fields
+
+error[E0599]: no method named `is_sme` found for reference `&Option<String>` in the current scope
+  --> src/lib.rs:26:36
+   |
+26 |         view { Column { if editing.is_sme() { Text("editing") } } }
+   |                                    ^^^^^^
+   |
+help: there is a method `is_some` with a similar name
+   |
+26 |         view { Column { if editing.is_some() { Text("editing") } } }
+   |                                        +
+
+error[E0277]: a view can't use `bool` as a number
+  --> src/lib.rs:56:34
+   |
+56 |         view { Column { Progress(name.len() > 3) } }
+   |                                  ^^^^^^^^^^^^^^ this attribute takes a number: f64, f32, or an integer up to 32 bits
+   |
+   = help: the trait `twinui::__private::ViewNumber` is not implemented for `bool`
+   = note: convert it in the expression: `count as f64`
+
+Some errors have detailed explanations: E0277, E0308, E0599.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `view-errors` (lib) due to 7 previous errors

@@ -9,7 +9,7 @@ final class KeyedStore {
     static let shared = KeyedStore()
 
     let model: KeyedModel
-    private(set) var entries: [Entry] = []
+    private(set) var entries: [KeyedEntriesRow] = []
     private var entriesVersion: UInt64 = 0
 
     init(model: KeyedModel = KeyedModel.shared()) {
@@ -83,7 +83,7 @@ struct KeyedScreen: View {
                     Text(entry.title)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier(entry.title)
-                    Text(String(entry.id))
+                    Text(entry.exprEntryId)
                 }
             }
         }

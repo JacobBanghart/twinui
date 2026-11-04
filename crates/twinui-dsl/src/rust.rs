@@ -69,7 +69,8 @@ pub fn emit(screen: &Screen) -> TokenStream {
         .chain(screen.getters.iter().map(|g| {
             let getter = &g.name;
             let value = read_getter(g);
-            quote!(#getter: #value,)
+            let site = site(name, "getter", getter);
+            quote!(#getter: { #site #value },)
         }));
     // In the order they're declared, fields then getters, as the stores are told.
     let snapshot_diffs = screen
@@ -80,7 +81,10 @@ pub fn emit(screen: &Screen) -> TokenStream {
         .map(|(field, path, ty)| {
             let label = field.to_string();
             let differs = match path {
-                Some(path) if ty.is_list() => quote!(lists.#field.sync(&state.#(#path).*)),
+                Some(path) if ty.is_list() => {
+                    let rows = rows_of(screen, &field, path);
+                    quote!(lists.#field.sync(&#rows))
+                }
                 _ => quote!(self.#field != before.#field),
             };
             quote! {
@@ -94,8 +98,9 @@ pub fn emit(screen: &Screen) -> TokenStream {
         quote!(#field: ::twinui::list::Shadow<#ty>,)
     });
     let list_inits = list_fields.iter().map(|f| {
-        let (field, path) = (&f.name, &f.path);
-        quote!(#field: ::twinui::list::Shadow::new(&state.#(#path).*),)
+        let rows = rows_of(screen, &f.name, &f.path);
+        let field = &f.name;
+        quote!(#field: ::twinui::list::Shadow::new(&#rows),)
     });
     // A list's changes as UniFFI records: the splices and the rows they insert.
     let splice = format_ident!("{}Splice", name);
@@ -154,9 +159,13 @@ pub fn emit(screen: &Screen) -> TokenStream {
                 }
             }
         });
+        let value = match &field.rows {
+            Some(rows) => quote!(state.#rows()),
+            None => quote!(::std::clone::Clone::clone(&state.#(#path).*)),
+        };
         quote! {
             pub fn #field_name(&self) -> #ty {
-                self.read(|state| ::std::clone::Clone::clone(&state.#(#path).*))
+                self.read(|state| #value)
             }
             #set
         }
@@ -165,13 +174,33 @@ pub fn emit(screen: &Screen) -> TokenStream {
         let getter_name = &getter.name;
         let ty = rust_type(getter.ty, screen);
         let value = read_getter(getter);
+        let site = site(name, "getter", getter_name);
         quote! {
             pub fn #getter_name(&self) -> #ty {
+                #site
                 self.read(|state| #value)
             }
         }
     });
     let action_methods = screen.actions.iter().map(|action| {
+        let action_name = &action.name;
+        let site = site(name, "action", action_name);
+        let method = action_method(action);
+        quote! {
+            #method
+        }
+        .into_iter()
+        .map(|tree| match tree {
+            // The body's braces: the site goes first inside them.
+            proc_macro2::TokenTree::Group(group) if group.delimiter() == proc_macro2::Delimiter::Brace => {
+                let body = group.stream();
+                proc_macro2::TokenTree::Group(proc_macro2::Group::new(proc_macro2::Delimiter::Brace, quote!(#site #body)))
+            }
+            other => other,
+        })
+        .collect::<TokenStream>()
+    });
+    fn action_method(action: &crate::check::Action) -> TokenStream {
         let action_name = &action.name;
         if let Some((path, value)) = &action.assigns {
             quote! {
@@ -198,7 +227,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
                 }
             }
         }
-    });
+    }
 
     let canvas_fields = screen.canvases.iter().map(|canvas| {
         let field = format_ident!("canvas_{}", canvas.index);
@@ -366,14 +395,20 @@ pub fn emit(screen: &Screen) -> TokenStream {
         }
 
         impl #model {
+            /// The state; a panic that left it half-changed stops here, with that panic's line,
+            /// rather than every later read and action panicking again.
+            fn lock(&self) -> ::std::sync::MutexGuard<'_, #name> {
+                self.state.lock().unwrap_or_else(|_| #private::poisoned(#route_name))
+            }
+
             fn read<R>(&self, f: impl FnOnce(&#name) -> R) -> R {
-                f(&self.state.lock().unwrap_or_else(#private::PoisonError::into_inner))
+                f(&self.lock())
             }
 
             fn write(&self, f: impl FnOnce(&mut #name)) {
                 let changed = {
                     let _writing = #private::writing(self as *const Self as usize);
-                    let mut state = self.state.lock().unwrap_or_else(#private::PoisonError::into_inner);
+                    let mut state = self.lock();
                     let before = #snapshot::take(&state);
                     f(&mut state);
                     let mut lists = self.lists.lock().unwrap_or_else(#private::PoisonError::into_inner);
@@ -431,6 +466,8 @@ pub fn emit(screen: &Screen) -> TokenStream {
             /// A model of its own (tests); the app's screens use [`Self::shared`].
             #[uniffi::constructor]
             pub fn new() -> #private::Arc<Self> {
+                // A panic in the screen's code: one line saying where, then a crash.
+                #private::install_panic_hook();
                 let initial = <#name as ::std::default::Default>::default();
                 let lists = #private::Mutex::new(#lists::new(&initial));
                 let state = #private::Arc::new(#private::Mutex::new(initial));
@@ -520,12 +557,13 @@ pub fn editor(partial: &Partial) -> TokenStream {
     let Partial { name, item_struct, records, item_impl, refs, tokens, components, exprs } = partial;
     let refs = view_refs(name, refs, tokens, components);
     let expr_impl = (!exprs.is_empty()).then(|| quote!(#[cfg(rust_analyzer)] impl #name { #(#exprs)* }));
+    // Without an impl, a bare `#[cfg(rust_analyzer)]` would hide the first error after it.
+    let item_impl = item_impl.as_ref().map(|item| quote!(#[cfg(rust_analyzer)] #item));
     quote! {
         #refs
         #[cfg(rust_analyzer)]
         #item_struct
         #(#[cfg(rust_analyzer)] #records)*
-        #[cfg(rust_analyzer)]
         #item_impl
         #expr_impl
     }
@@ -554,7 +592,6 @@ fn rust_type(ty: ValueType, screen: &Screen) -> TokenStream {
         ValueType::Int => quote!(i32),
         ValueType::Double => quote!(f64),
         ValueType::StringList => quote!(::std::vec::Vec<::std::string::String>),
-        ValueType::BoolList => quote!(::std::vec::Vec<bool>),
     }
 }
 
@@ -591,5 +628,29 @@ trait MetaString {
 impl MetaString for syn::Meta {
     fn to_token_stream_string(&self) -> String {
         quote::ToTokens::to_token_stream(self).to_string()
+    }
+}
+
+/// A list's value as the stores get it: the field, or its row records when the view reads
+/// row expressions of it.
+fn rows_of(screen: &Screen, field: &syn::Ident, path: &[syn::Ident]) -> TokenStream {
+    match screen.fields.iter().find(|f| f.name == *field).and_then(|f| f.rows.as_ref()) {
+        Some(rows) => quote!(state.#rows()),
+        None => quote!(state.#(#path).*),
+    }
+}
+
+/// Notes, for twinui's panic hook, that the code after it is `kind` `method` of the screen.
+fn site(screen: &syn::Ident, kind: &str, method: &syn::Ident) -> TokenStream {
+    let (screen, code) = (screen.to_string(), method.to_string());
+    quote::quote_spanned! {method.span()=>
+        let _running = ::twinui::__private::running(&::twinui::__private::Site {
+            screen: #screen,
+            kind: #kind,
+            code: #code,
+            file: ::core::file!(),
+            line: ::core::line!(),
+            column: ::core::column!(),
+        });
     }
 }

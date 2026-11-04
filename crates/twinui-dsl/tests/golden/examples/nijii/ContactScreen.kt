@@ -135,7 +135,7 @@ class ContactStore(val model: ContactModel) : ContactObserver {
         private set
     var exprErrorIsEmpty: Boolean by mutableStateOf(model.exprErrorIsEmpty())
         private set
-    var exprSelfComplete: Boolean by mutableStateOf(model.exprSelfComplete())
+    var exprNotSelfComplete: Boolean by mutableStateOf(model.exprNotSelfComplete())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -157,7 +157,7 @@ class ContactStore(val model: ContactModel) : ContactObserver {
                 "relationship" -> this.relationship = model.relationship()
                 "error" -> this.error = model.error()
                 "expr_error_is_empty" -> this.exprErrorIsEmpty = model.exprErrorIsEmpty()
-                "expr_self_complete" -> this.exprSelfComplete = model.exprSelfComplete()
+                "expr_not_self_complete" -> this.exprNotSelfComplete = model.exprNotSelfComplete()
             }
         }
     }
@@ -194,7 +194,7 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-continue").alpha(if (store.exprSelfComplete) 0.5f else 1f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-continue").alpha(if (store.exprNotSelfComplete) 0.5f else 1f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 0.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

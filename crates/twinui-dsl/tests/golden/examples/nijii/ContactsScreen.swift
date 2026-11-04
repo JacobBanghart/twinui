@@ -9,7 +9,7 @@ final class ContactsStore {
     static let shared = ContactsStore()
 
     let model: ContactsModel
-    private(set) var contacts: [ContactItem] = []
+    private(set) var contacts: [ContactsContactsRow] = []
     private var contactsVersion: UInt64 = 0
     private(set) var showForm: Bool
     private(set) var formName: String
@@ -30,9 +30,6 @@ final class ContactsStore {
     private(set) var formRoleIsOther: Bool
     private(set) var exprEditingIsSome: Bool
     private(set) var exprContactsIsEmpty: Bool
-    private(set) var exprFormatContactsItemIndexName: [String]
-    private(set) var exprFormatContactsItemIndexCall: [String]
-    private(set) var exprFormatContactsItemIndexEdit: [String]
 
     init(model: ContactsModel = ContactsModel.shared()) {
         self.model = model
@@ -55,9 +52,6 @@ final class ContactsStore {
         formRoleIsOther = model.formRoleIsOther()
         exprEditingIsSome = model.exprEditingIsSome()
         exprContactsIsEmpty = model.exprContactsIsEmpty()
-        exprFormatContactsItemIndexName = model.exprFormatContactsItemIndexName()
-        exprFormatContactsItemIndexCall = model.exprFormatContactsItemIndexCall()
-        exprFormatContactsItemIndexEdit = model.exprFormatContactsItemIndexEdit()
         applyContacts()
         model.observe(observer: ContactsObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -124,15 +118,6 @@ final class ContactsStore {
             case "expr_contacts_is_empty":
                 let exprContactsIsEmpty = model.exprContactsIsEmpty()
                 if exprContactsIsEmpty != self.exprContactsIsEmpty { self.exprContactsIsEmpty = exprContactsIsEmpty }
-            case "expr_format_contacts_item_index_name":
-                let exprFormatContactsItemIndexName = model.exprFormatContactsItemIndexName()
-                if exprFormatContactsItemIndexName != self.exprFormatContactsItemIndexName { self.exprFormatContactsItemIndexName = exprFormatContactsItemIndexName }
-            case "expr_format_contacts_item_index_call":
-                let exprFormatContactsItemIndexCall = model.exprFormatContactsItemIndexCall()
-                if exprFormatContactsItemIndexCall != self.exprFormatContactsItemIndexCall { self.exprFormatContactsItemIndexCall = exprFormatContactsItemIndexCall }
-            case "expr_format_contacts_item_index_edit":
-                let exprFormatContactsItemIndexEdit = model.exprFormatContactsItemIndexEdit()
-                if exprFormatContactsItemIndexEdit != self.exprFormatContactsItemIndexEdit { self.exprFormatContactsItemIndexEdit = exprFormatContactsItemIndexEdit }
             default:
                 break
             }
@@ -877,7 +862,7 @@ private struct ContactsPart11: View {
                                         .fontWeight(.semibold)
                                         .tracking(Tokens.bodyLargeTracking)
                                         .lineLimit(1)
-                                        .accessibilityIdentifier((store.exprFormatContactsItemIndexName.indices.contains(index) ? store.exprFormatContactsItemIndexName[index] : ""))
+                                        .accessibilityIdentifier(contact.exprFormatContactsItemIndexName)
                                     Color.clear.frame(height: 4)
                                     Text(contact.detail)
                                         .font(Tokens.caption)
@@ -901,7 +886,7 @@ private struct ContactsPart11: View {
                                     .onTapGesture { store.model.call(index: UInt32(index)) }
                                     .accessibilityElement(children: .combine)
                                     .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier((store.exprFormatContactsItemIndexCall.indices.contains(index) ? store.exprFormatContactsItemIndexCall[index] : ""))
+                                    .accessibilityIdentifier(contact.exprFormatContactsItemIndexCall)
                                 Color.clear.frame(width: 8)
                                 VStack(alignment: .center, spacing: 8) {
                                     Image(systemName: "pencil")
@@ -917,7 +902,7 @@ private struct ContactsPart11: View {
                                     .onTapGesture { store.model.edit(index: UInt32(index)) }
                                     .accessibilityElement(children: .combine)
                                     .accessibilityAddTraits(.isButton)
-                                    .accessibilityIdentifier((store.exprFormatContactsItemIndexEdit.indices.contains(index) ? store.exprFormatContactsItemIndexEdit[index] : ""))
+                                    .accessibilityIdentifier(contact.exprFormatContactsItemIndexEdit)
                             }
                             Color.clear.frame(height: 8)
                         }

@@ -186,7 +186,7 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
         private set
     var exprLastSeenIsSome: Boolean by mutableStateOf(model.exprLastSeenIsSome())
         private set
-    var exprChipsIsEmptyMarksIsEmpty: Boolean by mutableStateOf(model.exprChipsIsEmptyMarksIsEmpty())
+    var exprNotChipsIsEmptyOrNotMarksIsEmpty: Boolean by mutableStateOf(model.exprNotChipsIsEmptyOrNotMarksIsEmpty())
         private set
     var exprChipsIsEmpty: Boolean by mutableStateOf(model.exprChipsIsEmpty())
         private set
@@ -194,7 +194,7 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
         private set
     var exprCommunicationIsEmpty: Boolean by mutableStateOf(model.exprCommunicationIsEmpty())
         private set
-    var exprDevicesIsEmptySelfHasHotline: Boolean by mutableStateOf(model.exprDevicesIsEmptySelfHasHotline())
+    var exprNotDevicesIsEmptyOrSelfHasHotline: Boolean by mutableStateOf(model.exprNotDevicesIsEmptyOrSelfHasHotline())
         private set
     var exprContactsIsEmpty: Boolean by mutableStateOf(model.exprContactsIsEmpty())
         private set
@@ -401,11 +401,11 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
                 "copied_is_all" -> this.copiedIsAll = model.copiedIsAll()
                 "expr_self_photo_is_empty" -> this.exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
                 "expr_last_seen_is_some" -> this.exprLastSeenIsSome = model.exprLastSeenIsSome()
-                "expr_chips_is_empty_marks_is_empty" -> this.exprChipsIsEmptyMarksIsEmpty = model.exprChipsIsEmptyMarksIsEmpty()
+                "expr_not_chips_is_empty_or_not_marks_is_empty" -> this.exprNotChipsIsEmptyOrNotMarksIsEmpty = model.exprNotChipsIsEmptyOrNotMarksIsEmpty()
                 "expr_chips_is_empty" -> this.exprChipsIsEmpty = model.exprChipsIsEmpty()
                 "expr_medical_is_empty" -> this.exprMedicalIsEmpty = model.exprMedicalIsEmpty()
                 "expr_communication_is_empty" -> this.exprCommunicationIsEmpty = model.exprCommunicationIsEmpty()
-                "expr_devices_is_empty_self_has_hotline" -> this.exprDevicesIsEmptySelfHasHotline = model.exprDevicesIsEmptySelfHasHotline()
+                "expr_not_devices_is_empty_or_self_has_hotline" -> this.exprNotDevicesIsEmptyOrSelfHasHotline = model.exprNotDevicesIsEmptyOrSelfHasHotline()
                 "expr_contacts_is_empty" -> this.exprContactsIsEmpty = model.exprContactsIsEmpty()
             }
         }
@@ -1158,7 +1158,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
         if (store.exprLastSeenIsSome) {
             ReadoutPart4(store)
         }
-        if (store.exprChipsIsEmptyMarksIsEmpty) {
+        if (store.exprNotChipsIsEmptyOrNotMarksIsEmpty) {
             ReadoutPart5(store)
         }
         Column(
@@ -1190,7 +1190,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
         if (!store.exprCommunicationIsEmpty) {
             ReadoutPart7(store)
         }
-        if (store.exprDevicesIsEmptySelfHasHotline) {
+        if (store.exprNotDevicesIsEmptyOrSelfHasHotline) {
             ReadoutPart8(store)
         }
         if (!store.exprContactsIsEmpty) {

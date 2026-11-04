@@ -24,7 +24,7 @@ fn a_slow_action_blocks_every_read_of_the_screen() {
     };
     thread::sleep(Duration::from_millis(50));
     let start = Instant::now();
-    let _ = model.seconds(); // what a recomposition, or a tick's read-back, does
+    let _ = model.expr_seconds(); // what a recomposition, or a tick's read-back, does (Rust writes the number: D10c)
     let waited = start.elapsed();
     ui.join().unwrap();
     assert!(waited >= Duration::from_millis(200), "the read waited {waited:?}");
@@ -75,7 +75,7 @@ fn update_from_a_thread_waits_for_a_running_action() {
     }
     assert!(start.elapsed() >= Duration::from_millis(200), "it waited for the action");
     ui.join().unwrap();
-    assert_eq!(model.count(), 1);
+    assert_eq!(model.expr_count(), "1");
 }
 
 /// Two threads updating at once take turns, and lose nothing. (The try_lock guard panicked
@@ -94,7 +94,7 @@ fn two_threads_updating_at_once_take_turns() {
         })
         .collect();
     threads.into_iter().for_each(|t| t.join().expect("no update panicked"));
-    assert_eq!(model.count(), 2 * RACE);
+    assert_eq!(model.expr_count(), (2 * RACE).to_string());
 }
 
 /// update() from inside one of the screen's own actions still panics, loudly, rather than

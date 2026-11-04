@@ -161,6 +161,8 @@ pub fn platform_started(data_dir: String, locale: String, dark_mode: bool, utc_o
     // The app's `log` lines, in logcat under "twinui".
     #[cfg(target_os = "android")]
     android_logger::init_once(android_logger::Config::default().with_tag("twinui").with_max_level(log::LevelFilter::Info));
+    // A panic in the app's Rust: one line saying where, then a crash (decision D10b).
+    crate::panics::install();
     let _ = DATA_DIR.set(PathBuf::from(data_dir));
     DEBUGGABLE.store(debuggable, Ordering::Relaxed);
     platform_changed(locale, dark_mode, utc_offset_minutes);
