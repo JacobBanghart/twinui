@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -182,7 +182,7 @@ fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeSt
         ) {
             if (!store.scrolled) {
                 Text(
-                    text = translate("onboarding:welcome.scrollHint").uppercase(),
+                    text = translated("onboarding:welcome.scrollHint").uppercase(),
                     style = Tokens.caption,
                     color = Tokens.textDisabled,
                     fontWeight = FontWeight.SemiBold,
@@ -197,14 +197,14 @@ fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeSt
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:welcome.getStarted"),
+                    text = translated("onboarding:welcome.getStarted"),
                     style = Tokens.bodyLarge,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
             Text(
-                text = translate("onboarding:welcome.privacy"),
+                text = translated("onboarding:welcome.privacy"),
                 style = Tokens.caption,
                 color = Tokens.textDisabled,
                 textAlign = TextAlign.Center,
@@ -246,12 +246,12 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = translate("onboarding:welcome.features.timer.title"),
+                        text = translated("onboarding:welcome.features.timer.title"),
                         style = Tokens.bodyBold,
                         color = Tokens.text,
                     )
                     Text(
-                        text = translate("onboarding:welcome.features.timer.description"),
+                        text = translated("onboarding:welcome.features.timer.description"),
                         style = Tokens.body,
                         color = Tokens.textSecondary,
                     )
@@ -282,12 +282,12 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = translate("onboarding:welcome.features.readout.title"),
+                        text = translated("onboarding:welcome.features.readout.title"),
                         style = Tokens.bodyBold,
                         color = Tokens.text,
                     )
                     Text(
-                        text = translate("onboarding:welcome.features.readout.description"),
+                        text = translated("onboarding:welcome.features.readout.description"),
                         style = Tokens.body,
                         color = Tokens.textSecondary,
                     )
@@ -318,12 +318,12 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = translate("onboarding:welcome.features.privacy.title"),
+                        text = translated("onboarding:welcome.features.privacy.title"),
                         style = Tokens.bodyBold,
                         color = Tokens.text,
                     )
                     Text(
-                        text = translate("onboarding:welcome.features.privacy.description"),
+                        text = translated("onboarding:welcome.features.privacy.description"),
                         style = Tokens.body,
                         color = Tokens.textSecondary,
                     )
@@ -352,7 +352,7 @@ private fun RowScope.WelcomePart2(store: WelcomeStore) {
                     style = Tokens.emojiSmall,
                 )
                 Text(
-                    text = translate("onboarding:welcome.themeOptions.light"),
+                    text = translated("onboarding:welcome.themeOptions.light"),
                     style = Tokens.bodyLarge,
                     color = Tokens.tint,
                     fontWeight = FontWeight.SemiBold,
@@ -374,7 +374,7 @@ private fun RowScope.WelcomePart2(store: WelcomeStore) {
                     style = Tokens.emojiSmall,
                 )
                 Text(
-                    text = translate("onboarding:welcome.themeOptions.light"),
+                    text = translated("onboarding:welcome.themeOptions.light"),
                     style = Tokens.bodyLarge,
                     color = Tokens.textSecondary,
                     fontWeight = FontWeight.Medium,
@@ -403,7 +403,7 @@ private fun RowScope.WelcomePart3(store: WelcomeStore) {
                     style = Tokens.emojiSmall,
                 )
                 Text(
-                    text = translate("onboarding:welcome.themeOptions.dark"),
+                    text = translated("onboarding:welcome.themeOptions.dark"),
                     style = Tokens.bodyLarge,
                     color = Tokens.tint,
                     fontWeight = FontWeight.SemiBold,
@@ -425,7 +425,7 @@ private fun RowScope.WelcomePart3(store: WelcomeStore) {
                     style = Tokens.emojiSmall,
                 )
                 Text(
-                    text = translate("onboarding:welcome.themeOptions.dark"),
+                    text = translated("onboarding:welcome.themeOptions.dark"),
                     style = Tokens.bodyLarge,
                     color = Tokens.textSecondary,
                     fontWeight = FontWeight.Medium,
@@ -454,7 +454,7 @@ private fun RowScope.WelcomePart4(store: WelcomeStore) {
                     style = Tokens.emojiSmall,
                 )
                 Text(
-                    text = translate("onboarding:welcome.themeOptions.auto"),
+                    text = translated("onboarding:welcome.themeOptions.auto"),
                     style = Tokens.bodyLarge,
                     color = Tokens.tint,
                     fontWeight = FontWeight.SemiBold,
@@ -476,7 +476,7 @@ private fun RowScope.WelcomePart4(store: WelcomeStore) {
                     style = Tokens.emojiSmall,
                 )
                 Text(
-                    text = translate("onboarding:welcome.themeOptions.auto"),
+                    text = translated("onboarding:welcome.themeOptions.auto"),
                     style = Tokens.bodyLarge,
                     color = Tokens.textSecondary,
                     fontWeight = FontWeight.Medium,
@@ -510,7 +510,7 @@ private fun ColumnScope.WelcomePart5(store: WelcomeStore) {
             )
             Spacer(Modifier.height(24.dp))
             Text(
-                text = translate("onboarding:welcome.title"),
+                text = translated("onboarding:welcome.title"),
                 style = Tokens.welcomeTitle,
                 color = Tokens.text,
                 textAlign = TextAlign.Center,
@@ -518,7 +518,7 @@ private fun ColumnScope.WelcomePart5(store: WelcomeStore) {
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                text = translate("onboarding:welcome.description"),
+                text = translated("onboarding:welcome.description"),
                 style = Tokens.bodyLarge,
                 color = Tokens.textSecondary,
                 textAlign = TextAlign.Center,
@@ -529,7 +529,7 @@ private fun ColumnScope.WelcomePart5(store: WelcomeStore) {
         WelcomePart1(store)
         Spacer(Modifier.height(32.dp))
         Text(
-            text = translate("onboarding:welcome.themeLabel").uppercase(),
+            text = translated("onboarding:welcome.themeLabel").uppercase(),
             style = Tokens.caption,
             color = Tokens.textDisabled,
             fontWeight = FontWeight.SemiBold,

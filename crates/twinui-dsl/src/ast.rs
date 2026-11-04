@@ -59,8 +59,10 @@ pub enum Value {
     Call(Ident, Vec<Ident>),
     /// `note.text`: a field of a List row's record.
     Path(Ident, Ident),
-    /// `t("home:caringFor")`: words in the user's language, from the app's translator.
-    Translated(LitStr),
+    /// `t("home:caringFor")`: words in the user's language, from the app's catalog. With
+    /// arguments (`t("contacts:deleteModal.message", name: contact.name)`), each a value or an
+    /// expression, it's compiled into a method of the state as an expression is.
+    Translated(LitStr, Vec<(Ident, Value)>),
     /// `role == "family"`: whether a String field (or `form.role`) holds a value; compared in
     /// Rust, read as a bool.
     Equals(Box<Value>, Box<Value>),
@@ -78,7 +80,7 @@ impl Value {
             Value::Str(lit) => lit.span(),
             Value::Number(_, span) => *span,
             Value::Ident(ident) | Value::Call(ident, _) | Value::Path(ident, _) => ident.span(),
-            Value::Translated(lit) => lit.span(),
+            Value::Translated(lit, _) => lit.span(),
             Value::Equals(target, _) | Value::Set(target, _) => target.span(),
             Value::Expr(expr) => syn::spanned::Spanned::span(&**expr),
         }
@@ -278,7 +280,23 @@ impl Parse for Value {
                 let args;
                 parenthesized!(args in input);
                 let key: LitStr = args.parse()?;
-                return Ok(Value::Translated(key));
+                let mut named = Vec::new();
+                while args.peek(Token![,]) {
+                    args.parse::<Token![,]>()?;
+                    if args.is_empty() {
+                        break;
+                    }
+                    let name: Ident = args.parse()?;
+                    if args.peek(Token![=]) && !args.peek(Token![==]) {
+                        return Err(args.error("a view's t() takes `name: value` (`t!` in Rust takes `name = value`)"));
+                    }
+                    args.parse::<Token![:]>()?;
+                    named.push((name, value_or_expr(&args)?));
+                }
+                if !args.is_empty() {
+                    return Err(args.error("t() takes a key, then `name: value` arguments"));
+                }
+                return Ok(Value::Translated(key, named));
             }
         }
         // `set(field, value)`; `set(index)` is an action named `set`.
@@ -359,6 +377,7 @@ fn substitute_value(v: &Value, args: &[(String, Value)]) -> Value {
         },
         Value::Equals(target, value) => Value::Equals(Box::new(substitute_value(target, args)), Box::new(substitute_value(value, args))),
         Value::Set(target, value) => Value::Set(Box::new(substitute_value(target, args)), Box::new(substitute_value(value, args))),
+        Value::Translated(key, named) => Value::Translated(key.clone(), named.iter().map(|(n, v)| (n.clone(), substitute_value(v, args))).collect()),
         // A parameter named inside an expression is replaced by its argument's tokens.
         Value::Expr(expr) => match syn::parse2::<syn::Expr>(substitute_tokens(quote::ToTokens::to_token_stream(&**expr), args)) {
             Ok(expr) => Value::Expr(Box::new(expr)),
@@ -408,13 +427,34 @@ fn substitute_tokens(tokens: proc_macro2::TokenStream, args: &[(String, Value)])
 fn value_or_expr(input: ParseStream) -> syn::Result<Value> {
     use syn::parse::discouraged::Speculative;
     let fork = input.fork();
-    if let Ok(value) = fork.parse::<Value>() {
-        if (fork.is_empty() || fork.peek(Token![,])) && is_views_own(&value) {
-            input.advance_to(&fork);
-            return Ok(value);
+    match fork.parse::<Value>() {
+        Ok(value) => {
+            if (fork.is_empty() || fork.peek(Token![,])) && is_views_own(&value) {
+                input.advance_to(&fork);
+                return Ok(value);
+            }
         }
+        // `t("key", …)` is the view's own, so its mistakes are said as such (not left to rustc
+        // as a call of a function `t`).
+        Err(error) if is_translation(input) => return Err(error),
+        Err(_) => {}
     }
     Ok(Value::Expr(Box::new(unparen(input.parse()?))))
+}
+
+/// `t("…"` comes next.
+fn is_translation(input: ParseStream) -> bool {
+    let fork = input.fork();
+    let Ok(ident) = fork.parse::<Ident>() else { return false };
+    if ident != "t" || !fork.peek(token::Paren) {
+        return false;
+    }
+    let inside = |fork: ParseStream| -> syn::Result<bool> {
+        let args;
+        parenthesized!(args in fork);
+        Ok(args.peek(LitStr))
+    };
+    inside(&fork).unwrap_or(false)
 }
 
 /// An `if`'s test when it's a Rust expression (None: the view's own `name`, `!name`,

@@ -6,7 +6,8 @@ use nijii_core::mobility::MOBILITY_OPTION_KEYS;
 use nijii_core::store::ProfileEntity;
 
 use crate::analytics::{self, Event};
-use crate::{store, tr};
+use crate::store;
+use twinui::t;
 
 twinui::screen! {
     pub struct Profile {
@@ -105,7 +106,7 @@ twinui::screen! {
             self.mobility_options = MOBILITY_OPTION_KEYS
                 .iter()
                 .map(|(label, key)| MobilityChoice {
-                    words: tr("profile", key),
+                    words: twinui::i18n::format(&format!("profile:{key}"), &[]),
                     tag: format!("profile-mobility-{}", label.to_lowercase().replace(' ', "-")),
                     chosen: self.mobility.iter().any(|m| m == label),
                 })
@@ -133,10 +134,10 @@ twinui::screen! {
                 return;
             }
             twinui::dialog::confirm(
-                &tr("profile", "unsavedChanges.title"),
-                &tr("profile", "unsavedChanges.message"),
-                &tr("common", "keepEditing"),
-                &tr("profile", "unsavedChanges.confirmLabel"),
+                &t!("profile:unsavedChanges.title"),
+                &t!("profile:unsavedChanges.message"),
+                &t!("common:keepEditing"),
+                &t!("profile:unsavedChanges.confirmLabel"),
                 true,
                 || {
                     twinui::navigation::back();
@@ -148,7 +149,7 @@ twinui::screen! {
             // name is NOT NULL: an empty one is refused (nijii's F-38).
             let f = &self.form;
             if f.name.trim().is_empty() {
-                twinui::dialog::alert(&tr("common", "required"), &tr("profile", "errors.nameRequired"), &tr("common", "ok"));
+                twinui::dialog::alert(&t!("common:required"), &t!("profile:errors.nameRequired"), &t!("common:ok"));
                 return;
             }
             let v = |s: &str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
@@ -196,7 +197,7 @@ twinui::screen! {
                 }
                 Err(e) => {
                     analytics::save_failed("profile", "save", &e);
-                    twinui::dialog::alert(&tr("common", "error"), &tr("common", "saveFailed"), &tr("common", "ok"));
+                    twinui::dialog::alert(&t!("common:error"), &t!("common:saveFailed"), &t!("common:ok"));
                 }
             }
         }
@@ -208,7 +209,7 @@ twinui::screen! {
             let initial = nijii_core::age::parse_dob(&self.form.date_of_birth).or_else(|| chrono::NaiveDate::from_ymd_opt(1940, 1, 1));
             let Some(initial) = initial else { return };
             let latest = day(crate::today());
-            twinui::dialog::date(day(initial), Some(latest), &tr("profile", "dateModal.apply"), &tr("profile", "dateModal.cancel"), |picked| {
+            twinui::dialog::date(day(initial), Some(latest), &t!("profile:dateModal.apply"), &t!("profile:dateModal.cancel"), |picked| {
                 if let Some(date) = chrono::NaiveDate::from_ymd_opt(picked.year, picked.month, picked.day) {
                     ProfileModel::shared().update(|p| p.form.date_of_birth = nijii_core::age::format_dob(date));
                 }

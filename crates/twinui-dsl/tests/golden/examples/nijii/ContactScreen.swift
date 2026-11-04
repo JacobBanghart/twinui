@@ -79,7 +79,7 @@ struct ContactScreen: View {
             ContactPart3(store: store)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "onboarding:contact.skip"))
+                    Text(translated("onboarding:contact.skip"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.textDisabled)
                         .tracking(Tokens.bodyTracking)
@@ -94,7 +94,7 @@ struct ContactScreen: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("onboarding-contact-skip")
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "onboarding:contact.continue"))
+                    Text(translated("onboarding:contact.continue"))
                         .font(Tokens.button)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.buttonTracking)
@@ -128,7 +128,7 @@ private struct ContactPart1: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 20))
                     .foregroundStyle(Tokens.tint)
-                    .accessibilityLabel(translate(key: "common:back"))
+                    .accessibilityLabel(translated("common:back"))
             }
                 .padding(0)
                 .frame(width: 44, height: 44)
@@ -181,11 +181,11 @@ private struct ContactPart2: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(translate(key: "onboarding:contact.nameLabel"))
+                Text(translated("onboarding:contact.nameLabel"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
-                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translate(key: "onboarding:contact.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translated("onboarding:contact.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.inputSmall)
                     .foregroundStyle(Tokens.text)
@@ -198,11 +198,11 @@ private struct ContactPart2: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 8) {
-                Text(translate(key: "onboarding:contact.phoneLabel"))
+                Text(translated("onboarding:contact.phoneLabel"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
-                TextField("", text: Binding(get: { store.phone }, set: { store.model.setPhone(value: $0) }), prompt: Text(translate(key: "onboarding:contact.phonePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.phone }, set: { store.model.setPhone(value: $0) }), prompt: Text(translated("onboarding:contact.phonePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.inputSmall)
                     .foregroundStyle(Tokens.text)
@@ -216,11 +216,11 @@ private struct ContactPart2: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 8) {
-                Text(translate(key: "onboarding:contact.relationshipLabel"))
+                Text(translated("onboarding:contact.relationshipLabel"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
-                TextField("", text: Binding(get: { store.relationship }, set: { store.model.setRelationship(value: $0) }), prompt: Text(translate(key: "onboarding:contact.relationshipPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.relationship }, set: { store.model.setRelationship(value: $0) }), prompt: Text(translated("onboarding:contact.relationshipPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.inputSmall)
                     .foregroundStyle(Tokens.text)
@@ -256,12 +256,12 @@ private struct ContactPart3: View {
                     Color.clear.frame(height: 32)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(translate(key: "onboarding:contact.title"))
+                Text(translated("onboarding:contact.title"))
                     .font(Tokens.title)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.titleTracking)
                 Color.clear.frame(height: 8)
-                Text(translate(key: "onboarding:contact.subtitle"))
+                Text(translated("onboarding:contact.subtitle"))
                     .font(Tokens.body)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.bodyTracking)
@@ -269,12 +269,12 @@ private struct ContactPart3: View {
                 ContactPart2(store: store)
                 Color.clear.frame(height: 24)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "onboarding:contact.infoBox.title"))
+                    Text(translated("onboarding:contact.infoBox.title"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 8)
-                    Text(translate(key: "onboarding:contact.infoBox.body"))
+                    Text(translated("onboarding:contact.infoBox.body"))
                         .font(Tokens.info)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.infoTracking)

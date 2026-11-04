@@ -45,7 +45,7 @@ struct CompleteScreen: View {
                     Color.clear.frame(height: 60)
                     VStack(alignment: .center, spacing: 0) {
                         VStack(alignment: .center, spacing: 8) {
-                            Text(translate(key: "onboarding:complete.icon"))
+                            Text(translated("onboarding:complete.icon"))
                                 .font(Tokens.iconLarge)
                                 .foregroundStyle(Tokens.onPrimary)
                                 .tracking(Tokens.iconLargeTracking)
@@ -55,14 +55,14 @@ struct CompleteScreen: View {
                             .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.success))
                             .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.success, lineWidth: 1))
                         Color.clear.frame(height: 32)
-                        Text(translate(key: "onboarding:complete.title"))
+                        Text(translated("onboarding:complete.title"))
                             .font(Tokens.display)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.displayTracking)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                         Color.clear.frame(height: 16)
-                        Text(translate(key: "onboarding:complete.description"))
+                        Text(translated("onboarding:complete.description"))
                             .font(Tokens.body)
                             .foregroundStyle(Tokens.textSecondary)
                             .tracking(Tokens.bodyTracking)
@@ -79,7 +79,7 @@ struct CompleteScreen: View {
                 .background(Tokens.background)
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "onboarding:complete.goHome"))
+                    Text(translated("onboarding:complete.goHome"))
                         .font(Tokens.button)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.buttonTracking)
@@ -109,7 +109,7 @@ private struct CompletePart1: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(translate(key: "onboarding:complete.addMoreLater"))
+            Text(translated("onboarding:complete.addMoreLater"))
                 .font(Tokens.title)
                 .foregroundStyle(Tokens.text)
                 .tracking(Tokens.titleTracking)
@@ -117,7 +117,7 @@ private struct CompletePart1: View {
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "onboarding:complete.nextSteps.details"))
+                    Text(translated("onboarding:complete.nextSteps.details"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -128,7 +128,7 @@ private struct CompletePart1: View {
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "onboarding:complete.nextSteps.deescalation"))
+                    Text(translated("onboarding:complete.nextSteps.deescalation"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -139,7 +139,7 @@ private struct CompletePart1: View {
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "onboarding:complete.nextSteps.destinations"))
+                    Text(translated("onboarding:complete.nextSteps.destinations"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -150,7 +150,7 @@ private struct CompletePart1: View {
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "onboarding:complete.nextSteps.contacts"))
+                    Text(translated("onboarding:complete.nextSteps.contacts"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -161,7 +161,7 @@ private struct CompletePart1: View {
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "onboarding:complete.nextSteps.checklist"))
+                    Text(translated("onboarding:complete.nextSteps.checklist"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.bodyBoldTracking)

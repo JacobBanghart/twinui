@@ -18,7 +18,6 @@ final class ContactsStore {
     private(set) var formAddress: String
     private(set) var formNotify: Bool
     private(set) var formNotes: String
-    private(set) var count: String
     private(set) var heading: String
     private(set) var formTitle: String
     private(set) var saveWords: String
@@ -30,6 +29,7 @@ final class ContactsStore {
     private(set) var formRoleIsOther: Bool
     private(set) var exprEditingIsSome: Bool
     private(set) var exprContactsIsEmpty: Bool
+    private(set) var tCommonNContacts: String
     private(set) var exprFormatContactsItemIndexName: [String]
     private(set) var exprFormatContactsItemIndexCall: [String]
     private(set) var exprFormatContactsItemIndexEdit: [String]
@@ -43,7 +43,6 @@ final class ContactsStore {
         formAddress = model.formAddress()
         formNotify = model.formNotify()
         formNotes = model.formNotes()
-        count = model.count()
         heading = model.heading()
         formTitle = model.formTitle()
         saveWords = model.saveWords()
@@ -55,6 +54,7 @@ final class ContactsStore {
         formRoleIsOther = model.formRoleIsOther()
         exprEditingIsSome = model.exprEditingIsSome()
         exprContactsIsEmpty = model.exprContactsIsEmpty()
+        tCommonNContacts = model.tCommonNContacts()
         exprFormatContactsItemIndexName = model.exprFormatContactsItemIndexName()
         exprFormatContactsItemIndexCall = model.exprFormatContactsItemIndexCall()
         exprFormatContactsItemIndexEdit = model.exprFormatContactsItemIndexEdit()
@@ -88,9 +88,6 @@ final class ContactsStore {
             case "form_notes":
                 let formNotes = model.formNotes()
                 if formNotes != self.formNotes { self.formNotes = formNotes }
-            case "count":
-                let count = model.count()
-                if count != self.count { self.count = count }
             case "heading":
                 let heading = model.heading()
                 if heading != self.heading { self.heading = heading }
@@ -124,6 +121,9 @@ final class ContactsStore {
             case "expr_contacts_is_empty":
                 let exprContactsIsEmpty = model.exprContactsIsEmpty()
                 if exprContactsIsEmpty != self.exprContactsIsEmpty { self.exprContactsIsEmpty = exprContactsIsEmpty }
+            case "t_common_n_contacts":
+                let tCommonNContacts = model.tCommonNContacts()
+                if tCommonNContacts != self.tCommonNContacts { self.tCommonNContacts = tCommonNContacts }
             case "expr_format_contacts_item_index_name":
                 let exprFormatContactsItemIndexName = model.exprFormatContactsItemIndexName()
                 if exprFormatContactsItemIndexName != self.exprFormatContactsItemIndexName { self.exprFormatContactsItemIndexName = exprFormatContactsItemIndexName }
@@ -219,7 +219,7 @@ private struct ContactsPart1: View {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 22))
                             .foregroundStyle(Tokens.tint)
-                            .accessibilityLabel(translate(key: "common:back"))
+                            .accessibilityLabel(translated("common:back"))
                         Color.clear.frame(width: 22)
                     }
                 }
@@ -266,7 +266,7 @@ private struct ContactsPart2: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.primary_caregiver"))
+                    Text(translated("contacts:roles.primary_caregiver"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.medium)
@@ -288,7 +288,7 @@ private struct ContactsPart2: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.icon)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.primary_caregiver"))
+                    Text(translated("contacts:roles.primary_caregiver"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.text)
                         .fontWeight(.medium)
@@ -319,7 +319,7 @@ private struct ContactsPart3: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.caregiver"))
+                    Text(translated("contacts:roles.caregiver"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.medium)
@@ -341,7 +341,7 @@ private struct ContactsPart3: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.icon)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.caregiver"))
+                    Text(translated("contacts:roles.caregiver"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.text)
                         .fontWeight(.medium)
@@ -372,7 +372,7 @@ private struct ContactsPart4: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.family"))
+                    Text(translated("contacts:roles.family"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.medium)
@@ -394,7 +394,7 @@ private struct ContactsPart4: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.icon)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.family"))
+                    Text(translated("contacts:roles.family"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.text)
                         .fontWeight(.medium)
@@ -425,7 +425,7 @@ private struct ContactsPart5: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.neighbor"))
+                    Text(translated("contacts:roles.neighbor"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.medium)
@@ -447,7 +447,7 @@ private struct ContactsPart5: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.icon)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.neighbor"))
+                    Text(translated("contacts:roles.neighbor"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.text)
                         .fontWeight(.medium)
@@ -478,7 +478,7 @@ private struct ContactsPart6: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.friend"))
+                    Text(translated("contacts:roles.friend"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.medium)
@@ -500,7 +500,7 @@ private struct ContactsPart6: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.icon)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.friend"))
+                    Text(translated("contacts:roles.friend"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.text)
                         .fontWeight(.medium)
@@ -531,7 +531,7 @@ private struct ContactsPart7: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.other"))
+                    Text(translated("contacts:roles.other"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.medium)
@@ -553,7 +553,7 @@ private struct ContactsPart7: View {
                         .font(.system(size: 14))
                         .foregroundStyle(Tokens.icon)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:roles.other"))
+                    Text(translated("contacts:roles.other"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.text)
                         .fontWeight(.medium)
@@ -579,12 +579,12 @@ private struct ContactsPart8: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(translate(key: "contacts:notifyInEmergency"))
+                Text(translated("contacts:notifyInEmergency"))
                     .font(Tokens.bodyLarge)
                     .foregroundStyle(Tokens.text)
                     .fontWeight(.medium)
                     .tracking(Tokens.bodyLargeTracking)
-                Text(translate(key: "contacts:notifyHint"))
+                Text(translated("contacts:notifyHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
@@ -641,12 +641,12 @@ private struct ContactsPart9: View {
                     .tracking(Tokens.headlineTracking)
                 Color.clear.frame(height: 24)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "contacts:form.nameLabel"))
+                    Text(translated("contacts:form.nameLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translate(key: "contacts:form.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translated("contacts:form.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -660,12 +660,12 @@ private struct ContactsPart9: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "contacts:form.phoneLabel"))
+                    Text(translated("contacts:form.phoneLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formPhone }, set: { store.model.setFormPhone(value: $0) }), prompt: Text(translate(key: "contacts:form.phonePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    TextField("", text: Binding(get: { store.formPhone }, set: { store.model.setFormPhone(value: $0) }), prompt: Text(translated("contacts:form.phonePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -680,12 +680,12 @@ private struct ContactsPart9: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "contacts:form.relationshipLabel"))
+                    Text(translated("contacts:form.relationshipLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formRelationship }, set: { store.model.setFormRelationship(value: $0) }), prompt: Text(translate(key: "contacts:form.relationshipPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                    TextField("", text: Binding(get: { store.formRelationship }, set: { store.model.setFormRelationship(value: $0) }), prompt: Text(translated("contacts:form.relationshipPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -699,12 +699,12 @@ private struct ContactsPart9: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "contacts:form.addressLabel"))
+                    Text(translated("contacts:form.addressLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translate(key: "contacts:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translated("contacts:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -718,7 +718,7 @@ private struct ContactsPart9: View {
                     Color.clear.frame(height: 12)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(translate(key: "contacts:form.roleLabel"))
+                Text(translated("contacts:form.roleLabel"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
@@ -746,12 +746,12 @@ private struct ContactsPart9: View {
                     .accessibilityIdentifier("contacts-form-notify")
                 Color.clear.frame(height: 16)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "contacts:form.notesLabel"))
+                    Text(translated("contacts:form.notesLabel"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
                     Color.clear.frame(height: 4)
-                    TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translate(key: "contacts:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translated("contacts:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(Tokens.field)
                         .foregroundStyle(Tokens.text)
@@ -774,7 +774,7 @@ private struct ContactsPart9: View {
                                     .font(.system(size: 14))
                                     .foregroundStyle(Tokens.error)
                                     .accessibilityHidden(true)
-                                Text(translate(key: "contacts:deleteModal.title"))
+                                Text(translated("contacts:deleteModal.title"))
                                     .font(Tokens.bodyBold)
                                     .foregroundStyle(Tokens.error)
                                     .tracking(Tokens.bodyBoldTracking)
@@ -814,7 +814,7 @@ private struct ContactsPart10: View {
                         .font(.system(size: 20))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:addContact"))
+                    Text(translated("contacts:addContact"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -837,7 +837,7 @@ private struct ContactsPart10: View {
                         .font(.system(size: 18))
                         .foregroundStyle(Tokens.tint)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:importContact"))
+                    Text(translated("contacts:importContact"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
@@ -891,7 +891,7 @@ private struct ContactsPart11: View {
                                     Image(systemName: "phone.fill")
                                         .font(.system(size: 16))
                                         .foregroundStyle(Tokens.onPrimary)
-                                        .accessibilityLabel(translate(key: "contacts:actions.call"))
+                                        .accessibilityLabel(translated("contacts:actions.call"))
                                 }
                                     .padding(0)
                                     .frame(width: 44, height: 44)
@@ -907,7 +907,7 @@ private struct ContactsPart11: View {
                                     Image(systemName: "pencil")
                                         .font(.system(size: 16))
                                         .foregroundStyle(Tokens.onPrimary)
-                                        .accessibilityLabel(translate(key: "common:edit"))
+                                        .accessibilityLabel(translated("common:edit"))
                                 }
                                     .padding(0)
                                     .frame(width: 44, height: 44)
@@ -934,7 +934,7 @@ private struct ContactsPart11: View {
                                         .font(.system(size: 11))
                                         .foregroundStyle(Tokens.primary)
                                         .accessibilityHidden(true)
-                                    Text(translate(key: "contacts:alertCircleBadge"))
+                                    Text(translated("contacts:alertCircleBadge"))
                                         .font(Tokens.badge)
                                         .foregroundStyle(Tokens.primary)
                                         .tracking(Tokens.badgeTracking)
@@ -965,7 +965,7 @@ private struct ContactsPart12: View {
                         .font(.system(size: 20))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:addContact"))
+                    Text(translated("contacts:addContact"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -988,7 +988,7 @@ private struct ContactsPart12: View {
                         .font(.system(size: 18))
                         .foregroundStyle(Tokens.tint)
                         .accessibilityHidden(true)
-                    Text(translate(key: "contacts:importContact"))
+                    Text(translated("contacts:importContact"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
@@ -1028,14 +1028,14 @@ private struct ContactsPart13: View {
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 20)
-                Text(translate(key: "contacts:noContacts.title"))
+                Text(translated("contacts:noContacts.title"))
                     .font(Tokens.title)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.titleTracking)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                 Color.clear.frame(height: 12)
-                Text(translate(key: "contacts:noContacts.body"))
+                Text(translated("contacts:noContacts.body"))
                     .font(Tokens.body)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.bodyTracking)
@@ -1047,12 +1047,12 @@ private struct ContactsPart13: View {
                 .padding(32)
                 .frame(maxWidth: .infinity, alignment: .center)
         } else {
-            Text(store.count)
+            Text(store.tCommonNContacts)
                 .font(Tokens.body)
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.bodyTracking)
             Color.clear.frame(height: 2)
-            Text(translate(key: "contacts:reorderHint"))
+            Text(translated("contacts:reorderHint"))
                 .font(Tokens.caption)
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.captionTracking)
@@ -1076,7 +1076,7 @@ private struct ContactsPart14: View {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 22))
                             .foregroundStyle(Tokens.tint)
-                            .accessibilityLabel(translate(key: "common:back"))
+                            .accessibilityLabel(translated("common:back"))
                         Color.clear.frame(width: 22)
                     }
                 }

@@ -4,7 +4,8 @@
 use serde_json::json;
 
 use crate::analytics::{self, Event};
-use crate::{store, tr, trv};
+use crate::store;
+use twinui::t;
 
 twinui::screen! {
     pub struct Home {
@@ -45,14 +46,14 @@ twinui::screen! {
             self.info = profile
                 .map(|p| {
                     [
-                        ("emergencyInfo.healthNotes", p.medical_conditions),
-                        ("emergencyInfo.medications", p.medications),
-                        ("emergencyInfo.cognitiveStatus", p.cognitive_status),
-                        ("emergencyInfo.deescalation", p.deescalation_techniques),
+                        (t!("home:emergencyInfo.healthNotes"), p.medical_conditions),
+                        (t!("home:emergencyInfo.medications"), p.medications),
+                        (t!("home:emergencyInfo.cognitiveStatus"), p.cognitive_status),
+                        (t!("home:emergencyInfo.deescalation"), p.deescalation_techniques),
                     ]
                     .into_iter()
-                    .filter_map(|(key, value)| {
-                        value.filter(|v| !v.is_empty()).map(|value| InfoItem { label: tr("home", key), value })
+                    .filter_map(|(label, value)| {
+                        value.filter(|v| !v.is_empty()).map(|value| InfoItem { label, value })
                     })
                     .collect()
                 })
@@ -68,7 +69,7 @@ twinui::screen! {
         }
 
         fn title(&self) -> String {
-            if self.has_profile { self.name.clone() } else { tr("home", "appTitle") }
+            if self.has_profile { self.name.clone() } else { t!("home:appTitle") }
         }
 
         fn expired(&self) -> bool {
@@ -86,21 +87,17 @@ twinui::screen! {
 
         fn button_title(&self) -> String {
             match (self.emergency, self.expired()) {
-                (false, _) => tr("home", "emergencyButton.startTitle"),
-                (true, true) => trv("home", "emergencyButton.timerExpiredTitle", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))]),
-                (true, false) => tr("home", "emergencyButton.activeTitle"),
+                (false, _) => t!("home:emergencyButton.startTitle"),
+                (true, true) => t!("home:emergencyButton.timerExpiredTitle"),
+                (true, false) => t!("home:emergencyButton.activeTitle"),
             }
         }
 
         fn button_subtitle(&self) -> String {
             match (self.emergency, self.expired()) {
-                (false, _) => tr("home", "emergencyButton.startSubtitle"),
-                (true, true) => tr("home", "emergencyButton.timerExpiredSubtitle"),
-                (true, false) => trv("home", "emergencyButton.remaining", &[
-                    ("time", json!(nijii_core::emergency::format_countdown(i64::from(self.seconds_left)))),
-                    ("checked", json!(self.checked)),
-                    ("total", json!(nijii_core::emergency::STEP_IDS.len())),
-                ]),
+                (false, _) => t!("home:emergencyButton.startSubtitle"),
+                (true, true) => t!("home:emergencyButton.timerExpiredSubtitle"),
+                (true, false) => t!("home:emergencyButton.remaining", time = nijii_core::emergency::format_countdown(i64::from(self.seconds_left)), checked = self.checked, total = nijii_core::emergency::STEP_IDS.len()),
             }
         }
 
@@ -111,8 +108,8 @@ twinui::screen! {
 
         fn contacts_subtitle(&self) -> String {
             match self.contacts {
-                0 => tr("home", "quickActions.contactsNone"),
-                n => trv("home", "quickActions.contactsSaved", &[("count", json!(n))]),
+                0 => t!("home:quickActions.contactsNone"),
+                n => t!("home:quickActions.contactsSaved", count = n),
             }
         }
 

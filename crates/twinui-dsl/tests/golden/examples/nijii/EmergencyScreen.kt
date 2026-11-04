@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -143,13 +143,7 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
         private set
     var progress: Double by mutableStateOf(model.progress())
         private set
-    var progressText: String by mutableStateOf(model.progressText())
-        private set
     var directionText: String by mutableStateOf(model.directionText())
-        private set
-    var wearingHint: String by mutableStateOf(model.wearingHint())
-        private set
-    var callWords: String by mutableStateOf(model.callWords())
         private set
     var tips: String by mutableStateOf(model.tips())
         private set
@@ -160,6 +154,8 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
     var infoTitle: String by mutableStateOf(model.infoTitle())
         private set
     var infoMessage: String by mutableStateOf(model.infoMessage())
+        private set
+    var tEmergencyTimerStepsProgress: String by mutableStateOf(model.tEmergencyTimerStepsProgress())
         private set
     var exprSelfDirectionIsSome: Boolean by mutableStateOf(model.exprSelfDirectionIsSome())
         private set
@@ -229,15 +225,13 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
                 "timer" -> this.timer = model.timer()
                 "timer_hint" -> this.timerHint = model.timerHint()
                 "progress" -> this.progress = model.progress()
-                "progress_text" -> this.progressText = model.progressText()
                 "direction_text" -> this.directionText = model.directionText()
-                "wearing_hint" -> this.wearingHint = model.wearingHint()
-                "call_words" -> this.callWords = model.callWords()
                 "tips" -> this.tips = model.tips()
                 "catch_up_title" -> this.catchUpTitle = model.catchUpTitle()
                 "catch_up_body" -> this.catchUpBody = model.catchUpBody()
                 "info_title" -> this.infoTitle = model.infoTitle()
                 "info_message" -> this.infoMessage = model.infoMessage()
+                "t_emergency_timer_steps_progress" -> this.tEmergencyTimerStepsProgress = model.tEmergencyTimerStepsProgress()
                 "expr_self_direction_is_some" -> this.exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
                 "expr_format_steps_iter_filter_s_s_checked" -> this.exprFormatStepsIterFilterSSChecked = model.exprFormatStepsIterFilterSSChecked()
                 "expr_format_emergency_step_step_id" -> this.exprFormatEmergencyStepStepId = model.exprFormatEmergencyStepStepId()
@@ -333,7 +327,7 @@ private fun ColumnScope.EmergencyPart1(store: EmergencyStore) {
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = translate("emergency:screenTitle"),
+                text = translated("emergency:screenTitle"),
                 style = Tokens.title,
                 color = Tokens.text,
                 maxLines = 1,
@@ -357,7 +351,7 @@ private fun ColumnScope.EmergencyPart1(store: EmergencyStore) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translate("common:back"),
+                        contentDescription = translated("common:back"),
                         tint = Tokens.tint,
                         modifier = Modifier.size(22.dp),
                     )
@@ -405,7 +399,7 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
                 Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.onPrimary))
             }
             Text(
-                text = store.progressText,
+                text = store.tEmergencyTimerStepsProgress,
                 style = Tokens.caption,
                 color = Tokens.onPrimary90,
                 textAlign = TextAlign.Center,
@@ -444,7 +438,7 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
                 Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.onPrimary))
             }
             Text(
-                text = store.progressText,
+                text = store.tEmergencyTimerStepsProgress,
                 style = Tokens.caption,
                 color = Tokens.onPrimary90,
                 textAlign = TextAlign.Center,
@@ -463,12 +457,12 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = translate("emergency:wearing.label"),
+            text = translated("emergency:wearing.label"),
             style = Tokens.bodyBold,
             color = Tokens.text,
         )
         Text(
-            text = store.wearingHint,
+            text = translated("emergency:wearing.hint"),
             style = Tokens.caption,
             color = Tokens.textSecondary,
         )
@@ -484,7 +478,7 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("emergency-wearing-input").clip(RoundedCornerShape(8.dp)).background(Tokens.wearingBg).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 13.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                    if (store.wearing.isEmpty()) Text(translate("emergency:wearing.placeholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    if (store.wearing.isEmpty()) Text(translated("emergency:wearing.placeholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                     inner()
                 }
             }
@@ -500,7 +494,7 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = translate("emergency:wearing.dismiss"),
+                    text = translated("emergency:wearing.dismiss"),
                     style = Tokens.caption,
                     color = Tokens.textSecondary,
                 )
@@ -533,7 +527,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                     modifier = Modifier.size(22.dp),
                 )
                 Text(
-                    text = translate("emergency:actions.foundSafe"),
+                    text = translated("emergency:actions.foundSafe"),
                     style = Tokens.action,
                     color = Tokens.onPrimary,
                 )
@@ -546,7 +540,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = store.callWords,
+                    text = translated("emergency:actions.call911"),
                     style = Tokens.action,
                     color = Tokens.onPrimary,
                 )
@@ -558,7 +552,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = store.callWords,
+                    text = translated("emergency:actions.call911"),
                     style = Tokens.action,
                     color = Tokens.error,
                 )
@@ -575,7 +569,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("emergency:actions.infoSheet"),
+                    text = translated("emergency:actions.infoSheet"),
                     style = Tokens.bodyBold,
                     color = Tokens.text,
                 )
@@ -586,7 +580,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("emergency:actions.alertCircle"),
+                    text = translated("emergency:actions.alertCircle"),
                     style = Tokens.bodyBold,
                     color = Tokens.text,
                 )
@@ -683,7 +677,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                                     verticalArrangement = Arrangement.spacedBy(0.dp),
                                 ) {
                                     Text(
-                                        text = translate("emergency:checklist.priority"),
+                                        text = translated("emergency:checklist.priority"),
                                         style = Tokens.small,
                                         color = Tokens.onPrimary,
                                         fontWeight = FontWeight.Bold,
@@ -755,7 +749,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                                 Spacer(Modifier.height(4.dp))
                                 HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
                                 Text(
-                                    text = translate("emergency:checklist.savedPlaces").uppercase(),
+                                    text = translated("emergency:checklist.savedPlaces").uppercase(),
                                     style = Tokens.small,
                                     color = Tokens.textSecondary,
                                     fontWeight = FontWeight.SemiBold,
@@ -812,7 +806,7 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = translate("emergency:checklist.title"),
+                    text = translated("emergency:checklist.title"),
                     style = Tokens.title,
                     color = Tokens.text,
                     modifier = Modifier.weight(1f),
@@ -830,7 +824,7 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = translate("emergency:tips.title"),
+                text = translated("emergency:tips.title"),
                 style = Tokens.bodyBold,
                 color = Tokens.tipsTitle,
             )
@@ -868,14 +862,14 @@ private fun ColumnScope.EmergencyPart7(store: EmergencyStore) {
             )
         }
         Text(
-            text = translate("emergency:modal.found.title"),
+            text = translated("emergency:modal.found.title"),
             style = Tokens.title,
             color = Tokens.text,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            text = translate("emergency:modal.found.message"),
+            text = translated("emergency:modal.found.message"),
             style = Tokens.modalText,
             color = Tokens.textSecondary,
             textAlign = TextAlign.Center,
@@ -887,7 +881,7 @@ private fun ColumnScope.EmergencyPart7(store: EmergencyStore) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = translate("common:ok"),
+                text = translated("common:ok"),
                 style = Tokens.bodyBold,
                 color = Tokens.onPrimary,
             )
@@ -905,14 +899,14 @@ private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = translate("emergency:modal.leave.title"),
+            text = translated("emergency:modal.leave.title"),
             style = Tokens.title,
             color = Tokens.text,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            text = translate("emergency:modal.leave.message"),
+            text = translated("emergency:modal.leave.message"),
             style = Tokens.modalText,
             color = Tokens.textSecondary,
             textAlign = TextAlign.Center,
@@ -929,7 +923,7 @@ private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("emergency:modal.leave.stay"),
+                    text = translated("emergency:modal.leave.stay"),
                     style = Tokens.bodyBold,
                     color = Tokens.text,
                 )
@@ -940,7 +934,7 @@ private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("emergency:modal.leave.leave"),
+                    text = translated("emergency:modal.leave.leave"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
                 )
@@ -951,7 +945,7 @@ private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("emergency:modal.leave.end"),
+                text = translated("emergency:modal.leave.end"),
                 style = Tokens.bodyBold,
                 color = Tokens.error,
             )
@@ -989,7 +983,7 @@ private fun ColumnScope.EmergencyPart9(store: EmergencyStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("common:ok"),
+                    text = translated("common:ok"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
                 )
@@ -1001,7 +995,7 @@ private fun ColumnScope.EmergencyPart9(store: EmergencyStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("common:ok"),
+                    text = translated("common:ok"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
                 )
@@ -1045,7 +1039,7 @@ private fun ColumnScope.EmergencyPart10(store: EmergencyStore) {
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
-                                text = translate("common:ok"),
+                                text = translated("common:ok"),
                                 style = Tokens.bodyBold,
                                 color = Tokens.onPrimary,
                             )

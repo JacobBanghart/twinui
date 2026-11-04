@@ -71,6 +71,9 @@ pub fn emit(screen: &Screen) -> TokenStream {
             let value = read_getter(g);
             quote!(#getter: #value,)
         }));
+    // What a change of language re-sends: every shown value but the lists, whose rows are data
+    // (a row expression is a getter, so it's in).
+    let all_names: Vec<String> = snapshot_fields.clone().map(|(field, _)| field.to_string()).collect();
     // In the order they're declared, fields then getters, as the stores are told.
     let snapshot_diffs = screen
         .fields
@@ -290,6 +293,10 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let components_watch = screen.has_components.then(|| quote! {
         const _: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/components.rs"));
     });
+    let catalog_watch = screen.catalog_files.iter().map(|file| {
+        let path = file.display().to_string();
+        quote! { const _: &str = include_str!(#path); }
+    });
     let asset_watch = screen.assets().into_iter().map(|asset| {
         let path = format!("/assets/{}", asset.file);
         quote! { const _: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), #path)); }
@@ -305,6 +312,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         #theme_watch
         #components_watch
         #(#asset_watch)*
+        #(#catalog_watch)*
 
         #derive_default
         #item_struct
@@ -404,6 +412,21 @@ pub fn emit(screen: &Screen) -> TokenStream {
             }
         }
 
+        impl #private::Refresh for #model {
+            fn refresh(&self) {
+                // In one of its own actions (one that chose a language) this thread is changing
+                // the state: that action's own change tells the stores.
+                if #private::is_writing(self as *const Self as usize) {
+                    return;
+                }
+                let names: ::std::vec::Vec<::std::string::String> = ::std::vec![#(::std::string::String::from(#all_names)),*];
+                let observers = self.observers.lock().unwrap_or_else(#private::PoisonError::into_inner).clone();
+                for observer in observers {
+                    observer.changed(names.clone());
+                }
+            }
+        }
+
         static #shared: #private::OnceLock<#private::Arc<#model>> = #private::OnceLock::new();
 
         /// Finished work (twinui::task) updates the screen's one model.
@@ -425,7 +448,12 @@ pub fn emit(screen: &Screen) -> TokenStream {
             /// other screens' actions update.
             #[uniffi::constructor]
             pub fn shared() -> #private::Arc<Self> {
-                #private::Arc::clone(#shared.get_or_init(Self::new))
+                #private::Arc::clone(#shared.get_or_init(|| {
+                    let model = Self::new();
+                    // A new language re-reads everything the screen shows.
+                    #private::refresh_on_language(model.clone());
+                    model
+                }))
             }
 
             /// A model of its own (tests); the app's screens use [`Self::shared`].

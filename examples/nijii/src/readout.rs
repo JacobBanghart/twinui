@@ -5,12 +5,12 @@
 use nijii_core::clock::AppClock;
 use nijii_core::readout::{self, ReadoutInput};
 use nijii_core::Profile;
-use serde_json::json;
 
 use nijii_core::alerts::DialTarget;
 
 use crate::analytics::{self, Event};
-use crate::{local_date_time, store, today, tr, translator, trv};
+use crate::{local_date_time, store, today, translator};
+use twinui::t;
 
 twinui::screen! {
     pub struct Readout {
@@ -113,7 +113,7 @@ twinui::screen! {
                 .map(|(i, c)| ContactRow {
                     name: c.name.clone(),
                     detail: c.relationship.clone().filter(|r| !r.is_empty()).unwrap_or_else(|| {
-                        c.role.as_ref().map(|r| tr("contacts", &format!("roles.{r}"))).unwrap_or_default()
+                        c.role.as_ref().map(|r| twinui::i18n::format(&format!("contacts:roles.{r}"), &[])).unwrap_or_default()
                     }),
                     phone: nijii_core::phone::format_phone_number(&c.phone),
                     tag: format!("readout-contact-{i}-call"),
@@ -132,7 +132,7 @@ twinui::screen! {
 
         fn call_911(&mut self) {
             analytics::event(Event::Readout_911_Called);
-            analytics::dial(&tr("common", "emergencyNumber"), DialTarget::Emergency, "readout");
+            analytics::dial(&t!("common:emergencyNumber"), DialTarget::Emergency, "readout");
         }
 
         fn toggle_script(&mut self) {
@@ -149,7 +149,7 @@ twinui::screen! {
 
         fn missing(&self) -> String {
             let details = self.input().map(|i| readout::missing_script_details(&i, &translator("readout"))).unwrap_or_default();
-            trv("readout", "sections.script.missingDetails", &[("details", json!(details.join(", ")))])
+            t!("readout:sections.script.missingDetails", details = details.join(", "))
         }
 
         fn copy_script(&mut self) {
@@ -194,12 +194,12 @@ twinui::screen! {
         fn has_nickname(&self) -> bool { self.profile.as_ref().is_some_and(|p| p.nickname.as_deref().is_some_and(|n| !n.is_empty())) }
         fn goes_by(&self) -> String {
             let n = self.profile.as_ref().and_then(|p| p.nickname.clone()).unwrap_or_default();
-            trv("readout", "sections.identity.goesBy", &[("nickname", json!(n))])
+            t!("readout:sections.identity.goesBy", nickname = n)
         }
         fn has_dob(&self) -> bool { self.profile.as_ref().is_some_and(|p| p.date_of_birth.as_deref().is_some_and(|d| !d.is_empty())) }
         fn dob(&self) -> String {
             let d = self.profile.as_ref().and_then(|p| p.date_of_birth.clone()).unwrap_or_default();
-            trv("readout", "sections.identity.dob", &[("dob", json!(d))])
+            t!("readout:sections.identity.dob", dob = d)
         }
         fn last_seen_text(&self) -> String { self.last_seen.clone().unwrap_or_default() }
         fn needs_vehicle(&self) -> bool {
@@ -207,13 +207,10 @@ twinui::screen! {
         }
         fn vehicle_note(&self) -> String {
             let level = self.profile.as_ref().and_then(|p| p.mobility_level.clone()).unwrap_or_default();
-            tr("readout", &format!("vehicleCheck.{}", readout::vehicle_check_kind(&level).key()))
+            twinui::i18n::format(&format!("readout:vehicleCheck.{}", readout::vehicle_check_kind(&level).key()), &[])
         }
         fn has_hotline(&self) -> bool { self.profile.as_ref().is_some_and(|p| p.medic_alert_hotline.as_deref().is_some_and(|h| !h.is_empty())) }
         fn hotline(&self) -> String { self.profile.as_ref().and_then(|p| p.medic_alert_hotline.clone()).unwrap_or_default() }
-        fn silver_body(&self) -> String {
-            trv("readout", "silverAlert.body", &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
-        }
     }
 
     // A readout card: a hairline border, radius lg, lg inside, xs between.
@@ -413,7 +410,7 @@ twinui::screen! {
                 }
                 Card(background: silver_bg, border: silver_border, padding: 17, spacing: sm) {
                     Text(t("readout:silverAlert.title"), style: body_bold, color: silver_title)
-                    Text(silver_body, style: modal_text, color: silver_text)
+                    Text(t("readout:silverAlert.body"), style: modal_text, color: silver_text)
                 }
                 Spacer(size: md)
             }

@@ -6,7 +6,7 @@
 //! - `twinui-gen` writes the matching SwiftUI and Compose.
 //! - [`canvas::ShaderCanvas`] is the GPU surface both platforms embed.
 
-pub use twinui_macros::{components, screen};
+pub use twinui_macros::{catalog, components, screen, t};
 
 uniffi::setup_scaffolding!();
 
@@ -58,6 +58,8 @@ pub mod __private {
     pub fn in_action() -> bool {
         WRITING.with(|w| !w.borrow().is_empty())
     }
+
+    pub use crate::i18n::{Refresh, arg, refresh_on_language};
 
     /// What a view expression in a Text (`Text(contacts.len())`) may be: words, a number, or
     /// an Option of one (None shows nothing). Rust formats it, so it reads the same on both

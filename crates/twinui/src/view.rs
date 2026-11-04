@@ -276,7 +276,7 @@ impl Modal {
     pub const dismiss_outside: Attribute = Attribute;
 }
 
-/// Words: a literal, `t("ns:key")`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
+/// Words: a literal, `t("ns:key", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
 ///
 /// First, unnamed: the text.
 ///
@@ -340,7 +340,7 @@ impl TextField {
     pub const id: Attribute = Attribute;
     /// Shown while empty.
     ///
-    /// Takes words: "…" or t("ns:key").
+    /// Takes words: "…" or t("ns:key", name: value…).
     pub const placeholder: Attribute = Attribute;
     /// The keyboard's return calls it.
     ///
@@ -418,7 +418,7 @@ impl Button {
     pub const style: Attribute = Attribute;
     /// What screen readers read, instead of the title.
     ///
-    /// Takes words: "…" or t("ns:key").
+    /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
 }
 
@@ -522,7 +522,7 @@ impl Image {
     pub const decorative: Attribute = Attribute;
     /// What screen readers read.
     ///
-    /// Takes words: "…" or t("ns:key").
+    /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
     /// Width and height. Default 48.
     ///
@@ -552,7 +552,7 @@ impl Photo {
     pub const decorative: Attribute = Attribute;
     /// What screen readers read.
     ///
-    /// Takes words: "…" or t("ns:key").
+    /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
     /// Width and height. Default 48.
     ///
@@ -590,7 +590,7 @@ impl Icon {
     pub const decorative: Attribute = Attribute;
     /// What screen readers read.
     ///
-    /// Takes words: "…" or t("ns:key").
+    /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
 }
 

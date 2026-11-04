@@ -36,7 +36,6 @@ final class ReadoutStore {
     private(set) var vehicleNote: String
     private(set) var hasHotline: Bool
     private(set) var hotline: String
-    private(set) var silverBody: String
     private(set) var copiedIsScript: Bool
     private(set) var copiedIsAll: Bool
     private(set) var exprSelfPhotoIsEmpty: Bool
@@ -65,7 +64,6 @@ final class ReadoutStore {
         vehicleNote = model.vehicleNote()
         hasHotline = model.hasHotline()
         hotline = model.hotline()
-        silverBody = model.silverBody()
         copiedIsScript = model.copiedIsScript()
         copiedIsAll = model.copiedIsAll()
         exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
@@ -145,9 +143,6 @@ final class ReadoutStore {
             case "hotline":
                 let hotline = model.hotline()
                 if hotline != self.hotline { self.hotline = hotline }
-            case "silver_body":
-                let silverBody = model.silverBody()
-                if silverBody != self.silverBody { self.silverBody = silverBody }
             case "copied_is_script":
                 let copiedIsScript = model.copiedIsScript()
                 if copiedIsScript != self.copiedIsScript { self.copiedIsScript = copiedIsScript }
@@ -309,7 +304,7 @@ struct ReadoutScreen: View {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 22))
                                 .foregroundStyle(Tokens.tint)
-                                .accessibilityLabel(translate(key: "common:back"))
+                                .accessibilityLabel(translated("common:back"))
                             Color.clear.frame(width: 22)
                         }
                     }
@@ -322,7 +317,7 @@ struct ReadoutScreen: View {
                         .accessibilityAddTraits(.isButton)
                         .accessibilityIdentifier("readout-back")
                     HStack(spacing: 0) {
-                        Text(translate(key: "readout:screenTitle"))
+                        Text(translated("readout:screenTitle"))
                             .font(Tokens.title)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.titleTracking)
@@ -360,7 +355,7 @@ private struct ReadoutPart1: View {
                             .font(.system(size: 14))
                             .foregroundStyle(Tokens.success)
                             .accessibilityHidden(true)
-                        Text(translate(key: "readout:sections.script.label"))
+                        Text(translated("readout:sections.script.label"))
                             .font(Tokens.section)
                             .foregroundStyle(Tokens.success)
                             .tracking(Tokens.sectionTracking)
@@ -390,7 +385,7 @@ private struct ReadoutPart1: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("readout-script-toggle")
             if store.expanded {
-                Text(translate(key: "readout:sections.script.hint"))
+                Text(translated("readout:sections.script.hint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
@@ -408,7 +403,7 @@ private struct ReadoutPart1: View {
                         .accessibilityIdentifier("readout-script-missing")
                 }
             } else {
-                Text(translate(key: "readout:sections.script.collapsed"))
+                Text(translated("readout:sections.script.collapsed"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
@@ -493,7 +488,7 @@ private struct ReadoutPart3: View {
                     .font(.system(size: 14))
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
-                Text(translate(key: "readout:sections.appearance.title"))
+                Text(translated("readout:sections.appearance.title"))
                     .font(Tokens.section)
                     .foregroundStyle(Tokens.primary)
                     .tracking(Tokens.sectionTracking)
@@ -578,7 +573,7 @@ private struct ReadoutPart4: View {
                     .font(.system(size: 14))
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
-                Text(translate(key: "readout:sections.devices.title"))
+                Text(translated("readout:sections.devices.title"))
                     .font(Tokens.section)
                     .foregroundStyle(Tokens.primary)
                     .tracking(Tokens.sectionTracking)
@@ -609,7 +604,7 @@ private struct ReadoutPart4: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Rectangle().fill(Tokens.rule).frame(height: 1)
                         Color.clear.frame(height: 8)
-                        Text(translate(key: "readout:sections.devices.medicAlertHotline"))
+                        Text(translated("readout:sections.devices.medicAlertHotline"))
                             .font(Tokens.infoLabel)
                             .foregroundStyle(Tokens.textSecondary)
                             .tracking(Tokens.infoLabelTracking)
@@ -653,7 +648,7 @@ private struct ReadoutPart5: View {
                     .font(.system(size: 14))
                     .foregroundStyle(Tokens.success)
                     .accessibilityHidden(true)
-                Text(translate(key: "readout:contacts.title"))
+                Text(translated("readout:contacts.title"))
                     .font(Tokens.section)
                     .foregroundStyle(Tokens.success)
                     .tracking(Tokens.sectionTracking)
@@ -720,7 +715,7 @@ private struct ReadoutPart6: View {
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.onPrimary)
                             .accessibilityHidden(true)
-                        Text(translate(key: "readout:copiedScriptButton"))
+                        Text(translated("readout:copiedScriptButton"))
                             .font(Tokens.body)
                             .foregroundStyle(Tokens.onPrimary)
                             .tracking(Tokens.bodyTracking)
@@ -729,7 +724,7 @@ private struct ReadoutPart6: View {
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.onPrimary)
                             .accessibilityHidden(true)
-                        Text(translate(key: "readout:copyScriptButton"))
+                        Text(translated("readout:copyScriptButton"))
                             .font(Tokens.body)
                             .foregroundStyle(Tokens.onPrimary)
                             .tracking(Tokens.bodyTracking)
@@ -753,7 +748,7 @@ private struct ReadoutPart6: View {
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.success)
                             .accessibilityHidden(true)
-                        Text(translate(key: "readout:copiedFullButton"))
+                        Text(translated("readout:copiedFullButton"))
                             .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.bodyTracking)
@@ -762,7 +757,7 @@ private struct ReadoutPart6: View {
                             .font(.system(size: 18))
                             .foregroundStyle(Tokens.text)
                             .accessibilityHidden(true)
-                        Text(translate(key: "readout:copyFullButton"))
+                        Text(translated("readout:copyFullButton"))
                             .font(Tokens.body)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.bodyTracking)
@@ -792,7 +787,7 @@ private struct ReadoutPart7: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "readout:callButton"))
+                    Text(translated("readout:callButton"))
                         .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.bold)
@@ -823,7 +818,7 @@ private struct ReadoutPart7: View {
                                 .font(.system(size: 14))
                                 .foregroundStyle(Tokens.primary)
                                 .accessibilityHidden(true)
-                            Text(translate(key: "readout:sections.location.title"))
+                            Text(translated("readout:sections.location.title"))
                                 .font(Tokens.section)
                                 .foregroundStyle(Tokens.primary)
                                 .tracking(Tokens.sectionTracking)
@@ -833,7 +828,7 @@ private struct ReadoutPart7: View {
                         VStack(alignment: .leading, spacing: 0) {
                             Rectangle().fill(Tokens.rule).frame(height: 1)
                             Color.clear.frame(height: 8)
-                            Text(translate(key: "readout:sections.location.time"))
+                            Text(translated("readout:sections.location.time"))
                                 .font(Tokens.infoLabel)
                                 .foregroundStyle(Tokens.textSecondary)
                                 .tracking(Tokens.infoLabelTracking)
@@ -862,7 +857,7 @@ private struct ReadoutPart7: View {
                             .font(.system(size: 16))
                             .foregroundStyle(Tokens.warning)
                             .accessibilityHidden(true)
-                        Text(translate(key: "readout:wearingCard"))
+                        Text(translated("readout:wearingCard"))
                             .font(Tokens.field)
                             .foregroundStyle(Tokens.warningText)
                             .tracking(Tokens.fieldTracking)
@@ -880,7 +875,7 @@ private struct ReadoutPart7: View {
                                 .font(.system(size: 14))
                                 .foregroundStyle(Tokens.error)
                                 .accessibilityHidden(true)
-                            Text(translate(key: "readout:sections.medical.title"))
+                            Text(translated("readout:sections.medical.title"))
                                 .font(Tokens.section)
                                 .foregroundStyle(Tokens.error)
                                 .tracking(Tokens.sectionTracking)
@@ -919,7 +914,7 @@ private struct ReadoutPart7: View {
                                 .font(.system(size: 14))
                                 .foregroundStyle(Tokens.primary)
                                 .accessibilityHidden(true)
-                            Text(translate(key: "readout:sections.communication.title"))
+                            Text(translated("readout:sections.communication.title"))
                                 .font(Tokens.section)
                                 .foregroundStyle(Tokens.primary)
                                 .tracking(Tokens.sectionTracking)
@@ -959,11 +954,11 @@ private struct ReadoutPart7: View {
                 }
                 ReadoutPart6(store: store)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(translate(key: "readout:silverAlert.title"))
+                    Text(translated("readout:silverAlert.title"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.silverTitle)
                         .tracking(Tokens.bodyBoldTracking)
-                    Text(store.silverBody)
+                    Text(translated("readout:silverAlert.body"))
                         .font(Tokens.modalText)
                         .foregroundStyle(Tokens.silverText)
                         .tracking(Tokens.modalTextTracking)
