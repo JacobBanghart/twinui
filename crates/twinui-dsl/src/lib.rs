@@ -35,9 +35,18 @@ pub use kotlin::KotlinOptions;
 /// Prepended to every Canvas shader: the uniforms and the full-canvas vertex shader.
 pub const SHADER_PRELUDE: &str = include_str!("prelude.wgsl");
 
-/// The body of a `components! { … }`, checked for syntax (screen! checks each use).
+/// The body of a `components! { … }`, checked for syntax and the use of its slots (screen!
+/// checks each use).
 pub fn parse_components(tokens: TokenStream) -> syn::Result<()> {
-    syn::parse2::<ast::SharedComponents>(tokens).map(|_| ())
+    let shared = syn::parse2::<ast::SharedComponents>(tokens)?;
+    let mut errors = shared.0.iter().flat_map(ast::definition_errors);
+    match errors.next() {
+        Some(mut first) => {
+            errors.for_each(|e| first.combine(e));
+            Err(first)
+        }
+        None => Ok(()),
+    }
 }
 
 /// What `screen!` expands to: the Rust side of a checked screen; or its errors, with what the

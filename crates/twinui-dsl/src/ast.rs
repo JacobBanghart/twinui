@@ -10,13 +10,71 @@ syn::custom_keyword!(component);
 /// `component Name(param, …) { node }`: a piece of view, expanded where it's used with the
 /// parameters replaced by the values given there. A parameter written `param?` may be left out:
 /// then every `attribute: param` in the body is left out too (the element's default applies).
+///
+/// A component can take children: its body writes `children` alone where a use's children go
+/// (`Section(title: …) { … }`). A parameter written alone as an element is a named slot, filled
+/// at the use by a block of that name among the children (`Dialog(…) { top { … } … }`, as a
+/// List's `header { … }`). `children?` or `top?` in the parameters: the slot may stay empty.
 #[derive(Clone)]
 pub struct Component {
     pub name: Ident,
+    /// The value parameters (not the slots).
     pub params: Vec<Ident>,
-    /// The parameters written with `?`.
+    /// The parameters and slots written with `?`.
     pub optional: Vec<Ident>,
+    /// Where children go, in the order of the parameters, with `children` (the unnamed slot)
+    /// last: the parameters written alone as an element in the body, and `children`.
+    pub slots: Vec<Ident>,
     pub body: Node,
+}
+
+/// The unnamed slot: where a use's children go in a component's body.
+pub const CHILDREN: &str = "children";
+
+
+impl Node {
+    /// A node with nothing after its kind: `children`, or a named slot, in a component's body.
+    pub fn is_bare(&self) -> bool {
+        self.condition.is_none()
+            && self.positional.is_empty()
+            && self.named.is_empty()
+            && self.bindings.is_empty()
+            && self.children.is_empty()
+            && self.else_children.is_empty()
+    }
+
+    /// Every node in this one, depth first (an `if`'s else branch after its then branch).
+    pub fn walk<'n>(&'n self, f: &mut dyn FnMut(&'n Node)) {
+        f(self);
+        for child in self.children.iter().chain(&self.else_children) {
+            child.walk(f);
+        }
+    }
+
+    /// This node with each bare node named in `fills` (a component's slot) replaced by the
+    /// nodes given for it (none: the slot is left empty). What's put in isn't looked into: a
+    /// use's children are the screen's, not the component's.
+    pub fn fill_slots(&self, fills: &[(String, Vec<Node>)]) -> Node {
+        let fill = |nodes: &[Node]| -> Vec<Node> {
+            let mut out = Vec::new();
+            for node in nodes {
+                match fills.iter().find(|(slot, _)| node.is_bare() && node.kind == slot) {
+                    Some((_, given)) => out.extend(given.iter().cloned()),
+                    None => out.push(node.fill_slots(fills)),
+                }
+            }
+            out
+        };
+        Node {
+            kind: self.kind.clone(),
+            condition: self.condition.clone(),
+            else_children: fill(&self.else_children),
+            positional: self.positional.clone(),
+            named: self.named.clone(),
+            bindings: self.bindings.clone(),
+            children: fill(&self.children),
+        }
+    }
 }
 
 /// What an optional component parameter that wasn't given is replaced by: its attributes go.
@@ -475,9 +533,97 @@ fn parse_components(input: ParseStream) -> syn::Result<Vec<Component>> {
         if !body.is_empty() {
             return Err(body.error("a component has one root element; wrap siblings in a Column or Row"));
         }
-        components.push(Component { name, params, optional, body: root });
+        // The slots: parameters written alone as an element, and `children`.
+        let mut bare: Vec<String> = Vec::new();
+        root.walk(&mut |node| {
+            if node.is_bare() && !bare.contains(&node.kind.to_string()) {
+                bare.push(node.kind.to_string());
+            }
+        });
+        let mut slots: Vec<Ident> = params.iter().filter(|p| *p != CHILDREN && bare.contains(&p.to_string())).cloned().collect();
+        if bare.iter().any(|b| b == CHILDREN) || params.iter().any(|p| p == CHILDREN) {
+            let span = params.iter().find(|p| *p == CHILDREN).map_or(name.span(), Ident::span);
+            slots.push(Ident::new(CHILDREN, span));
+        }
+        params.retain(|p| !slots.contains(p));
+        components.push(Component { name, params, optional, slots, body: root });
     }
     Ok(components)
+}
+
+/// What's wrong with a component's definition as written: the misuses of its slots.
+pub fn definition_errors(component: &Component) -> Vec<syn::Error> {
+    let mut errors = Vec::new();
+    let name = &component.name;
+    if component.body.is_bare() && component.slots.iter().any(|s| *s == component.body.kind) {
+        errors.push(syn::Error::new(component.body.kind.span(), format!("{name}'s root can't be its slot `{}`: wrap it in a Column (or a Card…)", component.body.kind)));
+    }
+    // `children` is always the slot's word, used alone or not.
+    let mut slots = component.slots.clone();
+    if !slots.iter().any(|s| s == CHILDREN) {
+        slots.push(Ident::new(CHILDREN, component.name.span()));
+    }
+    for slot in &slots {
+        let mut seen = 0;
+        component.body.walk(&mut |node| {
+            if node.kind != *slot || node.kind == "if" || node.kind == "for" {
+                return;
+            }
+            if !node.is_bare() {
+                errors.push(syn::Error::new(node.kind.span(), format!("`{slot}` is {name}'s slot: write it alone (`{slot}`) where what's given for it goes")));
+            } else {
+                seen += 1;
+                if seen == 2 {
+                    errors.push(syn::Error::new(node.kind.span(), format!("`{slot}` is in {name} twice: a slot's children go in one place")));
+                }
+            }
+        });
+        let mut values = Vec::new();
+        component.body.walk(&mut |node| {
+            let mut all: Vec<&Value> = node.positional.iter().chain(node.named.iter().map(|(_, v)| v)).collect();
+            if let Some((_, test)) = &node.condition {
+                all.push(test);
+            }
+            for value in all {
+                if names(value).iter().any(|n| slot == n) {
+                    values.push(value.span());
+                }
+            }
+        });
+        if let Some(span) = values.first() {
+            errors.push(syn::Error::new(*span, format!("`{slot}` is {name}'s slot (it's written as an element in the body), so it can't be a value too")));
+        }
+    }
+    errors
+}
+
+/// The names a value is made of (for an expression, every identifier in it).
+pub fn names(value: &Value) -> Vec<String> {
+    fn tokens(stream: proc_macro2::TokenStream, out: &mut Vec<String>) {
+        for tree in stream {
+            match tree {
+                proc_macro2::TokenTree::Ident(ident) => out.push(ident.to_string()),
+                proc_macro2::TokenTree::Group(group) => tokens(group.stream(), out),
+                _ => {}
+            }
+        }
+    }
+    let mut out = Vec::new();
+    match value {
+        Value::Ident(name) => out.push(name.to_string()),
+        Value::Call(name, args) => {
+            out.push(name.to_string());
+            out.extend(args.iter().map(Ident::to_string));
+        }
+        Value::Path(item, _) => out.push(item.to_string()),
+        Value::Equals(a, b) | Value::Set(a, b) => {
+            out.extend(names(a));
+            out.extend(names(b));
+        }
+        Value::Expr(expr) => tokens(quote::ToTokens::to_token_stream(&**expr), &mut out),
+        Value::Str(_) | Value::Number(..) | Value::Translated(_) => {}
+    }
+    out
 }
 
 /// The body of `twinui::components! { … }`: components every screen in the crate can use.
