@@ -1,15 +1,19 @@
 # The load on the UI thread: the clock stops, and a tap during it ends in an ANR.
+#
+# The ANR shows in logcat (`ANR in dev.twinui.feed … Input dispatching timed out`), not here:
+# Maestro reads the screen through the same blocked UI thread, so it looks again only once the
+# load is over, and by then Android has taken the "isn't responding" dialog away.
 appId: dev.twinui.feed
 ---
 - launchApp:
     stopApp: true
+# Two taps in one command: the second waits in the input queue while the UI thread is blocked
+# (a tapOn of its own would come only after the load, when Maestro sees the screen change).
 - tapOn:
     id: feed-block
-- tapOn:
-    point: "50%,50%"
-    waitToSettleTimeoutMs: 500
-- takeScreenshot: ${OUT}-block-frozen
+    repeat: 2
+    delay: 200
+- takeScreenshot: ${OUT}-block-after
 - extendedWaitUntil:
-    visible: ".*(isn.t responding|Close app|Wait).*"
-    timeout: 15000
-- takeScreenshot: ${OUT}-block-anr
+    visible: "Loaded page 2 on the UI thread"
+    timeout: 20000

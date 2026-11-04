@@ -25,6 +25,13 @@ for try in 1 2 3; do
   [ "$try" -lt 3 ] || { echo "flow-emulator: no boot" >&2; exit 1; }
 done
 "$NIJII/maestro/prepare-android.sh" >/dev/null 2>&1
-(cd "$NIJII" && timeout 300 mise exec -- maestro/seed-device.sh >/dev/null 2>&1) || echo "flow-emulator: address book not seeded" >&2
+# Seeding goes through the Contacts app and fails now and then on a busy box; every flow on an
+# emulator where it failed then failed at onboarding's first screen. It's idempotent (it checks
+# for the contact first), so try again from the home screen.
+for try in 1 2 3; do
+  (cd "$NIJII" && timeout 300 mise exec -- maestro/seed-device.sh >/dev/null 2>&1) && break
+  timeout 30 "$ADB" shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+  [ "$try" -lt 3 ] || echo "flow-emulator: address book not seeded" >&2
+done
 timeout 120 "$ADB" uninstall com.backtosafety.app >/dev/null 2>&1
 cd "$root" && mise exec -- cargo run -q -p twinui-cli -- run android --app "${EXAMPLE:-examples/nijii}" --abis x86_64 --serial "emulator-$PORT" 2>&1 | tail -1
