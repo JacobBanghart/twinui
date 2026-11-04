@@ -7,6 +7,9 @@
 
 uniffi::setup_scaffolding!();
 
+// Components every screen here can use: a module of the crate, so the editor sees them.
+mod components;
+
 use twinui::task::{Loadable, blocking};
 
 /// twinui.toml `start`: a translator that shows a key's last part ("gallery:hello" → "hello").
