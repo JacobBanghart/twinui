@@ -8,6 +8,10 @@ scroll physics and the design language come from the OS instead of being re-impl
 A prototype: one example app, a small widget set, two capabilities. The app crate holds only
 Rust and a `twinui.toml`; the Android and iOS projects are generated.
 
+**Building an app on twinui:** [docs/using-twinui.md](docs/using-twinui.md). Releases are git
+tags ([CHANGELOG.md](CHANGELOG.md), [docs/versioning.md](docs/versioning.md) for what counts as
+breaking, [docs/releasing.md](docs/releasing.md) for making one).
+
 ```rust
 twinui::screen! {
     pub struct Notes { draft: String, notes: Vec<String>, paused: bool }
