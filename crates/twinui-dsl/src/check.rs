@@ -1838,6 +1838,8 @@ impl<'a> Checker<'a> {
                 self.error(name.span(), format!("`{name}` can't be shown: {why}; use `fn {name}(&self) -> String`"));
                 None
             }
+            // A constant (`SCHEMA_VERSION`): Rust's, as in an expression.
+            None if name.to_string().starts_with(|c: char| c.is_uppercase()) => self.text_expression(&syn::parse_quote!(#name)),
             None => {
                 let mut candidates: Vec<String> =
                     self.fields.iter().filter(|(_, ty)| ty.is_some_and(ValueType::is_shown)).map(|(f, _)| f.to_string()).collect();

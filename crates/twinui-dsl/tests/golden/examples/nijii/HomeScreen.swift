@@ -18,9 +18,9 @@ final class HomeStore {
     private(set) var sweep: Double
     private(set) var buttonTitle: String
     private(set) var buttonSubtitle: String
-    private(set) var buttonLabel: String
     private(set) var contactsSubtitle: String
     private(set) var exprPhotoIsEmpty: Bool
+    private(set) var exprFormatSelfButtonTitleSelf: String
     private(set) var exprInfoIsEmpty: Bool
 
     init(model: HomeModel = HomeModel.shared()) {
@@ -32,9 +32,9 @@ final class HomeStore {
         sweep = model.sweep()
         buttonTitle = model.buttonTitle()
         buttonSubtitle = model.buttonSubtitle()
-        buttonLabel = model.buttonLabel()
         contactsSubtitle = model.contactsSubtitle()
         exprPhotoIsEmpty = model.exprPhotoIsEmpty()
+        exprFormatSelfButtonTitleSelf = model.exprFormatSelfButtonTitleSelf()
         exprInfoIsEmpty = model.exprInfoIsEmpty()
         applyInfo()
         model.observe(observer: HomeObserverRelay { [weak self] names in self?.refresh(names) })
@@ -66,15 +66,15 @@ final class HomeStore {
             case "button_subtitle":
                 let buttonSubtitle = model.buttonSubtitle()
                 if buttonSubtitle != self.buttonSubtitle { self.buttonSubtitle = buttonSubtitle }
-            case "button_label":
-                let buttonLabel = model.buttonLabel()
-                if buttonLabel != self.buttonLabel { self.buttonLabel = buttonLabel }
             case "contacts_subtitle":
                 let contactsSubtitle = model.contactsSubtitle()
                 if contactsSubtitle != self.contactsSubtitle { self.contactsSubtitle = contactsSubtitle }
             case "expr_photo_is_empty":
                 let exprPhotoIsEmpty = model.exprPhotoIsEmpty()
                 if exprPhotoIsEmpty != self.exprPhotoIsEmpty { self.exprPhotoIsEmpty = exprPhotoIsEmpty }
+            case "expr_format_self_button_title_self":
+                let exprFormatSelfButtonTitleSelf = model.exprFormatSelfButtonTitleSelf()
+                if exprFormatSelfButtonTitleSelf != self.exprFormatSelfButtonTitleSelf { self.exprFormatSelfButtonTitleSelf = exprFormatSelfButtonTitleSelf }
             case "expr_info_is_empty":
                 let exprInfoIsEmpty = model.exprInfoIsEmpty()
                 if exprInfoIsEmpty != self.exprInfoIsEmpty { self.exprInfoIsEmpty = exprInfoIsEmpty }
@@ -144,16 +144,12 @@ struct HomeScreen: View {
                     HomePart1(store: store)
                 }
                 Color.clear.frame(height: 24)
-                if store.emergency {
-                    HomePart2(store: store)
-                } else {
-                    HomePart3(store: store)
-                }
+                HomePart2(store: store)
                 Color.clear.frame(height: 16)
-                HomePart4(store: store)
+                HomePart3(store: store)
                 Color.clear.frame(height: 16)
                 if store.hasProfile {
-                    HomePart5(store: store)
+                    HomePart4(store: store)
                     Color.clear.frame(height: 16)
                 }
                 VStack(alignment: .leading, spacing: 8) {
@@ -284,7 +280,7 @@ private struct HomePart2: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 16).fill(Tokens.emergencyActive)
+                    RoundedRectangle(cornerRadius: 16).fill((store.emergency ? Tokens.emergencyActive : Tokens.emergencyIdle))
                     GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
                 }
                     .clipShape(RoundedRectangle(cornerRadius: 16))
@@ -294,68 +290,14 @@ private struct HomePart2: View {
             .contentShape(RoundedRectangle(cornerRadius: 16))
             .onTapGesture { store.model.openEmergency() }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(store.buttonLabel)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("home-start-emergency")
-    }
-}
-
-/// HomeScreen's piece with `home-start-emergency`.
-private struct HomePart3: View {
-    var store: HomeStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                VStack(alignment: .center, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 28))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .accessibilityHidden(true)
-                }
-                    .padding(0)
-                    .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(store.buttonTitle)
-                        .font(Tokens.bodyBold)
-                        .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
-                    Text(store.buttonSubtitle)
-                        .font(Tokens.caption)
-                        .foregroundStyle(Tokens.onPrimarySoft)
-                        .tracking(Tokens.captionTracking)
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Tokens.onPrimaryFaint)
-                    .accessibilityHidden(true)
-            }
-        }
-            .padding(.horizontal, 24).padding(.vertical, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 16).fill(Tokens.emergencyIdle)
-                    GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
-                }
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-            }
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.clear, lineWidth: 1))
-            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-            .contentShape(RoundedRectangle(cornerRadius: 16))
-            .onTapGesture { store.model.openEmergency() }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(store.buttonLabel)
+            .accessibilityLabel(store.exprFormatSelfButtonTitleSelf)
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("home-start-emergency")
     }
 }
 
 /// HomeScreen's piece with `home-contacts`.
-private struct HomePart4: View {
+private struct HomePart3: View {
     var store: HomeStore
 
     var body: some View {
@@ -425,7 +367,7 @@ private struct HomePart4: View {
 }
 
 /// HomeScreen's piece with `home-readout`.
-private struct HomePart5: View {
+private struct HomePart4: View {
     var store: HomeStore
 
     var body: some View {

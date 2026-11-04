@@ -48,10 +48,6 @@ twinui::screen! {
         pub hint: String,
         pub checked: bool,
         pub urgent: bool,
-        /// Urgent and not done: a red border and a PRIORITY badge.
-        pub urgent_open: bool,
-        /// "Check familiar places" with saved places, not done: lists them.
-        pub show_places: bool,
         pub places: String,
     }
 
@@ -142,8 +138,6 @@ twinui::screen! {
                     Step {
                         number: s.step.to_string(),
                         hint: s.hint.map(|h| format!("💡 {h}")).unwrap_or_default(),
-                        urgent_open: s.urgent && !done,
-                        show_places: s.id == "familiar_places" && !self.places.is_empty() && !done,
                         places: places.clone(),
                         checked: done,
                         urgent: s.urgent,
@@ -326,10 +320,6 @@ twinui::screen! {
             trv("emergency", "timer.stepsProgress", &[("checked", json!(self.steps_done())), ("total", json!(self.steps.len()))])
         }
 
-        fn direction_text(&self) -> String {
-            self.direction().unwrap_or_default()
-        }
-
         fn direction(&self) -> Option<String> {
             emergency::direction_hint(&translator("emergency"), self.dominant_hand.as_deref())
         }
@@ -349,8 +339,6 @@ twinui::screen! {
             }
         }
 
-        fn catch_up_title(&self) -> String { self.catch_up_text("title") }
-        fn catch_up_body(&self) -> String { self.catch_up_text("body") }
         fn catch_up_text(&self, part: &str) -> String {
             let key = if self.modal == CATCH_UP_EXPIRED { "expired" } else { "warning" };
             trv("emergency", &format!("alerts.{key}.{part}"), &[("emergencyNumber", json!(tr("common", "emergencyNumber")))])
@@ -393,31 +381,19 @@ twinui::screen! {
                 }
             }
             Scroll(spacing: lg, padding: lg, background: background) {
-                // The timer card.
-                if expired {
-                    Card(look: timer, background: error, border: error) {
-                        Text(timer_label, style: caption, weight: semibold, tracking: 1, upper: true, color: on_primary_75,
-                             id: "emergency-timer-label")
-                        Text(timer, style: countdown, color: on_primary, id: "emergency-timer")
-                        Text(timer_hint, color: on_primary_90, align: center)
-                        Spacer(size: sm)
-                        Progress(progress, height: 6, radius: 3, color: on_primary, track: on_primary_25)
-                        Text(progress_text, style: caption, color: on_primary_90, align: center, id: "emergency-progress")
-                    }
-                } else {
-                    Card(look: timer, background: primary_700, border: primary_700) {
-                        Text(timer_label, style: caption, weight: semibold, tracking: 1, upper: true, color: on_primary_75,
-                             id: "emergency-timer-label")
-                        Text(timer, style: countdown, color: on_primary, id: "emergency-timer")
-                        Text(timer_hint, color: on_primary_90, align: center)
-                        Spacer(size: sm)
-                        Progress(progress, height: 6, radius: 3, color: on_primary, track: on_primary_25)
-                        Text(progress_text, style: caption, color: on_primary_90, align: center, id: "emergency-progress")
-                    }
+                // The timer card: red when time's up.
+                Card(look: timer, background: if expired { error } else { primary_700 }, border: if expired { error } else { primary_700 }) {
+                    Text(timer_label, style: caption, weight: semibold, tracking: 1, upper: true, color: on_primary_75,
+                         id: "emergency-timer-label")
+                    Text(timer, style: countdown, color: on_primary, id: "emergency-timer")
+                    Text(timer_hint, color: on_primary_90, align: center)
+                    Spacer(size: sm)
+                    Progress(progress, height: 6, radius: 3, color: on_primary, track: on_primary_25)
+                    Text(progress_text, style: caption, color: on_primary_90, align: center, id: "emergency-progress")
                 }
                 if self.direction().is_some() {
                     Card(background: direction_bg, border: direction_border, padding: md, spacing: 0) {
-                        Text(direction_text, style: body_bold, color: direction_text)
+                        Text(self.direction(), style: body_bold, color: direction_text)
                     }
                 }
                 if show_wearing {
@@ -443,16 +419,11 @@ twinui::screen! {
                             Text(t("emergency:actions.foundSafe"), style: action, color: on_primary)
                         }
                     }
-                    if expired {
-                        Card(action: call, id: "emergency-call-911", look: big_action, background: error, border: error,
-                             align: center) {
-                            Text(call_words, style: action, color: on_primary)
-                        }
-                    } else {
-                        Card(action: call, id: "emergency-call-911", background: clear, border: error, border_width: 2,
-                             padding_x: xl, padding_y: 18, spacing: 0, align: center) {
-                            Text(call_words, style: action, color: error)
-                        }
+                    // Outlined until time's up, then filled (big_action's shadow and padding).
+                    Card(action: call, id: "emergency-call-911", background: if expired { error } else { clear }, border: error,
+                         border_width: if expired { 1 } else { 2 }, shadow: if expired { 2 } else { 0 }, padding_x: xl,
+                         padding_y: if expired { lg } else { 18 }, spacing: 0, align: center) {
+                        Text(call_words, style: action, color: if expired { on_primary } else { error })
                     }
                     Row(spacing: sm) {
                         Card(action: readout, id: "emergency-readout", look: tile, align: center) {
@@ -484,14 +455,17 @@ twinui::screen! {
                                 }
                             }
                         } else {
-                            if step.urgent {
-                                Card(action: toggle(index), id: format!("emergency-step-{}", step.id), border: error, border_width: 2, padding: 14,
-                                     spacing: 0) {
-                                    Row(spacing: md, align: top) {
-                                        Card(look: badge, background: urgent_wash, border: error, border_width: 1.5) {
-                                            Text(step.number, style: caption, weight: bold, color: error)
-                                        }
-                                        Column(spacing: xs) {
+                            // Urgent: a red border, a red number and a PRIORITY badge.
+                            Card(action: toggle(index), id: format!("emergency-step-{}", step.id), look: tile,
+                                 border: if step.urgent { error } else { border }, border_width: if step.urgent { 2 } else { 1 },
+                                 padding: if step.urgent { 14 } else { 13 }) {
+                                Row(spacing: md, align: top) {
+                                    Card(look: badge, background: if step.urgent { urgent_wash } else { step_number_bg },
+                                         border: if step.urgent { error } else { step_number_bg }, border_width: if step.urgent { 1.5 } else { 1 }) {
+                                        Text(step.number, style: caption, weight: bold, color: if step.urgent { error } else { step_number })
+                                    }
+                                    Column(spacing: xs) {
+                                        if step.urgent {
                                             Row(spacing: sm) {
                                                 Text(step.title, style: body_bold, color: text)
                                                 Card(radius: radius_sm, background: error, border: error, padding_x: sm,
@@ -500,32 +474,20 @@ twinui::screen! {
                                                          tracking: 0.5, color: on_primary)
                                                 }
                                             }
-                                            Text(step.description, style: step_text, color: text_secondary)
-                                            if !step.hint.is_empty() {
-                                                Text(step.hint, style: caption, italic: true, color: primary_600)
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                Card(action: toggle(index), id: format!("emergency-step-{}", step.id), look: tile) {
-                                    Row(spacing: md, align: top) {
-                                        Card(look: badge, background: step_number_bg, border: step_number_bg) {
-                                            Text(step.number, style: caption, weight: bold, color: step_number)
-                                        }
-                                        Column(spacing: xs) {
+                                        } else {
                                             Text(step.title, style: body_bold, color: text)
-                                            Text(step.description, style: step_text, color: text_secondary)
-                                            if !step.hint.is_empty() {
-                                                Text(step.hint, style: caption, italic: true, color: primary_600)
-                                            }
-                                            if step.show_places {
-                                                Spacer(size: xs)
-                                                Divider(color: border)
-                                                Text(t("emergency:checklist.savedPlaces"), style: small, weight: semibold,
-                                                     tracking: 0.4, upper: true, color: text_secondary)
-                                                Text(step.places, style: caption, color: primary_600, lines: 2)
-                                            }
+                                        }
+                                        Text(step.description, style: step_text, color: text_secondary)
+                                        if !step.hint.is_empty() {
+                                            Text(step.hint, style: caption, italic: true, color: primary_600)
+                                        }
+                                        // "Check familiar places" with saved places: lists them.
+                                        if step.id == "familiar_places" && !places.is_empty() {
+                                            Spacer(size: xs)
+                                            Divider(color: border)
+                                            Text(t("emergency:checklist.savedPlaces"), style: small, weight: semibold,
+                                                 tracking: 0.4, upper: true, color: text_secondary)
+                                            Text(step.places, style: caption, color: primary_600, lines: 2)
                                         }
                                     }
                                 }
@@ -570,13 +532,10 @@ twinui::screen! {
             }
             Modal(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, on_dismiss: dismiss, look: dialog) {
                 Card(look: dialog_card) {
-                    Text(catch_up_title, look: dialog_title)
-                    Text(catch_up_body, look: dialog_message)
-                    if modal == CATCH_UP_EXPIRED {
-                        ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok", fill: error, tap: dismiss)
-                    } else {
-                        ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok", fill: primary, tap: dismiss)
-                    }
+                    Text(self.catch_up_text("title"), look: dialog_title)
+                    Text(self.catch_up_text("body"), look: dialog_message)
+                    ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok",
+                                fill: if modal == CATCH_UP_EXPIRED { error } else { primary }, tap: dismiss)
                 }
             }
             Modal(shown: modal == NO_CONTACTS || modal == SMS_ERROR, on_dismiss: dismiss, look: dialog) {

@@ -133,15 +133,7 @@ class SettingsStore(val model: SettingsModel) : SettingsObserver {
         private set
     var deleteWords: String by mutableStateOf(model.deleteWords())
         private set
-    var schema: String by mutableStateOf(model.schema())
-        private set
-    var appName: String by mutableStateOf(model.appName())
-        private set
     var version: String by mutableStateOf(model.version())
-        private set
-    var platform: String by mutableStateOf(model.platform())
-        private set
-    var themeName: String by mutableStateOf(model.themeName())
         private set
     var themeIsSystem: Boolean by mutableStateOf(model.themeIsSystem())
         private set
@@ -152,6 +144,12 @@ class SettingsStore(val model: SettingsModel) : SettingsObserver {
     var languageIsEn: Boolean by mutableStateOf(model.languageIsEn())
         private set
     var languageIsEs: Boolean by mutableStateOf(model.languageIsEs())
+        private set
+    var exprStdEnvConstsOs: String by mutableStateOf(model.exprStdEnvConstsOs())
+        private set
+    var exprIfTwinuiPlatformDarkModeDarkElse: String by mutableStateOf(model.exprIfTwinuiPlatformDarkModeDarkElse())
+        private set
+    var exprSchemaVersion: String by mutableStateOf(model.exprSchemaVersion())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -172,16 +170,15 @@ class SettingsStore(val model: SettingsModel) : SettingsObserver {
                 "dev_mode" -> this.devMode = model.devMode()
                 "deleting" -> this.deleting = model.deleting()
                 "delete_words" -> this.deleteWords = model.deleteWords()
-                "schema" -> this.schema = model.schema()
-                "app_name" -> this.appName = model.appName()
                 "version" -> this.version = model.version()
-                "platform" -> this.platform = model.platform()
-                "theme_name" -> this.themeName = model.themeName()
                 "theme_is_system" -> this.themeIsSystem = model.themeIsSystem()
                 "theme_is_light" -> this.themeIsLight = model.themeIsLight()
                 "theme_is_dark" -> this.themeIsDark = model.themeIsDark()
                 "language_is_en" -> this.languageIsEn = model.languageIsEn()
                 "language_is_es" -> this.languageIsEs = model.languageIsEs()
+                "expr_std_env_consts_os" -> this.exprStdEnvConstsOs = model.exprStdEnvConstsOs()
+                "expr_if_twinui_platform_dark_mode_dark_else" -> this.exprIfTwinuiPlatformDarkModeDarkElse = model.exprIfTwinuiPlatformDarkModeDarkElse()
+                "expr_schema_version" -> this.exprSchemaVersion = model.exprSchemaVersion()
             }
         }
     }
@@ -204,7 +201,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, store: SettingsStore = Setting
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         SettingsPart1(store)
-        SettingsPart7(store)
+        SettingsPart6(store)
     }
 }
 
@@ -267,113 +264,56 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (store.themeIsSystem) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "📱",
-                    style = Tokens.emojiLarge,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = translate("settings:themeOptions.system"),
-                    style = Tokens.option,
-                    color = Tokens.tint,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "📱",
-                    style = Tokens.emojiLarge,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = translate("settings:themeOptions.system"),
-                    style = Tokens.option,
-                    color = Tokens.text,
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f).testTag("settings-theme-system").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsSystem) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.themeIsSystem) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(horizontal = 0.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "📱",
+                style = Tokens.emojiLarge,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("settings:themeOptions.system"),
+                style = Tokens.option,
+                color = (if (store.themeIsSystem) Tokens.tint else Tokens.text),
+                fontWeight = (if (store.themeIsSystem) FontWeight.SemiBold else FontWeight.Normal),
+            )
         }
-        if (store.themeIsLight) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "☀️",
-                    style = Tokens.emojiLarge,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = translate("settings:themeOptions.light"),
-                    style = Tokens.option,
-                    color = Tokens.tint,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "☀️",
-                    style = Tokens.emojiLarge,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = translate("settings:themeOptions.light"),
-                    style = Tokens.option,
-                    color = Tokens.text,
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f).testTag("settings-theme-light").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsLight) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.themeIsLight) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(horizontal = 0.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "☀️",
+                style = Tokens.emojiLarge,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("settings:themeOptions.light"),
+                style = Tokens.option,
+                color = (if (store.themeIsLight) Tokens.tint else Tokens.text),
+                fontWeight = (if (store.themeIsLight) FontWeight.SemiBold else FontWeight.Normal),
+            )
         }
-        if (store.themeIsDark) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "🌙",
-                    style = Tokens.emojiLarge,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = translate("settings:themeOptions.dark"),
-                    style = Tokens.option,
-                    color = Tokens.tint,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "🌙",
-                    style = Tokens.emojiLarge,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = translate("settings:themeOptions.dark"),
-                    style = Tokens.option,
-                    color = Tokens.text,
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f).testTag("settings-theme-dark").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsDark) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.themeIsDark) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(horizontal = 0.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "🌙",
+                style = Tokens.emojiLarge,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translate("settings:themeOptions.dark"),
+                style = Tokens.option,
+                color = (if (store.themeIsDark) Tokens.tint else Tokens.text),
+                fontWeight = (if (store.themeIsDark) FontWeight.SemiBold else FontWeight.Normal),
+            )
         }
     }
 }
@@ -445,70 +385,6 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.SettingsPart4(store: SettingsStore) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (store.languageIsEn) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-language-en").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseEnglish() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "English",
-                    style = Tokens.option,
-                    color = Tokens.tint,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-language-en").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseEnglish() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "English",
-                    style = Tokens.option,
-                    color = Tokens.text,
-                )
-            }
-        }
-        if (store.languageIsEs) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-language-es").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSpanish() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "Español",
-                    style = Tokens.option,
-                    color = Tokens.tint,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("settings-language-es").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSpanish() }.padding(horizontal = 0.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "Español",
-                    style = Tokens.option,
-                    color = Tokens.text,
-                )
-            }
-        }
-    }
-}
-
-/** SettingsScreen's piece with `settings-language-en`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.SettingsPart5(store: SettingsStore) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -573,14 +449,43 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             color = Tokens.textSecondary,
         )
         Spacer(Modifier.height(16.dp))
-        SettingsPart4(store)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f).testTag("settings-language-en").clip(RoundedCornerShape(12.dp)).background((if (store.languageIsEn) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.languageIsEn) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseEnglish() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "English",
+                    style = Tokens.option,
+                    color = (if (store.languageIsEn) Tokens.tint else Tokens.text),
+                    fontWeight = (if (store.languageIsEn) FontWeight.SemiBold else FontWeight.Normal),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f).testTag("settings-language-es").clip(RoundedCornerShape(12.dp)).background((if (store.languageIsEs) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.languageIsEs) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSpanish() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "Español",
+                    style = Tokens.option,
+                    color = (if (store.languageIsEs) Tokens.tint else Tokens.text),
+                    fontWeight = (if (store.languageIsEs) FontWeight.SemiBold else FontWeight.Normal),
+                )
+            }
+        }
     }
 }
 
 /** SettingsScreen's piece with `settings-version`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.SettingsPart6(store: SettingsStore) {
+private fun ColumnScope.SettingsPart5(store: SettingsStore) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -602,7 +507,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = store.appName,
+                text = "Back to Safety",
                 style = Tokens.body,
                 color = Tokens.text,
             )
@@ -641,7 +546,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = store.platform,
+                text = store.exprStdEnvConstsOs,
                 style = Tokens.body,
                 color = Tokens.text,
             )
@@ -660,7 +565,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = store.themeName,
+                text = store.exprIfTwinuiPlatformDarkModeDarkElse,
                 style = Tokens.body,
                 color = Tokens.text,
             )
@@ -680,7 +585,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = store.schema,
+                    text = store.exprSchemaVersion,
                     style = Tokens.body,
                     color = Tokens.text,
                 )
@@ -714,7 +619,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
 /** SettingsScreen's piece with `settings-theme-system`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.SettingsPart7(store: SettingsStore) {
+private fun ColumnScope.SettingsPart6(store: SettingsStore) {
     Column(
         modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -759,10 +664,10 @@ private fun ColumnScope.SettingsPart7(store: SettingsStore) {
         SettingsPart3(store)
         if (store.devMode) {
             Spacer(Modifier.height(28.dp))
-            SettingsPart5(store)
+            SettingsPart4(store)
         }
         Spacer(Modifier.height(28.dp))
-        SettingsPart6(store)
+        SettingsPart5(store)
         Spacer(Modifier.height(12.dp))
     }
 }

@@ -9,6 +9,7 @@ final class ReadoutStore {
     static let shared = ReadoutStore()
 
     let model: ReadoutModel
+    private(set) var lastSeen: String?
     private(set) var expanded: Bool
     private(set) var chips: [InfoChip] = []
     private var chipsVersion: UInt64 = 0
@@ -31,7 +32,6 @@ final class ReadoutStore {
     private(set) var goesBy: String
     private(set) var hasDob: Bool
     private(set) var dob: String
-    private(set) var lastSeenText: String
     private(set) var needsVehicle: Bool
     private(set) var vehicleNote: String
     private(set) var hasHotline: Bool
@@ -50,6 +50,7 @@ final class ReadoutStore {
 
     init(model: ReadoutModel = ReadoutModel.shared()) {
         self.model = model
+        lastSeen = model.lastSeen()
         expanded = model.expanded()
         photo = model.photo()
         script = model.script()
@@ -60,7 +61,6 @@ final class ReadoutStore {
         goesBy = model.goesBy()
         hasDob = model.hasDob()
         dob = model.dob()
-        lastSeenText = model.lastSeenText()
         needsVehicle = model.needsVehicle()
         vehicleNote = model.vehicleNote()
         hasHotline = model.hasHotline()
@@ -88,6 +88,9 @@ final class ReadoutStore {
     func refresh(_ names: [String]) {
         for name in names {
             switch name {
+            case "last_seen":
+                let lastSeen = model.lastSeen()
+                if lastSeen != self.lastSeen { self.lastSeen = lastSeen }
             case "expanded":
                 let expanded = model.expanded()
                 if expanded != self.expanded { self.expanded = expanded }
@@ -130,9 +133,6 @@ final class ReadoutStore {
             case "dob":
                 let dob = model.dob()
                 if dob != self.dob { self.dob = dob }
-            case "last_seen_text":
-                let lastSeenText = model.lastSeenText()
-                if lastSeenText != self.lastSeenText { self.lastSeenText = lastSeenText }
             case "needs_vehicle":
                 let needsVehicle = model.needsVehicle()
                 if needsVehicle != self.needsVehicle { self.needsVehicle = needsVehicle }
@@ -367,17 +367,10 @@ private struct ReadoutPart1: View {
                             .textCase(.uppercase)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if store.expanded {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    }
+                    Image(systemName: (store.expanded ? "chevron.up" : "chevron.down"))
+                        .font(.system(size: 16))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
                 }
             }
                 .padding(0)
@@ -839,7 +832,7 @@ private struct ReadoutPart7: View {
                                 .tracking(Tokens.infoLabelTracking)
                                 .textCase(.uppercase)
                             Color.clear.frame(height: 2)
-                            Text(store.lastSeenText)
+                            Text(store.lastSeen ?? "")
                                 .font(Tokens.modalText)
                                 .foregroundStyle(Tokens.text)
                                 .tracking(Tokens.modalTextTracking)

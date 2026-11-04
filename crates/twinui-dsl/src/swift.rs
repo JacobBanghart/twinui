@@ -538,7 +538,9 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", number(border_width)));
                 }
                 if let Some(shadow) = shadow {
-                    code.line(format!(".shadow(color: .black.opacity(0.12), radius: {}, y: {})", number(shadow), half(shadow)));
+                    // A shadow chosen by the state may be none: no color then, as no shadow at all.
+                    let opacity = if shadow.fixed().is_some() { "0.12".to_string() } else { format!("{} > 0 ? 0.12 : 0", number(shadow)) };
+                    code.line(format!(".shadow(color: .black.opacity({opacity}), radius: {}, y: {})", number(shadow), half(shadow)));
                 }
                 if let Some(dimmed) = dimmed {
                     code.line(format!(".opacity(store.{} ? 0.5 : 1)", camel(&dimmed.to_string())));
