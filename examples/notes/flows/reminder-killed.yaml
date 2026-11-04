@@ -1,0 +1,30 @@
+# A tapped reminder that starts Notes (a cold start): post the reminder, leave Notes, let it
+# post, kill the process as the system would (killApp: `am kill`, which keeps the notification;
+# a force-stop would remove it), then tap it in the shade. The tap arrives before any screen, and
+# the start function's on_opened handler puts it on the status line.
+appId: dev.twinui.notes
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn: "Remind in 10 s"
+- pressKey: Home
+- swipe:
+    start: 50%, 1%
+    end: 50%, 80%
+- extendedWaitUntil:
+    visible: "Notes reminder"
+    timeout: 30000
+- pressKey: Back
+- killApp
+- swipe:
+    start: 50%, 1%
+    end: 50%, 80%
+- tapOn: "Notes reminder"
+- extendedWaitUntil:
+    visible:
+      id: notes-status
+      text: "(?i)opened from the reminder"
+    timeout: 15000
+- takeScreenshot: ${OUT}-reminder-killed
