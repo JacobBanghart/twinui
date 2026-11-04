@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use crate::project::{Project, version_problem};
+use crate::project::{Project, family_problem, tag_problem, version_problem};
 
 pub fn run(app: &Path) -> Result<(), String> {
     let mut problems = 0;
@@ -14,11 +14,22 @@ pub fn run(app: &Path) -> Result<(), String> {
     match Project::load(app) {
         Ok(project) => {
             println!("app: {} ({}), root screen {}, {} screens", project.package, project.config.app.id, project.config.app.root, project.screens.len());
-            match version_problem(&project.dsl) {
-                None => println!("  ok      twinui-dsl {} from {}: the same emitters as this CLI", project.dsl.version, project.dsl.source),
-                Some(problem) => {
-                    println!("  FAIL    {problem}");
-                    problems += 1;
+            // The release the app asks for, the one it gets, and whether this CLI is it.
+            let twinui = project.family.iter().find(|r| r.name == "twinui").map_or("?", |r| r.version.as_str());
+            let wanted = project.wanted.as_ref().map_or("twinui through another crate", |w| w.describe.as_str());
+            println!("  twinui {twinui}: the app asks for {wanted}");
+            let checks = [
+                (version_problem(&project.dsl), format!("twinui-dsl {} from {}: the same emitters as this CLI", project.dsl.version, project.dsl.source)),
+                (family_problem(&project.family), format!("{} twinui crates, all {twinui} from one source", project.family.len())),
+                (project.wanted.as_ref().and_then(|w| tag_problem(w, twinui)), "the pinned tag is that release".to_string()),
+            ];
+            for (problem, ok) in checks {
+                match problem {
+                    None => println!("  ok      {ok}"),
+                    Some(problem) => {
+                        println!("  FAIL    {problem}");
+                        problems += 1;
+                    }
                 }
             }
             println!(
