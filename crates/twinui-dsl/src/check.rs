@@ -3375,9 +3375,10 @@ fn loose_components(crate_dir: &Path) -> Option<String> {
 }
 
 /// Names a component's function can't give a parameter: its own (`store`, `content`, the
-/// screen's `modifier`, SwiftUI's `body`) and Kotlin's and Swift's keywords.
+/// screen's `modifier`, SwiftUI's `body`), what the emitted code names in an element's body
+/// (`window`, `inner`, `g`, `it`, `translate`), and Kotlin's and Swift's keywords.
 const RESERVED_PARAMS: &[&str] = &[
-    "store", "content", "modifier", "body", "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is",
+    "store", "content", "modifier", "body", "window", "inner", "g", "it", "translate", "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is",
     "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while",
     "associatedtype", "case", "catch", "default", "defer", "deinit", "enum", "extension", "fallthrough", "fileprivate", "func", "guard",
     "import", "init", "inout", "internal", "let", "nil", "operator", "private", "protocol", "public", "repeat", "rethrows", "self", "static",
