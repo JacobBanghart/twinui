@@ -1,0 +1,211 @@
+# Using twinui in your app
+
+For a team building an app on twinui, outside this repository. You write Rust: the screens'
+state, actions and layout (`screen!`), the app's name and id (`twinui.toml`), and optionally a
+theme. The `twinui` CLI generates the Android (Compose) and iOS (SwiftUI) projects under
+`target/twinui/<app>/` and builds them. You don't edit what it generates.
+
+The examples in this repository (`examples/notes` is the small one) are apps like yours, except
+that they take twinui by path.
+
+## What you need
+
+- Rust, with the Android targets: `rustup target add aarch64-linux-android x86_64-linux-android`
+  (and `aarch64-apple-ios aarch64-apple-ios-sim` on a Mac);
+- [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) (`cargo install cargo-ndk`);
+- a JDK 17, and the Android SDK (`ANDROID_HOME`) with an NDK (`ANDROID_NDK_HOME`, or
+  `$ANDROID_HOME/ndk/<version>`), platform 37 and build-tools 36;
+- for iOS, a Mac with Xcode and `xcodegen`.
+
+twinui's own [mise.toml](../mise.toml) pins all of these; copying it into your app is the quickest
+way to the same toolchain (`mise install`, then `sdkmanager --install "ndk;29.0.14206865"
+"platforms;android-37.0" "build-tools;36.0.0"`). `twinui doctor` says what's missing.
+
+## A new app
+
+### 1. The CLI, of the release you use
+
+Pick a release from [CHANGELOG.md](../CHANGELOG.md). The CLI and the crates must be the same one:
+
+```sh
+cargo install --locked --git https://github.com/JacobBanghart/twinui --tag v0.2.0 twinui-cli
+twinui --version                # twinui 0.2.0
+```
+
+### 2. The crate
+
+```sh
+cargo new --lib myapp && cd myapp
+```
+
+`Cargo.toml`:
+
+```toml
+[package]
+name = "myapp"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+# lib: your tests; cdylib: Android; staticlib: iOS.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.2.0" }
+# On twinui's UniFFI minor version: one library, one set of bindings (twinui doctor fails on two).
+uniffi = "0.32"
+```
+
+`twinui.toml`, beside it:
+
+```toml
+[app]
+id = "com.example.myapp"     # the Android application id and the iOS bundle id
+name = "My App"              # under the icon
+version = "1.0.0"            # what the stores show
+build = 1                    # versionCode / CFBundleVersion: raise it for every upload
+root = "Counter"             # the screen! the app opens on
+# Optional:
+# start = "start"            # a #[uniffi::export] fn the app calls once at launch (open a database)
+# links = ["myapp"]          # URL schemes; each link reaches twinui::platform::on_link
+# min-sdk = 26               # Android's minimum API level (default 26: adaptive icons)
+# icon-background = "#FFFFFF"  # behind assets/icon.png (1024 px, opaque) on Android
+```
+
+`src/lib.rs`:
+
+```rust
+uniffi::setup_scaffolding!();
+
+twinui::screen! {
+    /// Counts taps.
+    pub struct Counter {
+        count: i32,
+    }
+
+    impl Counter {
+        fn add(&mut self) {
+            self.count += 1;
+        }
+
+        fn reset(&mut self) {
+            self.count = 0;
+        }
+
+        fn label(&self) -> String {
+            format!("Tapped {} times", self.count)
+        }
+    }
+
+    view {
+        Column(spacing: 12, padding: 16) {
+            Text(label, style: title, id: "label")
+            Row(spacing: 8) {
+                Button("Tap", action: add, id: "tap")
+                Button("Reset", action: reset, style: plain)
+            }
+        }
+    }
+}
+```
+
+### 3. Check, generate, build, run
+
+```sh
+twinui doctor                          # the release, the CLI, the pins, the tools
+twinui build android --abis x86_64     # an APK for the emulator (both ABIs without --abis)
+twinui run android                     # …installed and started on the device or emulator
+twinui generate ios                    # anywhere; twinui build ios needs a Mac
+twinui build android --release         # an R8-shrunk APK and an AAB, signed with
+                                       # TWINUI_KEYSTORE, TWINUI_KEYSTORE_PASSWORD,
+                                       # TWINUI_KEY_ALIAS, TWINUI_KEY_PASSWORD (debug key without)
+```
+
+Each prints where its output is (`target/twinui/myapp/android/…/app-debug.apk`).
+
+### 4. Test the model in Rust
+
+A screen's state is plain Rust behind a generated `CounterModel`: its actions, and a getter for
+each field and method the view reads, which is what the native screens call. `cargo test` drives
+it the same way:
+
+```rust
+// tests/model.rs
+#[test]
+fn tapping_counts() {
+    let model = myapp::CounterModel::new();
+    model.add();
+    model.add();
+    assert_eq!(model.label(), "Tapped 2 times");
+}
+```
+
+A view may also compute what it shows inline (`Text(format!("Tapped {} times", count))`, a view
+expression), but then there's no getter to test it by.
+
+UI tests (Maestro, Espresso, XCUITest) find elements by their `id:`, which is the Android
+resource-id and the iOS accessibility identifier.
+
+## The view language
+
+Elements (Column, Row, Card, List, Modal, TextField, …), their attributes, view expressions and
+lifecycle hooks (`view(on_enter: load, every_second: tick) { … }`) are in the generated reference,
+[docs/reference/elements.md](reference/elements.md). Errors are compile errors in your editor
+(rust-analyzer sees inside `view { }`) and list what's accepted.
+
+A `theme.toml` beside `twinui.toml` holds design tokens (`[spacing]`, `[radius]`, `[colors]` with
+`dark`, `[text]`), what elements get by default (`[defaults.Card]`) and named looks
+(`[look.tile]`, used as `look: tile`). examples/nijii/theme.toml is a full one.
+
+What twinui doesn't have, you can write once per platform with `Native("Name", …)`: your own
+@Composable in `android/kotlin/` and SwiftUI View in `ios/` in the app crate, with the state
+staying in Rust. The CLI says the signature it calls when one is missing (README, "The app holds
+only Rust").
+
+## Capabilities
+
+What the phone does beyond the screen comes from capability crates. Depend on one, from the same
+tag as twinui, and call its Rust API; the CLI puts its Android and iOS side, permissions and
+entitlements into the generated projects.
+
+```toml
+twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.2.0" }
+```
+
+| Crate | What | twinui.toml |
+|---|---|---|
+| `twinui-links` | open URLs, dial, texts (one or several people) | — |
+| `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open | `[notifications] ongoing-reason` (Android shows it to reviewers for the foreground service) |
+| `twinui-contacts` | pick contacts from the phone's book | — |
+| `twinui-photos` | a photo from the camera or the library (and the `Photo` element shows it) | `[photos] camera-reason`, `library-reason` (iOS's permission prompts) |
+| `twinui-haptics` | warning, error and alarm haptics | — |
+| `twinui-http` | HTTP through the platform's client (or ureq + rustls with `rust`) | — |
+| `twinui-posthog` | PostHog analytics | — |
+
+A setting a capability needs that `twinui.toml` doesn't have is a build error naming the key.
+Each capability's Rust calls go through a `…Platform` trait; your tests install a fake of it
+(`twinui_links::install_links_platform(Arc::new(MyFake))`) and assert what the app asked the phone
+to do.
+
+## Upgrading twinui
+
+Releases are tags; [CHANGELOG.md](../CHANGELOG.md) says what each one changes, with a **Breaking**
+group that says what your app must change. [docs/versioning.md](versioning.md) is what counts as
+breaking (the view language, theme.toml and twinui.toml keys, test IDs, capability traits, CLI
+flags, minimum SDKs). To upgrade: change the tag on every twinui crate, install that tag's CLI,
+then follow [docs/upgrading.md](upgrading.md) (doctor, read what changed in the generated code,
+build both platforms, run your UI tests).
+
+`twinui doctor` fails, and `generate`/`build`/`run` refuse, when the CLI isn't your app's twinui
+or your twinui crates come from different tags: the Rust and the Kotlin/Swift of one screen would
+come from different emitters.
+
+## Where things are
+
+- **The reference:** [docs/reference/elements.md](reference/elements.md), every element and
+  attribute (generated from the checker).
+- **The opinions:** [docs/opinions.md](opinions.md), the rules twinui enforces on purpose and
+  why (one spelling per meaning, looks in the theme, …).
+- **How it works:** the [README](../README.md).
+- **Versions:** [docs/versioning.md](versioning.md), [CHANGELOG.md](../CHANGELOG.md),
+  [docs/upgrading.md](upgrading.md).
