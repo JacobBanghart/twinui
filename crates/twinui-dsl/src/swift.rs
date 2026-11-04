@@ -113,6 +113,7 @@ fn component(code: &mut Code, used: &Use, parent: Parent) {
                     ParamKind::Text | ParamKind::Id => "String",
                     ParamKind::Action => "() -> Void",
                     ParamKind::Bool => "Bool",
+                    ParamKind::Icon => "String",
                 };
                 fields.push((camel(&param.to_string()), ty.to_string()));
             }
@@ -159,6 +160,7 @@ fn component(code: &mut Code, used: &Use, parent: Parent) {
             Arg::Text(source) => words(source),
             Arg::Action(on) => format!("{{ {} }}", action(on)),
             Arg::Bool { condition, field, index } => condition_value(condition, field.as_ref(), index.as_ref()),
+            Arg::Icon { name, .. } => swift_str(name),
         };
         args.push(format!("{}: {value}", camel(&param.to_string())));
     }

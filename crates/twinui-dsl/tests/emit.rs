@@ -453,12 +453,18 @@ fn split_screens_are_the_whole_screens_cut_up() {
             let rest = rest.split_once('.').map_or(rest, |(_, r)| r);
             rest.strip_suffix(&format!("(store: {name}Store) {{")).filter(|n| n.starts_with(&part)).map(str::to_string)
         };
-        assert!(inline_pieces(&split_kt, kt_call, kt_piece, 1) == whole_kt, "{name}: Compose");
+        let inlined_kt = inline_pieces(&split_kt, kt_call, kt_piece, 1);
+        if inlined_kt != whole_kt && std::env::var_os("SPLIT_DUMP").is_some() {
+            std::fs::write("/tmp/split-inlined.kt", &inlined_kt).unwrap();
+            std::fs::write("/tmp/split-whole.kt", &whole_kt).unwrap();
+        }
+        assert!(inlined_kt == whole_kt, "{name}: Compose");
         let swift_call = |line: &str| {
             let t = line.trim();
             (t.starts_with(&part) && t.ends_with("(store: store)")).then(|| t.trim_end_matches("(store: store)").to_string())
         };
-        let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").map(str::to_string);
+        // (A component with children is a View of its own too, but not a piece: it stays.)
+        let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").filter(|n| n.starts_with(&part)).map(str::to_string);
         // Swift's piece starts `var store` and a blank line before its body.
         let split_swift = split_swift.replace(&format!("    var store: {name}Store\n\n    var body: some View {{\n"), "");
         let inlined = inline_pieces(&split_swift, swift_call, swift_piece, 2);
@@ -488,11 +494,11 @@ fn sections_screen() -> twinui_dsl::Screen {
                 fn toggle_b(&mut self) {}
                 fn tick(&mut self, index: u32) {}
             }
-            component Section(heading, tag, tap, shown) {
+            component Section(symbol, heading, tag, tap, shown) {
                 Card(padding: 0, spacing: 0) {
                     Card(action: tap, id: tag, padding: 16) {
                         Row(spacing: 8) {
-                            Icon("person.fill", size: 16, decorative: true)
+                            Icon(symbol, size: 16, decorative: true)
                             Text(heading, weight: bold)
                         }
                     }
@@ -503,13 +509,13 @@ fn sections_screen() -> twinui_dsl::Screen {
             }
             view {
                 Column {
-                    Section(heading: t("s:a"), tag: "section-a", tap: toggle_a, shown: open == "a") {
+                    Section(symbol: "person.fill", heading: t("s:a"), tag: "section-a", tap: toggle_a, shown: open == "a") {
                         Text(name)
                     }
-                    Section(heading: "B", tag: "section-b", tap: toggle_b, shown: open == "b") {
+                    Section(symbol: "cross.fill", heading: "B", tag: "section-b", tap: toggle_b, shown: open == "b") {
                         Text("Bee")
                         for note, index in notes {
-                            Section(heading: note.words, tag: "note", tap: tick(index), shown: note.done) {
+                            Section(symbol: "checkmark", heading: note.words, tag: "note", tap: tick(index), shown: note.done) {
                                 Text(note.words)
                             }
                         }
@@ -522,6 +528,10 @@ fn sections_screen() -> twinui_dsl::Screen {
     .unwrap()
 }
 
+fn screen_uses_extended_icons() -> bool {
+    sections_screen().uses_extended_icons()
+}
+
 fn emit_both(screen: &twinui_dsl::Screen) -> (String, String) {
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     (twinui_dsl::kotlin::emit(screen, &options), twinui_dsl::swift::emit(screen))
@@ -532,9 +542,13 @@ fn a_component_with_children_is_a_function_of_its_own() {
     let (kotlin, swift) = emit_both(&sections_screen());
     // One composable for the uses whose words are passed (a translation, a row's field), one for
     // "B": a literal Text is a localized key in SwiftUI and a String isn't, so it stays written in.
-    assert!(kotlin.contains("private fun ColumnScope.SSection(\n    store: SStore,\n    heading: String,\n    tag: String,\n    tap: () -> Unit,\n    shown: Boolean,\n    content: @Composable ColumnScope.() -> Unit,\n) {"), "{kotlin}");
+    assert!(kotlin.contains("private fun ColumnScope.SSection(\n    store: SStore,\n    symbol: androidx.compose.ui.graphics.vector.ImageVector,\n    heading: String,\n    tag: String,\n    tap: () -> Unit,\n    shown: Boolean,\n    content: @Composable ColumnScope.() -> Unit,\n) {"), "{kotlin}");
     assert!(kotlin.contains("private fun ColumnScope.SSection2(") && !kotlin.contains("SSection3"), "{kotlin}");
     assert_eq!(kotlin.matches("SSection(\n").count(), 3, "defined once, called twice: {kotlin}");
+    // An icon's symbol is passed too: Compose's ImageVector, SwiftUI's symbol name.
+    assert!(kotlin.contains("symbol = Icons.Filled.Person,") && kotlin.contains("imageVector = symbol,") && !kotlin.contains("twinIcon"), "{kotlin}");
+    assert!(swift.contains("symbol: \"checkmark\",") && swift.contains("Image(systemName: symbol)"), "{swift}");
+    assert!(screen_uses_extended_icons(), "cross.fill, passed, is in Material's extended set");
     for passed in ["heading = translate(\"s:a\"),", "tap = { store.model.toggleA() },", "shown = store.openIsA,", "heading = note.words,", "tap = { store.model.tick(index.toUInt()) },", "shown = note.done,"] {
         assert!(kotlin.contains(passed), "{passed} in {kotlin}");
     }
@@ -542,7 +556,7 @@ fn a_component_with_children_is_a_function_of_its_own() {
         assert!(kotlin.contains(inside), "{inside} in {kotlin}");
     }
     assert!(swift.contains("private struct SSection<Content: View>: View {"), "{swift}");
-    assert!(swift.contains("init(store: SStore, heading: String, tag: String, tap: @escaping () -> Void, shown: Bool, @ViewBuilder content: () -> Content) {"), "{swift}");
+    assert!(swift.contains("init(store: SStore, symbol: String, heading: String, tag: String, tap: @escaping () -> Void, shown: Bool, @ViewBuilder content: () -> Content) {"), "{swift}");
     for inside in [".accessibilityIdentifier(tag)", ".onTapGesture { tap() }", "if shown {", "Text(heading)", "self.content = content()"] {
         assert!(swift.contains(inside), "{inside} in {swift}");
     }
@@ -643,4 +657,173 @@ fn big_children_are_split_inside_the_content() {
     let function = &function[..function.find("\n}\n").unwrap()];
     assert!(!function.contains("Part"), "{kotlin}");
     assert!(kotlin.contains("private fun ColumnScope.SPart") && swift.contains("private struct SPart"), "{kotlin}");
+}
+
+/// A component's function put back at each call, its parameters replaced by what the call passes
+/// and each slot by the call's lambda: (Compose or SwiftUI, by `kotlin`).
+fn inline_components(source: &str, kotlin: bool) -> String {
+    let lines: Vec<&str> = source.lines().collect();
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    // name → (parameters, slots, body lines without the function's indentation)
+    let mut functions: std::collections::HashMap<String, (Vec<String>, Vec<String>, Vec<String>)> = std::collections::HashMap::new();
+    let mut kept: Vec<&str> = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        let line = lines[i];
+        let head = if kotlin { line.strip_prefix("private fun ").map(|r| r.split_once('.').map_or(r, |(_, n)| n)).and_then(|r| r.strip_suffix('(')) } else { line.strip_prefix("private struct ").filter(|r| r.contains("<") && r.ends_with(">: View {")).map(|r| r.split('<').next().unwrap()) };
+        let Some(name) = head.map(str::to_string) else {
+            kept.push(line);
+            i += 1;
+            continue;
+        };
+        while kept.last().is_some_and(|l: &&str| l.starts_with("/**") || l.starts_with("///") || l.starts_with('@')) {
+            kept.pop();
+        }
+        if kept.last() == Some(&"") {
+            kept.pop();
+        }
+        let (mut params, mut slots, mut body) = (Vec::new(), Vec::new(), Vec::new());
+        i += 1;
+        if kotlin {
+            while lines[i] != ") {" {
+                let (param, ty) = lines[i].trim().trim_end_matches(',').split_once(": ").unwrap();
+                if ty.starts_with("@Composable") { slots.push(param.to_string()) } else if param != "store" && param != "modifier" { params.push(param.to_string()) }
+                i += 1;
+            }
+            i += 1;
+            while lines[i] != "}" {
+                body.push(lines[i].strip_prefix("    ").unwrap_or("").to_string());
+                i += 1;
+            }
+        } else {
+            while lines[i].trim() != "var body: some View {" {
+                if let Some(field) = lines[i].trim().strip_prefix("var ") {
+                    let (param, ty) = field.split_once(": ").unwrap();
+                    if ty.ends_with("Content") { slots.push(param.to_string()) } else if param != "store" { params.push(param.to_string()) }
+                }
+                i += 1;
+            }
+            i += 1;
+            while lines[i] != "    }" {
+                body.push(lines[i].strip_prefix("        ").unwrap_or("").to_string());
+                i += 1;
+            }
+            i += 1;
+        }
+        functions.insert(name, (params, slots, body));
+        i += 1;
+    }
+    fn expand(lines: &[String], functions: &std::collections::HashMap<String, (Vec<String>, Vec<String>, Vec<String>)>, kotlin: bool, out: &mut Vec<String>) {
+        let indent = |l: &str| l.len() - l.trim_start().len();
+        let mut i = 0;
+        while i < lines.len() {
+            let line = &lines[i];
+            let called = line.trim().strip_suffix('(').filter(|n| functions.contains_key(*n));
+            let Some(name) = called else {
+                out.push(line.clone());
+                i += 1;
+                continue;
+            };
+            let at = indent(line);
+            let (params, slots, body) = &functions[name];
+            let mut values: Vec<(String, String)> = Vec::new();
+            let mut fills: Vec<(String, Vec<String>)> = Vec::new();
+            i += 1;
+            while lines[i].trim() != ")" {
+                let arg = lines[i].trim();
+                let (param, value) = arg.split_once(if kotlin { " = " } else { ": " }).unwrap();
+                if value == "{" {
+                    let mut fill = Vec::new();
+                    i += 1;
+                    while indent(&lines[i]) > at + 4 || lines[i].is_empty() {
+                        fill.push(lines[i].get(at + 8..).unwrap_or("").to_string());
+                        i += 1;
+                    }
+                    fills.push((param.to_string(), fill));
+                } else if params.contains(&param.to_string()) {
+                    values.push((param.to_string(), value.trim_end_matches(',').to_string()));
+                }
+                i += 1;
+            }
+            i += 1;
+            let mut inlined = Vec::new();
+            for body_line in body {
+                let pad = " ".repeat(at);
+                let trimmed = body_line.trim();
+                if let Some((_, fill)) = fills.iter().find(|(slot, _)| trimmed == if kotlin { format!("{slot}()") } else { slot.clone() }) {
+                    let inner = " ".repeat(indent(body_line));
+                    inlined.extend(fill.iter().map(|f| if f.is_empty() { String::new() } else { format!("{pad}{inner}{f}") }));
+                    continue;
+                }
+                let mut text = body_line.clone();
+                for (param, value) in &values {
+                    // An action's call: what its lambda does.
+                    let call = value.strip_prefix("{ ").and_then(|v| v.strip_suffix(" }"));
+                    if let Some(call) = call {
+                        text = text.replace(&format!("{param}()"), call);
+                    }
+                    text = regex_word(&text, param, value);
+                }
+                inlined.push(if text.is_empty() { text } else { format!("{pad}{text}") });
+            }
+            let _ = slots;
+            expand(&inlined, functions, kotlin, out);
+        }
+    }
+    fn regex_word(text: &str, word: &str, with: &str) -> String {
+        let mut out = String::new();
+        let bytes = text.as_bytes();
+        let mut i = 0;
+        let ident = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+        while i < text.len() {
+            if text[i..].starts_with(word) && (i == 0 || !ident(bytes[i - 1]) && bytes[i - 1] != b'.') && bytes.get(i + word.len()).is_none_or(|b| !ident(*b)) {
+                out.push_str(with);
+                i += word.len();
+            } else {
+                let c = text[i..].chars().next().unwrap();
+                out.push(c);
+                i += c.len_utf8();
+            }
+        }
+        out
+    }
+    let _ = indent;
+    let kept: Vec<String> = kept.iter().map(|l| l.to_string()).collect();
+    let mut out = Vec::new();
+    expand(&kept, &functions, kotlin, &mut out);
+    out.join("\n") + "\n"
+}
+
+/// A component with children as a function of its own changes only where its code is: with each
+/// function put back at its calls, it's every nijii screen with its components written in place
+/// (Compose and SwiftUI), so the same UI and the same test IDs.
+#[test]
+fn component_functions_are_the_components_written_in_place() {
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    twinui_dsl::kotlin::split_at(usize::MAX);
+    twinui_dsl::swift::split_at(usize::MAX);
+    twinui_dsl::inline_components(true);
+    let inline: Vec<(String, String)> = nijii_screens().iter().map(|s| (twinui_dsl::kotlin::emit(s, &options), twinui_dsl::swift::emit(s))).collect();
+    twinui_dsl::inline_components(false);
+    let mut functions = 0;
+    for (screen, (inline_kt, inline_swift)) in nijii_screens().iter().zip(inline) {
+        let name = screen.name.to_string();
+        let (kt, swift) = (twinui_dsl::kotlin::emit(screen, &options), twinui_dsl::swift::emit(screen));
+        functions += kt.matches("component, as ").count();
+        let back = inline_components(&kt, true);
+        if back != inline_kt && std::env::var_os("COMPONENT_DUMP").is_some() {
+            std::fs::write("/tmp/component-back.kt", &back).unwrap();
+            std::fs::write("/tmp/component-inline.kt", &inline_kt).unwrap();
+        }
+        assert!(back == inline_kt, "{name}: Compose");
+        let back = inline_components(&swift, false);
+        if back != inline_swift && std::env::var_os("COMPONENT_DUMP").is_some() {
+            std::fs::write("/tmp/component-back.swift", &back).unwrap();
+            std::fs::write("/tmp/component-inline.swift", &inline_swift).unwrap();
+        }
+        assert!(back == inline_swift, "{name}: SwiftUI");
+    }
+    twinui_dsl::kotlin::split_at(40);
+    twinui_dsl::swift::split_at(40);
+    assert!(functions >= 9, "nijii's components with children make {functions} functions");
 }

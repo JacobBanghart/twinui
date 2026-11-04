@@ -29,7 +29,7 @@ use std::path::Path;
 
 use proc_macro2::TokenStream;
 
-pub use check::{Animate, ELEMENTS, Hooks, Screen, ViewRef, validate_shader, vocabulary};
+pub use check::{Animate, ELEMENTS, Hooks, Screen, ViewRef, inline_components, validate_shader, vocabulary};
 pub use kotlin::KotlinOptions;
 
 /// Prepended to every Canvas shader: the uniforms and the full-canvas vertex shader.
