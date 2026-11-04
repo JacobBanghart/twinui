@@ -21,8 +21,6 @@ pub enum ValueType {
     StringList,
     /// `Vec<R>` of the screen's record `R` (an index into [`Screen::records`]).
     RecordList(usize),
-    /// A row expression's values, one per row of its list (`if !step.hint.is_empty()`).
-    BoolList,
 }
 
 impl ValueType {
@@ -45,7 +43,6 @@ impl ValueType {
             ValueType::Double => "f64",
             ValueType::StringList => "Vec<String>",
             ValueType::RecordList(_) => "a Vec of records",
-            ValueType::BoolList => "Vec<bool>",
         }
     }
 }
@@ -153,6 +150,10 @@ pub struct Field {
     pub writable: bool,
     /// Where it is in the state: `[name]`, or `[form, name]` for a field of a held record.
     pub path: Vec<Ident>,
+    /// A list the view reads row expressions of: shown as this method of the state's rows, one
+    /// generated record per row (the item's fields and each expression's value), not as the
+    /// field itself (decision D10d).
+    pub rows: Option<Ident>,
 }
 
 pub struct Getter {
@@ -233,11 +234,9 @@ pub enum Binding {
     Getter(Ident, ValueType),
     /// A List row's String item.
     Item(Ident),
-    /// `note.text`: a field of a List row's record.
+    /// `note.text`: a field of a List row's record. A row expression's value is one too: a
+    /// field of the row record the list is shown as (see [`Field::rows`]).
     ItemField(Ident, Ident, ValueType),
-    /// A row expression's text (`format!("{}.", step.number)`): the getter listing it for every
-    /// row, read at the row's index.
-    RowExpr(Ident, Ident),
 }
 
 pub enum TextSource {
@@ -270,6 +269,82 @@ pub enum ButtonStyle {
     Destructive,
 }
 
+/// What an `if`, or a value chosen by one, tests: a bool the store has (a field, a getter, a
+/// comparison or an expression's method), or with `field`, that bool field of the row item
+/// named `condition` (a row expression's value is one too). `negated`: `!`.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Test {
+    pub condition: Ident,
+    pub field: Option<Ident>,
+    pub negated: bool,
+}
+
+/// An attribute's value: as written, or chosen by the state (`background: if expired { error }
+/// else { primary_700 }`); a number may also be a Rust expression's (`size: self.zoom() * 20.0`).
+#[derive(Clone, PartialEq, Debug)]
+pub enum Chosen<T> {
+    Fixed(T),
+    If(Test, Box<Chosen<T>>, Box<Chosen<T>>),
+    /// A number computed in Rust: the store's f64 getter for it.
+    Bound(Ident),
+}
+
+impl<T> Chosen<T> {
+    /// Every value it can be, as written.
+    pub fn values(&self) -> Vec<&T> {
+        match self {
+            Chosen::Fixed(value) => vec![value],
+            Chosen::If(_, then, otherwise) => then.values().into_iter().chain(otherwise.values()).collect(),
+            Chosen::Bound(_) => Vec::new(),
+        }
+    }
+
+    /// The value, when it doesn't depend on the state.
+    pub fn fixed(&self) -> Option<&T> {
+        match self {
+            Chosen::Fixed(value) => Some(value),
+            _ => None,
+        }
+    }
+
+    pub fn map<U>(&self, f: &dyn Fn(&T) -> U) -> Chosen<U> {
+        match self {
+            Chosen::Fixed(value) => Chosen::Fixed(f(value)),
+            Chosen::If(test, then, otherwise) => Chosen::If(test.clone(), Box::new(then.map(f)), Box::new(otherwise.map(f))),
+            Chosen::Bound(getter) => Chosen::Bound(getter.clone()),
+        }
+    }
+}
+
+/// A number as written, or a [`Num`], for the emitters.
+pub trait AsNum {
+    fn as_num(&self) -> Num;
+}
+
+impl AsNum for f64 {
+    fn as_num(&self) -> Num {
+        Chosen::Fixed(*self)
+    }
+}
+
+impl AsNum for Num {
+    fn as_num(&self) -> Num {
+        self.clone()
+    }
+}
+
+/// A color: a theme.toml token, or one chosen by the state.
+pub type Color = Chosen<String>;
+/// A length or another number.
+pub type Num = Chosen<f64>;
+
+/// An Icon's symbol: its SF Symbols name and the Material icon Android shows for it.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Symbol {
+    pub name: String,
+    pub material: &'static str,
+}
+
 pub enum Element {
     Column { spacing: f64, padding: f64, look: Look, children: Vec<Element> },
     /// With `center`, the children keep their natural widths and sit in the middle.
@@ -283,68 +358,68 @@ pub enum Element {
     /// `scrim`: a theme color dimming the screen (the platform's own dimming without it);
     /// `max_width`: the most the content takes; `padding`: at least this much on each side;
     /// `dismiss_outside: false`: a tap outside does nothing (only back, or the content's own buttons).
-    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<String>, max_width: Option<f64>, padding: f64, dismiss_outside: bool, children: Vec<Element> },
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<f64>, padding: f64, dismiss_outside: bool, children: Vec<Element> },
     /// A bar filled to `value` (an f64 field or method, 0 to 1) of its width: a progress bar.
-    Progress { value: Ident, height: f64, radius: f64, color: Option<String>, track: Option<String> },
+    Progress { value: Ident, height: f64, radius: f64, color: Option<Color>, track: Option<Color> },
     /// Children in rows that wrap (chips), each at its natural size.
     Flow { spacing: f64, children: Vec<Element> },
     Text { source: TextSource, style: TextStyle, options: TextOptions },
     /// A rounded, bordered container; with an action, tappable and read as one element.
     Card {
         spacing: f64,
-        padding: f64,
+        padding: Num,
         radius: f64,
         action: Option<ActionRef>,
         /// Colors from theme.toml; the platform's own without them.
-        background: Option<String>,
-        border: Option<String>,
+        background: Option<Color>,
+        border: Option<Color>,
         /// The border's width in points.
-        border_width: f64,
+        border_width: Num,
         /// `border_style: dashed`: the border in 6-point dashes, 6 apart.
         dashed: bool,
         /// `progress:` an f64 field or method (0 to 1): that much of the width, from the
         /// leading edge, filled with `progress_color` behind the content.
         progress: Option<Ident>,
-        progress_color: Option<String>,
+        progress_color: Option<Color>,
         /// Elevation in points; none without it.
-        shadow: Option<f64>,
+        shadow: Option<Num>,
         /// Its natural size in a Row, instead of a share of the width.
         rigid: bool,
         /// Children centered across (otherwise leading).
         center: bool,
         /// Horizontal and vertical padding, where they differ from `padding`.
-        padding_x: f64,
-        padding_y: f64,
+        padding_x: Num,
+        padding_y: Num,
         /// A fixed square (circles: with `radius: round`), its content centered.
-        size: Option<f64>,
+        size: Option<Num>,
         /// A fixed width and height (either), at the card's natural size otherwise.
-        width: Option<f64>,
+        width: Option<Num>,
         /// At least this wide.
-        min_width: Option<f64>,
-        height: Option<f64>,
+        min_width: Option<Num>,
+        height: Option<Num>,
         /// Tappable only while this bool field or method is true; dimmed to half otherwise.
         enabled: Option<Ident>,
         /// Dimmed to half while this is true, but still tappable (a tap can say what's missing).
         dimmed: Option<Ident>,
         /// Always drawn at this opacity (0 to 1).
-        opacity: Option<f64>,
+        opacity: Option<Num>,
         /// What TalkBack, VoiceOver and UI tests read for the whole card, instead of its
         /// children's words.
         label: Option<TextSource>,
         children: Vec<Element>,
     },
-    /// `if cond { … } else { … }` on a bool field or `&self -> bool` method.
-    /// With `field`, the condition is that bool field of the row item named `condition`; with
-    /// `index`, `condition` is a row expression's getter, read at that row index.
-    If { condition: Ident, field: Option<Ident>, index: Option<Ident>, negated: bool, then: Vec<Element>, otherwise: Vec<Element> },
+    /// `if cond { … } else { … }` on a bool field or `&self -> bool` method, a row item's bool
+    /// field, a comparison or a Rust expression.
+    If { test: Test, then: Vec<Element>, otherwise: Vec<Element> },
     /// `for item in items { … }`: the children once per item, laid out by the parent (not lazy;
     /// for long lists use List).
     /// `reorder`: long-press a row and drag it; the action gets (from, to) when it's dropped.
     For { field: Ident, item: Ident, index: Option<Ident>, reorder: Option<Ident>, children: Vec<Element> },
     /// A symbol by its SF Symbols name; Android shows the mapped Material icon.
     /// With `bound`, the name comes from data at runtime (a row's icon); Android then looks it up
-    /// among every mapped icon.
-    Icon { name: String, material: &'static str, bound: Option<Binding>, size: f64, color: Option<String>, label: Option<TextSource> },
+    /// among every mapped icon. Otherwise `symbol` is as written, or chosen by the state
+    /// (`Icon(if open { "chevron.up" } else { "chevron.down" })`).
+    Icon { symbol: Chosen<Symbol>, bound: Option<Binding>, size: Num, color: Option<Color>, label: Option<TextSource> },
     /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
     /// `id:` is a literal, or a String bound per row (`id: contact.name_id`).
     Tagged { id: TextSource, inner: Box<Element> },
@@ -380,14 +455,14 @@ pub enum Element {
     Native { name: String, args: Vec<(Ident, NativeArg)> },
     Spacer,
     /// A fixed gap: its height in a column, its width in a row.
-    Gap(f64),
+    Gap(Num),
     /// A hairline rule across a column (down a row); the platform's color without `color:`.
-    Divider { color: Option<String>, thickness: f64 },
+    Divider { color: Option<Color>, thickness: f64 },
     /// A picture from the app crate's assets/ directory.
-    Image { asset: Asset, label: Option<TextSource>, size: f64, shape: Shape },
+    Image { asset: Asset, label: Option<TextSource>, size: Num, shape: Shape },
     /// A picture from a file (a path or a file:// URI) named by a String: a photo the user
     /// took. Nothing shows while it's empty or doesn't load.
-    Photo { source: Binding, label: Option<TextSource>, size: f64, shape: Shape },
+    Photo { source: Binding, label: Option<TextSource>, size: Num, shape: Shape },
 }
 
 impl Binding {
@@ -395,7 +470,7 @@ impl Binding {
     pub fn ty(&self) -> ValueType {
         match self {
             Binding::Field(_, ty) | Binding::Getter(_, ty) | Binding::ItemField(_, _, ty) => *ty,
-            Binding::Item(_) | Binding::RowExpr(..) => ValueType::String,
+            Binding::Item(_) => ValueType::String,
         }
     }
 }
@@ -419,10 +494,10 @@ pub struct FieldLook {
     /// A text style from theme.toml, for the text and the placeholder.
     pub style: Option<String>,
     /// Colors from theme.toml.
-    pub color: Option<String>,
-    pub placeholder_color: Option<String>,
-    pub background: Option<String>,
-    pub border: Option<String>,
+    pub color: Option<Color>,
+    pub placeholder_color: Option<Color>,
+    pub background: Option<Color>,
+    pub border: Option<Color>,
     pub radius: f64,
     pub height: f64,
     pub padding_x: f64,
@@ -460,14 +535,14 @@ pub struct Asset {
 pub struct Look {
     pub center: bool,
     /// A color from theme.toml, behind the container and its padding.
-    pub background: Option<String>,
+    pub background: Option<Color>,
 }
 
 #[derive(Clone, Default)]
 pub struct TextOptions {
     /// A color from theme.toml.
-    pub color: Option<String>,
-    pub weight: Option<Weight>,
+    pub color: Option<Color>,
+    pub weight: Option<Chosen<Weight>>,
     pub upper: bool,
     /// At most this many lines, ending in an ellipsis.
     pub lines: Option<u32>,
@@ -480,7 +555,7 @@ pub struct TextOptions {
     pub strike: bool,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Weight {
     Regular,
     Medium,
@@ -506,6 +581,90 @@ pub enum Shape {
 }
 
 impl Element {
+    /// Inside a `for` or List over one of `lists` (String lists shown as row records), each
+    /// use of the row's item as `item.value`. `items`: the String items in scope, innermost last.
+    fn rows_of_strings(&mut self, lists: &[Ident], items: &[Ident]) {
+        let value = || Ident::new("value", Span::call_site());
+        let fix = |binding: &mut Binding| {
+            if let Binding::Item(item) = binding {
+                if items.last() == Some(item) {
+                    *binding = Binding::ItemField(item.clone(), value(), ValueType::String);
+                }
+            }
+        };
+        let source = |s: &mut TextSource| {
+            if let TextSource::Bound(b) = s {
+                fix(b);
+            }
+        };
+        match self {
+            Element::For { field, item, children, .. } | Element::List { field, item, children, .. } => {
+                let mut inner = items.to_vec();
+                if lists.contains(field) {
+                    inner.push(item.clone());
+                } else {
+                    // A row of another list: its item hides any outer one of the same name.
+                    inner.retain(|i| i != item);
+                }
+                children.iter_mut().for_each(|c| c.rows_of_strings(lists, &inner));
+                if let Element::List { header, .. } = self {
+                    header.iter_mut().for_each(|c| c.rows_of_strings(lists, items));
+                }
+                return;
+            }
+            Element::Text { source: s, .. } => source(s),
+            Element::Tagged { id, inner } => {
+                source(id);
+                inner.rows_of_strings(lists, items);
+                return;
+            }
+            Element::Icon { bound, label, .. } => {
+                if let Some(b) = bound {
+                    fix(b);
+                }
+                if let Some(l) = label {
+                    source(l);
+                }
+            }
+            Element::Photo { source: b, label, .. } => {
+                fix(b);
+                if let Some(l) = label {
+                    source(l);
+                }
+            }
+            Element::Image { label: Some(l), .. } => source(l),
+            Element::Canvas { value: Some(b), .. } => fix(b),
+            Element::Card { label: Some(l), .. } => source(l),
+            Element::Button { title, label, .. } => {
+                source(title);
+                if let Some(l) = label {
+                    source(l);
+                }
+            }
+            Element::Toggle { title, .. } => source(title),
+            Element::TextField { placeholder, .. } => source(placeholder),
+            Element::Native { args, .. } => {
+                for (_, arg) in args {
+                    if let NativeArg::Value(b) = arg {
+                        fix(b);
+                    }
+                }
+            }
+            _ => {}
+        }
+        match self {
+            Element::Column { children, .. }
+            | Element::Row { children, .. }
+            | Element::Stack { children, .. }
+            | Element::Flow { children, .. }
+            | Element::Modal { children, .. }
+            | Element::Scroll { children, .. }
+            | Element::Card { children, .. } => children.iter_mut().for_each(|c| c.rows_of_strings(lists, items)),
+            Element::If { then, otherwise, .. } => then.iter_mut().chain(otherwise).for_each(|c| c.rows_of_strings(lists, items)),
+            _ => {}
+        }
+    }
+
     /// This element and everything inside it, depth first.
     pub fn visit(&self, f: &mut dyn FnMut(&Element)) {
         f(self);
@@ -552,9 +711,9 @@ impl Screen {
     pub fn uses_extended_icons(&self) -> bool {
         let mut uses = false;
         self.root.visit(&mut |element| {
-            if let Element::Icon { material, bound, .. } = element {
+            if let Element::Icon { symbol, bound, .. } = element {
                 // A bound icon can be any mapped one.
-                uses |= bound.is_some() || EXTENDED_ICONS.iter().any(|(_, m)| m == material);
+                uses |= bound.is_some() || symbol.values().iter().any(|s| EXTENDED_ICONS.iter().any(|(_, m)| *m == s.material));
             }
         });
         uses
@@ -775,9 +934,12 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
         .filter_map(|(name, path)| {
             let uses: Vec<_> = checker.used_fields.iter().filter(|u| u.0 == name).collect();
             let first = uses.first()?;
-            Some(Field { ty: first.1, writable: uses.iter().any(|u| u.2), name, path })
+            Some(Field { ty: first.1, writable: uses.iter().any(|u| u.2), name, path, rows: None })
         })
         .collect();
+    let mut fields: Vec<Field> = fields;
+    let mut root = root;
+    let row_methods = checker.row_records(&mut fields, &mut root);
     // Then the comparisons and assignments the view wrote, in the order it first used them.
     let getters = checker
         .methods
@@ -789,7 +951,7 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
             _ => None,
         })
         .chain(checker.compares.iter().map(|c| Getter { name: c.name.clone(), ty: ValueType::Bool, equals: Some((c.path.clone(), c.value.clone())) }))
-        .chain(checker.exprs.iter().map(|e| Getter { name: e.name.clone(), ty: e.ty, equals: None }))
+        .chain(checker.exprs.iter().filter(|e| e.list.is_none()).map(|e| Getter { name: e.name.clone(), ty: e.ty, equals: None }))
         .collect();
     let actions = checker
         .methods
@@ -823,7 +985,7 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
         refs: checker.refs,
         tokens,
         components: local_components,
-        exprs: checker.exprs.into_iter().map(|e| e.method).collect(),
+        exprs: checker.exprs.into_iter().map(|e| e.method).chain(row_methods).collect(),
     })
 }
 
@@ -858,9 +1020,6 @@ struct Scope {
     record: Option<usize>,
     /// The field listed (`steps` in `for step in steps`): a row expression maps over it.
     list: Ident,
-    /// A row expression read its value at the row's index: the element needs one, named
-    /// `twinRow` when the view didn't bind it.
-    rows_read: bool,
 }
 
 /// A Rust expression from the view, as a method of the state struct.
@@ -870,6 +1029,8 @@ struct ExprMethod {
     key: String,
     ty: ValueType,
     method: proc_macro2::TokenStream,
+    /// A row expression's list: its value is a field of the list's row record, not a getter.
+    list: Option<Ident>,
 }
 
 /// What a view expression is read as: the element decides, and the method's return type says
@@ -878,6 +1039,7 @@ struct ExprMethod {
 enum Want {
     Bool,
     Text,
+    Number,
 }
 
 struct Checker<'a> {
@@ -1198,8 +1360,7 @@ impl<'a> Checker<'a> {
     /// exported name; with `rows`, `item.field` on a row's record too, as (item, field).
     fn condition(&mut self, value: &Value, what: &str, rows: bool) -> Option<(Ident, Option<Ident>)> {
         match value {
-            // Only `if` reads a row expression (at its index): see `if_condition`.
-            Value::Expr(expr) => self.expression(expr, Want::Bool, what, false).map(|(name, _)| (name, None)),
+            Value::Expr(expr) => self.expression(expr, Want::Bool, what, rows),
             Value::Ident(name) => {
                 match (self.field(name), self.method(name)) {
                     (Some(Some(ValueType::Bool)), _) => self.used_fields.push((name.clone(), ValueType::Bool, false)),
@@ -1242,17 +1403,26 @@ impl<'a> Checker<'a> {
     }
 
     /// A Rust expression the view wrote, read as `want`: the name of the state's method that
-    /// computes it, and for a row expression the row index the native code reads it at (the
-    /// method lists the value for every row). The checker resolves the names it reads (fields
-    /// of the state, the row's item and index) and reports the ones that aren't there; rustc
-    /// checks the rest, at the expression's own tokens.
+    /// computes it, as (method, None); or for a row expression, which reads a row's item or
+    /// index, (item, Some(method)): the method's value is that field of the row's record (the
+    /// list's row record, built at the end of the check). The checker resolves the names it
+    /// reads (fields of the state, the row's item and index) and reports the ones that aren't
+    /// there; rustc checks the rest, at the expression's own tokens.
     fn expression(&mut self, expr: &syn::Expr, want: Want, what: &str, rows: bool) -> Option<(Ident, Option<Ident>)> {
         let screen = self.screen.clone()?;
+        let mut ok = true;
+        // Decision D10a: one expression, no blocks, closures or statements.
+        for (span, found) in crate::expr::not_one_expression(expr) {
+            self.error(
+                span,
+                format!("{found} can't go in a view expression: a view holds one Rust expression; move the logic into a `fn` on {screen}'s impl (`fn …(&self) -> T`) and call it here as `self.…()`"),
+            );
+            ok = false;
+        }
         let mut known: Vec<String> = self.fields.iter().map(|(f, _)| f.to_string()).collect();
         known.extend(self.scopes.iter().flat_map(|s| std::iter::once(s.item.to_string()).chain(s.index.as_ref().map(Ident::to_string))));
         let mut fields: Vec<Ident> = Vec::new();
         let mut row: Option<usize> = None;
-        let mut ok = true;
         for name in crate::expr::free_names(expr, &known) {
             let written = name.to_string();
             // `self.method()`, consts and enum variants (`FOUND`, `None`), `_`.
@@ -1292,7 +1462,7 @@ impl<'a> Checker<'a> {
             return None;
         }
         if row.is_some() && !rows {
-            self.error(syn::spanned::Spanned::span(expr), format!("{what} can't read a row's item in an expression yet; use it in an `if` or a Text"));
+            self.error(syn::spanned::Spanned::span(expr), format!("{what} can't read a row's item in an expression yet; give the row's record a field for it"));
             return None;
         }
         let binds: Vec<proc_macro2::TokenStream> = fields
@@ -1303,23 +1473,20 @@ impl<'a> Checker<'a> {
             })
             .collect();
         let (first, _) = crate::expr::ends(expr);
-        let (ret, value) = match want {
-            Want::Bool => (quote::quote_spanned!(first=> bool), quote::quote!(#expr)),
-            Want::Text => (quote::quote!(::std::string::String), crate::expr::as_text(expr)),
+        let (ret, value, ty) = match want {
+            Want::Bool => (quote::quote!(bool), crate::expr::as_bool(expr), ValueType::Bool),
+            Want::Text => (quote::quote!(::std::string::String), crate::expr::as_text(expr), ValueType::String),
+            Want::Number => (quote::quote!(f64), crate::expr::as_number(expr), ValueType::Double),
         };
         let tokens = quote::ToTokens::to_token_stream(expr).to_string();
-        let (key, ty, index) = match row {
-            Some(at) => {
-                let scope = &mut self.scopes[at];
-                scope.rows_read = true;
-                let index = scope.index.clone().unwrap_or_else(|| Ident::new(ROW_INDEX, scope.item.span()));
-                let ty = if want == Want::Bool { ValueType::BoolList } else { ValueType::StringList };
-                (format!("{}/{}/{tokens}", scope.list, want == Want::Bool), ty, Some(index))
-            }
-            None => (format!("/{}/{tokens}", want == Want::Bool), if want == Want::Bool { ValueType::Bool } else { ValueType::String }, None),
+        let list = row.map(|at| self.scopes[at].list.clone());
+        let key = format!("{}/{}/{tokens}", list.as_ref().map(Ident::to_string).unwrap_or_default(), ty.rust_name());
+        let read = |name: &Ident| match row {
+            Some(at) => (self.scopes[at].item.clone(), Some(name.clone())),
+            None => (name.clone(), None),
         };
         if let Some(existing) = self.exprs.iter().find(|e| e.key == key) {
-            return Some((existing.name.clone(), index));
+            return Some(read(&existing.name));
         }
         let base = format!("expr_{}", crate::expr::slug(expr));
         let mut name = base.clone();
@@ -1329,6 +1496,19 @@ impl<'a> Checker<'a> {
             name = format!("{base}_{n}");
         }
         let name = Ident::new(&name, Span::call_site());
+        // What a panic in it says (twinui's panic hook): the screen, the expression as written
+        // and the view's line (file!() and line!() at the expression's first token).
+        let (screen_name, code) = (screen.to_string(), crate::expr::written(expr));
+        let site = quote::quote_spanned! {first=>
+            let _running = ::twinui::__private::running(&::twinui::__private::Site {
+                screen: #screen_name,
+                kind: "view expression",
+                code: #code,
+                file: ::core::file!(),
+                line: ::core::line!(),
+                column: ::core::column!(),
+            });
+        };
         let attrs = quote::quote! {
             #[doc(hidden)]
             #[allow(unused_variables, unused_parens, clippy::all)]
@@ -1336,26 +1516,144 @@ impl<'a> Checker<'a> {
         let method = match row {
             Some(at) => {
                 let scope = &self.scopes[at];
-                let (list, item) = (&scope.list, &scope.item);
+                let item = &scope.item;
+                let item_ty = match scope.record {
+                    Some(record) => {
+                        let record = &self.records[record].name;
+                        quote::quote!(#record)
+                    }
+                    None => quote::quote!(::std::string::String),
+                };
                 let index = scope.index.clone().map_or_else(|| quote::quote!(_), |i| quote::quote!(#i));
                 quote::quote! {
                     #attrs
-                    fn #name(&self) -> ::std::vec::Vec<#ret> {
+                    fn #name(&self, #item: &#item_ty, #index: usize) -> #ret {
+                        #site
                         #(#binds)*
-                        self.#list.iter().enumerate().map(|(#index, #item)| -> #ret { #value }).collect()
+                        #value
                     }
                 }
             }
             None => quote::quote! {
                 #attrs
                 fn #name(&self) -> #ret {
+                    #site
                     #(#binds)*
                     #value
                 }
             },
         };
-        self.exprs.push(ExprMethod { name: name.clone(), key, ty, method });
-        Some((name, index))
+        self.exprs.push(ExprMethod { name: name.clone(), key, ty, method, list });
+        Some(read(&name))
+    }
+
+    /// What an `if` (or a value chosen by one) tests, `negated` for `!`: a bool field or method,
+    /// a held record's bool, a row item's bool field, a comparison, or a Rust expression (one
+    /// that reads a row is that row's).
+    fn test(&mut self, value: &Value, negated: bool, what: &str) -> Option<Test> {
+        let (condition, field) = self.condition(value, what, true)?;
+        Some(Test { condition, field, negated })
+    }
+
+    /// An attribute's value, or one chosen by the state: `if test { a } else { b }`, any number
+    /// of `else if`s, with each branch a value the attribute takes (`fixed` reads one and
+    /// reports what's wrong with it). With `number`, any other Rust expression is computed in
+    /// Rust (an f64 getter).
+    fn chosen<T>(&mut self, value: &Value, what: &str, number: bool, fixed: &mut dyn FnMut(&mut Self, &Value) -> Option<T>) -> Option<Chosen<T>> {
+        let Value::Expr(expr) = value else { return fixed(self, value).map(Chosen::Fixed) };
+        match &**expr {
+            syn::Expr::If(choice) if crate::expr::is_choice(choice) => {
+                let (negated, test) = crate::expr::test_value(&choice.cond);
+                let test = self.test(&test, negated, what);
+                let then = self.chosen(&crate::expr::branch_value(&choice.then_branch), what, number, fixed);
+                let otherwise = match choice.else_branch.as_ref().map(|(_, e)| &**e) {
+                    Some(syn::Expr::Block(block)) => self.chosen(&crate::expr::branch_value(&block.block), what, number, fixed),
+                    Some(other) => self.chosen(&Value::Expr(Box::new(other.clone())), what, number, fixed),
+                    None => None,
+                };
+                Some(Chosen::If(test?, Box::new(then?), Box::new(otherwise?)))
+            }
+            _ if number => self.expression(expr, Want::Number, what, false).map(|(getter, _)| Chosen::Bound(getter)),
+            _ => fixed(self, value).map(Chosen::Fixed),
+        }
+    }
+
+    /// Decision D10d: each list whose rows the view reads expressions of is shown as one
+    /// generated record per row (`EmergencyStepsRow`: the item's fields, or a String item as
+    /// `value`, then each expression's value), built by a method of the state; the stores get
+    /// those instead of the items, so a row's values arrive together, with no index to read
+    /// them at. Its fields replace the list's type in `fields`; the method's tokens are
+    /// returned.
+    fn row_records(&mut self, fields: &mut [Field], root: &mut Element) -> Vec<proc_macro2::TokenStream> {
+        let Some(screen) = self.screen.clone() else { return Vec::new() };
+        let mut lists: Vec<Ident> = Vec::new();
+        for expr in &self.exprs {
+            if let Some(list) = &expr.list {
+                if !lists.contains(list) {
+                    lists.push(list.clone());
+                }
+            }
+        }
+        let mut methods = Vec::new();
+        let mut strings = Vec::new();
+        for list in lists {
+            let Some(field) = fields.iter_mut().find(|f| f.name == list) else { continue };
+            let record_name = quote::format_ident!("{}{}Row", screen, crate::text::pascal(&list.to_string()));
+            if self.records.iter().any(|r| r.name == record_name) {
+                self.error(record_name.span(), format!("the record {record_name} is the generated row of `{list}` (its row expressions); rename yours"));
+                continue;
+            }
+            let value = Ident::new("value", Span::call_site());
+            let (base, item_fields): (Vec<(Ident, ValueType)>, bool) = match field.ty {
+                ValueType::RecordList(record) => (self.records[record].fields.clone(), true),
+                _ => (vec![(value.clone(), ValueType::String)], false),
+            };
+            let computed: Vec<(Ident, ValueType)> = self.exprs.iter().filter(|e| e.list.as_ref() == Some(&list)).map(|e| (e.name.clone(), e.ty)).collect();
+            let all: Vec<(Ident, ValueType)> = base.iter().chain(&computed).cloned().collect();
+            let decls = all.iter().map(|(name, ty)| {
+                let ty = match ty {
+                    ValueType::String => quote::quote!(::std::string::String),
+                    ValueType::OptString => quote::quote!(::std::option::Option<::std::string::String>),
+                    ValueType::Bool => quote::quote!(bool),
+                    ValueType::Int => quote::quote!(i32),
+                    _ => quote::quote!(f64),
+                };
+                quote::quote!(pub #name: #ty)
+            });
+            let doc = format!("A row of `{list}` as the view shows it: the item's fields and its row expressions' values (generated).");
+            let item: ItemStruct = syn::parse_quote! {
+                #[doc = #doc]
+                pub struct #record_name { #(#decls,)* }
+            };
+            let copies = base.iter().map(|(name, _)| {
+                if item_fields {
+                    quote::quote!(#name: ::std::clone::Clone::clone(&item.#name))
+                } else {
+                    quote::quote!(#name: ::std::clone::Clone::clone(item))
+                }
+            });
+            let values = computed.iter().map(|(name, _)| quote::quote!(#name: self.#name(item, index)));
+            let method = quote::format_ident!("expr_rows_{}", list);
+            let path = &field.path;
+            methods.push(quote::quote! {
+                #[doc(hidden)]
+                #[allow(clippy::all)]
+                fn #method(&self) -> ::std::vec::Vec<#record_name> {
+                    self.#(#path).*.iter().enumerate().map(|(index, item)| #record_name { #(#copies,)* #(#values,)* }).collect()
+                }
+            });
+            self.records.push(Record { name: record_name, item, fields: all, held: false });
+            field.ty = ValueType::RecordList(self.records.len() - 1);
+            field.rows = Some(method);
+            if !item_fields {
+                strings.push(list);
+            }
+        }
+        // A String row's item is its record's `value` now.
+        if !strings.is_empty() {
+            root.rows_of_strings(&strings, &[]);
+        }
+        methods
     }
 
     /// For the editor alone: `expr` in a method where every field of the state is a local (the
@@ -1463,8 +1761,7 @@ impl<'a> Checker<'a> {
                 binding @ (Binding::Field(_, ValueType::String)
                 | Binding::Getter(_, ValueType::String)
                 | Binding::Item(_)
-                | Binding::ItemField(_, _, ValueType::String)
-                | Binding::RowExpr(..)) => Some(TextSource::Bound(binding)),
+                | Binding::ItemField(_, _, ValueType::String)) => Some(TextSource::Bound(binding)),
                 _ => {
                     self.error(other.span(), "`id:` takes a string literal or a String to bind");
                     None
@@ -1475,15 +1772,12 @@ impl<'a> Checker<'a> {
 
     fn text_binding(&mut self, value: &Value) -> Option<Binding> {
         let name = match value {
-            Value::Expr(expr) => {
-                return match self.expression(expr, Want::Text, "Text", true)? {
-                    (name, None) => Some(Binding::Getter(name, ValueType::String)),
-                    (name, Some(index)) => Some(Binding::RowExpr(name, index)),
-                };
-            }
+            Value::Expr(expr) => return self.text_expression(expr),
             Value::Ident(name) => name,
             Value::Path(item, field) => {
                 return match self.held_path(item, field) {
+                    // Decision D10c: Rust writes the number, as it does an expression's.
+                    Some(Some((_, ValueType::Int | ValueType::Double))) => self.number_text(quote::quote!(#item.#field)),
                     Some(Some((name, ty))) if ty.is_shown() => {
                         self.used_fields.push((name.clone(), ty, false));
                         Some(Binding::Field(name, ty))
@@ -1515,6 +1809,10 @@ impl<'a> Checker<'a> {
         }
         if let Some(ty) = self.field(name) {
             return match ty {
+                Some(ValueType::Int | ValueType::Double) => {
+                    let path = if self.loadables.contains(name) { quote::quote!(#name.value) } else { quote::quote!(#name) };
+                    self.number_text(path)
+                }
                 Some(ty) if ty.is_shown() => {
                     self.used_fields.push((name.clone(), ty, false));
                     Some(Binding::Field(name.clone(), ty))
@@ -1527,6 +1825,7 @@ impl<'a> Checker<'a> {
             };
         }
         match self.method(name) {
+            Some(MethodKind::Getter(ValueType::Int | ValueType::Double)) => self.number_text(quote::quote!(self.#name())),
             Some(MethodKind::Getter(ty)) if ty.is_shown() => {
                 self.used_getters.push(name.clone());
                 Some(Binding::Getter(name.clone(), ty))
@@ -1553,6 +1852,42 @@ impl<'a> Checker<'a> {
                 None
             }
         }
+    }
+
+    /// A fraction (0 to 1) the view fills by (`progress:`, Progress): an f64 field or method, or
+    /// a Rust expression of a number (`checked as f64 / total as f64`). The store's getter.
+    fn fraction(&mut self, value: &Value, what: &str) -> Option<Ident> {
+        match value {
+            Value::Ident(name) => {
+                match (self.field(name), self.method(name)) {
+                    (Some(Some(ValueType::Double)), _) => self.used_fields.push((name.clone(), ValueType::Double, false)),
+                    (_, Some(MethodKind::Getter(ValueType::Double))) => self.used_getters.push(name.clone()),
+                    _ => self.error(name.span(), format!("{what} takes an f64 field, `fn {name}(&self) -> f64` or an expression (0 to 1)")),
+                }
+                Some(name.clone())
+            }
+            Value::Expr(expr) => self.expression(expr, Want::Number, what, false).map(|(getter, _)| getter),
+            other => {
+                self.error(other.span(), format!("{what} takes an f64 field or method, or an expression (0 to 1)"));
+                None
+            }
+        }
+    }
+
+    /// A Rust expression shown as text: a getter of its String, or a row's (a field of the row
+    /// record).
+    fn text_expression(&mut self, expr: &syn::Expr) -> Option<Binding> {
+        match self.expression(expr, Want::Text, "Text", true)? {
+            (name, None) => Some(Binding::Getter(name, ValueType::String)),
+            (item, Some(field)) => Some(Binding::ItemField(item, field, ValueType::String)),
+        }
+    }
+
+    /// A number the view shows (a field, a method, a row's field), written by Rust as a view
+    /// expression's would be: `1.0` shows `1` either way (decision D10c).
+    fn number_text(&mut self, tokens: proc_macro2::TokenStream) -> Option<Binding> {
+        let expr: syn::Expr = syn::parse2(tokens).ok()?;
+        self.text_expression(&expr)
     }
 
     /// `note.text` in a List row whose items are records.
@@ -1587,6 +1922,7 @@ impl<'a> Checker<'a> {
         let record = &self.records[record];
         self.refs.push(ViewRef::RecordField(record.name.clone(), field.clone()));
         match record.fields.iter().find(|(f, _)| f == field) {
+            Some((_, ValueType::Int | ValueType::Double)) => self.number_text(quote::quote!(#item.#field)),
             Some((_, ty)) if ty.is_shown() => Some(Binding::ItemField(item.clone(), field.clone(), *ty)),
             Some(_) => {
                 self.error(field.span(), format!("`{item}.{field}` is a bool; Text shows a String, Option<String>, i32 or f64"));
@@ -1740,20 +2076,11 @@ impl<'a> Checker<'a> {
         let id = args.named("id").and_then(|value| self.test_id(&value));
         let element = match kind.as_str() {
             "if" => {
-                let (negated, test) = node.condition.clone().expect("if has a condition");
-                let (name, field, index) = match &test {
-                    Value::Expr(expr) => match self.expression(expr, Want::Bool, "`if`", true) {
-                        Some((name, index)) => (name, None, index),
-                        None => (node.kind.clone(), None, None),
-                    },
-                    _ => {
-                        let (name, field) = self.condition(&test, "`if`", true).unwrap_or_else(|| (node.kind.clone(), None));
-                        (name, field, None)
-                    }
-                };
+                let (negated, value) = node.condition.clone().expect("if has a condition");
+                let test = self.test(&value, negated, "`if`").unwrap_or_else(|| Test { condition: node.kind.clone(), field: None, negated });
                 let then = self.children(node);
                 let otherwise = node.else_children.iter().map(|c| self.element(c)).collect();
-                Element::If { condition: name, field, index, negated, then, otherwise }
+                Element::If { test, then, otherwise }
             }
             "for" => {
                 let field = match args.positional.next() {
@@ -1783,36 +2110,46 @@ impl<'a> Checker<'a> {
                     }
                     None => None,
                 };
-                self.scopes.push(Scope { item: item.clone(), index: index.clone(), record, list: field.clone(), rows_read: false });
+                self.scopes.push(Scope { item: item.clone(), index: index.clone(), record, list: field.clone() });
                 let children = self.children(node);
-                let index = row_index(index, self.scopes.pop());
+                self.scopes.pop();
                 Element::For { field, item, index, reorder, children }
             }
             "Icon" => {
-                let (name, bound) = match args.positional(self, "the symbol's name") {
-                    Some(Value::Str(lit)) => (lit.value(), None),
-                    Some(other) => match self.text_binding(&other) {
-                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String) | Binding::RowExpr(..))) => (String::new(), Some(binding)),
-                        _ => {
-                            self.error(other.span(), "Icon takes a symbol name, or a String to bind");
-                            (String::new(), None)
-                        }
-                    },
-                    None => (String::new(), None),
-                };
-                let material = if bound.is_some() {
-                    ""
-                } else {
-                    match ICONS.iter().chain(EXTENDED_ICONS).find(|(sf, _)| *sf == name) {
-                        Some((_, material)) => *material,
-                        None => {
-                            let names: Vec<&str> = ICONS.iter().chain(EXTENDED_ICONS).map(|(sf, _)| *sf).collect();
-                            self.error(node.kind.span(), format!("no icon \"{name}\"; twinui has: {}", names.join(", ")));
-                            ""
+                let none = || Chosen::Fixed(Symbol { name: String::new(), material: "" });
+                let mut symbol = |checker: &mut Self, value: &Value| match value {
+                    Value::Str(lit) => {
+                        let name = lit.value();
+                        match ICONS.iter().chain(EXTENDED_ICONS).find(|(sf, _)| *sf == name) {
+                            Some((_, material)) => Some(Symbol { name, material }),
+                            None => {
+                                let names: Vec<&str> = ICONS.iter().chain(EXTENDED_ICONS).map(|(sf, _)| *sf).collect();
+                                checker.error(lit.span(), format!("no icon \"{name}\"; twinui has: {}", names.join(", ")));
+                                None
+                            }
                         }
                     }
+                    other => {
+                        checker.error(other.span(), "Icon takes a symbol name, or a String to bind");
+                        None
+                    }
                 };
-                let size = args.number(self, "size").unwrap_or(20.0);
+                let (symbol, bound) = match args.positional(self, "the symbol's name") {
+                    // A literal, or literals chosen by the state.
+                    Some(value @ Value::Str(_)) => (self.chosen(&value, "Icon", false, &mut symbol).unwrap_or_else(none), None),
+                    Some(Value::Expr(expr)) if matches!(&*expr, syn::Expr::If(choice) if crate::expr::is_choice(choice)) => {
+                        (self.chosen(&Value::Expr(expr), "Icon", false, &mut symbol).unwrap_or_else(none), None)
+                    }
+                    Some(other) => match self.text_binding(&other) {
+                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String))) => (none(), Some(binding)),
+                        _ => {
+                            self.error(other.span(), "Icon takes a symbol name, or a String to bind");
+                            (none(), None)
+                        }
+                    },
+                    None => (none(), None),
+                };
+                let size = args.chosen_number(self, "size").unwrap_or(Chosen::Fixed(20.0));
                 let color = args.color(self, "color");
                 let decorative = args.flag(self, "decorative");
                 let label = args.words(self, "label");
@@ -1820,43 +2157,29 @@ impl<'a> Checker<'a> {
                     self.error(node.kind.span(), "Icon needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
                 self.no_children(node);
-                Element::Icon { name, material, bound, size, color, label }
+                Element::Icon { symbol, bound, size, color, label }
             }
             "Card" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
-                let padding = args.number(self, "padding").unwrap_or(16.0);
+                let padding = args.chosen_number(self, "padding").unwrap_or(Chosen::Fixed(16.0));
                 let radius = args.number(self, "radius").unwrap_or(12.0);
                 let action = args.named("action").and_then(|v| self.action(&v));
                 let background = args.color(self, "background");
                 let border = args.color(self, "border");
-                let border_width = args.number(self, "border_width").unwrap_or(1.0);
+                let border_width = args.chosen_number(self, "border_width").unwrap_or(Chosen::Fixed(1.0));
                 let dashed = args.keyword(self, "border_style", &["solid", "dashed"]).as_deref() == Some("dashed");
-                let progress = match args.named("progress") {
-                    Some(Value::Ident(name)) => {
-                        match (self.field(&name), self.method(&name)) {
-                            (Some(Some(ValueType::Double)), _) => self.used_fields.push((name.clone(), ValueType::Double, false)),
-                            (_, Some(MethodKind::Getter(ValueType::Double))) => self.used_getters.push(name.clone()),
-                            _ => self.error(name.span(), format!("`progress:` takes an f64 field or `fn {name}(&self) -> f64` (0 to 1)")),
-                        }
-                        Some(name)
-                    }
-                    Some(other) => {
-                        self.error(other.span(), "`progress:` takes an f64 field or method (0 to 1)");
-                        None
-                    }
-                    None => None,
-                };
+                let progress = args.named("progress").and_then(|v| self.fraction(&v, "`progress:`"));
                 let progress_color = args.color(self, "progress_color");
-                let shadow = args.number(self, "shadow");
+                let shadow = args.chosen_number(self, "shadow");
                 let rigid = args.flag(self, "rigid");
                 let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
-                let padding_x = args.number(self, "padding_x").unwrap_or(padding);
-                let padding_y = args.number(self, "padding_y").unwrap_or(padding);
-                let size = args.number(self, "size");
-                let width = args.number(self, "width");
-                let min_width = args.number(self, "min_width");
-                let height = args.number(self, "height");
-                let opacity = args.number(self, "opacity");
+                let padding_x = args.chosen_number(self, "padding_x").unwrap_or_else(|| padding.clone());
+                let padding_y = args.chosen_number(self, "padding_y").unwrap_or_else(|| padding.clone());
+                let size = args.chosen_number(self, "size");
+                let width = args.chosen_number(self, "width");
+                let min_width = args.chosen_number(self, "min_width");
+                let height = args.chosen_number(self, "height");
+                let opacity = args.chosen_number(self, "opacity");
                 let label = match args.named("label") {
                     Some(Value::Str(lit)) => Some(TextSource::Literal(lit.value())),
                     Some(Value::Translated(key)) => Some(TextSource::Translated(key.value())),
@@ -1866,7 +2189,7 @@ impl<'a> Checker<'a> {
                 let dimmed = args.named("dimmed").and_then(|v| self.condition(&v, "`dimmed:`", false)).map(|(name, _)| name);
                 let enabled = args.named("enabled").and_then(|v| self.condition(&v, "`enabled:`", false)).map(|(name, _)| name);
                 let children = self.children(node);
-                Element::Card { spacing, padding, radius, action, background, border, border_width, dashed, progress, progress_color, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
+                Element::Card { spacing, padding: padding.clone(), radius, action, background, border, border_width, dashed, progress, progress_color, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
@@ -1956,16 +2279,9 @@ impl<'a> Checker<'a> {
             }
             "Progress" => {
                 let value = match args.positional.next().cloned() {
-                    Some(Value::Ident(name)) => {
-                        match (self.field(&name), self.method(&name)) {
-                            (Some(Some(ValueType::Double)), _) => self.used_fields.push((name.clone(), ValueType::Double, false)),
-                            (_, Some(MethodKind::Getter(ValueType::Double))) => self.used_getters.push(name.clone()),
-                            _ => self.error(name.span(), format!("Progress takes an f64 field or `fn {name}(&self) -> f64` (0 to 1)")),
-                        }
-                        name
-                    }
-                    _ => {
-                        self.error(node.kind.span(), "Progress takes an f64 field or method (0 to 1)");
+                    Some(value) => self.fraction(&value, "Progress").unwrap_or_else(|| node.kind.clone()),
+                    None => {
+                        self.error(node.kind.span(), "Progress takes an f64 field or method, or an expression (0 to 1)");
                         node.kind.clone()
                     }
                 };
@@ -2018,13 +2334,14 @@ impl<'a> Checker<'a> {
                     }
                 };
                 let color = args.color(self, "color");
-                let weight = match args.keyword(self, "weight", &["regular", "medium", "semibold", "bold"]).as_deref() {
-                    Some("regular") => Some(Weight::Regular),
-                    Some("medium") => Some(Weight::Medium),
-                    Some("semibold") => Some(Weight::Semibold),
-                    Some("bold") => Some(Weight::Bold),
-                    _ => None,
-                };
+                let weight = args.chosen_keyword(self, "weight", &["regular", "medium", "semibold", "bold"]).map(|w| {
+                    w.map(&|w| match w.as_str() {
+                        "medium" => Weight::Medium,
+                        "semibold" => Weight::Semibold,
+                        "bold" => Weight::Bold,
+                        _ => Weight::Regular,
+                    })
+                });
                 let upper = args.flag(self, "upper");
                 let lines = args.number(self, "lines").map(|n| n.max(1.0) as u32);
                 let tracking = args.number(self, "tracking");
@@ -2224,17 +2541,11 @@ impl<'a> Checker<'a> {
                     }
                     [_, extra, ..] => self.error(extra.kind.span(), "a List has one `header { … }`"),
                 }
-                self.scopes.push(Scope {
-                    item: item.clone(),
-                    index: index.clone(),
-                    record,
-                    list: field.clone().unwrap_or_else(|| node.kind.clone()),
-                    rows_read: false,
-                });
+                self.scopes.push(Scope { item: item.clone(), index: index.clone(), record, list: field.clone().unwrap_or_else(|| node.kind.clone()) });
                 self.scrolls += 1;
                 let children: Vec<Element> = row_nodes.iter().map(|c| self.element(c)).collect();
                 self.scrolls -= 1;
-                let index = row_index(index, self.scopes.pop());
+                self.scopes.pop();
                 if children.is_empty() {
                     self.error(node.kind.span(), "a List needs a row: `{ Text(item) }`");
                 }
@@ -2353,7 +2664,7 @@ impl<'a> Checker<'a> {
                 if label.is_none() && !decorative {
                     self.error(node.kind.span(), "Image needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
-                let size = args.number(self, "size").unwrap_or(48.0);
+                let size = args.chosen_number(self, "size").unwrap_or(Chosen::Fixed(48.0));
                 let shape = match args.keyword(self, "shape", &["square", "rounded", "circle"]).as_deref() {
                     Some("rounded") => Shape::Rounded,
                     Some("circle") => Shape::Circle,
@@ -2365,7 +2676,7 @@ impl<'a> Checker<'a> {
             "Photo" => {
                 let source = match args.positional(self, "the photo's file") {
                     Some(value) => match self.text_binding(&value) {
-                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String) | Binding::RowExpr(..))) => Some(binding),
+                        Some(binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String))) => Some(binding),
                         _ => {
                             self.error(value.span(), "Photo takes a String with a file's path or file:// URI");
                             None
@@ -2381,7 +2692,7 @@ impl<'a> Checker<'a> {
                 if label.is_none() && !decorative {
                     self.error(node.kind.span(), "Photo needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
-                let size = args.number(self, "size").unwrap_or(48.0);
+                let size = args.chosen_number(self, "size").unwrap_or(Chosen::Fixed(48.0));
                 let shape = match args.keyword(self, "shape", &["square", "rounded", "circle"]).as_deref() {
                     Some("rounded") => Shape::Rounded,
                     Some("circle") => Shape::Circle,
@@ -2391,7 +2702,7 @@ impl<'a> Checker<'a> {
                 // Checked to the end, so every mistake is reported; nothing shows for a bad source.
                 match source {
                     Some(source) => Element::Photo { source, label, size, shape },
-                    None => Element::Gap(0.0),
+                    None => Element::Gap(Chosen::Fixed(0.0)),
                 }
             }
             "Divider" => {
@@ -2419,7 +2730,7 @@ impl<'a> Checker<'a> {
                 Element::Native { name, args: passed }
             }
             "Spacer" => {
-                let size = args.number(self, "size");
+                let size = args.chosen_number(self, "size");
                 self.no_children(node);
                 match size {
                     Some(size) => Element::Gap(size),
@@ -2629,7 +2940,7 @@ impl<'a> Checker<'a> {
         for canvas in 0..self.canvases.len() {
             add(format!("canvas_{canvas}"), &mut exported);
         }
-        for expr in &self.exprs {
+        for expr in self.exprs.iter().filter(|e| e.list.is_none()) {
             add(expr.name.to_string(), &mut exported);
         }
         for name in collisions {
@@ -2769,47 +3080,50 @@ impl<'n> Args<'n> {
     /// A number, or a spacing or radius token from theme.toml.
     fn number(&mut self, checker: &mut Checker, name: &'static str) -> Option<f64> {
         self.ask(name, Some("a number or a spacing/radius token".into()));
-        match self.named(name)? {
-            Value::Number(n, _) => Some(n),
-            Value::Ident(token) => match checker.theme.length(&token.to_string()) {
-                Some(n) => {
-                    checker.refs.push(ViewRef::Token(TokenKind::Length, token));
-                    Some(n)
-                }
-                None => {
-                    checker.refs.push(ViewRef::Token(TokenKind::Length, token.clone()));
-                    let message = format!(
-                        "`{name}:` takes a number or a theme.toml spacing/radius token; no `{token}`{}",
-                        hint(&checker.theme.lengths())
-                    );
-                    checker.error(token.span(), message);
-                    None
-                }
-            },
-            other => {
-                checker.error(other.span(), format!("`{name}:` takes a number"));
-                None
-            }
-        }
+        let value = self.named(name)?;
+        number(checker, name, &value)
     }
 
-    /// A color token from theme.toml.
-    fn color(&mut self, checker: &mut Checker, name: &'static str) -> Option<String> {
-        self.ask(name, Some("a color token".into()));
-        match self.named(name)? {
+    /// A number or a theme.toml spacing/radius token, or one chosen by the state
+    /// (`border_width: if chosen { 2 } else { 1 }`), or a Rust expression of a number.
+    fn chosen_number(&mut self, checker: &mut Checker, name: &'static str) -> Option<Num> {
+        self.ask(name, Some("a number, a spacing/radius token, `if … { a } else { b }`, or an expression".into()));
+        let value = self.named(name)?;
+        checker.chosen(&value, &format!("`{name}:`"), true, &mut |checker, value| number(checker, name, value))
+    }
+
+    /// A color token from theme.toml, or one chosen by the state.
+    fn color(&mut self, checker: &mut Checker, name: &'static str) -> Option<Color> {
+        self.ask(name, Some(format!("a color token{CHOSEN}")));
+        let value = self.named(name)?;
+        checker.chosen(&value, &format!("`{name}:`"), false, &mut |checker, value| match value {
             Value::Ident(token) if checker.theme.colors.contains_key(&token.to_string()) => {
                 checker.refs.push(ViewRef::Token(TokenKind::Color, token.clone()));
                 Some(token.to_string())
             }
             other => {
-                if let Value::Ident(token) = &other {
+                if let Value::Ident(token) = other {
                     checker.refs.push(ViewRef::Token(TokenKind::Color, token.clone()));
                 }
                 let colors: Vec<String> = checker.theme.colors.keys().cloned().collect();
                 checker.error(other.span(), format!("`{name}:` takes a color from theme.toml [colors]{}", hint(&colors)));
                 None
             }
-        }
+        })
+    }
+
+    /// [`Self::keyword`], or keywords chosen by the state (`weight: if chosen { semibold } else
+    /// { medium }`).
+    fn chosen_keyword(&mut self, checker: &mut Checker, name: &'static str, allowed: &[&str]) -> Option<Chosen<String>> {
+        self.ask(name, Some(format!("{}{CHOSEN}", allowed.join(" | "))));
+        let value = self.named(name)?;
+        checker.chosen(&value, &format!("`{name}:`"), false, &mut |checker, value| match value {
+            Value::Ident(ident) if allowed.iter().any(|a| ident == a) => Some(ident.to_string()),
+            other => {
+                checker.error(other.span(), format!("`{name}:` is one of: {}", allowed.join(", ")));
+                None
+            }
+        })
     }
 
     /// Words for people: a string literal or `t("ns:key")`.
@@ -2887,6 +3201,33 @@ impl<'n> Args<'n> {
     }
 }
 
+/// What an attribute that can be chosen by the state takes besides its own values, for the
+/// reference.
+const CHOSEN: &str = ", or `if … { a } else { b }`";
+
+/// A number, or a spacing or radius token from theme.toml, for `name:`.
+fn number(checker: &mut Checker, name: &str, value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(n, _) => Some(*n),
+        Value::Ident(token) => match checker.theme.length(&token.to_string()) {
+            Some(n) => {
+                checker.refs.push(ViewRef::Token(TokenKind::Length, token.clone()));
+                Some(n)
+            }
+            None => {
+                checker.refs.push(ViewRef::Token(TokenKind::Length, token.clone()));
+                let message = format!("`{name}:` takes a number or a theme.toml spacing/radius token; no `{token}`{}", hint(&checker.theme.lengths()));
+                checker.error(token.span(), message);
+                None
+            }
+        },
+        other => {
+            checker.error(other.span(), format!("`{name}:` takes a number"));
+            None
+        }
+    }
+}
+
 fn clone_value(value: &Value) -> Value {
     match value {
         Value::Str(lit) => Value::Str(lit.clone()),
@@ -2898,18 +3239,6 @@ fn clone_value(value: &Value) -> Value {
         Value::Equals(..) | Value::Set(..) | Value::Expr(..) => value.clone(),
     }
 }
-
-/// A row element's index after its rows were checked: `twinRow` when a row expression reads
-/// one and the view didn't name it.
-fn row_index(index: Option<Ident>, scope: Option<Scope>) -> Option<Ident> {
-    match (index, scope) {
-        (None, Some(scope)) if scope.rows_read => Some(Ident::new(ROW_INDEX, scope.item.span())),
-        (index, _) => index,
-    }
-}
-
-/// The row index a row expression's value is read at, when the view didn't bind one.
-const ROW_INDEX: &str = "twinRow";
 
 /// The exported name of `holder.field`, a field of a record the state holds.
 fn held_name(holder: &Ident, field: &Ident) -> Ident {

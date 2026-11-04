@@ -6,12 +6,17 @@ Every element, and every attribute it takes. Lengths take a number or a theme.to
 
 ## Expressions
 
-Where an element reads a bool (`if`, `shown:`, `enabled:`, `dimmed:`) or words (Text, `id:`), the view may write a Rust expression instead of a name: `if !contacts.is_empty()`, `Text(format!("{}/{}", done, total))`, and in a row `if step.urgent && !step.checked`. The macro makes each a method of the state (`expr_contacts_is_empty`), so rustc checks it where it's written, and the native screen reads its value like a field's, again whenever an action changes it.
+Where an element reads a bool (`if`, `shown:`, `enabled:`, `dimmed:`), words (Text, `id:`) or a number (`progress:`, Progress, sizes and widths), the view may write a Rust expression instead of a name: `if !contacts.is_empty()`, `Text(format!("{}/{}", done, total))`, `Progress(done as f64 / total as f64)`, and in a row `if step.urgent && !step.checked`. The macro makes each a method of the state (`expr_contacts_is_empty`), so rustc checks it where it's written, and the native screen reads its value like a field's, again whenever an action changes it.
 
+- One expression: no closures (`|s| …`), blocks or statements. An `if`/`else` or `match` between expressions is one. Logic that needs more goes in a `fn` on the impl, called as `self.method()`.
 - Name the state's fields bare (`contacts`: a Copy field by value, any other by reference), its methods as `self.method()`; call functions by name (`tr(…)`), and give anything else from outside the screen its path (`crate::x`).
-- A Text expression may be a String, &str, char, number, or an Option of one (None shows nothing). Rust formats it on both platforms: `1.0` shows `1`, where a bound f64 field shows `1.0`.
-- A row expression reads the row's item or index; it's computed for every row and read at the row's index. `if` and Text/`id:` take one in `for` and List rows; `shown:`, `enabled:` and `dimmed:` take expressions of the state only.
-- An expression that panics panics in the action that changed the state, and in the screen's first read.
+- Text shows a String, &str, char, number, or an Option of one (None shows nothing). Rust writes every number a view shows, a bound field's too: `1.0` shows `1` on both platforms.
+- A row expression reads the row's item or index. The list is then shown as one generated record per row (`EmergencyStepsRow`: the item's fields and each expression's value), so a row's values arrive together. `if`, Text and `id:` take one in `for` and List rows; other attributes take expressions of the state.
+- A panic in an expression (or any of the screen's code) logs the screen, the expression and its view line (logcat, or stderr on iOS), then the app crashes, in debug and release builds alike.
+
+## Values chosen by the state
+
+An attribute that takes a color, a number or a keyword (`weight:`), and Icon's symbol, can choose between its values: `background: if expired { error } else { primary_700 }`, `border_width: if chosen { 2 } else { 1 }`, `Icon(if open { "chevron.up" } else { "chevron.down" })`, with any number of `else if`s. The test is anything an `if` takes, a row's too (`if !chip.chosen { clear } else if chip.water { warning } else { primary }`); each branch is checked as the attribute's own value. The native code picks the value, so the element stays the same element (a field keeps its focus).
 
 ## The view's arguments
 
@@ -37,7 +42,7 @@ Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 | `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
 | `padding` | a number or a spacing/radius token | Space inside, all round. Default 0. |
 | `align` | start \| center | `center`: children centered across (horizontally). Default start. |
-| `background` | a color token | A color behind it and its padding. |
+| `background` | a color token, or `if … { a } else { b }` | A color behind it and its padding. |
 
 ## Row
 
@@ -77,7 +82,7 @@ A vertically scrolling column.
 | `padding_x` | a number or a spacing/radius token | Horizontal padding, where it differs from `padding`. |
 | `padding_y` | a number or a spacing/radius token | Vertical padding, where it differs from `padding`. |
 | `align` | start \| center | `center`: children centered across. Default start. |
-| `background` | a color token | A color behind it. |
+| `background` | a color token, or `if … { a } else { b }` | A color behind it. |
 | `scrolled` | a bool field | Set true while the content is scrolled past its top (by more than 10 points). |
 
 ## Card
@@ -87,25 +92,25 @@ A rounded, bordered column; with `action:`, tappable and read as one element.
 | attribute | takes | |
 |---|---|---|
 | `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
-| `padding` | a number or a spacing/radius token | Space inside, all round. Default 16. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 16. |
 | `radius` | a number or a spacing/radius token | Corner radius. Default 12; `round` (9999) for a circle or pill. |
 | `action` | an action | Tapping calls it; the card is read as one element. |
-| `background` | a color token | Fill color. The platform's surface without it. |
-| `border` | a color token | Border color. The platform's outline without it. |
-| `border_width` | a number or a spacing/radius token | Border width in points. Default 1. |
+| `background` | a color token, or `if … { a } else { b }` | Fill color. The platform's surface without it. |
+| `border` | a color token, or `if … { a } else { b }` | Border color. The platform's outline without it. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Border width in points. Default 1. |
 | `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
-| `progress` | an f64 field or method | That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content. |
-| `progress_color` | a color token | The `progress:` fill. |
-| `shadow` | a number or a spacing/radius token | Elevation in points. |
+| `progress` | an f64 field or method, or an expression | That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content. |
+| `progress_color` | a color token, or `if … { a } else { b }` | The `progress:` fill. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
 | `rigid` | true or false | Its natural size in a Row, instead of a share of the width. |
 | `align` | start \| center | `center`: children centered across. Default start. |
-| `padding_x` | a number or a spacing/radius token | Horizontal padding, where it differs from `padding`. |
-| `padding_y` | a number or a spacing/radius token | Vertical padding, where it differs from `padding`. |
-| `size` | a number or a spacing/radius token | A fixed square, its content centered (a circle with `radius: round`). |
-| `width` | a number or a spacing/radius token | A fixed width. |
-| `min_width` | a number or a spacing/radius token | At least this wide. |
-| `height` | a number or a spacing/radius token | A fixed height. |
-| `opacity` | a number or a spacing/radius token | Drawn at this opacity (0 to 1). |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Horizontal padding, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Vertical padding, where it differs from `padding`. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole card, instead of its children's words. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
 | `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
@@ -118,7 +123,7 @@ The app's own dialog: its children over a dimmed screen while `shown:` is true.
 |---|---|---|
 | `shown` | a bool field or method, or `field == "value"` | Shown while true. Required. |
 | `on_dismiss` | an action | Back, or a tap outside, calls it. |
-| `scrim` | a color token | A color dimming the screen (the platform's dimming without it). |
+| `scrim` | a color token, or `if … { a } else { b }` | A color dimming the screen (the platform's dimming without it). |
 | `max_width` | a number or a spacing/radius token | The most the content takes. |
 | `padding` | a number or a spacing/radius token | At least this much space on each side. Default 20. |
 | `dismiss_outside` | true or false | `false`: a tap outside does nothing. Default true. |
@@ -132,8 +137,8 @@ First, unnamed: the text.
 | attribute | takes | |
 |---|---|---|
 | `style` | title \| headline \| body \| caption, or a theme.toml [text] style | The type style. Default body. |
-| `color` | a color token | Its color. The platform's text color without it. |
-| `weight` | regular \| medium \| semibold \| bold | Overrides the style's weight. |
+| `color` | a color token, or `if … { a } else { b }` | Its color. The platform's text color without it. |
+| `weight` | regular \| medium \| semibold \| bold, or `if … { a } else { b }` | Overrides the style's weight. |
 | `upper` | true or false | Upper-cased. |
 | `lines` | a number or a spacing/radius token | At most this many lines, ending in an ellipsis. |
 | `tracking` | a number or a spacing/radius token | Extra space between letters, in points. |
@@ -152,10 +157,10 @@ First, unnamed: the String field it edits.
 | `placeholder` | words: "…" or t("ns:key") | Shown while empty. |
 | `on_submit` | an action | The keyboard's return calls it. |
 | `style` | a theme.toml [text] style | The text's style; makes it a styled field (the app's look, not the platform's). |
-| `color` | a color token | The text's color (styled fields). |
-| `placeholder_color` | a color token | The placeholder's color (styled fields). |
-| `background` | a color token | Fill color; makes it a styled field. |
-| `border` | a color token | Border color; makes it a styled field. |
+| `color` | a color token, or `if … { a } else { b }` | The text's color (styled fields). |
+| `placeholder_color` | a color token, or `if … { a } else { b }` | The placeholder's color (styled fields). |
+| `background` | a color token, or `if … { a } else { b }` | Fill color; makes it a styled field. |
+| `border` | a color token, or `if … { a } else { b }` | Border color; makes it a styled field. |
 | `radius` | a number or a spacing/radius token | Corner radius (styled fields). Default 12. |
 | `height` | a number or a spacing/radius token | Its height; makes it a styled field. Default 48 (80 for a text area). |
 | `padding_x` | a number or a spacing/radius token | Space before and after the text (styled fields). Default 16. |
@@ -221,7 +226,7 @@ A picture from the crate's assets/.
 | `asset` | "file.png" in assets/ | The picture. Required. |
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
 | `label` | words: "…" or t("ns:key") | What screen readers read. |
-| `size` | a number or a spacing/radius token | Width and height. Default 48. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Width and height. Default 48. |
 | `shape` | square \| rounded \| circle | Its clip. Default square. |
 
 ## Photo
@@ -234,19 +239,19 @@ First, unnamed: the String holding the path or file:// URI.
 |---|---|---|
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
 | `label` | words: "…" or t("ns:key") | What screen readers read. |
-| `size` | a number or a spacing/radius token | Width and height. Default 48. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Width and height. Default 48. |
 | `shape` | square \| rounded \| circle | Its clip. Default square. |
 
 ## Icon
 
-An SF Symbols name (Android shows the mapped Material icon), or a String binding.
+An SF Symbols name (Android shows the mapped Material icon), names chosen by the state (`if open { "chevron.up" } else { "chevron.down" }`), or a String binding.
 
 First, unnamed: the symbol's name.
 
 | attribute | takes | |
 |---|---|---|
-| `size` | a number or a spacing/radius token | Its size in points. Default 20. |
-| `color` | a color token | Its color. The platform's without it. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Its size in points. Default 20. |
+| `color` | a color token, or `if … { a } else { b }` | Its color. The platform's without it. |
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
 | `label` | words: "…" or t("ns:key") | What screen readers read. |
 
@@ -254,14 +259,14 @@ First, unnamed: the symbol's name.
 
 A bar filled to an f64 (0 to 1).
 
-First, unnamed: the f64 field or method.
+First, unnamed: an f64 field or method, or an expression.
 
 | attribute | takes | |
 |---|---|---|
 | `height` | a number or a spacing/radius token | The bar's height. Default 6. |
 | `radius` | a number or a spacing/radius token | Corner radius. Default half the height. |
-| `color` | a color token | The filled part. |
-| `track` | a color token | The unfilled part. |
+| `color` | a color token, or `if … { a } else { b }` | The filled part. |
+| `track` | a color token, or `if … { a } else { b }` | The unfilled part. |
 
 ## Spacer
 
@@ -269,7 +274,7 @@ With `size:`, a fixed gap (height in a column, width in a row); without, the fre
 
 | attribute | takes | |
 |---|---|---|
-| `size` | a number or a spacing/radius token | A fixed gap; without it, the free space. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed gap; without it, the free space. |
 
 ## Divider
 
@@ -277,7 +282,7 @@ A hairline rule across a column (down a row).
 
 | attribute | takes | |
 |---|---|---|
-| `color` | a color token | The rule's color. The platform's without it. |
+| `color` | a color token, or `if … { a } else { b }` | The rule's color. The platform's without it. |
 | `thickness` | a number or a spacing/radius token | In points. Default 1. |
 
 ## Native

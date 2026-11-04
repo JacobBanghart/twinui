@@ -136,11 +136,11 @@ class FeedStore(val model: FeedModel) : FeedObserver {
         private set
     var draft: String by mutableStateOf(model.draft())
         private set
-    var seconds: Int by mutableStateOf(model.seconds())
-        private set
-    var count: Int by mutableStateOf(model.count())
-        private set
     var hasItems: Boolean by mutableStateOf(model.hasItems())
+        private set
+    var exprSeconds: String by mutableStateOf(model.exprSeconds())
+        private set
+    var exprCount: String by mutableStateOf(model.exprCount())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -189,9 +189,9 @@ class FeedStore(val model: FeedModel) : FeedObserver {
                 "items_error" -> this.itemsError = model.itemsError()
                 "status" -> this.status = model.status()
                 "draft" -> this.draft = model.draft()
-                "seconds" -> this.seconds = model.seconds()
-                "count" -> this.count = model.count()
                 "has_items" -> this.hasItems = model.hasItems()
+                "expr_seconds" -> this.exprSeconds = model.exprSeconds()
+                "expr_count" -> this.exprCount = model.exprCount()
             }
         }
     }
@@ -220,7 +220,7 @@ fun FeedScreen(modifier: Modifier = Modifier, store: FeedStore = FeedStore.share
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = store.seconds.toString(),
+            text = store.exprSeconds,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.testTag("feed-seconds"),
         )
@@ -285,7 +285,7 @@ fun FeedScreen(modifier: Modifier = Modifier, store: FeedStore = FeedStore.share
                 Text("Race")
             }
             Text(
-                text = store.count.toString(),
+                text = store.exprCount,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f).testTag("feed-count"),
             )

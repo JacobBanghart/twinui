@@ -259,6 +259,7 @@ twinui::screen! {
             });
         }
         fn photo(&self) -> String { self.form.photo_uri.clone().unwrap_or_default() }
+        fn chose_other_mobility(&self) -> bool { self.mobility.iter().any(|m| m == "Other") }
         fn has_photo(&self) -> bool { self.form.photo_uri.as_deref().is_some_and(|p| !p.is_empty()) }
     }
 
@@ -457,7 +458,7 @@ twinui::screen! {
                                 }
                             }
                         }
-                        if mobility.iter().any(|m| m == "Other") {
+                        if self.chose_other_mobility() {
                             Spacer(size: sm)
                             TextField(mobility_other, placeholder: t("profile:fields.mobilityOtherPlaceholder"),
                                       id: "profile-mobility-other-text", height: 44, capitalize: sentences)

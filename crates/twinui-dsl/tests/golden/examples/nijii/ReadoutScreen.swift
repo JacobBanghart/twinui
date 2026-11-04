@@ -41,11 +41,11 @@ final class ReadoutStore {
     private(set) var copiedIsAll: Bool
     private(set) var exprSelfPhotoIsEmpty: Bool
     private(set) var exprLastSeenIsSome: Bool
-    private(set) var exprChipsIsEmptyMarksIsEmpty: Bool
+    private(set) var exprNotChipsIsEmptyOrNotMarksIsEmpty: Bool
     private(set) var exprChipsIsEmpty: Bool
     private(set) var exprMedicalIsEmpty: Bool
     private(set) var exprCommunicationIsEmpty: Bool
-    private(set) var exprDevicesIsEmptySelfHasHotline: Bool
+    private(set) var exprNotDevicesIsEmptyOrSelfHasHotline: Bool
     private(set) var exprContactsIsEmpty: Bool
 
     init(model: ReadoutModel = ReadoutModel.shared()) {
@@ -70,11 +70,11 @@ final class ReadoutStore {
         copiedIsAll = model.copiedIsAll()
         exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
         exprLastSeenIsSome = model.exprLastSeenIsSome()
-        exprChipsIsEmptyMarksIsEmpty = model.exprChipsIsEmptyMarksIsEmpty()
+        exprNotChipsIsEmptyOrNotMarksIsEmpty = model.exprNotChipsIsEmptyOrNotMarksIsEmpty()
         exprChipsIsEmpty = model.exprChipsIsEmpty()
         exprMedicalIsEmpty = model.exprMedicalIsEmpty()
         exprCommunicationIsEmpty = model.exprCommunicationIsEmpty()
-        exprDevicesIsEmptySelfHasHotline = model.exprDevicesIsEmptySelfHasHotline()
+        exprNotDevicesIsEmptyOrSelfHasHotline = model.exprNotDevicesIsEmptyOrSelfHasHotline()
         exprContactsIsEmpty = model.exprContactsIsEmpty()
         applyChips()
         applyMarks()
@@ -160,9 +160,9 @@ final class ReadoutStore {
             case "expr_last_seen_is_some":
                 let exprLastSeenIsSome = model.exprLastSeenIsSome()
                 if exprLastSeenIsSome != self.exprLastSeenIsSome { self.exprLastSeenIsSome = exprLastSeenIsSome }
-            case "expr_chips_is_empty_marks_is_empty":
-                let exprChipsIsEmptyMarksIsEmpty = model.exprChipsIsEmptyMarksIsEmpty()
-                if exprChipsIsEmptyMarksIsEmpty != self.exprChipsIsEmptyMarksIsEmpty { self.exprChipsIsEmptyMarksIsEmpty = exprChipsIsEmptyMarksIsEmpty }
+            case "expr_not_chips_is_empty_or_not_marks_is_empty":
+                let exprNotChipsIsEmptyOrNotMarksIsEmpty = model.exprNotChipsIsEmptyOrNotMarksIsEmpty()
+                if exprNotChipsIsEmptyOrNotMarksIsEmpty != self.exprNotChipsIsEmptyOrNotMarksIsEmpty { self.exprNotChipsIsEmptyOrNotMarksIsEmpty = exprNotChipsIsEmptyOrNotMarksIsEmpty }
             case "expr_chips_is_empty":
                 let exprChipsIsEmpty = model.exprChipsIsEmpty()
                 if exprChipsIsEmpty != self.exprChipsIsEmpty { self.exprChipsIsEmpty = exprChipsIsEmpty }
@@ -172,9 +172,9 @@ final class ReadoutStore {
             case "expr_communication_is_empty":
                 let exprCommunicationIsEmpty = model.exprCommunicationIsEmpty()
                 if exprCommunicationIsEmpty != self.exprCommunicationIsEmpty { self.exprCommunicationIsEmpty = exprCommunicationIsEmpty }
-            case "expr_devices_is_empty_self_has_hotline":
-                let exprDevicesIsEmptySelfHasHotline = model.exprDevicesIsEmptySelfHasHotline()
-                if exprDevicesIsEmptySelfHasHotline != self.exprDevicesIsEmptySelfHasHotline { self.exprDevicesIsEmptySelfHasHotline = exprDevicesIsEmptySelfHasHotline }
+            case "expr_not_devices_is_empty_or_self_has_hotline":
+                let exprNotDevicesIsEmptyOrSelfHasHotline = model.exprNotDevicesIsEmptyOrSelfHasHotline()
+                if exprNotDevicesIsEmptyOrSelfHasHotline != self.exprNotDevicesIsEmptyOrSelfHasHotline { self.exprNotDevicesIsEmptyOrSelfHasHotline = exprNotDevicesIsEmptyOrSelfHasHotline }
             case "expr_contacts_is_empty":
                 let exprContactsIsEmpty = model.exprContactsIsEmpty()
                 if exprContactsIsEmpty != self.exprContactsIsEmpty { self.exprContactsIsEmpty = exprContactsIsEmpty }
@@ -853,7 +853,7 @@ private struct ReadoutPart7: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
                 }
-                if store.exprChipsIsEmptyMarksIsEmpty {
+                if store.exprNotChipsIsEmptyOrNotMarksIsEmpty {
                     ReadoutPart3(store: store)
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -951,7 +951,7 @@ private struct ReadoutPart7: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
                 }
-                if store.exprDevicesIsEmptySelfHasHotline {
+                if store.exprNotDevicesIsEmptyOrSelfHasHotline {
                     ReadoutPart4(store: store)
                 }
                 if !store.exprContactsIsEmpty {

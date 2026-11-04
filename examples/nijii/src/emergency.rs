@@ -314,14 +314,16 @@ twinui::screen! {
             }
         }
 
+        fn steps_done(&self) -> usize {
+            self.steps.iter().filter(|s| s.checked).count()
+        }
+
         fn progress(&self) -> f64 {
-            let checked = self.steps.iter().filter(|s| s.checked).count();
-            if self.steps.is_empty() { 0.0 } else { checked as f64 / self.steps.len() as f64 }
+            if self.steps.is_empty() { 0.0 } else { self.steps_done() as f64 / self.steps.len() as f64 }
         }
 
         fn progress_text(&self) -> String {
-            let checked = self.steps.iter().filter(|s| s.checked).count();
-            trv("emergency", "timer.stepsProgress", &[("checked", json!(checked)), ("total", json!(self.steps.len()))])
+            trv("emergency", "timer.stepsProgress", &[("checked", json!(self.steps_done())), ("total", json!(self.steps.len()))])
         }
 
         fn direction_text(&self) -> String {
@@ -465,7 +467,7 @@ twinui::screen! {
                 Column(spacing: sm) {
                     Row(spacing: 0) {
                         Text(t("emergency:checklist.title"), style: title, color: text)
-                        Text(format!("{}/{}", steps.iter().filter(|s| s.checked).count(), steps.len()), style: body_bold, color: text_secondary)
+                        Text(format!("{}/{}", self.steps_done(), steps.len()), style: body_bold, color: text_secondary)
                     }
                     for step, index in steps {
                         if step.checked {

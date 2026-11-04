@@ -15,9 +15,9 @@ final class FeedStore {
     private(set) var itemsError: String?
     private(set) var status: String
     private(set) var draft: String
-    private(set) var seconds: Int32
-    private(set) var count: Int32
     private(set) var hasItems: Bool
+    private(set) var exprSeconds: String
+    private(set) var exprCount: String
 
     init(model: FeedModel = FeedModel.shared()) {
         self.model = model
@@ -25,9 +25,9 @@ final class FeedStore {
         itemsError = model.itemsError()
         status = model.status()
         draft = model.draft()
-        seconds = model.seconds()
-        count = model.count()
         hasItems = model.hasItems()
+        exprSeconds = model.exprSeconds()
+        exprCount = model.exprCount()
         applyItems()
         model.observe(observer: FeedObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -49,15 +49,15 @@ final class FeedStore {
             case "draft":
                 let draft = model.draft()
                 if draft != self.draft { self.draft = draft }
-            case "seconds":
-                let seconds = model.seconds()
-                if seconds != self.seconds { self.seconds = seconds }
-            case "count":
-                let count = model.count()
-                if count != self.count { self.count = count }
             case "has_items":
                 let hasItems = model.hasItems()
                 if hasItems != self.hasItems { self.hasItems = hasItems }
+            case "expr_seconds":
+                let exprSeconds = model.exprSeconds()
+                if exprSeconds != self.exprSeconds { self.exprSeconds = exprSeconds }
+            case "expr_count":
+                let exprCount = model.exprCount()
+                if exprCount != self.exprCount { self.exprCount = exprCount }
             default:
                 break
             }
@@ -104,7 +104,7 @@ struct FeedScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Feed")
                 .font(.title.bold())
-            Text(String(store.seconds))
+            Text(store.exprSeconds)
                 .accessibilityIdentifier("feed-seconds")
             TextField("Type while it loads", text: Binding(get: { store.draft }, set: { store.model.setDraft(value: $0) }))
                 .textFieldStyle(.roundedBorder)
@@ -144,7 +144,7 @@ struct FeedScreen: View {
                 }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("feed-race")
-                Text(String(store.count))
+                Text(store.exprCount)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("feed-count")
                 Button("HTTP") {

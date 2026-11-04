@@ -131,7 +131,7 @@ class PhotoStore(val model: PhotoModel) : PhotoObserver {
         private set
     var exprPhotoIsEmpty: Boolean by mutableStateOf(model.exprPhotoIsEmpty())
         private set
-    var exprPhotoIsEmptySaving: Boolean by mutableStateOf(model.exprPhotoIsEmptySaving())
+    var exprNotPhotoIsEmptyAndNotSaving: Boolean by mutableStateOf(model.exprNotPhotoIsEmptyAndNotSaving())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -151,7 +151,7 @@ class PhotoStore(val model: PhotoModel) : PhotoObserver {
                 "photo" -> this.photo = model.photo()
                 "continue_words" -> this.continueWords = model.continueWords()
                 "expr_photo_is_empty" -> this.exprPhotoIsEmpty = model.exprPhotoIsEmpty()
-                "expr_photo_is_empty_saving" -> this.exprPhotoIsEmptySaving = model.exprPhotoIsEmptySaving()
+                "expr_not_photo_is_empty_and_not_saving" -> this.exprNotPhotoIsEmptyAndNotSaving = model.exprNotPhotoIsEmptyAndNotSaving()
             }
         }
     }
@@ -188,7 +188,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-continue").alpha(if (store.exprPhotoIsEmptySaving) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(enabled = store.exprPhotoIsEmptySaving, role = Role.Button) { store.model.keep() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-continue").alpha(if (store.exprNotPhotoIsEmptyAndNotSaving) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(enabled = store.exprNotPhotoIsEmptyAndNotSaving, role = Role.Button) { store.model.keep() }.padding(horizontal = 0.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

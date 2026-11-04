@@ -246,6 +246,19 @@ twinui::screen! {
                 Text(name.to_uppercase())
             }
 
+            Caption(words: "Values chosen by the state")
+            // A color, a number, a keyword and an Icon's symbol, each picked natively by a test.
+            Card(background: if on { accent } else { card }, border: if role == "admin" { accent } else if strict { muted } else { card_border },
+                 border_width: if open { 2 } else { 1 }, padding: if strict { lg } else { sm }, shadow: if on { 2 } else { 0 },
+                 opacity: if count > 3 { 0.5 } else { 1 }, id: "gallery-chosen") {
+                Text("Chosen", weight: if on { bold } else { regular }, color: if !on { muted } else { accent })
+                Icon(if open { "chevron.up" } else { "chevron.down" }, size: if open { 16 } else { 14 }, decorative: true)
+                Spacer(size: if open { lg } else { 0 })
+            }
+            // Numbers from Rust expressions.
+            Card(width: self.progress() * 200.0, height: 4.0 + ratio, rigid: true) { Spacer(size: 0) }
+            Progress(ratio * 0.5)
+
             Caption(words: "Rows of records")
             if has_tiles {
                 for tile, index in tiles, reorder: moved {
@@ -259,6 +272,7 @@ twinui::screen! {
                         Native("GalleryRowMark", text: tile.title, tap: remove(index))
                         if tile.score > 5 && index > 0 { Text("High") }
                         Text(format!("{}. {}", index + 1, tile.title), id: format!("gallery-tile-{index}"))
+                        Text("Done?", color: if tile.done { accent } else if tile.score > 5 { muted } else { accent })
                     }
                 }
             }
