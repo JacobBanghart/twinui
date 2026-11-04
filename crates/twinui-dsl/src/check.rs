@@ -81,6 +81,9 @@ pub struct Screen {
     /// The view's Rust expressions, each a method of the state struct (its getter is in
     /// `getters`): rustc checks them where they're written.
     pub exprs: Vec<proc_macro2::TokenStream>,
+    /// The translation catalog's files (twinui.toml and its JSON) the keys were checked
+    /// against: cargo rebuilds the screen when they change.
+    pub catalog_files: Vec<std::path::PathBuf>,
 }
 
 /// When a screen's actions run, with the same meaning on both platforms (the runtime's
@@ -695,9 +698,16 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
             return Err((syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new())));
         }
     }
+    // Translation keys are checked against the crate's catalog (twinui.toml [i18n]).
+    let catalog = match shader_root.map(crate::i18n::cached) {
+        Some(Ok(catalog)) => catalog,
+        Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new()))),
+        None => None,
+    };
     let has_components = !shared.is_empty();
     let shared_count = shared.len();
     let mut checker = Checker::new(theme, shared.into_iter().chain(raw.components.iter().cloned()).collect(), shared_count, shader_root);
+    checker.catalog = catalog;
     // A component's parameters replace every use of their name in its body, so one named like
     // a theme token would also replace the token (`style: title` with a `title` parameter).
     for component in &raw.components {
@@ -824,6 +834,7 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
         tokens,
         components: local_components,
         exprs: checker.exprs.into_iter().map(|e| e.method).collect(),
+        catalog_files: checker.catalog.as_ref().map(|c| c.files.clone()).unwrap_or_default(),
     })
 }
 
@@ -918,6 +929,8 @@ struct Checker<'a> {
     /// The state struct's name.
     screen: Option<Ident>,
     exprs: Vec<ExprMethod>,
+    /// The crate's translations (twinui.toml [i18n]); without one, keys aren't checked.
+    catalog: Option<std::sync::Arc<crate::i18n::Catalog>>,
 }
 
 /// An element and the attributes it takes, with what each takes where the checker knows.
@@ -951,6 +964,7 @@ impl<'a> Checker<'a> {
             field_types: Vec::new(),
             screen: None,
             exprs: Vec::new(),
+            catalog: None,
         }
     }
 
@@ -1247,6 +1261,11 @@ impl<'a> Checker<'a> {
     /// of the state, the row's item and index) and reports the ones that aren't there; rustc
     /// checks the rest, at the expression's own tokens.
     fn expression(&mut self, expr: &syn::Expr, want: Want, what: &str, rows: bool) -> Option<(Ident, Option<Ident>)> {
+        self.expression_named(expr, want, what, rows, None)
+    }
+
+    /// [`Self::expression`], its method named `base` (deduplicated) rather than after its words.
+    fn expression_named(&mut self, expr: &syn::Expr, want: Want, what: &str, rows: bool, base: Option<String>) -> Option<(Ident, Option<Ident>)> {
         let screen = self.screen.clone()?;
         let mut known: Vec<String> = self.fields.iter().map(|(f, _)| f.to_string()).collect();
         known.extend(self.scopes.iter().flat_map(|s| std::iter::once(s.item.to_string()).chain(s.index.as_ref().map(Ident::to_string))));
@@ -1321,7 +1340,7 @@ impl<'a> Checker<'a> {
         if let Some(existing) = self.exprs.iter().find(|e| e.key == key) {
             return Some((existing.name.clone(), index));
         }
-        let base = format!("expr_{}", crate::expr::slug(expr));
+        let base = base.unwrap_or_else(|| format!("expr_{}", crate::expr::slug(expr)));
         let mut name = base.clone();
         let mut n = 1;
         while self.exprs.iter().any(|e| e.name == name) {
@@ -1356,6 +1375,75 @@ impl<'a> Checker<'a> {
         };
         self.exprs.push(ExprMethod { name: name.clone(), key, ty, method });
         Some((name, index))
+    }
+
+    /// `t("ns:key", name: value, …)`: the key and the argument names checked against the
+    /// catalog (when the crate has one). Without arguments the platforms look it up; with them
+    /// it's a method of the state that formats it, as a Text expression is (so it's re-read
+    /// when what it names changes, and a row's reads the row).
+    fn translated(&mut self, key: &LitStr, args: &[(Ident, Value)], what: &str) -> Option<TextSource> {
+        let checked = self.check_key(key, args);
+        if args.is_empty() {
+            return checked.then(|| TextSource::Translated(key.value()));
+        }
+        let expr = self.format_call(key, args)?;
+        if !checked {
+            return None;
+        }
+        let base = format!("t_{}", snake_words(&key.value()));
+        match self.expression_named(&expr, Want::Text, what, true, Some(base))? {
+            (name, None) => Some(TextSource::Bound(Binding::Getter(name, ValueType::String))),
+            (name, Some(index)) => Some(TextSource::Bound(Binding::RowExpr(name, index))),
+        }
+    }
+
+    /// Reports what the catalog says is wrong with `key` and these arguments; true if nothing.
+    fn check_key(&mut self, key: &LitStr, args: &[(Ident, Value)]) -> bool {
+        let Some(catalog) = self.catalog.clone() else { return true };
+        let names: Vec<String> = args.iter().map(|(n, _)| n.to_string()).collect();
+        let problems = catalog.check(&key.value(), &names);
+        for (at, message) in &problems {
+            let span = at.map_or_else(|| key.span(), |i| args[i].0.span());
+            self.error(span, message);
+        }
+        problems.is_empty()
+    }
+
+    /// `::twinui::i18n::format("ns:key", &[("name", arg(&(value))), …])`, each value as Rust:
+    /// a field or row item by name, a getter called, a literal, a nested t(…), an expression.
+    fn format_call(&mut self, key: &LitStr, args: &[(Ident, Value)]) -> Option<syn::Expr> {
+        let mut pairs = Vec::new();
+        for (name, value) in args {
+            let value = match value {
+                Value::Str(lit) => quote::quote!(#lit),
+                Value::Number(n, span) => {
+                    let mut lit = proc_macro2::Literal::f64_unsuffixed(*n);
+                    lit.set_span(*span);
+                    quote::quote!(#lit)
+                }
+                Value::Ident(ident) if !self.fields.iter().any(|(f, _)| f == ident) && self.methods.iter().any(|m| m.name == *ident) => {
+                    self.note_name(ident, true, false);
+                    quote::quote!(self.#ident())
+                }
+                Value::Ident(ident) => quote::quote!(#ident),
+                Value::Path(item, field) => quote::quote!(#item.#field),
+                Value::Translated(inner, inner_args) => {
+                    if !self.check_key(inner, inner_args) {
+                        return None;
+                    }
+                    let call = self.format_call(inner, inner_args)?;
+                    quote::quote!(#call)
+                }
+                Value::Expr(expr) => quote::quote!(#expr),
+                other => {
+                    self.error(other.span(), "a t() argument is a value: a field, a getter, `item.field`, a literal, t(…), or a Rust expression");
+                    return None;
+                }
+            };
+            let label = name.to_string();
+            pairs.push(quote::quote_spanned!(name.span()=> (#label, ::twinui::__private::arg(&(#value)))));
+        }
+        syn::parse2(quote::quote!(::twinui::i18n::format(#key, &[#(#pairs),*]))).ok()
     }
 
     /// For the editor alone: `expr` in a method where every field of the state is a local (the
@@ -1458,7 +1546,7 @@ impl<'a> Checker<'a> {
     fn test_id(&mut self, value: &Value) -> Option<TextSource> {
         match value {
             Value::Str(lit) => Some(TextSource::Literal(lit.value())),
-            Value::Translated(key) => Some(TextSource::Translated(key.value())),
+            Value::Translated(key, args) => self.translated(key, args, "`id:`"),
             other => match self.text_binding(other)? {
                 binding @ (Binding::Field(_, ValueType::String)
                 | Binding::Getter(_, ValueType::String)
@@ -1859,7 +1947,7 @@ impl<'a> Checker<'a> {
                 let opacity = args.number(self, "opacity");
                 let label = match args.named("label") {
                     Some(Value::Str(lit)) => Some(TextSource::Literal(lit.value())),
-                    Some(Value::Translated(key)) => Some(TextSource::Translated(key.value())),
+                    Some(Value::Translated(key, args)) => self.translated(&key, &args, "`label:`"),
                     Some(other) => self.text_binding(&other).map(TextSource::Bound),
                     None => None,
                 };
@@ -1984,7 +2072,7 @@ impl<'a> Checker<'a> {
             "Text" => {
                 let source = match args.positional(self, "the text") {
                     Some(Value::Str(lit)) => TextSource::Literal(lit.value()),
-                    Some(Value::Translated(key)) => TextSource::Translated(key.value()),
+                    Some(Value::Translated(key, args)) => self.translated(&key, &args, "Text").unwrap_or(TextSource::Literal(String::new())),
                     Some(value) => match self.text_binding(&value) {
                         Some(binding) => TextSource::Bound(binding),
                         None => TextSource::Literal(String::new()),
@@ -2742,7 +2830,7 @@ impl<'n> Args<'n> {
     fn positional_words(&mut self, checker: &mut Checker, what: &str) -> Option<TextSource> {
         match self.positional(checker, what)? {
             Value::Str(lit) => Some(TextSource::Literal(lit.value())),
-            Value::Translated(key) => Some(TextSource::Translated(key.value())),
+            Value::Translated(key, args) => checker.translated(&key, &args, what),
             other => {
                 checker.error(other.span(), format!("expected {what} as a string literal or t(\"key\")"));
                 None
@@ -2814,10 +2902,10 @@ impl<'n> Args<'n> {
 
     /// Words for people: a string literal or `t("ns:key")`.
     fn words(&mut self, checker: &mut Checker, name: &'static str) -> Option<TextSource> {
-        self.ask(name, Some("words: \"…\" or t(\"ns:key\")".into()));
+        self.ask(name, Some("words: \"…\" or t(\"ns:key\", name: value…)".into()));
         match self.named(name)? {
             Value::Str(lit) => Some(TextSource::Literal(lit.value())),
-            Value::Translated(key) => Some(TextSource::Translated(key.value())),
+            Value::Translated(key, args) => checker.translated(&key, &args, name),
             other => {
                 checker.error(other.span(), format!("`{name}:` takes a string literal or t(\"key\")"));
                 None
@@ -2894,7 +2982,7 @@ fn clone_value(value: &Value) -> Value {
         Value::Ident(ident) => Value::Ident(ident.clone()),
         Value::Call(ident, args) => Value::Call(ident.clone(), args.clone()),
         Value::Path(item, field) => Value::Path(item.clone(), field.clone()),
-        Value::Translated(key) => Value::Translated(key.clone()),
+        Value::Translated(..) => value.clone(),
         Value::Equals(..) | Value::Set(..) | Value::Expr(..) => value.clone(),
     }
 }
@@ -2918,7 +3006,23 @@ fn held_name(holder: &Ident, field: &Ident) -> Ident {
 
 /// What `written` was probably meant to be, as "; did you mean `x`?": the names a typo or two
 /// away, or failing those, the ones it's part of (or that are part of it).
-fn guess<S: AsRef<str>>(names: &[S], written: &str) -> String {
+/// `contacts:deleteModal.message` → `contacts_delete_modal_message` (a method's name).
+fn snake_words(key: &str) -> String {
+    let mut out = String::new();
+    for c in key.chars() {
+        if c.is_ascii_uppercase() {
+            out.push('_');
+            out.push(c.to_ascii_lowercase());
+        } else if c.is_ascii_alphanumeric() {
+            out.push(c);
+        } else {
+            out.push('_');
+        }
+    }
+    out.split('_').filter(|w| !w.is_empty()).collect::<Vec<_>>().join("_")
+}
+
+pub(crate) fn guess<S: AsRef<str>>(names: &[S], written: &str) -> String {
     let lower = written.to_lowercase();
     let typos: Vec<&str> = names.iter().map(AsRef::as_ref).filter(|n| distance(&n.to_lowercase(), &lower) <= (n.len() / 3).clamp(1, 2)).collect();
     let near = if typos.is_empty() {

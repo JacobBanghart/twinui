@@ -354,7 +354,8 @@ fn words(source: &TextSource) -> String {
     match source {
         TextSource::Literal(text) => swift_str(text),
         TextSource::Bound(bound) => binding(bound),
-        TextSource::Translated(key) => format!("translate(key: {})", swift_str(key)),
+        // Through the runtime, which re-reads it when the language changes.
+        TextSource::Translated(key) => format!("translated({})", swift_str(key)),
     }
 }
 

@@ -69,7 +69,7 @@ struct PhotoScreen: View {
             PhotoPart2(store: store)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "onboarding:photo.skip"))
+                    Text(translated("onboarding:photo.skip"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.textDisabled)
                         .tracking(Tokens.bodyTracking)
@@ -119,7 +119,7 @@ private struct PhotoPart1: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 20))
                     .foregroundStyle(Tokens.tint)
-                    .accessibilityLabel(translate(key: "common:back"))
+                    .accessibilityLabel(translated("common:back"))
             }
                 .padding(0)
                 .frame(width: 44, height: 44)
@@ -178,12 +178,12 @@ private struct PhotoPart2: View {
                     Color.clear.frame(height: 32)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(translate(key: "onboarding:photo.title"))
+                Text(translated("onboarding:photo.title"))
                     .font(Tokens.title)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.titleTracking)
                 Color.clear.frame(height: 8)
-                Text(translate(key: "onboarding:photo.subtitle"))
+                Text(translated("onboarding:photo.subtitle"))
                     .font(Tokens.body)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.bodyTracking)
@@ -199,7 +199,7 @@ private struct PhotoPart2: View {
                                 .font(Tokens.iconLarge)
                                 .tracking(Tokens.iconLargeTracking)
                             Color.clear.frame(height: 8)
-                            Text(translate(key: "onboarding:photo.noPhoto"))
+                            Text(translated("onboarding:photo.noPhoto"))
                                 .font(Tokens.body)
                                 .foregroundStyle(Tokens.textSecondary)
                                 .tracking(Tokens.bodyTracking)
@@ -214,7 +214,7 @@ private struct PhotoPart2: View {
                 Color.clear.frame(height: 24)
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .center, spacing: 0) {
-                        Text(translate(key: "onboarding:photo.takePhoto"))
+                        Text(translated("onboarding:photo.takePhoto"))
                             .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.primary)
                             .tracking(Tokens.bodyBoldTracking)
@@ -229,7 +229,7 @@ private struct PhotoPart2: View {
                         .accessibilityAddTraits(.isButton)
                         .accessibilityIdentifier("onboarding-photo-take")
                     VStack(alignment: .center, spacing: 0) {
-                        Text(translate(key: "onboarding:photo.chooseLibrary"))
+                        Text(translated("onboarding:photo.chooseLibrary"))
                             .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.primary)
                             .tracking(Tokens.bodyBoldTracking)
@@ -246,7 +246,7 @@ private struct PhotoPart2: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear.frame(height: 24)
-                Text(translate(key: "onboarding:photo.tip"))
+                Text(translated("onboarding:photo.tip"))
                     .font(Tokens.note)
                     .foregroundStyle(Tokens.textDisabled)
                     .tracking(Tokens.noteTracking)

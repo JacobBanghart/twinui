@@ -18,15 +18,13 @@ final class EmergencyStore {
     private(set) var timer: String
     private(set) var timerHint: String
     private(set) var progress: Double
-    private(set) var progressText: String
     private(set) var directionText: String
-    private(set) var wearingHint: String
-    private(set) var callWords: String
     private(set) var tips: String
     private(set) var catchUpTitle: String
     private(set) var catchUpBody: String
     private(set) var infoTitle: String
     private(set) var infoMessage: String
+    private(set) var tEmergencyTimerStepsProgress: String
     private(set) var exprSelfDirectionIsSome: Bool
     private(set) var exprFormatStepsIterFilterSSChecked: String
     private(set) var exprFormatEmergencyStepStepId: [String]
@@ -46,15 +44,13 @@ final class EmergencyStore {
         timer = model.timer()
         timerHint = model.timerHint()
         progress = model.progress()
-        progressText = model.progressText()
         directionText = model.directionText()
-        wearingHint = model.wearingHint()
-        callWords = model.callWords()
         tips = model.tips()
         catchUpTitle = model.catchUpTitle()
         catchUpBody = model.catchUpBody()
         infoTitle = model.infoTitle()
         infoMessage = model.infoMessage()
+        tEmergencyTimerStepsProgress = model.tEmergencyTimerStepsProgress()
         exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
         exprFormatStepsIterFilterSSChecked = model.exprFormatStepsIterFilterSSChecked()
         exprFormatEmergencyStepStepId = model.exprFormatEmergencyStepStepId()
@@ -94,18 +90,9 @@ final class EmergencyStore {
             case "progress":
                 let progress = model.progress()
                 if progress != self.progress { self.progress = progress }
-            case "progress_text":
-                let progressText = model.progressText()
-                if progressText != self.progressText { self.progressText = progressText }
             case "direction_text":
                 let directionText = model.directionText()
                 if directionText != self.directionText { self.directionText = directionText }
-            case "wearing_hint":
-                let wearingHint = model.wearingHint()
-                if wearingHint != self.wearingHint { self.wearingHint = wearingHint }
-            case "call_words":
-                let callWords = model.callWords()
-                if callWords != self.callWords { self.callWords = callWords }
             case "tips":
                 let tips = model.tips()
                 if tips != self.tips { self.tips = tips }
@@ -121,6 +108,9 @@ final class EmergencyStore {
             case "info_message":
                 let infoMessage = model.infoMessage()
                 if infoMessage != self.infoMessage { self.infoMessage = infoMessage }
+            case "t_emergency_timer_steps_progress":
+                let tEmergencyTimerStepsProgress = model.tEmergencyTimerStepsProgress()
+                if tEmergencyTimerStepsProgress != self.tEmergencyTimerStepsProgress { self.tEmergencyTimerStepsProgress = tEmergencyTimerStepsProgress }
             case "expr_self_direction_is_some":
                 let exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
                 if exprSelfDirectionIsSome != self.exprSelfDirectionIsSome { self.exprSelfDirectionIsSome = exprSelfDirectionIsSome }
@@ -254,7 +244,7 @@ private struct EmergencyPart1: View {
                         .font(.system(size: 18))
                         .foregroundStyle(Tokens.error)
                         .accessibilityHidden(true)
-                    Text(translate(key: "emergency:screenTitle"))
+                    Text(translated("emergency:screenTitle"))
                         .font(Tokens.title)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.titleTracking)
@@ -268,7 +258,7 @@ private struct EmergencyPart1: View {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 22))
                                 .foregroundStyle(Tokens.tint)
-                                .accessibilityLabel(translate(key: "common:back"))
+                                .accessibilityLabel(translated("common:back"))
                             Color.clear.frame(width: 22)
                         }
                     }
@@ -319,7 +309,7 @@ private struct EmergencyPart2: View {
                 RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
                     .frame(maxWidth: .infinity).frame(height: 6)
                     .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
-                Text(store.progressText)
+                Text(store.tEmergencyTimerStepsProgress)
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.onPrimary90)
                     .tracking(Tokens.captionTracking)
@@ -356,7 +346,7 @@ private struct EmergencyPart2: View {
                 RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
                     .frame(maxWidth: .infinity).frame(height: 6)
                     .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
-                Text(store.progressText)
+                Text(store.tEmergencyTimerStepsProgress)
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.onPrimary90)
                     .tracking(Tokens.captionTracking)
@@ -379,15 +369,15 @@ private struct EmergencyPart3: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(translate(key: "emergency:wearing.label"))
+            Text(translated("emergency:wearing.label"))
                 .font(Tokens.bodyBold)
                 .foregroundStyle(Tokens.text)
                 .tracking(Tokens.bodyBoldTracking)
-            Text(store.wearingHint)
+            Text(translated("emergency:wearing.hint"))
                 .font(Tokens.caption)
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.captionTracking)
-            TextField("", text: Binding(get: { store.wearing }, set: { store.model.setWearing(value: $0) }), prompt: Text(translate(key: "emergency:wearing.placeholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+            TextField("", text: Binding(get: { store.wearing }, set: { store.model.setWearing(value: $0) }), prompt: Text(translated("emergency:wearing.placeholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(Tokens.field)
                 .foregroundStyle(Tokens.text)
@@ -402,7 +392,7 @@ private struct EmergencyPart3: View {
             HStack(spacing: 0) {
                 Spacer()
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(translate(key: "emergency:wearing.dismiss"))
+                    Text(translated("emergency:wearing.dismiss"))
                         .font(Tokens.caption)
                         .foregroundStyle(Tokens.textSecondary)
                         .tracking(Tokens.captionTracking)
@@ -436,7 +426,7 @@ private struct EmergencyPart4: View {
                         .font(.system(size: 22))
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
-                    Text(translate(key: "emergency:actions.foundSafe"))
+                    Text(translated("emergency:actions.foundSafe"))
                         .font(Tokens.action)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.actionTracking)
@@ -455,7 +445,7 @@ private struct EmergencyPart4: View {
                 .accessibilityIdentifier("emergency-found")
             if store.expired {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(store.callWords)
+                    Text(translated("emergency:actions.call911"))
                         .font(Tokens.action)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.actionTracking)
@@ -472,7 +462,7 @@ private struct EmergencyPart4: View {
                     .accessibilityIdentifier("emergency-call-911")
             } else {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(store.callWords)
+                    Text(translated("emergency:actions.call911"))
                         .font(Tokens.action)
                         .foregroundStyle(Tokens.error)
                         .tracking(Tokens.actionTracking)
@@ -489,7 +479,7 @@ private struct EmergencyPart4: View {
             }
             HStack(spacing: 8) {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "emergency:actions.infoSheet"))
+                    Text(translated("emergency:actions.infoSheet"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
@@ -504,7 +494,7 @@ private struct EmergencyPart4: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("emergency-readout")
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "emergency:actions.alertCircle"))
+                    Text(translated("emergency:actions.alertCircle"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
@@ -590,7 +580,7 @@ private struct EmergencyPart5: View {
                                         .tracking(Tokens.bodyBoldTracking)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                     VStack(alignment: .leading, spacing: 0) {
-                                        Text(translate(key: "emergency:checklist.priority"))
+                                        Text(translated("emergency:checklist.priority"))
                                             .font(Tokens.small)
                                             .foregroundStyle(Tokens.onPrimary)
                                             .fontWeight(.bold)
@@ -657,7 +647,7 @@ private struct EmergencyPart5: View {
                                 if step.showPlaces {
                                     Color.clear.frame(height: 4)
                                     Rectangle().fill(Tokens.border).frame(height: 1)
-                                    Text(translate(key: "emergency:checklist.savedPlaces"))
+                                    Text(translated("emergency:checklist.savedPlaces"))
                                         .font(Tokens.small)
                                         .foregroundStyle(Tokens.textSecondary)
                                         .fontWeight(.semibold)
@@ -714,7 +704,7 @@ private struct EmergencyPart6: View {
                 EmergencyPart4(store: store)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 0) {
-                        Text(translate(key: "emergency:checklist.title"))
+                        Text(translated("emergency:checklist.title"))
                             .font(Tokens.title)
                             .foregroundStyle(Tokens.text)
                             .tracking(Tokens.titleTracking)
@@ -728,7 +718,7 @@ private struct EmergencyPart6: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(translate(key: "emergency:tips.title"))
+                    Text(translated("emergency:tips.title"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.tipsTitle)
                         .tracking(Tokens.bodyBoldTracking)
@@ -767,20 +757,20 @@ private struct EmergencyPart7: View {
                 .frame(width: 72, height: 72)
                 .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.successWash))
                 .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.successWash, lineWidth: 1))
-            Text(translate(key: "emergency:modal.found.title"))
+            Text(translated("emergency:modal.found.title"))
                 .font(Tokens.title)
                 .foregroundStyle(Tokens.text)
                 .tracking(Tokens.titleTracking)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-            Text(translate(key: "emergency:modal.found.message"))
+            Text(translated("emergency:modal.found.message"))
                 .font(Tokens.modalText)
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.modalTextTracking)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             VStack(alignment: .center, spacing: 0) {
-                Text(translate(key: "common:ok"))
+                Text(translated("common:ok"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.onPrimary)
                     .tracking(Tokens.bodyBoldTracking)
@@ -808,13 +798,13 @@ private struct EmergencyPart8: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: 12) {
-            Text(translate(key: "emergency:modal.leave.title"))
+            Text(translated("emergency:modal.leave.title"))
                 .font(Tokens.title)
                 .foregroundStyle(Tokens.text)
                 .tracking(Tokens.titleTracking)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-            Text(translate(key: "emergency:modal.leave.message"))
+            Text(translated("emergency:modal.leave.message"))
                 .font(Tokens.modalText)
                 .foregroundStyle(Tokens.textSecondary)
                 .tracking(Tokens.modalTextTracking)
@@ -822,7 +812,7 @@ private struct EmergencyPart8: View {
                 .frame(maxWidth: .infinity)
             HStack(spacing: 12) {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "emergency:modal.leave.stay"))
+                    Text(translated("emergency:modal.leave.stay"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
@@ -837,7 +827,7 @@ private struct EmergencyPart8: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("emergency-modal-leave-stay")
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "emergency:modal.leave.leave"))
+                    Text(translated("emergency:modal.leave.leave"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -853,7 +843,7 @@ private struct EmergencyPart8: View {
                     .accessibilityIdentifier("emergency-modal-leave-leave")
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "emergency:modal.leave.end"))
+                Text(translated("emergency:modal.leave.end"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.error)
                     .tracking(Tokens.bodyBoldTracking)
@@ -894,7 +884,7 @@ private struct EmergencyPart9: View {
                 .frame(maxWidth: .infinity)
             if store.exprModalCatchUpExpired {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "common:ok"))
+                    Text(translated("common:ok"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -910,7 +900,7 @@ private struct EmergencyPart9: View {
                     .accessibilityIdentifier("emergency-modal-catchup-ok")
             } else {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "common:ok"))
+                    Text(translated("common:ok"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -956,7 +946,7 @@ private struct EmergencyPart10: View {
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                         VStack(alignment: .center, spacing: 0) {
-                            Text(translate(key: "common:ok"))
+                            Text(translated("common:ok"))
                                 .font(Tokens.bodyBold)
                                 .foregroundStyle(Tokens.onPrimary)
                                 .tracking(Tokens.bodyBoldTracking)

@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -188,7 +188,7 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:contact.skip"),
+                    text = translated("onboarding:contact.skip"),
                     style = Tokens.body,
                     color = Tokens.textDisabled,
                 )
@@ -199,7 +199,7 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:contact.continue"),
+                    text = translated("onboarding:contact.continue"),
                     style = Tokens.button,
                     color = Tokens.onPrimary,
                 )
@@ -224,7 +224,7 @@ private fun ColumnScope.ContactPart1(store: ContactStore) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = translate("common:back"),
+                contentDescription = translated("common:back"),
                 tint = Tokens.tint,
                 modifier = Modifier.size(20.dp),
             )
@@ -276,7 +276,7 @@ private fun ColumnScope.ContactPart2(store: ContactStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = translate("onboarding:contact.nameLabel"),
+                text = translated("onboarding:contact.nameLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -290,7 +290,7 @@ private fun ColumnScope.ContactPart2(store: ContactStore) {
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-name").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.name.isEmpty()) Text(translate("onboarding:contact.namePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        if (store.name.isEmpty()) Text(translated("onboarding:contact.namePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -301,7 +301,7 @@ private fun ColumnScope.ContactPart2(store: ContactStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = translate("onboarding:contact.phoneLabel"),
+                text = translated("onboarding:contact.phoneLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -317,7 +317,7 @@ private fun ColumnScope.ContactPart2(store: ContactStore) {
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-phone").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.phone.isEmpty()) Text(translate("onboarding:contact.phonePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        if (store.phone.isEmpty()) Text(translated("onboarding:contact.phonePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -328,7 +328,7 @@ private fun ColumnScope.ContactPart2(store: ContactStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = translate("onboarding:contact.relationshipLabel"),
+                text = translated("onboarding:contact.relationshipLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -342,7 +342,7 @@ private fun ColumnScope.ContactPart2(store: ContactStore) {
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-relationship").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.relationship.isEmpty()) Text(translate("onboarding:contact.relationshipPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        if (store.relationship.isEmpty()) Text(translated("onboarding:contact.relationshipPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -375,13 +375,13 @@ private fun ColumnScope.ContactPart3(store: ContactStore) {
             Spacer(Modifier.height(32.dp))
         }
         Text(
-            text = translate("onboarding:contact.title"),
+            text = translated("onboarding:contact.title"),
             style = Tokens.title,
             color = Tokens.text,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = translate("onboarding:contact.subtitle"),
+            text = translated("onboarding:contact.subtitle"),
             style = Tokens.body,
             color = Tokens.textSecondary,
         )
@@ -393,13 +393,13 @@ private fun ColumnScope.ContactPart3(store: ContactStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("onboarding:contact.infoBox.title"),
+                text = translated("onboarding:contact.infoBox.title"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = translate("onboarding:contact.infoBox.body"),
+                text = translated("onboarding:contact.infoBox.body"),
                 style = Tokens.info,
                 color = Tokens.textSecondary,
             )

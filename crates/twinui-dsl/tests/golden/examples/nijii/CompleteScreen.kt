@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -166,7 +166,7 @@ fun CompleteScreen(modifier: Modifier = Modifier, store: CompleteStore = Complet
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:complete.goHome"),
+                    text = translated("onboarding:complete.goHome"),
                     style = Tokens.button,
                     color = Tokens.onPrimary,
                 )
@@ -185,7 +185,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = translate("onboarding:complete.addMoreLater"),
+            text = translated("onboarding:complete.addMoreLater"),
             style = Tokens.title,
             color = Tokens.text,
         )
@@ -201,7 +201,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
-                    text = translate("onboarding:complete.nextSteps.details"),
+                    text = translated("onboarding:complete.nextSteps.details"),
                     style = Tokens.bodyBold,
                     color = Tokens.textSecondary,
                 )
@@ -218,7 +218,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
-                    text = translate("onboarding:complete.nextSteps.deescalation"),
+                    text = translated("onboarding:complete.nextSteps.deescalation"),
                     style = Tokens.bodyBold,
                     color = Tokens.textSecondary,
                 )
@@ -235,7 +235,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
-                    text = translate("onboarding:complete.nextSteps.destinations"),
+                    text = translated("onboarding:complete.nextSteps.destinations"),
                     style = Tokens.bodyBold,
                     color = Tokens.textSecondary,
                 )
@@ -252,7 +252,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
-                    text = translate("onboarding:complete.nextSteps.contacts"),
+                    text = translated("onboarding:complete.nextSteps.contacts"),
                     style = Tokens.bodyBold,
                     color = Tokens.textSecondary,
                 )
@@ -269,7 +269,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
-                    text = translate("onboarding:complete.nextSteps.checklist"),
+                    text = translated("onboarding:complete.nextSteps.checklist"),
                     style = Tokens.bodyBold,
                     color = Tokens.textSecondary,
                 )
@@ -298,14 +298,14 @@ private fun ColumnScope.CompletePart2(store: CompleteStore) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:complete.icon"),
+                    text = translated("onboarding:complete.icon"),
                     style = Tokens.iconLarge,
                     color = Tokens.onPrimary,
                 )
             }
             Spacer(Modifier.height(32.dp))
             Text(
-                text = translate("onboarding:complete.title"),
+                text = translated("onboarding:complete.title"),
                 style = Tokens.display,
                 color = Tokens.text,
                 textAlign = TextAlign.Center,
@@ -313,7 +313,7 @@ private fun ColumnScope.CompletePart2(store: CompleteStore) {
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                text = translate("onboarding:complete.description"),
+                text = translated("onboarding:complete.description"),
                 style = Tokens.body,
                 color = Tokens.textSecondary,
                 textAlign = TextAlign.Center,

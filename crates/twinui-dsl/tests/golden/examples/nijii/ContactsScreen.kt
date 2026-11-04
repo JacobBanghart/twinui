@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -143,8 +143,6 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
         private set
     var formNotes: String by mutableStateOf(model.formNotes())
         private set
-    var count: String by mutableStateOf(model.count())
-        private set
     var heading: String by mutableStateOf(model.heading())
         private set
     var formTitle: String by mutableStateOf(model.formTitle())
@@ -166,6 +164,8 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
     var exprEditingIsSome: Boolean by mutableStateOf(model.exprEditingIsSome())
         private set
     var exprContactsIsEmpty: Boolean by mutableStateOf(model.exprContactsIsEmpty())
+        private set
+    var tCommonNContacts: String by mutableStateOf(model.tCommonNContacts())
         private set
     var exprFormatContactsItemIndexName: List<String> by mutableStateOf(model.exprFormatContactsItemIndexName())
         private set
@@ -223,7 +223,6 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
                 "form_address" -> this.formAddress = model.formAddress()
                 "form_notify" -> this.formNotify = model.formNotify()
                 "form_notes" -> this.formNotes = model.formNotes()
-                "count" -> this.count = model.count()
                 "heading" -> this.heading = model.heading()
                 "form_title" -> this.formTitle = model.formTitle()
                 "save_words" -> this.saveWords = model.saveWords()
@@ -235,6 +234,7 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
                 "form_role_is_other" -> this.formRoleIsOther = model.formRoleIsOther()
                 "expr_editing_is_some" -> this.exprEditingIsSome = model.exprEditingIsSome()
                 "expr_contacts_is_empty" -> this.exprContactsIsEmpty = model.exprContactsIsEmpty()
+                "t_common_n_contacts" -> this.tCommonNContacts = model.tCommonNContacts()
                 "expr_format_contacts_item_index_name" -> this.exprFormatContactsItemIndexName = model.exprFormatContactsItemIndexName()
                 "expr_format_contacts_item_index_call" -> this.exprFormatContactsItemIndexCall = model.exprFormatContactsItemIndexCall()
                 "expr_format_contacts_item_index_edit" -> this.exprFormatContactsItemIndexEdit = model.exprFormatContactsItemIndexEdit()
@@ -316,7 +316,7 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translate("common:back"),
+                        contentDescription = translated("common:back"),
                         tint = Tokens.tint,
                         modifier = Modifier.size(22.dp),
                     )
@@ -362,7 +362,7 @@ private fun FlowRowScope.ContactsPart2(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.primary_caregiver"),
+                    text = translated("contacts:roles.primary_caregiver"),
                     style = Tokens.caption,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.Medium,
@@ -386,7 +386,7 @@ private fun FlowRowScope.ContactsPart2(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.primary_caregiver"),
+                    text = translated("contacts:roles.primary_caregiver"),
                     style = Tokens.caption,
                     color = Tokens.text,
                     fontWeight = FontWeight.Medium,
@@ -417,7 +417,7 @@ private fun FlowRowScope.ContactsPart3(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.caregiver"),
+                    text = translated("contacts:roles.caregiver"),
                     style = Tokens.caption,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.Medium,
@@ -441,7 +441,7 @@ private fun FlowRowScope.ContactsPart3(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.caregiver"),
+                    text = translated("contacts:roles.caregiver"),
                     style = Tokens.caption,
                     color = Tokens.text,
                     fontWeight = FontWeight.Medium,
@@ -472,7 +472,7 @@ private fun FlowRowScope.ContactsPart4(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.family"),
+                    text = translated("contacts:roles.family"),
                     style = Tokens.caption,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.Medium,
@@ -496,7 +496,7 @@ private fun FlowRowScope.ContactsPart4(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.family"),
+                    text = translated("contacts:roles.family"),
                     style = Tokens.caption,
                     color = Tokens.text,
                     fontWeight = FontWeight.Medium,
@@ -527,7 +527,7 @@ private fun FlowRowScope.ContactsPart5(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.neighbor"),
+                    text = translated("contacts:roles.neighbor"),
                     style = Tokens.caption,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.Medium,
@@ -551,7 +551,7 @@ private fun FlowRowScope.ContactsPart5(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.neighbor"),
+                    text = translated("contacts:roles.neighbor"),
                     style = Tokens.caption,
                     color = Tokens.text,
                     fontWeight = FontWeight.Medium,
@@ -582,7 +582,7 @@ private fun FlowRowScope.ContactsPart6(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.friend"),
+                    text = translated("contacts:roles.friend"),
                     style = Tokens.caption,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.Medium,
@@ -606,7 +606,7 @@ private fun FlowRowScope.ContactsPart6(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.friend"),
+                    text = translated("contacts:roles.friend"),
                     style = Tokens.caption,
                     color = Tokens.text,
                     fontWeight = FontWeight.Medium,
@@ -637,7 +637,7 @@ private fun FlowRowScope.ContactsPart7(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.other"),
+                    text = translated("contacts:roles.other"),
                     style = Tokens.caption,
                     color = Tokens.onPrimary,
                     fontWeight = FontWeight.Medium,
@@ -661,7 +661,7 @@ private fun FlowRowScope.ContactsPart7(store: ContactsStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("contacts:roles.other"),
+                    text = translated("contacts:roles.other"),
                     style = Tokens.caption,
                     color = Tokens.text,
                     fontWeight = FontWeight.Medium,
@@ -736,7 +736,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("contacts:form.nameLabel"),
+                text = translated("contacts:form.nameLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -751,7 +751,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("contacts-form-name").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formName.isEmpty()) Text(translate("contacts:form.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formName.isEmpty()) Text(translated("contacts:form.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -763,7 +763,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("contacts:form.phoneLabel"),
+                text = translated("contacts:form.phoneLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -780,7 +780,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("contacts-form-phone").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formPhone.isEmpty()) Text(translate("contacts:form.phonePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formPhone.isEmpty()) Text(translated("contacts:form.phonePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -792,7 +792,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("contacts:form.relationshipLabel"),
+                text = translated("contacts:form.relationshipLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -807,7 +807,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
                 modifier = Modifier.fillMaxWidth().height(44.dp).testTag("contacts-form-relationship").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formRelationship.isEmpty()) Text(translate("contacts:form.relationshipPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formRelationship.isEmpty()) Text(translated("contacts:form.relationshipPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -819,7 +819,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("contacts:form.addressLabel"),
+                text = translated("contacts:form.addressLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -834,7 +834,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("contacts-form-address").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formAddress.isEmpty()) Text(translate("contacts:form.addressPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formAddress.isEmpty()) Text(translated("contacts:form.addressPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -842,7 +842,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
             Spacer(Modifier.height(12.dp))
         }
         Text(
-            text = translate("contacts:form.roleLabel"),
+            text = translated("contacts:form.roleLabel"),
             style = Tokens.bodyBold,
             color = Tokens.text,
         )
@@ -874,13 +874,13 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = translate("contacts:notifyInEmergency"),
+                        text = translated("contacts:notifyInEmergency"),
                         style = Tokens.bodyLarge,
                         color = Tokens.text,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        text = translate("contacts:notifyHint"),
+                        text = translated("contacts:notifyHint"),
                         style = Tokens.caption,
                         color = Tokens.textSecondary,
                     )
@@ -894,7 +894,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translate("contacts:form.notesLabel"),
+                text = translated("contacts:form.notesLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -909,7 +909,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("contacts-form-notes").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formNotes.isEmpty()) Text(translate("contacts:form.notesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formNotes.isEmpty()) Text(translated("contacts:form.notesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -938,7 +938,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = translate("contacts:deleteModal.title"),
+                            text = translated("contacts:deleteModal.title"),
                             style = Tokens.bodyBold,
                             color = Tokens.error,
                         )
@@ -974,7 +974,7 @@ private fun ColumnScope.ContactsPart10(store: ContactsStore) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translate("common:back"),
+                        contentDescription = translated("common:back"),
                         tint = Tokens.tint,
                         modifier = Modifier.size(22.dp),
                     )
@@ -1025,7 +1025,7 @@ private fun ColumnScope.ContactsPart11(store: ContactsStore) {
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
-                    text = translate("contacts:addContact"),
+                    text = translated("contacts:addContact"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
                     maxLines = 1,
@@ -1049,7 +1049,7 @@ private fun ColumnScope.ContactsPart11(store: ContactsStore) {
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = translate("contacts:importContact"),
+                    text = translated("contacts:importContact"),
                     style = Tokens.bodyBold,
                     color = Tokens.text,
                     maxLines = 1,
@@ -1111,7 +1111,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Phone,
-                                    contentDescription = translate("contacts:actions.call"),
+                                    contentDescription = translated("contacts:actions.call"),
                                     tint = Tokens.onPrimary,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -1124,7 +1124,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Edit,
-                                    contentDescription = translate("common:edit"),
+                                    contentDescription = translated("common:edit"),
                                     tint = Tokens.onPrimary,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -1155,7 +1155,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                                     modifier = Modifier.size(11.dp),
                                 )
                                 Text(
-                                    text = translate("contacts:alertCircleBadge"),
+                                    text = translated("contacts:alertCircleBadge"),
                                     style = Tokens.badge,
                                     color = Tokens.primary,
                                 )
@@ -1195,7 +1195,7 @@ private fun ColumnScope.ContactsPart13(store: ContactsStore) {
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
-                    text = translate("contacts:addContact"),
+                    text = translated("contacts:addContact"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
                     maxLines = 1,
@@ -1219,7 +1219,7 @@ private fun ColumnScope.ContactsPart13(store: ContactsStore) {
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = translate("contacts:importContact"),
+                    text = translated("contacts:importContact"),
                     style = Tokens.bodyBold,
                     color = Tokens.text,
                     maxLines = 1,
@@ -1255,7 +1255,7 @@ private fun ColumnScope.ContactsPart14(store: ContactsStore) {
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = translate("contacts:noContacts.title"),
+                text = translated("contacts:noContacts.title"),
                 style = Tokens.title,
                 color = Tokens.text,
                 textAlign = TextAlign.Center,
@@ -1263,7 +1263,7 @@ private fun ColumnScope.ContactsPart14(store: ContactsStore) {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = translate("contacts:noContacts.body"),
+                text = translated("contacts:noContacts.body"),
                 style = Tokens.body,
                 color = Tokens.textSecondary,
                 textAlign = TextAlign.Center,
@@ -1274,13 +1274,13 @@ private fun ColumnScope.ContactsPart14(store: ContactsStore) {
         }
     } else {
         Text(
-            text = store.count,
+            text = store.tCommonNContacts,
             style = Tokens.body,
             color = Tokens.textSecondary,
         )
         Spacer(Modifier.height(2.dp))
         Text(
-            text = translate("contacts:reorderHint"),
+            text = translated("contacts:reorderHint"),
             style = Tokens.caption,
             color = Tokens.textSecondary,
         )

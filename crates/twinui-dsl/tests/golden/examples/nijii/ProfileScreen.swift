@@ -277,7 +277,7 @@ private struct ProfilePart1: View {
     var body: some View {
         ZStack(alignment: .center) {
             HStack(spacing: 0) {
-                Text(translate(key: "profile:screenTitle"))
+                Text(translated("profile:screenTitle"))
                     .font(Tokens.title)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.titleTracking)
@@ -291,7 +291,7 @@ private struct ProfilePart1: View {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 22))
                             .foregroundStyle(Tokens.tint)
-                            .accessibilityLabel(translate(key: "common:back"))
+                            .accessibilityLabel(translated("common:back"))
                         Color.clear.frame(width: 22)
                     }
                 }
@@ -305,7 +305,7 @@ private struct ProfilePart1: View {
                     .accessibilityIdentifier("profile-back")
                 Spacer()
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "profile:save"))
+                    Text(translated("profile:save"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -351,7 +351,7 @@ private struct ProfilePart2: View {
             Color.clear.frame(height: 12)
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "profile:takePhoto"))
+                    Text(translated("profile:takePhoto"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -365,7 +365,7 @@ private struct ProfilePart2: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("profile-photo-take")
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translate(key: "profile:choosePhoto"))
+                    Text(translated("profile:choosePhoto"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
                         .tracking(Tokens.bodyBoldTracking)
@@ -392,7 +392,7 @@ private struct ProfilePart3: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(translate(key: "profile:fields.dateOfBirth"))
+            Text(translated("profile:fields.dateOfBirth"))
                 .font(Tokens.bodyBold)
                 .foregroundStyle(Tokens.text)
                 .tracking(Tokens.bodyBoldTracking)
@@ -416,7 +416,7 @@ private struct ProfilePart3: View {
                             Image(systemName: "calendar")
                                 .font(.system(size: 18))
                                 .foregroundStyle(Tokens.textSecondary)
-                                .accessibilityLabel(translate(key: "profile:dateModal.title"))
+                                .accessibilityLabel(translated("profile:dateModal.title"))
                             Color.clear.frame(width: 8)
                         }
                             .frame(maxWidth: .infinity)
@@ -448,12 +448,12 @@ private struct ProfilePart4: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.height"))
+                Text(translated("profile:fields.height"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formHeight }, set: { store.model.setFormHeight(value: $0) }), prompt: Text(translate(key: "profile:fields.heightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.formHeight }, set: { store.model.setFormHeight(value: $0) }), prompt: Text(translated("profile:fields.heightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -468,12 +468,12 @@ private struct ProfilePart4: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.weight"))
+                Text(translated("profile:fields.weight"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formWeight }, set: { store.model.setFormWeight(value: $0) }), prompt: Text(translate(key: "profile:fields.weightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.formWeight }, set: { store.model.setFormWeight(value: $0) }), prompt: Text(translated("profile:fields.weightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -498,12 +498,12 @@ private struct ProfilePart5: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.hairColor"))
+                Text(translated("profile:fields.hairColor"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formHairColor }, set: { store.model.setFormHairColor(value: $0) }), prompt: Text(translate(key: "profile:fields.hairColorPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.formHairColor }, set: { store.model.setFormHairColor(value: $0) }), prompt: Text(translated("profile:fields.hairColorPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -517,12 +517,12 @@ private struct ProfilePart5: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.eyeColor"))
+                Text(translated("profile:fields.eyeColor"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formEyeColor }, set: { store.model.setFormEyeColor(value: $0) }), prompt: Text(translate(key: "profile:fields.eyeColorPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.formEyeColor }, set: { store.model.setFormEyeColor(value: $0) }), prompt: Text(translated("profile:fields.eyeColorPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -546,12 +546,12 @@ private struct ProfilePart6: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.name"))
+                Text(translated("profile:fields.name"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translate(key: "profile:fields.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translated("profile:fields.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -565,12 +565,12 @@ private struct ProfilePart6: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.nickname"))
+                Text(translated("profile:fields.nickname"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formNickname }, set: { store.model.setFormNickname(value: $0) }), prompt: Text(translate(key: "profile:fields.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.formNickname }, set: { store.model.setFormNickname(value: $0) }), prompt: Text(translated("profile:fields.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -587,17 +587,17 @@ private struct ProfilePart6: View {
             ProfilePart4(store: store)
             ProfilePart5(store: store)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.identifyingMarks"))
+                Text(translated("profile:fields.identifyingMarks"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.identifyingMarksHint"))
+                Text(translated("profile:fields.identifyingMarksHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), prompt: Text(translate(key: "profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), prompt: Text(translated("profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -635,7 +635,7 @@ private struct ProfilePart7: View {
                         .frame(width: 36, height: 36)
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                         .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                    Text(translate(key: "profile:sections.personal"))
+                    Text(translated("profile:sections.personal"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
@@ -681,7 +681,7 @@ private struct ProfilePart8: View {
         HStack(spacing: 8) {
             if store.formDominantHandIsLeft {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "profile:fields.dominantHandLeft"))
+                    Text(translated("profile:fields.dominantHandLeft"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.medium)
@@ -698,7 +698,7 @@ private struct ProfilePart8: View {
                     .accessibilityIdentifier("profile-hand-left")
             } else {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "profile:fields.dominantHandLeft"))
+                    Text(translated("profile:fields.dominantHandLeft"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.text)
                         .fontWeight(.medium)
@@ -716,7 +716,7 @@ private struct ProfilePart8: View {
             }
             if store.formDominantHandIsRight {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "profile:fields.dominantHandRight"))
+                    Text(translated("profile:fields.dominantHandRight"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.medium)
@@ -733,7 +733,7 @@ private struct ProfilePart8: View {
                     .accessibilityIdentifier("profile-hand-right")
             } else {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "profile:fields.dominantHandRight"))
+                    Text(translated("profile:fields.dominantHandRight"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.text)
                         .fontWeight(.medium)
@@ -751,7 +751,7 @@ private struct ProfilePart8: View {
             }
             if store.formDominantHandIsUnknown {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "profile:fields.dominantHandUnknown"))
+                    Text(translated("profile:fields.dominantHandUnknown"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.onPrimary)
                         .fontWeight(.medium)
@@ -768,7 +768,7 @@ private struct ProfilePart8: View {
                     .accessibilityIdentifier("profile-hand-unknown")
             } else {
                 VStack(alignment: .center, spacing: 0) {
-                    Text(translate(key: "profile:fields.dominantHandUnknown"))
+                    Text(translated("profile:fields.dominantHandUnknown"))
                         .font(Tokens.body)
                         .foregroundStyle(Tokens.text)
                         .fontWeight(.medium)
@@ -794,7 +794,7 @@ private struct ProfilePart9: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(translate(key: "profile:fields.mobilityLevel"))
+            Text(translated("profile:fields.mobilityLevel"))
                 .font(Tokens.bodyBold)
                 .foregroundStyle(Tokens.text)
                 .tracking(Tokens.bodyBoldTracking)
@@ -838,7 +838,7 @@ private struct ProfilePart9: View {
             }
             if store.exprMobilityIterAnyMMOther {
                 Color.clear.frame(height: 8)
-                TextField("", text: Binding(get: { store.mobilityOther }, set: { store.model.setMobilityOther(value: $0) }), prompt: Text(translate(key: "profile:fields.mobilityOtherPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.mobilityOther }, set: { store.model.setMobilityOther(value: $0) }), prompt: Text(translated("profile:fields.mobilityOtherPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -862,12 +862,12 @@ private struct ProfilePart10: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.medicalConditions"))
+                Text(translated("profile:fields.medicalConditions"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), prompt: Text(translate(key: "profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), prompt: Text(translated("profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -882,12 +882,12 @@ private struct ProfilePart10: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.medications"))
+                Text(translated("profile:fields.medications"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), prompt: Text(translate(key: "profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), prompt: Text(translated("profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -902,12 +902,12 @@ private struct ProfilePart10: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.allergies"))
+                Text(translated("profile:fields.allergies"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), prompt: Text(translate(key: "profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), prompt: Text(translated("profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -922,17 +922,17 @@ private struct ProfilePart10: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.cognitiveStatus"))
+                Text(translated("profile:fields.cognitiveStatus"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.cognitiveStatusHint"))
+                Text(translated("profile:fields.cognitiveStatusHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), prompt: Text(translate(key: "profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), prompt: Text(translated("profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -947,12 +947,12 @@ private struct ProfilePart10: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.dominantHand"))
+                Text(translated("profile:fields.dominantHand"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.dominantHandHint"))
+                Text(translated("profile:fields.dominantHandHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
@@ -986,7 +986,7 @@ private struct ProfilePart11: View {
                         .frame(width: 36, height: 36)
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                         .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                    Text(translate(key: "profile:sections.medical"))
+                    Text(translated("profile:sections.medical"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
@@ -1031,12 +1031,12 @@ private struct ProfilePart12: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.communicationPreference"))
+                Text(translated("profile:fields.communicationPreference"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), prompt: Text(translate(key: "profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), prompt: Text(translated("profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1051,17 +1051,17 @@ private struct ProfilePart12: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.escalationSigns"))
+                Text(translated("profile:fields.escalationSigns"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.escalationSignsHint"))
+                Text(translated("profile:fields.escalationSignsHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), prompt: Text(translate(key: "profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), prompt: Text(translated("profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1076,17 +1076,17 @@ private struct ProfilePart12: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.deescalationTechniques"))
+                Text(translated("profile:fields.deescalationTechniques"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.deescalationTechniquesHint"))
+                Text(translated("profile:fields.deescalationTechniquesHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), prompt: Text(translate(key: "profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), prompt: Text(translated("profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1101,12 +1101,12 @@ private struct ProfilePart12: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.approachGuidance"))
+                Text(translated("profile:fields.approachGuidance"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), prompt: Text(translate(key: "profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), prompt: Text(translated("profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1121,17 +1121,17 @@ private struct ProfilePart12: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.likes"))
+                Text(translated("profile:fields.likes"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.likesHint"))
+                Text(translated("profile:fields.likesHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), prompt: Text(translate(key: "profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), prompt: Text(translated("profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1146,17 +1146,17 @@ private struct ProfilePart12: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.dislikesTriggers"))
+                Text(translated("profile:fields.dislikesTriggers"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.dislikesTriggersHint"))
+                Text(translated("profile:fields.dislikesTriggersHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), prompt: Text(translate(key: "profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), prompt: Text(translated("profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1171,17 +1171,17 @@ private struct ProfilePart12: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.safeWord"))
+                Text(translated("profile:fields.safeWord"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.safeWordHint"))
+                Text(translated("profile:fields.safeWordHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formSafeWord }, set: { store.model.setFormSafeWord(value: $0) }), prompt: Text(translate(key: "profile:fields.safeWordPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.formSafeWord }, set: { store.model.setFormSafeWord(value: $0) }), prompt: Text(translated("profile:fields.safeWordPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1218,7 +1218,7 @@ private struct ProfilePart13: View {
                         .frame(width: 36, height: 36)
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                         .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                    Text(translate(key: "profile:sections.communication"))
+                    Text(translated("profile:sections.communication"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)
@@ -1263,17 +1263,17 @@ private struct ProfilePart14: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.locativeDeviceInfo"))
+                Text(translated("profile:fields.locativeDeviceInfo"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.locativeDeviceInfoHint"))
+                Text(translated("profile:fields.locativeDeviceInfoHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), prompt: Text(translate(key: "profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), prompt: Text(translated("profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1288,17 +1288,17 @@ private struct ProfilePart14: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.idBracelets"))
+                Text(translated("profile:fields.idBracelets"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.idBraceletsHint"))
+                Text(translated("profile:fields.idBraceletsHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), prompt: Text(translate(key: "profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), prompt: Text(translated("profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1313,12 +1313,12 @@ private struct ProfilePart14: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.medicAlertId"))
+                Text(translated("profile:fields.medicAlertId"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formMedicAlertId }, set: { store.model.setFormMedicAlertId(value: $0) }), prompt: Text(translate(key: "profile:fields.medicAlertIdPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.formMedicAlertId }, set: { store.model.setFormMedicAlertId(value: $0) }), prompt: Text(translated("profile:fields.medicAlertIdPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1333,17 +1333,17 @@ private struct ProfilePart14: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
-                Text(translate(key: "profile:fields.medicAlertHotline"))
+                Text(translated("profile:fields.medicAlertHotline"))
                     .font(Tokens.bodyBold)
                     .foregroundStyle(Tokens.text)
                     .tracking(Tokens.bodyBoldTracking)
                 Color.clear.frame(height: 4)
-                Text(translate(key: "profile:fields.medicAlertHotlineHint"))
+                Text(translated("profile:fields.medicAlertHotlineHint"))
                     .font(Tokens.caption)
                     .foregroundStyle(Tokens.textSecondary)
                     .tracking(Tokens.captionTracking)
                 Color.clear.frame(height: 4)
-                TextField("", text: Binding(get: { store.formMedicAlertHotline }, set: { store.model.setFormMedicAlertHotline(value: $0) }), prompt: Text(translate(key: "profile:fields.medicAlertHotlinePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                TextField("", text: Binding(get: { store.formMedicAlertHotline }, set: { store.model.setFormMedicAlertHotline(value: $0) }), prompt: Text(translated("profile:fields.medicAlertHotlinePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.text)
@@ -1381,7 +1381,7 @@ private struct ProfilePart15: View {
                         .frame(width: 36, height: 36)
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                         .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                    Text(translate(key: "profile:sections.devices"))
+                    Text(translated("profile:sections.devices"))
                         .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
                         .tracking(Tokens.bodyBoldTracking)

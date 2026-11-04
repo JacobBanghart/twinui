@@ -7,7 +7,8 @@ use nijii_core::store::DestinationEntity;
 use serde_json::json;
 
 use crate::analytics::{self, Event};
-use crate::{store, tr, trv};
+use crate::store;
+use twinui::t;
 
 /// nijii's categories, with their icons.
 const CATEGORIES: [(&str, &str); 8] = [
@@ -86,7 +87,7 @@ twinui::screen! {
             ordered.insert(to, moved);
             if let Err(e) = store().reorder_destinations(&ordered) {
                 analytics::save_failed("destinations", "reorder", &e);
-                twinui::dialog::alert(&tr("common", "error"), &tr("destinations", "errors.reorderFailed"), &tr("common", "ok"));
+                twinui::dialog::alert(&t!("common:error"), &t!("destinations:errors.reorderFailed"), &t!("common:ok"));
             }
             self.reload();
         }
@@ -96,23 +97,22 @@ twinui::screen! {
             self.places = self.rows.iter().map(place).collect();
         }
 
-        fn count(&self) -> String { trv("common", "nLocations", &[("count", json!(self.places.len()))]) }
         fn empty_body(&self) -> String {
-            let name = self.person.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| tr("destinations", "noDestinations.nameFallback"));
-            trv("destinations", "noDestinations.body", &[("name", json!(name))])
+            let name = self.person.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| t!("destinations:noDestinations.nameFallback"));
+            t!("destinations:noDestinations.body", name = name)
         }
 
         fn heading(&self) -> String {
             match (self.show_form, self.editing.is_some()) {
-                (false, _) => tr("destinations", "screenTitle"),
-                (true, true) => tr("destinations", "form.editTitle"),
-                (true, false) => tr("destinations", "addDestination"),
+                (false, _) => t!("destinations:screenTitle"),
+                (true, true) => t!("destinations:form.editTitle"),
+                (true, false) => t!("destinations:addDestination"),
             }
         }
         fn form_title(&self) -> String {
-            tr("destinations", if self.editing.is_some() { "form.editTitle" } else { "form.newTitle" })
+            if self.editing.is_some() { t!("destinations:form.editTitle") } else { t!("destinations:form.newTitle") }
         }
-        fn save_words(&self) -> String { tr("common", if self.editing.is_some() { "update" } else { "add" }) }
+        fn save_words(&self) -> String { if self.editing.is_some() { t!("common:update") } else { t!("common:add") } }
 
         fn back(&mut self) {
             if self.viewing.is_some() {
@@ -123,10 +123,10 @@ twinui::screen! {
                 self.close();
             } else {
                 twinui::dialog::confirm(
-                    &tr("common", "discardChanges"),
-                    &tr("common", "unsavedChanges"),
-                    &tr("common", "keepEditing"),
-                    &tr("common", "discard"),
+                    &t!("common:discardChanges"),
+                    &t!("common:unsavedChanges"),
+                    &t!("common:keepEditing"),
+                    &t!("common:discard"),
                     true,
                     || PlacesModel::shared().update(|p| p.close()),
                 );
@@ -181,7 +181,7 @@ twinui::screen! {
             self.categories = CATEGORIES
                 .iter()
                 .map(|(key, icon)| Category {
-                    words: tr("destinations", &format!("categories.{key}")),
+                    words: twinui::i18n::format(&format!("destinations:categories.{key}"), &[]),
                     icon: (*icon).into(),
                     tag: format!("destinations-form-category-{key}"),
                     chosen: self.form.category == *key,
@@ -200,7 +200,7 @@ twinui::screen! {
         fn save(&mut self) {
             let form = &self.form;
             if form.name.trim().is_empty() {
-                twinui::dialog::alert(&tr("common", "required"), &tr("destinations", "errors.nameRequired"), &tr("common", "ok"));
+                twinui::dialog::alert(&t!("common:required"), &t!("destinations:errors.nameRequired"), &t!("common:ok"));
                 return;
             }
             let notes = if form.category == "other" { notes_with_other_label(&form.other_label, &form.notes) } else { form.notes.clone() };
@@ -233,7 +233,7 @@ twinui::screen! {
                 }
                 Err(e) => {
                     analytics::save_failed("destinations", "save", &e);
-                    twinui::dialog::alert(&tr("common", "error"), &tr("destinations", "errors.saveFailed"), &tr("common", "ok"));
+                    twinui::dialog::alert(&t!("common:error"), &t!("destinations:errors.saveFailed"), &t!("common:ok"));
                 }
             }
         }
@@ -241,10 +241,10 @@ twinui::screen! {
         fn delete(&mut self) {
             let Some(d) = self.editing.clone() else { return };
             twinui::dialog::confirm(
-                &tr("destinations", "deleteModal.title"),
-                &trv("destinations", "deleteModal.message", &[("name", json!(d.name))]),
-                &tr("destinations", "deleteModal.cancel"),
-                &tr("destinations", "deleteModal.confirm"),
+                &t!("destinations:deleteModal.title"),
+                &t!("destinations:deleteModal.message", name = d.name),
+                &t!("destinations:deleteModal.cancel"),
+                &t!("destinations:deleteModal.confirm"),
                 true,
                 move || {
                     let deleted = store().delete_destination(d.id);
@@ -252,7 +252,7 @@ twinui::screen! {
                         Ok(()) => analytics::track(Event::DestinationDeleted, json!({ "category": d.category, "risk_level": d.risk_level })),
                         Err(e) => {
                             analytics::save_failed("destinations", "delete", e);
-                            twinui::dialog::alert(&tr("common", "error"), &tr("destinations", "errors.deleteFailed"), &tr("common", "ok"));
+                            twinui::dialog::alert(&t!("common:error"), &t!("destinations:errors.deleteFailed"), &t!("common:ok"));
                         }
                     }
                     PlacesModel::shared().update(|p| {
@@ -284,7 +284,7 @@ twinui::screen! {
             let Some(d) = self.viewed() else { return String::new() };
             let (label, _) = parse_other_label(d.category.as_deref(), d.notes.as_deref().unwrap_or(""));
             let key = d.category.clone().filter(|c| CATEGORIES.iter().any(|(k, _)| k == c)).unwrap_or_else(|| "other".into());
-            let words = tr("destinations", &format!("categories.{key}"));
+            let words = twinui::i18n::format(&format!("destinations:categories.{key}"), &[]);
             if label.is_empty() { words } else { format!("{words}: {label}") }
         }
         fn has_detail_address(&self) -> bool { self.viewed().is_some_and(|d| d.address.as_deref().is_some_and(|a| !a.is_empty())) }
@@ -451,7 +451,7 @@ twinui::screen! {
                             }
                         }
                     } else {
-                        Text(count, color: text_secondary)
+                        Text(t("common:nLocations", count: places.len()), color: text_secondary)
                         Spacer(size: xxs)
                         Text(t("destinations:reorderHint"), style: caption, color: text_secondary)
                         Spacer(size: md)
@@ -563,12 +563,12 @@ fn place(d: &DestinationEntity) -> Place {
     let (key, icon) = CATEGORIES.iter().find(|(k, _)| d.category.as_deref() == Some(*k)).copied().unwrap_or(CATEGORIES[7]);
     let risk = d.risk_level.clone().filter(|r| RISKS.contains(&r.as_str())).unwrap_or_else(|| "medium".into());
     let (label, _) = parse_other_label(d.category.as_deref(), d.notes.as_deref().unwrap_or(""));
-    let category = tr("destinations", &format!("categories.{key}"));
+    let category = twinui::i18n::format(&format!("destinations:categories.{key}"), &[]);
     Place {
         name: d.name.clone(),
         icon: icon.into(),
         category: if label.is_empty() { category } else { format!("{category}: {label}") },
-        risk: tr("destinations", &format!("riskLevels.{risk}")),
+        risk: twinui::i18n::format(&format!("destinations:riskLevels.{risk}"), &[]),
         high: risk == "high",
         medium: risk == "medium",
         low: risk == "low",

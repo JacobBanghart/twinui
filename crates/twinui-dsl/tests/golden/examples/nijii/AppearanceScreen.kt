@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -185,7 +185,7 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:appearance.skip"),
+                    text = translated("onboarding:appearance.skip"),
                     style = Tokens.body,
                     color = Tokens.textDisabled,
                 )
@@ -196,7 +196,7 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translate("onboarding:appearance.continue"),
+                    text = translated("onboarding:appearance.continue"),
                     style = Tokens.button,
                     color = Tokens.onPrimary,
                 )
@@ -221,7 +221,7 @@ private fun ColumnScope.AppearancePart1(store: AppearanceStore) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = translate("common:back"),
+                contentDescription = translated("common:back"),
                 tint = Tokens.tint,
                 modifier = Modifier.size(20.dp),
             )
@@ -274,7 +274,7 @@ private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = translate("onboarding:appearance.heightLabel"),
+                text = translated("onboarding:appearance.heightLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -290,7 +290,7 @@ private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-height").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.height.isEmpty()) Text(translate("onboarding:appearance.heightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        if (store.height.isEmpty()) Text(translated("onboarding:appearance.heightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -301,7 +301,7 @@ private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = translate("onboarding:appearance.weightLabel"),
+                text = translated("onboarding:appearance.weightLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -317,7 +317,7 @@ private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-weight").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.weight.isEmpty()) Text(translate("onboarding:appearance.weightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        if (store.weight.isEmpty()) Text(translated("onboarding:appearance.weightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -340,7 +340,7 @@ private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = translate("onboarding:appearance.hairLabel"),
+                text = translated("onboarding:appearance.hairLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -353,7 +353,7 @@ private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-hair").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.hair.isEmpty()) Text(translate("onboarding:appearance.hairPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        if (store.hair.isEmpty()) Text(translated("onboarding:appearance.hairPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -364,7 +364,7 @@ private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = translate("onboarding:appearance.eyeLabel"),
+                text = translated("onboarding:appearance.eyeLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
             )
@@ -377,7 +377,7 @@ private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-eyes").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.eyes.isEmpty()) Text(translate("onboarding:appearance.eyePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                        if (store.eyes.isEmpty()) Text(translated("onboarding:appearance.eyePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
@@ -403,13 +403,13 @@ private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
             Spacer(Modifier.height(32.dp))
         }
         Text(
-            text = translate("onboarding:appearance.title"),
+            text = translated("onboarding:appearance.title"),
             style = Tokens.title,
             color = Tokens.text,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = translate("onboarding:appearance.subtitle"),
+            text = translated("onboarding:appearance.subtitle"),
             style = Tokens.body,
             color = Tokens.textSecondaryDim,
         )
@@ -425,7 +425,7 @@ private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = translate("onboarding:appearance.marksLabel"),
+                    text = translated("onboarding:appearance.marksLabel"),
                     style = Tokens.bodyBold,
                     color = Tokens.text,
                 )
@@ -438,7 +438,7 @@ private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
                     modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("onboarding-appearance-marks").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                     decorationBox = { inner ->
                         Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                            if (store.marks.isEmpty()) Text(translate("onboarding:appearance.marksPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                            if (store.marks.isEmpty()) Text(translated("onboarding:appearance.marksPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                             inner()
                         }
                     }

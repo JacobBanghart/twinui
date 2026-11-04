@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -175,8 +175,6 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
     var hasHotline: Boolean by mutableStateOf(model.hasHotline())
         private set
     var hotline: String by mutableStateOf(model.hotline())
-        private set
-    var silverBody: String by mutableStateOf(model.silverBody())
         private set
     var copiedIsScript: Boolean by mutableStateOf(model.copiedIsScript())
         private set
@@ -396,7 +394,6 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
                 "vehicle_note" -> this.vehicleNote = model.vehicleNote()
                 "has_hotline" -> this.hasHotline = model.hasHotline()
                 "hotline" -> this.hotline = model.hotline()
-                "silver_body" -> this.silverBody = model.silverBody()
                 "copied_is_script" -> this.copiedIsScript = model.copiedIsScript()
                 "copied_is_all" -> this.copiedIsAll = model.copiedIsAll()
                 "expr_self_photo_is_empty" -> this.exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
@@ -458,7 +455,7 @@ private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translate("common:back"),
+                        contentDescription = translated("common:back"),
                         tint = Tokens.tint,
                         modifier = Modifier.size(22.dp),
                     )
@@ -471,7 +468,7 @@ private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = translate("readout:screenTitle"),
+                    text = translated("readout:screenTitle"),
                     style = Tokens.title,
                     color = Tokens.text,
                     maxLines = 1,
@@ -509,7 +506,7 @@ private fun ColumnScope.ReadoutPart2(store: ReadoutStore) {
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translate("readout:sections.script.label").uppercase(),
+                    text = translated("readout:sections.script.label").uppercase(),
                     style = Tokens.section,
                     color = Tokens.success,
                     modifier = Modifier.weight(1f),
@@ -602,7 +599,7 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
                 modifier = Modifier.size(14.dp),
             )
             Text(
-                text = translate("readout:sections.location.title").uppercase(),
+                text = translated("readout:sections.location.title").uppercase(),
                 style = Tokens.section,
                 color = Tokens.primary,
                 modifier = Modifier.weight(1f),
@@ -615,7 +612,7 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
             Spacer(Modifier.height(8.dp))
             Text(
-                text = translate("readout:sections.location.time").uppercase(),
+                text = translated("readout:sections.location.time").uppercase(),
                 style = Tokens.infoLabel,
                 color = Tokens.textSecondary,
             )
@@ -652,7 +649,7 @@ private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
                 modifier = Modifier.size(14.dp),
             )
             Text(
-                text = translate("readout:sections.appearance.title").uppercase(),
+                text = translated("readout:sections.appearance.title").uppercase(),
                 style = Tokens.section,
                 color = Tokens.primary,
                 modifier = Modifier.weight(1f),
@@ -758,7 +755,7 @@ private fun ColumnScope.ReadoutPart6(store: ReadoutStore) {
                 modifier = Modifier.size(14.dp),
             )
             Text(
-                text = translate("readout:sections.medical.title").uppercase(),
+                text = translated("readout:sections.medical.title").uppercase(),
                 style = Tokens.section,
                 color = Tokens.error,
                 modifier = Modifier.weight(1f),
@@ -810,7 +807,7 @@ private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
                 modifier = Modifier.size(14.dp),
             )
             Text(
-                text = translate("readout:sections.communication.title").uppercase(),
+                text = translated("readout:sections.communication.title").uppercase(),
                 style = Tokens.section,
                 color = Tokens.primary,
                 modifier = Modifier.weight(1f),
@@ -862,7 +859,7 @@ private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
                 modifier = Modifier.size(14.dp),
             )
             Text(
-                text = translate("readout:sections.devices.title").uppercase(),
+                text = translated("readout:sections.devices.title").uppercase(),
                 style = Tokens.section,
                 color = Tokens.primary,
                 modifier = Modifier.weight(1f),
@@ -903,7 +900,7 @@ private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
                     HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = translate("readout:sections.devices.medicAlertHotline").uppercase(),
+                        text = translated("readout:sections.devices.medicAlertHotline").uppercase(),
                         style = Tokens.infoLabel,
                         color = Tokens.textSecondary,
                     )
@@ -1004,7 +1001,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = translate("readout:copiedScriptButton"),
+                        text = translated("readout:copiedScriptButton"),
                         style = Tokens.body,
                         color = Tokens.onPrimary,
                     )
@@ -1016,7 +1013,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = translate("readout:copyScriptButton"),
+                        text = translated("readout:copyScriptButton"),
                         style = Tokens.body,
                         color = Tokens.onPrimary,
                     )
@@ -1040,7 +1037,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = translate("readout:copiedFullButton"),
+                        text = translated("readout:copiedFullButton"),
                         style = Tokens.body,
                         color = Tokens.text,
                     )
@@ -1052,7 +1049,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = translate("readout:copyFullButton"),
+                        text = translated("readout:copyFullButton"),
                         style = Tokens.body,
                         color = Tokens.text,
                     )
@@ -1076,7 +1073,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = translate("readout:callButton"),
+                text = translated("readout:callButton"),
                 style = Tokens.bodyLarge,
                 color = Tokens.onPrimary,
                 fontWeight = FontWeight.Bold,
@@ -1089,7 +1086,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             ReadoutPart2(store)
             if (store.expanded) {
                 Text(
-                    text = translate("readout:sections.script.hint"),
+                    text = translated("readout:sections.script.hint"),
                     style = Tokens.caption,
                     color = Tokens.textSecondary,
                 )
@@ -1110,7 +1107,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 }
             } else {
                 Text(
-                    text = translate("readout:sections.script.collapsed"),
+                    text = translated("readout:sections.script.collapsed"),
                     style = Tokens.caption,
                     color = Tokens.textSecondary,
                 )
@@ -1177,7 +1174,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = translate("readout:wearingCard"),
+                    text = translated("readout:wearingCard"),
                     style = Tokens.field,
                     color = Tokens.warningText,
                     modifier = Modifier.weight(1f),
@@ -1210,7 +1207,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = translate("readout:contacts.title").uppercase(),
+                        text = translated("readout:contacts.title").uppercase(),
                         style = Tokens.section,
                         color = Tokens.success,
                         modifier = Modifier.weight(1f),
@@ -1225,12 +1222,12 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = translate("readout:silverAlert.title"),
+                text = translated("readout:silverAlert.title"),
                 style = Tokens.bodyBold,
                 color = Tokens.silverTitle,
             )
             Text(
-                text = store.silverBody,
+                text = translated("readout:silverAlert.body"),
                 style = Tokens.modalText,
                 color = Tokens.silverText,
             )

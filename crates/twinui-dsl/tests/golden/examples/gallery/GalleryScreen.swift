@@ -302,7 +302,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.accent)
                     .fontWeight(.regular)
                     .accessibilityIdentifier("gallery-text")
-                Text(translate(key: "gallery:translated"))
+                Text(translated("gallery:translated"))
                     .font(.headline)
                     .fontWeight(.medium)
                 Text(store.name)
@@ -480,7 +480,7 @@ struct GalleryScreen: View {
                     .submitLabel(.done)
                     .onSubmit { store.model.submit() }
                     .accessibilityIdentifier("gallery-plain-field")
-                TextField("", text: Binding(get: { store.formEmail }, set: { store.model.setFormEmail(value: $0) }), prompt: Text(translate(key: "gallery:email")).foregroundStyle(Tokens.muted))
+                TextField("", text: Binding(get: { store.formEmail }, set: { store.model.setFormEmail(value: $0) }), prompt: Text(translated("gallery:email")).foregroundStyle(Tokens.muted))
                     .textFieldStyle(.plain)
                     .font(Tokens.field)
                     .foregroundStyle(Tokens.accent)
@@ -515,7 +515,7 @@ struct GalleryScreen: View {
                     .frame(minHeight: 120, alignment: .topLeading)
                 Toggle("Plain toggle", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
                     .accessibilityIdentifier("gallery-toggle")
-                Toggle(translate(key: "gallery:agree"), isOn: Binding(get: { store.formAgree }, set: { store.model.setFormAgree(value: $0) }))
+                Toggle(translated("gallery:agree"), isOn: Binding(get: { store.formAgree }, set: { store.model.setFormAgree(value: $0) }))
                 if store.formAgree {
                     Text("Agreed")
                 } else {
@@ -549,11 +549,11 @@ struct GalleryScreen: View {
                 }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("gallery-button")
-                Button(translate(key: "gallery:plain")) {
+                Button(translated("gallery:plain")) {
                     store.model.rows()
                 }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel(translate(key: "gallery:open-rows"))
+                    .accessibilityLabel(translated("gallery:open-rows"))
                 Button("Destructive", role: .destructive) {
                     store.model.dismiss()
                 }
@@ -572,7 +572,7 @@ struct GalleryScreen: View {
                     Image(systemName: "paintbrush.fill")
                         .font(.system(size: 28))
                         .foregroundStyle(Tokens.accent)
-                        .accessibilityLabel(translate(key: "gallery:brush"))
+                        .accessibilityLabel(translated("gallery:brush"))
                     Image(systemName: store.symbol)
                         .font(.system(size: 20))
                         .accessibilityHidden(true)
@@ -588,7 +588,7 @@ struct GalleryScreen: View {
                         .scaledToFill()
                         .frame(width: 48, height: 48)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .accessibilityLabel(translate(key: "gallery:swatch"))
+                        .accessibilityLabel(translated("gallery:swatch"))
                     Image("twin_asset_swatch")
                         .resizable()
                         .scaledToFill()
@@ -599,7 +599,7 @@ struct GalleryScreen: View {
                 HStack(spacing: 8) {
                     TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: "Photo")
                         .accessibilityIdentifier("gallery-photo")
-                    TwinPhoto(path: store.photo, size: 48, shape: RoundedRectangle(cornerRadius: 12), label: translate(key: "gallery:photo"))
+                    TwinPhoto(path: store.photo, size: 48, shape: RoundedRectangle(cornerRadius: 12), label: translated("gallery:photo"))
                     TwinPhoto(path: store.photo, size: 48, shape: Rectangle(), label: nil)
                 }
                 TwinCanvas(target: store.canvas0, gate: store.canvas0Gate)

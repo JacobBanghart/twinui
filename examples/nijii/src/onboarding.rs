@@ -7,6 +7,7 @@ use serde_json::json;
 
 use crate::analytics::{self, Event};
 use crate::store;
+use twinui::t;
 
 twinui::screen! {
     /// The first step (WelcomeScreen.kt): what the app does, the theme, Get Started.
@@ -210,7 +211,7 @@ twinui::screen! {
             });
         }
         fn continue_words(&self) -> String {
-            crate::tr(if self.saving { "common" } else { "onboarding" }, if self.saving { "saving" } else { "photo.continue" })
+            if self.saving { t!("common:saving") } else { t!("onboarding:photo.continue") }
         }
 
         fn skip(&mut self) {
@@ -419,7 +420,7 @@ twinui::screen! {
 
         fn save(&mut self) {
             if !self.complete() {
-                self.error = crate::tr("onboarding", "contact.required");
+                self.error = t!("onboarding:contact.required");
                 return;
             }
             let contact = nijii_core::store::ContactEntity {
@@ -441,7 +442,7 @@ twinui::screen! {
                 }
                 Err(e) => {
                     analytics::save_failed("onboarding_contact", "save", &e);
-                    self.error = crate::tr("common", "saveFailed");
+                    self.error = t!("common:saveFailed");
                 }
             }
         }

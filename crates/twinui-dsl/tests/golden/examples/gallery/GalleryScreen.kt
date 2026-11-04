@@ -59,7 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import uniffi.twinui.translate
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -462,7 +462,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             modifier = Modifier.testTag("gallery-text"),
         )
         Text(
-            text = translate("gallery:translated"),
+            text = translated("gallery:translated"),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Medium,
         )
@@ -718,7 +718,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("gallery-styled-field").clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 12.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
-                    if (store.formEmail.isEmpty()) Text(translate("gallery:email"), style = Tokens.field, color = Tokens.muted)
+                    if (store.formEmail.isEmpty()) Text(translated("gallery:email"), style = Tokens.field, color = Tokens.muted)
                     inner()
                 }
             }
@@ -778,7 +778,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             modifier = Modifier.fillMaxWidth().toggleable(value = store.formAgree, role = Role.Switch, onValueChange = { store.model.setFormAgree(it) }),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(translate("gallery:agree"), modifier = Modifier.weight(1f))
+            Text(translated("gallery:agree"), modifier = Modifier.weight(1f))
             Switch(checked = store.formAgree, onCheckedChange = null)
         }
         if (store.formAgree) {
@@ -827,7 +827,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         TextButton(
             onClick = { store.model.rows() },
         ) {
-            Text(translate("gallery:plain"), modifier = Modifier.clearAndSetSemantics { contentDescription = translate("gallery:open-rows") })
+            Text(translated("gallery:plain"), modifier = Modifier.clearAndSetSemantics { contentDescription = translated("gallery:open-rows") })
         }
         TextButton(
             onClick = { store.model.dismiss() },
@@ -853,7 +853,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             )
             TwinPhoto(
                 path = store.photo,
-                contentDescription = translate("gallery:photo"),
+                contentDescription = translated("gallery:photo"),
                 modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
             )
             TwinPhoto(
@@ -1029,7 +1029,7 @@ private fun ColumnScope.GalleryPart1(store: GalleryStore) {
         )
         Icon(
             imageVector = Icons.Filled.Brush,
-            contentDescription = translate("gallery:brush"),
+            contentDescription = translated("gallery:brush"),
             tint = Tokens.accent,
             modifier = Modifier.size(28.dp),
         )
@@ -1046,7 +1046,7 @@ private fun ColumnScope.GalleryPart1(store: GalleryStore) {
         )
         Image(
             painter = painterResource(R.drawable.twin_asset_swatch),
-            contentDescription = translate("gallery:swatch"),
+            contentDescription = translated("gallery:swatch"),
             modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
             contentScale = ContentScale.Crop,
         )
