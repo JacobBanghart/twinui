@@ -18,6 +18,18 @@
 //! The adapters own delivery: on Android an in-process timer under a wake lock with an
 //! inexact alarm as the backstop, persisted and re-armed after a restart; on iOS the
 //! notification center, which keeps them itself.
+//!
+//! A tapped alert is pushed to the app, on the UI thread ([`on_opened`]):
+//!
+//! ```ignore
+//! #[uniffi::export]
+//! pub fn start() {
+//!     // twinui.toml `start = "start"`: before any screen, so a tap that launched the app lands too.
+//!     twinui_notifications::on_opened(|id| {
+//!         NotesModel::shared().update(|notes| notes.status = format!("Opened from alert {id}"));
+//!     });
+//! }
+//! ```
 
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
@@ -95,7 +107,7 @@ pub trait NotificationsPlatform: Send + Sync {
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn NotificationsPlatform>>> = RwLock::new(None);
-static OPENED: Mutex<Option<u32>> = Mutex::new(None);
+static OPENED: Mutex<Opened> = Mutex::new(Opened { handle: None, waiting: Vec::new() });
 static PERMISSION_ANSWER: Mutex<Option<Box<dyn FnOnce(bool) + Send>>> = Mutex::new(None);
 
 /// Called by the native adapter at startup, and by tests with a fake.
@@ -104,10 +116,38 @@ pub fn install_notifications_platform(platform: Arc<dyn NotificationsPlatform>) 
     *PLATFORM.write().unwrap_or_else(PoisonError::into_inner) = Some(platform);
 }
 
-/// The native adapter reports a tapped alert here; [`take_opened`] hands it to the app.
+/// Taps, and who hears of them: one lock, so a tap can't fall between the two.
+struct Opened {
+    handle: Option<Arc<dyn Fn(u32) + Send + Sync>>,
+    /// Tapped before there was a handler (a cold start whose app sets it late).
+    waiting: Vec<u32>,
+}
+
+/// Calls `handle` with the id of each alert the user taps: with the app in front, in the
+/// background, or started by the tap. It runs on the UI thread, outside any action (through
+/// `twinui::task::on_main`), so it may update a screen's model. Taps before there's a handler
+/// wait for one. Set it once at startup (twinui.toml `start`); a second call replaces it.
+pub fn on_opened(handle: impl Fn(u32) + Send + Sync + 'static) {
+    let handle: Arc<dyn Fn(u32) + Send + Sync> = Arc::new(handle);
+    let waiting = {
+        let mut opened = OPENED.lock().unwrap_or_else(PoisonError::into_inner);
+        opened.handle = Some(handle.clone());
+        std::mem::take(&mut opened.waiting)
+    };
+    for id in waiting {
+        let handle = handle.clone();
+        twinui::task::on_main(move || handle(id));
+    }
+}
+
+/// The native adapter, when the user taps an alert (from whatever thread it's told on).
 #[uniffi::export]
 pub fn notification_opened(id: u32) {
-    *OPENED.lock().unwrap_or_else(PoisonError::into_inner) = Some(id);
+    let mut opened = OPENED.lock().unwrap_or_else(PoisonError::into_inner);
+    match opened.handle.clone() {
+        Some(handle) => twinui::task::on_main(move || handle(id)),
+        None => opened.waiting.push(id),
+    }
 }
 
 fn platform() -> Option<Arc<dyn NotificationsPlatform>> {
@@ -186,12 +226,31 @@ pub fn hide_ongoing() {
     }
 }
 
-/// The alert the user tapped to open the app, once.
-pub fn take_opened() -> Option<u32> {
-    OPENED.lock().unwrap_or_else(PoisonError::into_inner).take()
-}
-
 /// Now, in the ms since the Unix epoch that [`Alert::at_ms`] and [`Ongoing::ends_at_ms`] use.
 pub fn now_ms() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    #[test]
+    fn taps_come_on_the_ui_thread_and_wait_for_a_handler() {
+        static SEEN: Mutex<Vec<(u32, std::thread::ThreadId)>> = Mutex::new(Vec::new());
+        // A cold start: the tap arrives before the app has said who hears of it.
+        notification_opened(7);
+        twinui::task::settle();
+        assert!(SEEN.lock().unwrap().is_empty());
+
+        on_opened(|id| SEEN.lock().unwrap().push((id, std::thread::current().id())));
+        assert!(SEEN.lock().unwrap().is_empty(), "never before on_opened returns");
+        // A tap with the app open, told from another thread (iOS's delegate, a binder thread).
+        std::thread::spawn(|| notification_opened(8)).join().unwrap();
+        // settle() runs the UI thread's queue on this thread, as the main loop would.
+        twinui::task::settle();
+        let main = std::thread::current().id();
+        assert_eq!(*SEEN.lock().unwrap(), [(7, main), (8, main)]);
+    }
 }

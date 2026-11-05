@@ -160,13 +160,66 @@ shown over page 1).
 
 ## Lifetime: what "leaving the screen" means
 
-Screen models are process-wide singletons, so leaving a screen doesn't destroy anything. By
-default **in-flight work keeps running and lands in the model**. Coming back shows the result,
-like a cache, and that's the right default for loads. If a screen wants a stop on leave, it's
-one line in its `on_leave` action (`self.items.cancel()`). The lifecycle spike owns when
-`on_leave` fires. Process death loses in-flight work, which is fine for loads; anything that
-must finish (uploads) is a job for a platform background-work capability (WorkManager /
-BGTaskScheduler), not for `task`.
+Screen models are process-wide singletons, so leaving a screen doesn't destroy anything. **Tasks
+keep running when their screen leaves** (decision A2): in-flight work lands in the model, and
+coming back shows the result, like a cache. That's the right default for loads. A screen that
+wants its work stopped when it leaves cancels it in `on_exit`, which runs when the screen leaves
+the top of the navigation stack (popped, or covered by another screen; C1's lifecycle hooks):
+
+```rust
+twinui::screen! {
+    pub struct Search {
+        query: String,
+        results: Loadable<Vec<String>>,
+    }
+
+    impl Search {
+        fn search(&mut self) {
+            let query = self.query.clone();
+            self.results.load(blocking(move || api::search(&query)), |s: &mut Search| &mut s.results);
+        }
+
+        /// Left (popped, or covered by another screen): stop what's in flight. Nothing it
+        /// started lands; `results` keeps what it showed, with `loading` cleared.
+        fn left(&mut self) {
+            self.results.cancel();
+        }
+    }
+
+    view(on_exit: left) { … }
+}
+```
+
+Cancel on `on_stop` instead to also stop when the app goes to the background. Process death
+loses in-flight work, which is fine for loads. Anything that must finish (uploads) is a job for a
+platform background-work capability (WorkManager / BGTaskScheduler), not for `task`.
+
+## Pushed events: a capability's callback on the UI thread
+
+`twinui::task::on_main` is also how a capability pushes an event to the app (decision C5). The
+first is `twinui_notifications::on_opened(|id| …)`, which replaces Notes polling `take_opened()`
+in `on_resume`. That polling missed taps on iOS, where a banner tapped in the foreground changes
+no scene phase.
+
+- The adapter calls `notification_opened(id)` from whatever thread it's on. Android calls it
+  from the activity's intent (`onCreate` for a cold start, `onNewIntent` with the app running);
+  iOS from `userNotificationCenter(_:didReceive:)`. The handler runs on the UI thread through
+  `on_main`, never inside an action, so it can `…Model::shared().update(…)`.
+- Set it at startup, in twinui.toml's `start` function. On a cold start the tap arrives before any
+  screen exists. A tap with no handler yet waits for one, under the same lock, so none is lost
+  between the two.
+- `take_opened()` is gone.
+- On the emulator (`examples/notes/flows/reminder-foreground.yaml` and `reminder-killed.yaml`,
+  Maestro, API 36):
+  1. the reminder is posted;
+  2. it is tapped from the shade with Notes in front, and the status line reads "Opened from the
+     reminder";
+  3. it is tapped after the process was killed (`killApp`: logcat shows process 7508 "kill
+     background", then process 7598 started for the tap), and the new process shows the same
+     line (`docs/spikes/async/notes-opened-after-kill.png`).
+- Host tests: `taps_come_on_the_ui_thread_and_wait_for_a_handler` (twinui-notifications), and
+  `a_tapped_reminder_is_pushed_to_the_screen` (Notes).
+- nijii never polled, so nothing changes there.
 
 ## Migration impact
 
@@ -199,6 +252,7 @@ BGTaskScheduler), not for `task`.
    Or tokio always, if the networking spike lands on reqwest?
 2. **Should a Task be cancelled when its screen leaves?** I'd keep it running (results act as a
    cache) and let screens cancel in `on_leave`; the other choice is a `Loadable` flag.
+   *Decided (A2): keep running; cancel in `on_exit` (see Lifetime above).*
 3. **Loadable's error type:** a `String` today (the error's `Display`). Typed errors need the
    DSL to read them, e.g. `items.error.kind == "offline"`.
 4. **Should `update()` from the screen's own action keep panicking, or queue itself through

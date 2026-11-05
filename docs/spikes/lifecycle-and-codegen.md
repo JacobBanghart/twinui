@@ -149,7 +149,8 @@ confirm (below).
   Multi-window/PiP: started but not resumed, on both.
 - **Polling for events on resume** (Notes' `take_opened`) is the wrong shape: a pushed event
   (`twinui_notifications::on_opened(callback)`) would work in the foreground on iOS too.
-  Another lane's (async/events); `on_resume` stays for it until then.
+  *Done (C5): `on_opened` is in, Notes uses it and no longer has `on_resume`; see
+  docs/spikes/async.md, "Pushed events".*
 - **The same route twice on the stack** shares one phase (and one model, as today).
 - Option 3 (Rust-owned lifecycle) for device-free lifecycle tests.
 
