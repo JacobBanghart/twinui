@@ -4,6 +4,8 @@
 package dev.twinui.gallery
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
@@ -18,7 +20,26 @@ object Tokens {
     val card: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF2A2140) else Color(0xFFF3EEFC)
     val cardBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF4C3B73) else Color(0xFFD9CCF5)
     val muted: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFA8A4BD) else Color(0xFF6B6880)
+    val onAccent: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
+    val paletteViolet300A20: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x33C4B5FD) else Color(0x33C4B5FD)
+    val primary: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFC4B5FD) else Color(0xFF4C2A85)
     val scrim: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x99000000) else Color(0x66000000)
     val field = TextStyle(fontSize = 18.sp, lineHeight = 22.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), platformStyle = PlatformTextStyle(includeFontPadding = true))
-    val label = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+    val label: TextStyle @Composable get() = dev.twinui.runtime.cappedTextStyle(TextStyle(fontSize = 12.sp, lineHeight = 16.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp), 1.5f)
+
+    /** Material You's wallpaper colors under the theme's ([platform] dynamic_color). */
+    const val DYNAMIC_COLOR = true
+
+    /** The theme's roles as Material's color scheme, over [base] (Material's own, or the wallpaper's). */
+    @Composable
+    fun colorScheme(base: ColorScheme): ColorScheme = base.copy(
+        primary = primary,
+    )
+
+    /** The theme's type roles as Material's typography, over [base]. */
+    @Composable
+    fun typography(base: Typography): Typography = base.copy(
+        labelLarge = label,
+        labelMedium = label,
+    )
 }

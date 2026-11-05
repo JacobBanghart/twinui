@@ -219,8 +219,8 @@ private fun ColumnScope.SettingsPart1(store: SettingsStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("settings-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("settings-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
                     modifier = Modifier,
@@ -273,6 +273,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "📱",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -291,6 +292,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "📱",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -309,6 +311,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "☀️",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -327,6 +330,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "☀️",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -345,6 +349,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "🌙",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -363,6 +368,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
                 Text(
                     text = "🌙",
                     style = Tokens.emojiLarge,
+                    color = Tokens.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -380,7 +386,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
 @Composable
 private fun ColumnScope.SettingsPart3(store: SettingsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
@@ -414,7 +420,7 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
         )
         Spacer(Modifier.height(16.dp))
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("settings-delete-account").alpha(if (store.deleting) 0.5f else 1f).clip(RoundedCornerShape(8.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.deleteAccount() }.padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().testTag("settings-delete-account").alpha(if (store.deleting) 0.5f else 1f).clip(RoundedCornerShape(8.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.deleteAccount() }.padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -507,7 +513,7 @@ private fun ColumnScope.SettingsPart4(store: SettingsStore) {
 @Composable
 private fun ColumnScope.SettingsPart5(store: SettingsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
@@ -579,7 +585,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
 @Composable
 private fun ColumnScope.SettingsPart6(store: SettingsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
@@ -607,7 +613,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("settings-version").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.versionTapped() }.padding(0.dp),
+            modifier = Modifier.fillMaxWidth().testTag("settings-version").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.versionTapped() }.padding(0.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))
@@ -686,7 +692,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("settings-device-id").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.copyDeviceId() }.padding(0.dp),
+            modifier = Modifier.fillMaxWidth().testTag("settings-device-id").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.copyDeviceId() }.padding(0.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))
@@ -717,7 +723,7 @@ private fun ColumnScope.SettingsPart7(store: SettingsStore) {
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Column(

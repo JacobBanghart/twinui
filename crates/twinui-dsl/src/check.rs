@@ -931,6 +931,9 @@ struct Checker<'a> {
     exprs: Vec<ExprMethod>,
     /// The crate's translations (twinui.toml [i18n]); without one, keys aren't checked.
     catalog: Option<std::sync::Arc<crate::i18n::Catalog>>,
+    /// The content colors of the fills the element being checked is in (a role's `on`), the
+    /// innermost last.
+    content: Vec<String>,
 }
 
 /// An element and the attributes it takes, with what each takes where the checker knows.
@@ -965,15 +968,41 @@ impl<'a> Checker<'a> {
             screen: None,
             exprs: Vec::new(),
             catalog: None,
+            content: Vec::new(),
         }
+    }
+
+    /// A core role (`surface`, `border`, `primary`…) when the theme has it.
+    fn role(&self, role: &str) -> Option<String> {
+        self.theme.colors.contains_key(role).then(|| role.to_string())
+    }
+
+    /// What text and icons that name no color get: the innermost fill's `on`, else `text`.
+    fn content_color(&self) -> Option<String> {
+        self.content.last().cloned().or_else(|| self.role("text"))
+    }
+
+    /// The node's children, inside `fill`: what they name no color for is the fill's `on`.
+    fn children_on(&mut self, node: &Node, fill: Option<&String>) -> Vec<Element> {
+        let Some(on) = fill.and_then(|f| self.theme.on(f)) else { return self.children(node) };
+        self.content.push(on);
+        let children = self.children(node);
+        self.content.pop();
+        children
     }
 
     /// Every theme token, with its values: the editor's hover, and its completion where a token
     /// goes.
     fn token_docs(&self) -> Vec<TokenDoc> {
         let theme = &self.theme;
-        let colors = theme.colors.iter().map(|(name, (light, dark))| {
-            let doc = if light == dark { format!("Color #{light:08X} (theme.toml [colors]).") } else { format!("Color: light #{light:08X}, dark #{dark:08X} (theme.toml [colors]).") };
+        let colors = theme.colors.iter().filter(|(name, _)| !theme.private.contains(*name)).map(|(name, (light, dark))| {
+            let mut doc = if light == dark { format!("Color role: #{light:08X} (theme.toml [colors]).") } else { format!("Color role: light #{light:08X}, dark #{dark:08X} (theme.toml [colors]).") };
+            if let Some((_, what, _)) = crate::theme::COLOR_ROLES.iter().find(|(role, _, _)| role == name) {
+                doc.push_str(&format!(" A core role: {what}"));
+            }
+            if let Some(on) = theme.on(name) {
+                doc.push_str(&format!(" Content on it: `{on}`."));
+            }
             TokenDoc { kind: TokenKind::Color, name: name.clone(), doc }
         });
         let lengths = theme.spacing.iter().map(|(n, v)| (n, v, "spacing")).chain(theme.radius.iter().map(|(n, v)| (n, v, "radius"))).map(|(name, value, section)| TokenDoc {
@@ -986,6 +1015,7 @@ impl<'a> Checker<'a> {
             parts.extend(t.line.map(|l| format!("line {l}")));
             parts.extend(t.tracking.map(|l| format!("tracking {l}")));
             parts.extend(t.weight.map(|w| format!("{w:?}").to_lowercase()));
+            parts.extend(t.max_scale.map(|m| format!("max_scale {m}")));
             TokenDoc { kind: TokenKind::Text, name: name.clone(), doc: format!("Text style: {} (theme.toml [text]).", parts.join(", ")) }
         });
         let looks = theme.looks.iter().map(|(name, attributes)| {
@@ -1815,7 +1845,7 @@ impl<'a> Checker<'a> {
             return self.expand(node, &component);
         }
         // What the view doesn't say comes from theme.toml: the element's `look:`, then
-        // [defaults.<Element>] (a TextField's [field] last).
+        // [defaults.<Element>].
         if let Some(node) = self.with_theme(node) {
             return self.element(&node);
         }
@@ -1901,7 +1931,7 @@ impl<'a> Checker<'a> {
                     }
                 };
                 let size = args.number(self, "size").unwrap_or(20.0);
-                let color = args.color(self, "color");
+                let color = args.color(self, "color").or_else(|| self.content_color());
                 let decorative = args.flag(self, "decorative");
                 let label = args.words(self, "label");
                 if label.is_none() && !decorative {
@@ -1911,14 +1941,21 @@ impl<'a> Checker<'a> {
                 Element::Icon { name, material, bound, size, color, label }
             }
             "Card" => {
-                let spacing = args.number(self, "spacing").unwrap_or(8.0);
+                // Flush unless it says (decisions D3), like the theme's other containers.
+                let spacing = args.number(self, "spacing").unwrap_or(0.0);
                 let padding = args.number(self, "padding").unwrap_or(16.0);
                 let radius = args.number(self, "radius").unwrap_or(12.0);
                 let action = args.named("action").and_then(|v| self.action(&v));
                 let background = args.color(self, "background");
                 let border = args.color(self, "border");
-                let border_width = args.number(self, "border_width").unwrap_or(1.0);
+                let border_width = args.number(self, "border_width");
                 let dashed = args.keyword(self, "border_style", &["solid", "dashed"]).as_deref() == Some("dashed");
+                // A Card that names its fill has no edge unless it names one too (decisions
+                // D11f); one that doesn't is the theme's `surface`, edged in its `border`.
+                let edged = border.is_some() || border_width.is_some() || dashed || background.is_none();
+                let border_width = if edged { border_width.unwrap_or(1.0) } else { 0.0 };
+                let background = background.or_else(|| self.role("surface"));
+                let border = border.or_else(|| self.role("border").filter(|_| edged));
                 let progress = match args.named("progress") {
                     Some(Value::Ident(name)) => {
                         match (self.field(&name), self.method(&name)) {
@@ -1934,7 +1971,7 @@ impl<'a> Checker<'a> {
                     }
                     None => None,
                 };
-                let progress_color = args.color(self, "progress_color");
+                let progress_color = args.color(self, "progress_color").or_else(|| self.role("primary"));
                 let shadow = args.number(self, "shadow");
                 let rigid = args.flag(self, "rigid");
                 let center = args.keyword(self, "align", &["start", "center"]).as_deref() == Some("center");
@@ -1953,14 +1990,14 @@ impl<'a> Checker<'a> {
                 };
                 let dimmed = args.named("dimmed").and_then(|v| self.condition(&v, "`dimmed:`", false)).map(|(name, _)| name);
                 let enabled = args.named("enabled").and_then(|v| self.condition(&v, "`enabled:`", false)).map(|(name, _)| name);
-                let children = self.children(node);
+                let children = self.children_on(node, background.as_ref());
                 Element::Card { spacing, padding, radius, action, background, border, border_width, dashed, progress, progress_color, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
             }
             "Column" => {
                 let spacing = args.number(self, "spacing").unwrap_or(8.0);
                 let padding = args.number(self, "padding").unwrap_or(0.0);
                 let look = self.look(&mut args);
-                let children = self.children(node);
+                let children = self.children_on(node, look.background.as_ref());
                 Element::Column { spacing, padding, look, children }
             }
             "Scroll" => {
@@ -1981,7 +2018,7 @@ impl<'a> Checker<'a> {
                     None => None,
                 };
                 self.scrolls += 1;
-                let children = self.children(node);
+                let children = self.children_on(node, look.background.as_ref());
                 self.scrolls -= 1;
                 Element::Scroll { spacing, padding, padding_x, padding_y, look, scrolled, children }
             }
@@ -2059,7 +2096,7 @@ impl<'a> Checker<'a> {
                 };
                 let height = args.number(self, "height").unwrap_or(6.0);
                 let radius = args.number(self, "radius").unwrap_or(height / 2.0);
-                let color = args.color(self, "color");
+                let color = args.color(self, "color").or_else(|| self.role("primary"));
                 let track = args.color(self, "track");
                 self.no_children(node);
                 Element::Progress { value, height, radius, color, track }
@@ -2080,6 +2117,8 @@ impl<'a> Checker<'a> {
                     None => TextSource::Literal(String::new()),
                 };
                 let style = match args.named("style") {
+                    // The app's body when it has one.
+                    None if self.theme.text.contains_key("body") => TextStyle::Token("body".into()),
                     None => TextStyle::Body,
                     // The app's theme.toml styles come first: an app naming its own "headline" means
                     // that one, not the platform's.
@@ -2105,7 +2144,13 @@ impl<'a> Checker<'a> {
                         TextStyle::Body
                     }
                 };
-                let color = args.color(self, "color");
+                // Unnamed: the content color where it sits; a platform caption on no fill of the
+                // app's is `text_secondary`.
+                let color = match args.color(self, "color") {
+                    Some(color) => Some(color),
+                    None if matches!(style, TextStyle::Caption) && self.content.is_empty() => self.role("text_secondary"),
+                    None => self.content_color(),
+                };
                 let weight = match args.keyword(self, "weight", &["regular", "medium", "semibold", "bold"]).as_deref() {
                     Some("regular") => Some(Weight::Regular),
                     Some("medium") => Some(Weight::Medium),
@@ -2161,8 +2206,9 @@ impl<'a> Checker<'a> {
                 let lines = args.number(self, "lines").map_or(1, |n| n.max(1.0) as u32);
                 let styled = style.is_some() || background.is_some() || border.is_some() || height.is_some();
                 if !styled && (keyboard.is_some() || on_change.is_some() || capitalize.is_some() || lines > 1) {
-                    self.error(node.kind.span(), "`keyboard:`, `on_change:`, `capitalize:` and `lines:` need a styled field: give it `style:` or `background:`, or the app a [field] in theme.toml");
+                    self.error(node.kind.span(), "`keyboard:`, `on_change:`, `capitalize:` and `lines:` need a styled field: give it `style:` or `background:`, or the app a [defaults.TextField] in theme.toml");
                 }
+                let color = color.or_else(|| self.content_color().filter(|_| styled));
                 let look = styled.then(|| FieldLook {
                     style,
                     color,
@@ -2535,10 +2581,10 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// The node with what theme.toml gives it that the view doesn't say: its `look: name`
-    /// (`[look.name]`), then `[defaults.<Element>]`, then for a TextField `[field]`. None when
-    /// that's nothing. The attributes given are noted as the theme's (not the view's), and take
-    /// the span of the `look:` that gave them, or the element's.
+    /// The node with what theme.toml gives it that the view doesn't say: its `look: name` or
+    /// `look: [a, b]` (`[look.name]`; a later look wins over an earlier one), then
+    /// `[defaults.<Element>]`. None when that's nothing. The attributes given are noted as the
+    /// theme's (not the view's), and take the span of the `look:` that gave them, or the element's.
     fn with_theme(&mut self, node: &Node) -> Option<Node> {
         let kind = node.kind.to_string();
         let mut node = node.clone();
@@ -2546,32 +2592,45 @@ impl<'a> Checker<'a> {
         let had_look = node.named.iter().any(|(n, _)| n == "look");
         if let Some(at) = node.named.iter().position(|(n, _)| n == "look") {
             let (_, value) = node.named.remove(at);
-            match value {
-                Value::Ident(name) => {
-                    self.refs.push(ViewRef::Token(TokenKind::Look, name.clone()));
-                    match self.theme.looks.get(&name.to_string()) {
-                        Some(look) => sources.push((name.span(), look.clone())),
-                        None => {
-                            let looks: Vec<String> = self.theme.looks.keys().cloned().collect();
-                            self.error(name.span(), format!("no look `{name}` in theme.toml{}{}", guess(&looks, &name.to_string()), hint(&looks)));
+            let names: Vec<Ident> = match value {
+                Value::Ident(name) => vec![name],
+                Value::Expr(expr) if matches!(*expr, syn::Expr::Array(_)) => {
+                    let syn::Expr::Array(array) = *expr else { unreachable!() };
+                    let mut names = Vec::new();
+                    for element in array.elems {
+                        match element {
+                            syn::Expr::Path(path) if path.path.get_ident().is_some() => names.push(path.path.get_ident().unwrap().clone()),
+                            other => self.error(syn::spanned::Spanned::span(&other), "`look: [a, b]` lists theme.toml [look.name]s"),
                         }
                     }
+                    names
                 }
-                other => self.error(other.span(), "`look:` names a theme.toml [look.name]"),
+                other => {
+                    self.error(other.span(), "`look:` names a theme.toml [look.name], or several: `look: [tile, warning]`");
+                    Vec::new()
+                }
+            };
+            // The last look first: what it gives is taken, and the earlier ones only fill in.
+            for name in names.iter().rev() {
+                self.refs.push(ViewRef::Token(TokenKind::Look, name.clone()));
+                match self.theme.looks.get(&name.to_string()) {
+                    Some(look) => sources.push((name.span(), look.clone())),
+                    None => {
+                        let looks: Vec<String> = self.theme.looks.keys().cloned().collect();
+                        self.error(name.span(), format!("no look `{name}` in theme.toml{}{}", guess(&looks, &name.to_string()), hint(&looks)));
+                    }
+                }
             }
-        } else if self.theme.defaults.get(&kind).is_none_or(|d| d.is_empty()) && (kind != "TextField" || self.theme.field.is_empty()) {
+        } else if self.theme.defaults.get(&kind).is_none_or(|d| d.is_empty()) {
             return None;
         }
         if let Some(defaults) = self.theme.defaults.get(&kind) {
-            sources.push((node.kind.span(), defaults.clone()));
-        }
-        if kind == "TextField" {
+            let mut defaults = defaults.clone();
             // A text area (`lines:`) keeps its own height: the theme's is a single line's.
-            let mut field = self.theme.field.clone();
-            if node.named.iter().any(|(n, _)| n == "lines") {
-                field.remove("height");
+            if kind == "TextField" && node.named.iter().any(|(n, _)| n == "lines") {
+                defaults.remove("height");
             }
-            sources.push((node.kind.span(), field));
+            sources.push((node.kind.span(), defaults));
         }
         let mut given = Vec::new();
         for (span, attributes) in sources {
@@ -2881,20 +2940,33 @@ impl<'n> Args<'n> {
         }
     }
 
-    /// A color token from theme.toml.
+    /// A color role from theme.toml (a look or a default may also name the palette).
     fn color(&mut self, checker: &mut Checker, name: &'static str) -> Option<String> {
-        self.ask(name, Some("a color token".into()));
+        self.ask(name, Some("a color role".into()));
+        let from_theme = self.from_theme.iter().any(|n| n == name);
         match self.named(name)? {
-            Value::Ident(token) if checker.theme.colors.contains_key(&token.to_string()) => {
+            Value::Ident(token) if checker.theme.colors.contains_key(&token.to_string()) && (from_theme || !checker.theme.private.contains(&token.to_string())) => {
                 checker.refs.push(ViewRef::Token(TokenKind::Color, token.clone()));
                 Some(token.to_string())
             }
             other => {
                 if let Value::Ident(token) = &other {
                     checker.refs.push(ViewRef::Token(TokenKind::Color, token.clone()));
+                    // A raw palette value: views name what a color is for (decisions D11g).
+                    if let Some(palette) = checker.theme.palette_name(&token.to_string()) {
+                        let roles = checker.theme.roles_of(checker.theme.palette[&palette]);
+                        let fix = match roles.as_slice() {
+                            [] => format!("add a role for what it's for to theme.toml [colors] (`name = \"{palette}\"`), or a [look.name] that names it"),
+                            [role] => format!("the role `{role}` is that color"),
+                            roles => format!("the roles {} are that color", roles.iter().map(|r| format!("`{r}`")).collect::<Vec<_>>().join(", ")),
+                        };
+                        checker.error(other.span(), format!("`{name}: {token}` names theme.toml's palette (`{palette}`); views name roles: {fix}"));
+                        return None;
+                    }
                 }
-                let colors: Vec<String> = checker.theme.colors.keys().cloned().collect();
-                checker.error(other.span(), format!("`{name}:` takes a color from theme.toml [colors]{}", hint(&colors)));
+                let colors = checker.theme.roles();
+                let message = format!("`{name}:` takes a color role from theme.toml [colors]{}", hint(&colors));
+                checker.error(other.span(), message);
                 None
             }
         }
@@ -3052,7 +3124,7 @@ fn distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
-fn hint(candidates: &[String]) -> String {
+pub(crate) fn hint(candidates: &[String]) -> String {
     if candidates.is_empty() { String::new() } else { format!(" (available: {})", candidates.join(", ")) }
 }
 

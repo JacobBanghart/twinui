@@ -3,12 +3,16 @@
 import SwiftUI
 import UIKit
 
-/// The app's theme.toml: colors follow the system's light or dark mode.
+/// The app's theme.toml: colors follow the system's light or dark mode; text styles follow
+/// Dynamic Type (each relative to the UIKit style nearest its size), up to their max_scale.
 enum Tokens {
-    static let accent = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.769, green: 0.710, blue: 0.992, alpha: 1.000) : UIColor(red: 0.298, green: 0.165, blue: 0.522, alpha: 1.000) })
-    static let card = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.165, green: 0.129, blue: 0.251, alpha: 1.000) : UIColor(red: 0.953, green: 0.933, blue: 0.988, alpha: 1.000) })
-    static let cardBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.298, green: 0.231, blue: 0.451, alpha: 1.000) : UIColor(red: 0.851, green: 0.800, blue: 0.961, alpha: 1.000) })
-    static let muted = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.659, green: 0.643, blue: 0.741, alpha: 1.000) : UIColor(red: 0.420, green: 0.408, blue: 0.502, alpha: 1.000) })
-    static let label = Font.system(size: 12, weight: .semibold)
-    static let labelTracking: CGFloat = 0
+    static let border = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.298, green: 0.231, blue: 0.451, alpha: 1.000) : UIColor(red: 0.851, green: 0.800, blue: 0.961, alpha: 1.000) })
+    static let primary = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.769, green: 0.710, blue: 0.992, alpha: 1.000) : UIColor(red: 0.298, green: 0.165, blue: 0.522, alpha: 1.000) })
+    static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.165, green: 0.129, blue: 0.251, alpha: 1.000) : UIColor(red: 0.953, green: 0.933, blue: 0.988, alpha: 1.000) })
+    static let textSecondary = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.659, green: 0.643, blue: 0.741, alpha: 1.000) : UIColor(red: 0.420, green: 0.408, blue: 0.502, alpha: 1.000) })
+    static let overline = TwinFont(size: 12, line: 16, weight: .semibold, tracking: 0, relativeTo: .caption1, maxScale: nil)
+    enum Platform {
+        /// The accent: native controls, alerts and links wear the theme's primary.
+        static let tint: Color? = Tokens.primary
+    }
 }

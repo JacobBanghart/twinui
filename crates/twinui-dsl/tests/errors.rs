@@ -203,7 +203,7 @@ fn tokens_come_from_theme_toml() {
     };
     assert!(message.contains("no `xl` (available: lg)"), "{message}");
     assert!(message.contains("no text style `heading`"), "{message}");
-    assert!(message.contains("takes a color from theme.toml [colors] (available: ink)"), "{message}");
+    assert!(message.contains("takes a color role from theme.toml [colors] (available: ink)"), "{message}");
     let kotlin = twinui_dsl::theme::emit_kotlin(&twinui_dsl::theme::Theme::load(&dir).unwrap(), "p");
     assert!(kotlin.contains("val ink: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF112233) else Color(0xFF112233)"), "{kotlin}");
     assert!(kotlin.contains("val label = TextStyle(fontSize = 12.sp)"), "{kotlin}");
@@ -345,7 +345,7 @@ fn fields_take_the_themes_look_and_unstyled_ones_say_what_they_drop() {
     std::fs::write(
         dir.join("theme.toml"),
         "[colors]\nink = \"#112233\"\npaper = \"#FFFFFF\"\n[text]\nfield = { size = 16 }\n[radius]\nround_md = 8\n\
-         [field]\nstyle = \"field\"\ncolor = \"ink\"\nbackground = \"paper\"\nborder = \"ink\"\nradius = \"round_md\"\nheight = 44\n",
+         [defaults.TextField]\nstyle = \"field\"\ncolor = \"ink\"\nbackground = \"paper\"\nborder = \"ink\"\nradius = \"round_md\"\nheight = 44\n",
     )
     .unwrap();
     let screen = twinui_dsl::parse_screen(
@@ -770,4 +770,142 @@ fn catalog_mistakes_in_twinui_toml() {
     assert!(message("[i18n]\ncatalog = \"locales\"\nsource = \"de\"\n").contains("no de/ (the source language)"));
     assert!(message("[i18n]\ncatalog = \"locales\"\nshiped = [\"en\"]\n").contains("[i18n] has no `shiped`"));
     std::fs::remove_dir_all(&dir).ok();
+}
+
+/// A theme dir with `theme`, as the proc macro sees CARGO_MANIFEST_DIR; the screen's errors, or
+/// its Compose and SwiftUI.
+fn themed(name: &str, theme: &str, tokens: proc_macro2::TokenStream) -> Result<(String, String), String> {
+    let dir = std::env::temp_dir().join(format!("twinui-roles-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("theme.toml"), theme).unwrap();
+    let screen = twinui_dsl::parse_screen(tokens, Some(&dir));
+    std::fs::remove_dir_all(&dir).ok();
+    let screen = screen.map_err(|e| e.into_iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    Ok((twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen)))
+}
+
+fn theme_at(name: &str, theme: &str) -> Result<twinui_dsl::theme::Theme, String> {
+    let dir = std::env::temp_dir().join(format!("twinui-roles-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("theme.toml"), theme).unwrap();
+    let theme = twinui_dsl::theme::Theme::load(&dir);
+    std::fs::remove_dir_all(&dir).ok();
+    theme
+}
+
+const ROLES: &str = "[palette]\nwhite = \"#FFFFFF\"\npurple = { 50 = \"#F3F0F9\", 300 = \"#B8A6DA\", 700 = \"#785AB0\", 900 = \"#3F2875\" }\n\
+    [colors]\nprimary = { light = \"purple.900\", dark = \"purple.300\" }\non_primary = \"white\"\ntext = \"#171717\"\n\
+    surface = \"white\"\nborder = \"#E5E5E5\"\ntimer = { light = \"purple.700\", on = \"on_primary\" }\nwash = \"white@25%\"\n\
+    [look.tile]\npadding = 13\nradius = 4\n[look.warm]\nradius = 8\nbackground = \"purple.300@20%\"\n";
+
+#[test]
+fn views_name_roles_not_the_palette() {
+    // `white` is the palette's; the roles that are white are named (decisions D11g).
+    let message = themed("palette-white", ROLES, quote! {
+        struct S { n: i32 }
+        view { Column { Text("x", color: white) } }
+    })
+    .unwrap_err();
+    assert!(message.contains("`color: white` names theme.toml's palette (`white`); views name roles: the roles `on_primary`, `surface` are that color"), "{message}");
+    // `purple_700` for `purple.700`: no role is only that color, so add one.
+    let message = themed("palette-scale", ROLES, quote! {
+        struct S { n: i32 }
+        view { Column { Card(background: purple_50) { Text("x") } } }
+    })
+    .unwrap_err();
+    assert!(message.contains("names theme.toml's palette (`purple.50`); views name roles: add a role"), "{message}");
+    // A look's palette color is the look's, not a name a view can use.
+    let message = themed("palette-private", ROLES, quote! {
+        struct S { n: i32 }
+        view { Column { Card(background: palette_purple_300_a20) { Text("x") } } }
+    })
+    .unwrap_err();
+    assert!(message.contains("takes a color role from theme.toml [colors]") && !message.contains("available: border, on_primary, palette"), "{message}");
+    // Roles resolve the palette, alphas of it included.
+    let theme = theme_at("palette-values", ROLES).unwrap();
+    assert_eq!(theme.colors["primary"], (0xFF3F2875, 0xFFB8A6DA));
+    assert_eq!(theme.colors["wash"], (0x40FFFFFF, 0x40FFFFFF));
+    assert_eq!(theme.colors["palette_purple_300_a20"], (0x33B8A6DA, 0x33B8A6DA));
+    assert!(!theme.dynamic_color, "a theme with colors keeps the wallpaper's out");
+    for (bad, says) in [
+        ("[colors]\nink = \"purple.950\"\n", "is \"#RRGGBB\", \"#AARRGGBB\" or a [palette] name"),
+        ("[palette]\nink = \"#000000\"\n[colors]\nink = \"ink\"\n", "both a [palette] color and a role"),
+        ("[colors]\nink = { light = \"#000000\", on = \"paper\" }\n", "`on` names a role in [colors]"),
+        ("[look.x]\nbackground = \"purple.1\"\n", "not a [palette] color"),
+        ("[field]\nstyle = \"body\"\n", "[field] is now [defaults.TextField]"),
+        ("[text]\nbig = { size = 60, max_scale = 0.5 }\n", "max_scale is 1 or more"),
+        ("[platform]\nwallpaper = true\n", "the platform section has dynamic_color"),
+    ] {
+        let message = theme_at("bad-theme", bad).err().unwrap_or_default();
+        assert!(message.contains(says), "{bad}: {message}");
+    }
+}
+
+#[test]
+fn looks_stack_and_the_element_wins() {
+    let (kotlin, _) = themed("looks", ROLES, quote! {
+        struct S { n: i32 }
+        view { Column {
+            Card(look: [tile, warm], id: "both") { Text("x") }
+            Card(look: [warm, tile], radius: 2, id: "own") { Text("x") }
+        } }
+    })
+    .unwrap();
+    // The later look's radius, the earlier's padding; the element's radius over both.
+    assert!(kotlin.contains("testTag(\"both\").clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple300A20).padding(13.dp)"), "{kotlin}");
+    assert!(kotlin.contains("testTag(\"own\").clip(RoundedCornerShape(2.dp)).background(Tokens.palettePurple300A20).padding(13.dp)"), "{kotlin}");
+    let message = themed("looks-bad", ROLES, quote! {
+        struct S { n: i32 }
+        view { Column { Card(look: [tile, nope]) { Text("x") } } }
+    })
+    .unwrap_err();
+    assert!(message.contains("no look `nope` in theme.toml"), "{message}");
+}
+
+#[test]
+fn defaults_read_the_roles() {
+    let (kotlin, swift) = themed("roles", ROLES, quote! {
+        struct S { progress: f64 }
+        view { Column {
+            Card(id: "plain") { Text("on surface") }
+            Card(background: timer, id: "filled") { Text("on timer") Icon("star.fill", decorative: true) }
+            Card(background: timer, border: border, id: "edged") { Text("x", color: primary) }
+            Progress(progress)
+        } }
+    })
+    .unwrap();
+    // A Card that names no fill is the surface, edged in border; one that names a fill has no
+    // edge unless it names one (D11f); spacing 0 (D3).
+    assert!(kotlin.contains("testTag(\"plain\").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp))"), "{kotlin}");
+    assert!(kotlin.contains("testTag(\"filled\").clip(RoundedCornerShape(12.dp)).background(Tokens.timer).padding(16.dp)"), "{kotlin}");
+    assert!(kotlin.contains("testTag(\"edged\").clip(RoundedCornerShape(12.dp)).background(Tokens.timer).border(1.dp, Tokens.border"), "{kotlin}");
+    assert!(kotlin.contains("verticalArrangement = Arrangement.spacedBy(0.dp)"), "{kotlin}");
+    // Content: `text` on the surface, the fill's `on` inside a filled card, the view's own over both.
+    let text = |what: &str| kotlin.split(&format!("text = \"{what}\",")).nth(1).unwrap().lines().find(|l| l.contains("color =")).unwrap().trim().to_string();
+    assert_eq!(text("on surface"), "color = Tokens.text,", "{kotlin}");
+    assert_eq!(text("on timer"), "color = Tokens.onPrimary,", "{kotlin}");
+    assert_eq!(text("x"), "color = Tokens.primary,", "{kotlin}");
+    assert!(kotlin.contains("tint = Tokens.onPrimary,"), "the icon on the fill: {kotlin}");
+    assert!(kotlin.contains(".background(Tokens.primary))"), "Progress in primary: {kotlin}");
+    assert!(swift.contains(".foregroundStyle(Tokens.onPrimary)"), "{swift}");
+}
+
+#[test]
+fn roles_reach_the_platform() {
+    let theme = theme_at("platform", &format!("{ROLES}[text]\nbody = {{ size = 16, line = 24 }}\ncountdown = {{ size = 60, line = 72, weight = \"bold\", max_scale = 1.3 }}\n")).unwrap();
+    let kotlin = twinui_dsl::theme::emit_kotlin(&theme, "p");
+    for line in ["primary = primary,", "onPrimary = onPrimary,", "surfaceContainerHigh = surface,", "onSurface = text,", "outline = border,", "bodyLarge = body,", "bodyMedium = body,", "const val DYNAMIC_COLOR = false"] {
+        assert!(kotlin.contains(line), "{line}: {kotlin}");
+    }
+    // The countdown stops growing at 1.3 times.
+    assert!(kotlin.contains("val countdown: TextStyle @Composable get() = dev.twinui.runtime.cappedTextStyle(TextStyle(fontSize = 60.sp"), "{kotlin}");
+    assert!(kotlin.contains(", 1.3f)"), "{kotlin}");
+    let swift = twinui_dsl::theme::emit_swift(&theme);
+    assert!(swift.contains("static let body = TwinFont(size: 16, line: 24, weight: .regular, tracking: 0, relativeTo: .callout, maxScale: nil)"), "{swift}");
+    assert!(swift.contains("static let countdown = TwinFont(size: 60, line: 72, weight: .bold, tracking: 0, relativeTo: .largeTitle, maxScale: 1.3)"), "{swift}");
+    assert!(swift.contains("static let tint: Color? = Tokens.primary"), "{swift}");
+    // A theme without colors keeps the platform's (and the wallpaper's).
+    let bare = twinui_dsl::theme::emit_kotlin(&theme_at("platform-bare", "[spacing]\nsm = 8\n").unwrap(), "p");
+    assert!(bare.contains("const val DYNAMIC_COLOR = true") && bare.contains("fun colorScheme(base: ColorScheme): ColorScheme = base\n"), "{bare}");
 }

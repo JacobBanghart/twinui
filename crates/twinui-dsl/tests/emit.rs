@@ -307,7 +307,7 @@ fn a_modal_can_keep_taps_outside() {
             impl S { fn hide(&mut self) {} }
             view {
                 Column {
-                    Modal(shown: open, on_dismiss: hide, scrim: card, dismiss_outside: false) { Text("Kept") }
+                    Modal(shown: open, on_dismiss: hide, scrim: surface, dismiss_outside: false) { Text("Kept") }
                     Modal(shown: open, on_dismiss: hide, dismiss_outside: false) { Text("Plain") }
                 }
             }
@@ -318,7 +318,7 @@ fn a_modal_can_keep_taps_outside() {
     .unwrap();
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
-    assert!(kotlin.contains("background(Tokens.card).pointerInput(Unit) { detectTapGestures { } }"), "{kotlin}");
+    assert!(kotlin.contains("background(Tokens.surface).pointerInput(Unit) { detectTapGestures { } }"), "{kotlin}");
     assert!(!kotlin.contains("indication = null) { store.model.hide() }"), "{kotlin}");
     assert!(kotlin.contains("DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)"), "{kotlin}");
     let swift = twinui_dsl::swift::emit(&screen);

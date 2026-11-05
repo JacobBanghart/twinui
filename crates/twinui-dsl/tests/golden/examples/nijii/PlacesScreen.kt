@@ -440,8 +440,8 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("destinations-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("destinations-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
                     modifier = Modifier,
@@ -459,7 +459,7 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
             }
             Spacer(Modifier.weight(1f))
             Column(
-                modifier = Modifier.widthIn(min = 72.dp).testTag("destinations-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.widthIn(min = 72.dp).testTag("destinations-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -483,7 +483,7 @@ private fun FlowRowScope.PlacesPart2(store: PlacesStore) {
         if (category.chosen) {
             if (category.water) {
                 Column(
-                    modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.warning).border(1.dp, Tokens.warning, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.warning).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Row(
@@ -507,7 +507,7 @@ private fun FlowRowScope.PlacesPart2(store: PlacesStore) {
                 }
             } else {
                 Column(
-                    modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.primary600).border(1.dp, Tokens.primary600, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.accent).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Row(
@@ -569,7 +569,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
     ) {
         if (store.formRiskIsHigh) {
             Column(
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background(Tokens.error).border(2.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(horizontal = 0.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -596,7 +596,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
         }
         if (store.formRiskIsMedium) {
             Column(
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background(Tokens.warning).border(2.dp, Tokens.warning, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background(Tokens.warning).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(horizontal = 0.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -623,7 +623,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
         }
         if (store.formRiskIsLow) {
             Column(
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-low").clip(RoundedCornerShape(8.dp)).background(Tokens.success).border(2.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToLow() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).testTag("destinations-form-risk-low").clip(RoundedCornerShape(8.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.setFormRiskToLow() }.padding(horizontal = 0.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -714,7 +714,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
         if (store.formCategoryIsWater) {
             Spacer(Modifier.height(8.dp))
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Tokens.warningWash).border(1.dp, Tokens.warningWash, RoundedCornerShape(8.dp)).padding(10.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Tokens.paletteAmber500A82).padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -932,8 +932,8 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("destinations-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("destinations-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
                     modifier = Modifier,
@@ -978,7 +978,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
-            modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+            modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).padding(0.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -1004,7 +1004,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
             modifier = Modifier.fillMaxWidth(),
         )
         Column(
-            modifier = Modifier.testTag("destinations-empty-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.add() }.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.testTag("destinations-empty-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1035,7 +1035,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     TwinReorderable(store.places, onMove = { from, to -> store.model.movePlace(from.toUInt(), to.toUInt()) }) { index, place ->
         Column(Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndex.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
+                modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndex.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
@@ -1044,14 +1044,14 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(
-                        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.categoryTile).border(1.dp, Tokens.categoryTile, RoundedCornerShape(8.dp)).padding(0.dp),
+                        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple600A82).padding(0.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
                             imageVector = twinIcon(place.icon),
                             contentDescription = null,
-                            tint = Tokens.primary600,
+                            tint = Tokens.accent,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -1065,14 +1065,14 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                         modifier = Modifier.weight(1f).testTag(store.exprFormatDestinationsItemIndexName.getOrElse(index) { "" }),
                     )
                     Column(
-                        modifier = Modifier.size(40.dp).testTag(store.exprFormatDestinationsItemIndexEdit.getOrElse(index) { "" }).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
+                        modifier = Modifier.size(40.dp).testTag(store.exprFormatDestinationsItemIndexEdit.getOrElse(index) { "" }).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Edit,
                             contentDescription = translated("common:edit"),
-                            tint = Tokens.primary600,
+                            tint = Tokens.accent,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -1084,7 +1084,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                 ) {
                     if (place.high) {
                         Column(
-                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.riskHighWash).border(1.dp, Tokens.riskHighBorder, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteRed500A10).border(1.dp, Tokens.paletteRed500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
                             Text(
@@ -1097,7 +1097,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                     }
                     if (place.medium) {
                         Column(
-                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.riskMediumWash).border(1.dp, Tokens.riskMediumBorder, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteAmber500A10).border(1.dp, Tokens.paletteAmber500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
                             Text(
@@ -1110,7 +1110,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                     }
                     if (place.low) {
                         Column(
-                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.riskLowWash).border(1.dp, Tokens.riskLowBorder, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteGreen500A10).border(1.dp, Tokens.paletteGreen500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
                             Text(
@@ -1122,7 +1122,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                         }
                     }
                     Column(
-                        modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.surfaceVariant).border(1.dp, Tokens.border, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         Text(
@@ -1135,7 +1135,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                 }
                 if (!store.exprPlaceAddressIsEmpty.getOrElse(index) { false }) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndexMaps.getOrElse(index) { "" }).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.maps(index.toUInt()) }.padding(0.dp),
+                        modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndexMaps.getOrElse(index) { "" }).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.maps(index.toUInt()) }.padding(0.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         Row(
@@ -1146,13 +1146,13 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                             Icon(
                                 imageVector = Icons.Filled.LocationOn,
                                 contentDescription = null,
-                                tint = Tokens.primary600,
+                                tint = Tokens.accent,
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
                                 text = place.address,
                                 style = Tokens.caption,
-                                color = Tokens.primary700,
+                                color = Tokens.palettePurple700,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
@@ -1175,7 +1175,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(12.dp)).padding(12.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1186,7 +1186,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
                 Icon(
                     imageVector = Icons.Filled.Info,
                     contentDescription = null,
-                    tint = Tokens.primary600,
+                    tint = Tokens.accent,
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
@@ -1215,7 +1215,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
             Spacer(Modifier.height(12.dp))
             PlacesPart7(store)
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("destinations-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
+                modifier = Modifier.fillMaxWidth().testTag("destinations-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -1246,7 +1246,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
 @Composable
 private fun ColumnScope.PlacesPart9(store: PlacesStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(16.dp)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
@@ -1255,14 +1255,14 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.categoryTile).border(1.dp, Tokens.categoryTile, RoundedCornerShape(8.dp)).padding(0.dp),
+                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple600A82).padding(0.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
                     imageVector = twinIcon(store.detailIcon),
                     contentDescription = null,
-                    tint = Tokens.primary600,
+                    tint = Tokens.accent,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -1285,7 +1285,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
         }
         if (store.hasDetailAddress) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("destinations-detail-maps").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.mapsViewed() }.padding(0.dp),
+                modifier = Modifier.fillMaxWidth().testTag("destinations-detail-maps").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.mapsViewed() }.padding(0.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -1405,7 +1405,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
                 )
             }
             Column(
-                modifier = Modifier.weight(1f).testTag("destinations-detail-edit").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.editViewed() }.padding(horizontal = 0.dp, vertical = 10.dp),
+                modifier = Modifier.weight(1f).testTag("destinations-detail-edit").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).clickable(role = Role.Button) { store.model.editViewed() }.padding(horizontal = 0.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(

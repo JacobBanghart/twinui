@@ -306,8 +306,8 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("contacts-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("contacts-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
                     modifier = Modifier,
@@ -325,7 +325,7 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
             }
             Spacer(Modifier.weight(1f))
             Column(
-                modifier = Modifier.widthIn(min = 72.dp).testTag("contacts-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).border(1.dp, Tokens.tint, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.widthIn(min = 72.dp).testTag("contacts-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -347,7 +347,7 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
 private fun FlowRowScope.ContactsPart2(store: ContactsStore) {
     if (store.formRoleIsPrimaryCaregiver) {
         Column(
-            modifier = Modifier.testTag("contacts-form-role-primary_caregiver").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToPrimaryCaregiver() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.testTag("contacts-form-role-primary_caregiver").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.setFormRoleToPrimaryCaregiver() }.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -402,7 +402,7 @@ private fun FlowRowScope.ContactsPart2(store: ContactsStore) {
 private fun FlowRowScope.ContactsPart3(store: ContactsStore) {
     if (store.formRoleIsCaregiver) {
         Column(
-            modifier = Modifier.testTag("contacts-form-role-caregiver").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToCaregiver() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.testTag("contacts-form-role-caregiver").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.setFormRoleToCaregiver() }.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -457,7 +457,7 @@ private fun FlowRowScope.ContactsPart3(store: ContactsStore) {
 private fun FlowRowScope.ContactsPart4(store: ContactsStore) {
     if (store.formRoleIsFamily) {
         Column(
-            modifier = Modifier.testTag("contacts-form-role-family").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToFamily() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.testTag("contacts-form-role-family").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.setFormRoleToFamily() }.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -512,7 +512,7 @@ private fun FlowRowScope.ContactsPart4(store: ContactsStore) {
 private fun FlowRowScope.ContactsPart5(store: ContactsStore) {
     if (store.formRoleIsNeighbor) {
         Column(
-            modifier = Modifier.testTag("contacts-form-role-neighbor").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToNeighbor() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.testTag("contacts-form-role-neighbor").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.setFormRoleToNeighbor() }.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -567,7 +567,7 @@ private fun FlowRowScope.ContactsPart5(store: ContactsStore) {
 private fun FlowRowScope.ContactsPart6(store: ContactsStore) {
     if (store.formRoleIsFriend) {
         Column(
-            modifier = Modifier.testTag("contacts-form-role-friend").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToFriend() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.testTag("contacts-form-role-friend").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.setFormRoleToFriend() }.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -622,7 +622,7 @@ private fun FlowRowScope.ContactsPart6(store: ContactsStore) {
 private fun FlowRowScope.ContactsPart7(store: ContactsStore) {
     if (store.formRoleIsOther) {
         Column(
-            modifier = Modifier.testTag("contacts-form-role-other").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToOther() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.testTag("contacts-form-role-other").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.setFormRoleToOther() }.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -677,7 +677,7 @@ private fun FlowRowScope.ContactsPart7(store: ContactsStore) {
 private fun RowScope.ContactsPart8(store: ContactsStore) {
     if (store.formNotify) {
         Column(
-            modifier = Modifier.width(50.dp).height(30.dp).clip(RoundedCornerShape(15.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(15.dp)).padding(3.dp),
+            modifier = Modifier.width(50.dp).height(30.dp).clip(RoundedCornerShape(15.dp)).background(Tokens.success).padding(3.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -687,7 +687,7 @@ private fun RowScope.ContactsPart8(store: ContactsStore) {
             ) {
                 Spacer(Modifier.width(20.dp))
                 Column(
-                    modifier = Modifier.size(24.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.knob).border(1.dp, Tokens.knob, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    modifier = Modifier.size(24.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhite).padding(0.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -697,7 +697,7 @@ private fun RowScope.ContactsPart8(store: ContactsStore) {
         }
     } else {
         Column(
-            modifier = Modifier.width(50.dp).height(30.dp).clip(RoundedCornerShape(15.dp)).background(Tokens.border).border(1.dp, Tokens.border, RoundedCornerShape(15.dp)).padding(3.dp),
+            modifier = Modifier.width(50.dp).height(30.dp).clip(RoundedCornerShape(15.dp)).background(Tokens.border).padding(3.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -706,7 +706,7 @@ private fun RowScope.ContactsPart8(store: ContactsStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.size(24.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.knob).border(1.dp, Tokens.knob, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    modifier = Modifier.size(24.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhite).padding(0.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -964,8 +964,8 @@ private fun ColumnScope.ContactsPart10(store: ContactsStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("contacts-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("contacts-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
                     modifier = Modifier,
@@ -1010,7 +1010,7 @@ private fun ColumnScope.ContactsPart11(store: ContactsStore) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.weight(1f).testTag("contacts-empty-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
+            modifier = Modifier.weight(1f).testTag("contacts-empty-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1034,7 +1034,7 @@ private fun ColumnScope.ContactsPart11(store: ContactsStore) {
             }
         }
         Column(
-            modifier = Modifier.weight(1f).testTag("contacts-empty-import").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.import() }.padding(17.dp),
+            modifier = Modifier.weight(1f).testTag("contacts-empty-import").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.import() }.padding(17.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1073,7 +1073,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                 ) {
                     Spacer(Modifier.height(10.dp))
                     Column(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         Row(
@@ -1105,7 +1105,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(
-                                modifier = Modifier.size(44.dp).testTag(store.exprFormatContactsItemIndexCall.getOrElse(index) { "" }).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.call(index.toUInt()) }.padding(0.dp),
+                                modifier = Modifier.size(44.dp).testTag(store.exprFormatContactsItemIndexCall.getOrElse(index) { "" }).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.call(index.toUInt()) }.padding(0.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -1118,7 +1118,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                             }
                             Spacer(Modifier.width(8.dp))
                             Column(
-                                modifier = Modifier.size(44.dp).testTag(store.exprFormatContactsItemIndexEdit.getOrElse(index) { "" }).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
+                                modifier = Modifier.size(44.dp).testTag(store.exprFormatContactsItemIndexEdit.getOrElse(index) { "" }).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -1141,7 +1141,7 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                     ) {
                         Column(
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
                             Row(
                                 modifier = Modifier,
@@ -1180,7 +1180,7 @@ private fun ColumnScope.ContactsPart13(store: ContactsStore) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.weight(1f).testTag("contacts-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
+            modifier = Modifier.weight(1f).testTag("contacts-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1204,7 +1204,7 @@ private fun ColumnScope.ContactsPart13(store: ContactsStore) {
             }
         }
         Column(
-            modifier = Modifier.weight(1f).testTag("contacts-import").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.import() }.padding(17.dp),
+            modifier = Modifier.weight(1f).testTag("contacts-import").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.import() }.padding(17.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1242,7 +1242,7 @@ private fun ColumnScope.ContactsPart14(store: ContactsStore) {
         ) {
             Spacer(Modifier.height(28.dp))
             Column(
-                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).padding(0.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

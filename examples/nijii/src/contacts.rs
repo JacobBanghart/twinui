@@ -271,13 +271,13 @@ twinui::screen! {
 
     component AddButtons(add_tag, import_tag) {
         Row(spacing: sm) {
-            Card(action: add, id: add_tag, background: primary, border: primary, padding: lg, spacing: 0) {
+            Card(action: add, id: add_tag, background: primary, padding: lg) {
                 Row(spacing: sm, justify: center) {
                     Icon("plus", size: 20, color: on_primary, decorative: true)
                     Text(t("contacts:addContact"), style: body_bold, color: on_primary, lines: 1)
                 }
             }
-            Card(action: import, id: import_tag, padding: 17, spacing: 0) {
+            Card(action: import, id: import_tag, padding: 17) {
                 Row(spacing: sm, justify: center) {
                     Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
                     Text(t("contacts:importContact"), style: body_bold, color: text, lines: 1)
@@ -327,7 +327,7 @@ twinui::screen! {
                     }
                     Spacer(size: lg)
                     Card(action: toggle_notify, id: "contacts-form-notify", background: input_background,
-                         border: input_border, padding: md, spacing: 0) {
+                         border: input_border, padding: md) {
                         Row(spacing: md) {
                             Column(spacing: xxs) {
                                 Text(t("contacts:notifyInEmergency"), style: body_large, weight: medium, color: text)
@@ -352,7 +352,7 @@ twinui::screen! {
                         // and above the buttons.
                         Column(padding: xxl, align: center) {
                             Spacer(size: 28)
-                            Card(size: 88, radius: round, background: primary_light, border: primary_light, padding: 0) {
+                            Card(size: 88, radius: round, background: primary_light, padding: 0) {
                                 Icon("person.2.fill", size: 40, color: primary, decorative: true)
                             }
                             Spacer(size: 20)
@@ -372,7 +372,7 @@ twinui::screen! {
                             Stack(align: top_end) {
                                 Column {
                                     Spacer(size: 10)
-                                    Card(padding: 17, spacing: 0) {
+                                    Card(padding: 17) {
                                         Row(spacing: 0) {
                                             Column {
                                                 Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,

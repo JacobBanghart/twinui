@@ -23,6 +23,24 @@ stops when they differ: another version, or another checkout for a path dependen
 4. Build both platforms and run the app's UI tests. Nothing under `target/twinui/` survives a
    generate: a fix there is lost; it belongs in twinui.
 
+### Theming (the roles release)
+
+- theme.toml's `[field]` is now `[defaults.TextField]`, with the same attributes; the old name is
+  an error that says so.
+- Raw colors go in `[palette]`, and `[colors]` roles name them (`primary = { light =
+  "purple.900", dark = "purple.300" }`, `on_primary = "white"`, `"white@75%"`). Hex roles still
+  work; a view that names a palette entry is an error.
+- A role named like one of twinui's core roles (`surface`, `text`, `border`, `primary`…) now
+  means that: a Card with no `background:` is `surface` edged in `border`, a Text with no
+  `color:` is `text`, Material's components take `primary`. Rename an app role that means
+  something else (nijii's light gray `surface` became `surface_variant`). The same for type
+  styles: an app's `label` becomes Material's button text.
+- A Card that sets `background:` has no border unless it sets `border:` or `border_width:`;
+  drop a `border:` that repeated the fill, and add `border: border` where a filled card relied
+  on a default edge. Card `spacing` defaults to 0 (was 8).
+- Android no longer takes the wallpaper's colors when the theme sets colors;
+  `[platform] dynamic_color = true` brings them back under the theme's roles.
+
 If the app's own Rust core uses UniFFI (nijii-core does), it must be on the same UniFFI minor
 version as twinui: one library, one set of bindings. `twinui doctor` fails on two.
 
