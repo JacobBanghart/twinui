@@ -1,9 +1,9 @@
 [package]
 name = "nijii"
 description = "nijii (Back to Safety) in twinui: nijii's Rust core with screen! screens, no Kotlin or Swift"
-edition.workspace = true
+edition = "2024"
 version = "1.3.3"
-license.workspace = true
+license = "MIT OR Apache-2.0"
 publish = false
 
 [lib]
@@ -11,18 +11,32 @@ name = "nijii"
 crate-type = ["lib", "cdylib", "staticlib"]
 
 [dependencies]
-twinui.workspace = true
+# twinui's crates by path, from this checkout; an app outside the repo pins them by git tag
+# (docs/using-twinui.md).
+twinui = { path = "../../crates/twinui" }
 twinui-links = { path = "../../crates/twinui-links" }
 twinui-contacts = { path = "../../crates/twinui-contacts" }
 twinui-photos = { path = "../../crates/twinui-photos" }
 twinui-notifications = { path = "../../crates/twinui-notifications" }
 twinui-posthog = { path = "../../crates/twinui-posthog" }
 twinui-haptics = { path = "../../crates/twinui-haptics" }
-uniffi.workspace = true
-# nijii's core from its rust-port branch (a worktree next to this repo): the store, rules,
-# translations and emergency logic the hand-written apps use.
+uniffi = "0.32.2"
+# nijii's core from its rust-port branch (a checkout named nijii-rust next to this repo, private):
+# the store, rules, translations and emergency logic the hand-written apps use. build.rs reads its
+# i18n/locales, tests/analytics_parity.rs its spec/.
 nijii-core = { path = "../../../nijii-rust/core" }
 serde_json = "1"
 log = "0.4"
 # The same date and time crate as nijii-core (its readout takes a NaiveDate).
 chrono = { version = "0.4", default-features = false, features = ["std"] }
+
+# Its own workspace, not a member of twinui's: it needs the private nijii-rust checkout, and
+# twinui's `cargo test --workspace` and CI build without it. Built like any app on twinui
+# (scripts/nijii-check, docs/building-nijii.md); its target directory is examples/nijii/target.
+[workspace]
+
+# As twinui's workspace has it: the library the app ships, link-time optimized across crates,
+# without symbols.
+[profile.release]
+lto = "thin"
+strip = "symbols"

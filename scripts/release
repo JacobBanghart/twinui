@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Makes a twinui release: sets the version, dates the changelog, runs the full verification,
+# commits and tags v<version>. Doesn't push; it prints the command. docs/releasing.md.
+#
+#   scripts/release 0.2.0           on main, a clean tree, CHANGELOG.md's [Unreleased] filled in
+#   CHECK=1 scripts/release 0.2.0   the checks and the verification only: nothing changes
+#
+# RELEASE_BRANCH=<branch> releases from another branch (a patch release from a release branch);
+# SKIP_VERIFY=1 skips scripts/verify (for trying the script itself, never for a real release).
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+die() { echo "release: $*" >&2; exit 1; }
+
+version="${1:?usage: scripts/release <version>, e.g. 0.2.0}"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$version isn't a version (major.minor.patch)"
+tag="v$version"
+branch="${RELEASE_BRANCH:-main}"
+
+# -- the checks -------------------------------------------------------------------------------
+[ "$(git branch --show-current)" = "$branch" ] || die "not on $branch (RELEASE_BRANCH=<branch> for another)"
+[ -z "$(git status --porcelain)" ] || die "the working tree isn't clean"
+git rev-parse -q --verify "refs/tags/$tag" >/dev/null && die "$tag exists already"
+current=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+[ -n "$current" ] || die "no version in Cargo.toml's [workspace.package]"
+previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+newest=$(printf '%s\n%s\n' "${previous#v}" "$version" | sort -V | tail -1)
+[ "$version" != "${previous#v}" ] && [ "$newest" = "$version" ] || die "$version isn't after the last release ${previous:-(none)}"
+# Every crate takes the workspace's version (docs/versioning.md: one release, one version).
+for manifest in crates/*/Cargo.toml; do
+  grep -q '^version.workspace = true' "$manifest" || die "$manifest has its own version; it takes version.workspace = true"
+done
+
+# CHANGELOG.md: an [Unreleased] section with entries, and no Breaking group in a release that
+# semver says can't break (0.x: the minor is the breaking number).
+unreleased=$(awk '/^## \[Unreleased\]/ { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md)
+grep -q '^## \[Unreleased\]' CHANGELOG.md || die "CHANGELOG.md has no ## [Unreleased] section"
+grep -q '^- ' <<<"$unreleased" || die "CHANGELOG.md's [Unreleased] has no entries"
+IFS=. read -r major minor _ <<<"$version"
+IFS=. read -r pmajor pminor _ <<<"${previous#v}"
+pmajor=${pmajor:-0} pminor=${pminor:-0}
+breaking_bump=$([ "$major" -gt "$pmajor" ] || { [ "$major" = 0 ] && [ "$minor" -gt "$pminor" ]; } && echo yes || echo no)
+if grep -q '^### Breaking' <<<"$unreleased" && [ "$breaking_bump" = no ]; then
+  die "[Unreleased] has a Breaking group, but $previous → $version isn't a breaking release (docs/versioning.md)"
+fi
+echo "release: $tag from $branch at $(git rev-parse --short HEAD) (now $current; last release ${previous:-none})"
+
+# -- the version, everywhere ------------------------------------------------------------------
+edit() {
+  sed -i "/^\[workspace.package\]/,/^\[/s/^version = \".*\"/version = \"$version\"/" Cargo.toml
+  # Cargo.lock: the workspace's own packages take the new version (no other change: --offline,
+  # and nothing else is updated).
+  mise exec -- cargo update --workspace --offline -q
+  # examples/nijii's lock (its own workspace) names twinui's crates too, as path packages: the
+  # same edit by hand, since resolving it would need ../nijii-rust.
+  python3 -I - "$version" examples/nijii/Cargo.lock <<'PY'
+import re, sys
+version, path = sys.argv[1], sys.argv[2]
+text = open(path).read()
+# A path package has no source line: [[package]] / name = "twinui…" / version = "…" / (no source).
+text = re.sub(r'(\[\[package\]\]\nname = "twinui(?:-[a-z]+)?"\nversion = )"[^"]*"(?=\n(?!source))', rf'\1"{version}"', text)
+open(path, "w").write(text)
+PY
+  # CHANGELOG.md: [Unreleased] becomes the release, under a new, empty [Unreleased].
+  python3 -I - "$version" "$(date +%Y-%m-%d)" <<'PY'
+import sys
+version, date = sys.argv[1], sys.argv[2]
+text = open("CHANGELOG.md").read()
+text = text.replace("## [Unreleased]\n", f"## [Unreleased]\n\n## [{version}] - {date}\n", 1)
+open("CHANGELOG.md", "w").write(text)
+PY
+}
+restore() { git checkout -q -- Cargo.toml Cargo.lock CHANGELOG.md examples/nijii/Cargo.lock 2>/dev/null || true; }
+
+edit
+if [ -n "${CHECK:-}" ]; then trap restore EXIT; fi
+if [ -z "${SKIP_VERIFY:-}" ]; then
+  # Everything that runs here; nijii's checks must run (STRICT) where nijii-rust is.
+  STRICT=$([ -d ../nijii-rust/core ] && echo 1 || true) scripts/verify \
+    || die "verification failed; the version edits are uncommitted (git checkout -- . to drop them)"
+else
+  echo "release: SKIP_VERIFY: not verified" >&2
+fi
+if [ -n "${CHECK:-}" ]; then
+  echo "release: CHECK: $tag would be released; nothing changed"
+  exit 0
+fi
+
+# -- the commit and the tag -------------------------------------------------------------------
+git add Cargo.toml Cargo.lock CHANGELOG.md
+[ -f examples/nijii/Cargo.lock ] && git add examples/nijii/Cargo.lock
+git commit -q -m "Release $tag"
+notes=$(awk -v v="$version" '$0 ~ "^## \\[" v "\\]" { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md)
+# verbatim: the changelog's "### Breaking" lines aren't comments.
+git tag -a --cleanup=verbatim "$tag" -m "twinui $version" -m "$notes"
+echo "release: committed and tagged $tag ($(git rev-parse --short HEAD))."
+cat <<EOF
+Not run here (docs/releasing.md): nijii's Maestro flows on an emulator, twinui build ios on a Mac.
+Then publish it:
+  git push origin $branch $tag
+EOF

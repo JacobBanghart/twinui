@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# examples/nijii's own checks. nijii is its own Cargo workspace (it depends on the private
+# nijii-rust checkout beside this repo), so twinui's `cargo test --workspace` doesn't build it:
+# this does, the way an app on twinui is checked.
+#
+#   scripts/nijii-check            its tests (model, analytics parity), doctor, generate android + ios
+#   BUILD=1 scripts/nijii-check    …and twinui build android --abis x86_64
+#
+# Without ../nijii-rust it says so and exits 0 (STRICT=1: exits 1), so it's safe in a loop over
+# every check. docs/building-nijii.md.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+if [ ! -d "$root/../nijii-rust/core" ] || [ ! -d "$root/../nijii-rust/i18n/locales" ]; then
+  echo "nijii-check: skipped: examples/nijii needs nijii's rust-port checkout at $(cd "$root/.." && pwd)/nijii-rust (docs/building-nijii.md)" >&2
+  [ -n "${STRICT:-}" ] && exit 1
+  exit 0
+fi
+cli() { nice -n 10 mise exec -- cargo run -q -p twinui-cli -- "$@"; }
+# Its Cargo.lock is its own, but nijii-core and twinui must share UniFFI (one library, one set of
+# bindings), and the crates both lock should be the versions twinui is tested with.
+python3 -I - Cargo.lock examples/nijii/Cargo.lock <<'PY'
+import sys, tomllib
+def versions(path):
+    out = {}
+    for p in tomllib.load(open(path, "rb"))["package"]:
+        out.setdefault(p["name"], set()).add(p["version"])
+    return out
+twinui, nijii = versions(sys.argv[1]), versions(sys.argv[2])
+differ = sorted(n for n in twinui.keys() & nijii.keys() if not nijii[n] <= twinui[n])
+for name in differ:
+    print(f"nijii-check: {name} {', '.join(sorted(nijii[name]))} in examples/nijii/Cargo.lock, {', '.join(sorted(twinui[name]))} in twinui's", file=sys.stderr)
+if "uniffi" in differ:
+    sys.exit("nijii-check: UniFFI differs from twinui's: cargo update --manifest-path examples/nijii/Cargo.toml -p uniffi --precise <twinui's>")
+PY
+# Its own Cargo.lock, its own target directory (examples/nijii/target).
+nice -n 10 mise exec -- cargo test --locked --manifest-path examples/nijii/Cargo.toml
+cli doctor --app examples/nijii | sed '/^generated projects/,$d'
+cli generate android --app examples/nijii
+cli generate ios --app examples/nijii
+if [ -n "${BUILD:-}" ]; then
+  cli build android --app examples/nijii --abis x86_64
+fi
+echo "nijii-check: ok"

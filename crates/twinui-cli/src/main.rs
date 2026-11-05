@@ -6,6 +6,7 @@
 //!   twinui build android|ios      …and build it (iOS: on a Mac)
 //!   twinui run android            …and install and start it on a device or emulator
 //!   twinui doctor                 this CLI vs the app's twinui, pinned versions, tools
+//!   twinui --version | --help
 //!
 //! Options:
 //!   --app <dir>           the app crate (default: the current directory)
@@ -24,7 +25,7 @@ mod util;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]\n       twinui doctor [--app <dir>]";
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]\n       twinui doctor [--app <dir>]\n       twinui --version | --help";
 
 fn main() -> ExitCode {
     match run() {
@@ -39,6 +40,17 @@ fn main() -> ExitCode {
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let Some(command) = args.next() else { return Err(USAGE.into()) };
+    match command.as_str() {
+        "--version" | "-V" | "version" => {
+            println!("twinui {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        "--help" | "-h" | "help" => {
+            println!("{USAGE}\n\nThe app is a Rust crate with a twinui.toml; the native projects go under target/twinui/<app>/.\nUsing twinui: docs/using-twinui.md in twinui's repository.");
+            return Ok(());
+        }
+        _ => {}
+    }
     // `doctor` takes no platform.
     let platform = if command == "doctor" { String::new() } else { args.next().ok_or_else(|| USAGE.to_string())? };
     let mut app = PathBuf::from(".");
