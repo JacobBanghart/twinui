@@ -12,7 +12,7 @@ default = []
 # The Rust client: ureq with rustls (ring) and Mozilla's roots (webpki-roots), gzip. Without it,
 # every request goes to the platform's client. `cargo test -p twinui-http --features rust` for
 # its tests alone (the workspace's tests get it from examples/feed).
-rust = ["dep:ureq", "dep:rustls"]
+rust = ["dep:ureq", "dep:rustls", "dep:webpki", "dep:webpki-roots", "dep:ring"]
 # The Rust client checks certificates with the phone's verifier (Android's TrustManager through
 # JNI, iOS's SecTrust) instead of Mozilla's roots: the system's and MDM-installed roots,
 # revocation and the network security config's trust anchors.
@@ -22,8 +22,12 @@ platform-verifier = ["rust", "ureq/platform-verifier", "dep:rustls-platform-veri
 log = "0.4"
 uniffi.workspace = true
 ureq = { version = "3.5", optional = true }
-# Only to recognise its errors (ureq brings it).
-rustls = { version = "0.23", default-features = false, optional = true }
+# The Rust client's TLS is a connector of ours (for the pins), on the same crates ureq brings.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"], optional = true }
+webpki = { package = "rustls-webpki", version = "0.103", default-features = false, features = ["std", "ring"], optional = true }
+webpki-roots = { version = "1", optional = true }
+# SHA-256 of a certificate's key, for the pins.
+ring = { version = "0.17", optional = true }
 rustls-platform-verifier = { version = "0.7", optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
@@ -38,4 +42,4 @@ android-install = "dev.twinui.http.TwinHttp.install"
 android-repositories = ["https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/"]
 android-dependencies = ["org.rustls:rustls-platform-verifier:0.2.0"]
 ios-install = "TwinHttp.install"
-ios-frameworks = ["Foundation"]
+ios-frameworks = ["Foundation", "Security"]

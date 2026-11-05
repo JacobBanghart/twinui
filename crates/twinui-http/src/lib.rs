@@ -18,12 +18,18 @@
 //! The answer comes on a background thread (the Rust client's, the adapter's pool or URLSession's),
 //! never the UI thread: update a screen with `…Model::shared().update`. When twinui::task lands,
 //! an `async fn fetch(request) -> Result<Response, HttpError>` wraps [`send`] with a oneshot.
+//!
+//! Certificate pins are platform config (twinui.toml `[[http.pins]]`; see [`pins`]), and both
+//! clients enforce them: a chain without a pinned key fails with [`HttpError::Pinning`].
 
 use std::cell::Cell;
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
+pub mod pins;
 #[cfg(feature = "rust")]
 mod rust;
+
+pub use pins::{PinScope, PinSet, install_http_pins};
 
 uniffi::setup_scaffolding!();
 
@@ -99,6 +105,9 @@ pub enum HttpError {
     Timeout,
     /// The server's certificate wasn't trusted, or the handshake failed.
     Tls { message: String },
+    /// The certificate was trusted, but none of the keys in its chain is one the host is pinned
+    /// to (twinui.toml `[[http.pins]]`): a server that changed its keys, or someone in between.
+    Pinning { message: String },
     /// The platform refused the request: cleartext http: to a host it isn't allowed for (Android's
     /// network security config, iOS's App Transport Security).
     NotPermitted { message: String },
@@ -112,6 +121,7 @@ impl std::fmt::Display for HttpError {
             HttpError::Unreachable { message } => write!(f, "unreachable: {message}"),
             HttpError::Timeout => write!(f, "timed out"),
             HttpError::Tls { message } => write!(f, "TLS: {message}"),
+            HttpError::Pinning { message } => write!(f, "certificate pinning: {message}"),
             HttpError::NotPermitted { message } => write!(f, "not permitted: {message}"),
             HttpError::Other { message } => write!(f, "{message}"),
         }
@@ -229,7 +239,15 @@ pub fn send(request: Request, answer: impl FnOnce(Result<Response, HttpError>) +
 /// Sends `request` with `backend`, whatever the current one is. `answer` never runs before this
 /// returns, so an action can send and its answer update the same screen.
 pub fn send_with(backend: Backend, request: Request, answer: impl FnOnce(Result<Response, HttpError>) + Send + 'static) {
-    let answer: Answer = Box::new(answer);
+    let url = request.url.clone();
+    let answer: Answer = Box::new(move |result| {
+        // Worth a line in the log whichever client saw it: it's either a server whose keys
+        // changed under a shipped app, or an attack.
+        if let Err(HttpError::Pinning { message }) = &result {
+            log::error!("twinui-http: {url}: certificate pinning failed with the {backend:?} client: {message}");
+        }
+        answer(result)
+    });
     let outer = SENDING.replace(true);
     match backend {
         #[cfg(feature = "rust")]
@@ -284,7 +302,8 @@ mod tests {
         fn send(&self, _request: Request, _answer: Arc<HttpAnswer>) {}
     }
 
-    static SERIAL: Mutex<()> = Mutex::new(());
+    /// The platform and the pins are the process's: one test at a time.
+    pub(crate) static SERIAL: Mutex<()> = Mutex::new(());
 
     #[test]
     fn the_platform_answers_once() {

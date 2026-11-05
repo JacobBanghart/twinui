@@ -157,8 +157,12 @@ mod capabilities {
         fn compose_text(&self, _: Vec<String>, _: String) {}
     }
 
+    /// The installed platforms are the process's: one of these tests at a time.
+    static SERIAL: Mutex<()> = Mutex::new(());
+
     #[test]
     fn reminder_focus_and_call() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let phone = Arc::new(Phone::default());
         twinui_notifications::install_notifications_platform(phone.clone());
         twinui_links::install_links_platform(phone.clone());
@@ -192,13 +196,24 @@ mod capabilities {
         assert_eq!(*phone.opened.lock().unwrap(), ["tel:+15550100"]);
         assert_eq!(model.status_line(), "Dialing support");
 
-        // The reminder tapped: the adapter reports it, and the next resume shows it, once.
-        twinui_notifications::notification_opened(1);
-        model.appeared();
-        assert_eq!(model.status_line(), "Opened from the reminder");
+    }
+
+    #[test]
+    fn a_tapped_reminder_is_pushed_to_the_screen() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        // The app's start (twinui.toml `start`) says who hears of taps; the adapter reports one.
+        notes::start();
+        let model = NotesModel::shared();
         model.call();
-        model.appeared();
-        assert_eq!(model.status_line(), "Dialing support", "a tap is taken once");
+        twinui_notifications::notification_opened(1);
+        // On the UI thread, after the adapter's call: settle() runs that queue here.
+        twinui::task::settle();
+        assert_eq!(model.status_line(), "Opened from the reminder");
+        // Another alert's tap isn't the reminder's.
+        model.call();
+        twinui_notifications::notification_opened(2);
+        twinui::task::settle();
+        assert_ne!(model.status_line(), "Opened from the reminder");
     }
 }
 
