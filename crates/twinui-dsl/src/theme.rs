@@ -8,43 +8,103 @@
 //! lg = 16
 //! [radius]
 //! card = 12
+//!
+//! # The raw values, the brand. theme.toml names them; a view doesn't (it names roles).
+//! [palette]
+//! white = "#FFFFFF"
+//! purple = { 300 = "#B8A6DA", 900 = "#3F2875" }
+//!
+//! # Roles: what each color is for. A role is a palette name ("purple.900"), one at an alpha
+//! # ("white@75%"), or "#RRGGBB", once or { light, dark }; `on` names the role for content on it.
+//! # twinui's own defaults read the core roles (COLOR_ROLES), and they become Material's color
+//! # scheme and iOS's tint. The app adds its own.
 //! [colors]
-//! tint = { light = "#2563EB", dark = "#60A5FA" }
+//! primary = { light = "purple.900", dark = "purple.300", on = "on_primary" }
+//! on_primary = "white"
+//!
+//! # Type styles; the core names (TEXT_ROLES) become Material's typography.
 //! [text]
 //! caption = { size = 13, line = 18, weight = "medium" }
+//! countdown = { size = 60, line = 72, weight = "bold", max_scale = 1.3 }
 //!
 //! # What an element gets when the view doesn't say (any element):
 //! [defaults.Card]
-//! background = "card"
-//! border = "border"
+//! radius = "card"
 //!
-//! # A named look, given with `look: dialog_card` (what the view writes wins):
+//! # A named look, given with `look: dialog_card` (what the view writes wins). Looks and defaults
+//! # may name the palette as well as roles:
 //! [look.dialog_card]
 //! radius = "radius_xl"
 //! padding = "xl"
-//! align = "center"
+//! background = "purple.300@20%"
+//!
+//! # The wallpaper's colors (Android 12+) for what the theme doesn't set: off once it sets colors.
+//! [platform]
+//! dynamic_color = false
 //! ```
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::check::Weight;
 use crate::text::{Code, camel};
 
+/// The color roles twinui knows: (role, what reads it, the Material color-scheme roles made
+/// from it). An app's theme names any of them it has; each one it has becomes these Material
+/// roles, so Material's own components (Button, Switch, TextField, dialogs) wear the app's
+/// colors. `primary` is iOS's tint as well.
+pub const COLOR_ROLES: &[(&str, &str, &[&str])] = &[
+    ("background", "Behind the screen; content on it is `text`.", &["background"]),
+    (
+        "surface",
+        "A Card's fill when it names none; content on it is `text`.",
+        &["surface", "surfaceContainerLowest", "surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest"],
+    ),
+    ("text", "A Text's and an Icon's color when they name none and sit on no fill with its own `on`.", &["onBackground", "onSurface"]),
+    ("text_secondary", "A `caption`'s color when the app has no caption style of its own.", &["onSurfaceVariant"]),
+    ("border", "A Card's edge when it names no fill.", &["outline", "outlineVariant"]),
+    ("primary", "The accent: Progress and a Card's progress, Material's filled controls, iOS's tint.", &["primary"]),
+    ("on_primary", "Content on `primary` (unless `primary` names its own `on`).", &["onPrimary"]),
+    ("error", "Errors; a destructive Button.", &["error"]),
+    ("on_error", "Content on `error` (unless `error` names its own `on`).", &["onError"]),
+];
+
+/// The type roles twinui knows: (role, what it's for, the Material typography styles made from
+/// it). `style: title` and the others name the app's style when it has one, the platform's when
+/// not; a Text with no `style:` is `body`.
+pub const TEXT_ROLES: &[(&str, &str, &[&str])] = &[
+    ("display", "Big numbers and splash titles.", &["displayLarge", "displayMedium", "displaySmall"]),
+    ("title", "A screen's title; a dialog's.", &["headlineLarge", "headlineMedium", "headlineSmall"]),
+    ("headline", "A section's heading.", &["titleLarge", "titleMedium", "titleSmall"]),
+    ("body", "Text's default; a dialog's message, a field's text.", &["bodyLarge", "bodyMedium"]),
+    ("label", "A control's label (Material's buttons).", &["labelLarge", "labelMedium"]),
+    ("caption", "Secondary text, smaller.", &["bodySmall"]),
+    ("small", "The smallest text.", &["labelSmall"]),
+];
+
 #[derive(Default, Clone)]
 pub struct Theme {
     pub spacing: BTreeMap<String, f64>,
     pub radius: BTreeMap<String, f64>,
-    /// (light, dark), as 0xAARRGGBB.
+    /// `[palette]`: the raw values, by the name theme.toml gives them (`white`, `purple.700`),
+    /// as 0xAARRGGBB. Views can't name them.
+    pub palette: BTreeMap<String, u32>,
+    /// The colors views name: `[colors]`'s roles, and (in [`Self::private`]) the palette colors
+    /// looks and defaults name. (light, dark), as 0xAARRGGBB.
     pub colors: BTreeMap<String, (u32, u32)>,
+    /// A role's content color: its `on = "role"`.
+    pub on: BTreeMap<String, String>,
+    /// Colors made for a look's or a default's palette name (`palette_purple_300_a20`): theme.toml's
+    /// to use, not a view's.
+    pub private: BTreeSet<String>,
     pub text: BTreeMap<String, TextToken>,
-    /// `[field]`: what a TextField that doesn't say gets (`style = "field"`, `background =
-    /// "card"`, `radius = "radius_md"`, `height = 44`…), so an app's fields look alike.
-    pub field: BTreeMap<String, toml::Value>,
     /// `[defaults.Card]`: attributes every element of a kind gets unless the view gives them.
     pub defaults: BTreeMap<String, Attributes>,
     /// `[look.name]`: attributes an element gets with `look: name`, unless the view gives them.
     pub looks: BTreeMap<String, Attributes>,
+    /// `[platform] dynamic_color`: Material You's wallpaper colors (Android 12+) under the
+    /// theme's. Defaults to on only for a theme without colors.
+    pub dynamic_color: bool,
 }
 
 /// Attributes as theme.toml writes them: names (a token, a keyword, `true`) and numbers.
@@ -59,6 +119,9 @@ pub struct TextToken {
     pub tracking: Option<f64>,
     /// Android: the font's extra padding above and below (TextView's default; Compose's is off).
     pub font_padding: bool,
+    /// The most the user's text size scales it (1.5: at most half as big again), on both
+    /// platforms. None: as far as the system goes.
+    pub max_scale: Option<f64>,
 }
 
 impl Theme {
@@ -66,16 +129,45 @@ impl Theme {
     pub fn load(dir: &Path) -> Result<Theme, String> {
         let path = dir.join("theme.toml");
         let Ok(text) = std::fs::read_to_string(&path) else { return Ok(Theme::default()) };
-        let table: toml::Table = text.parse().map_err(|e| format!("{}: {e}", path.display()))?;
+        let file = path.display().to_string();
+        let table: toml::Table = text.parse().map_err(|e| format!("{file}: {e}"))?;
         let mut theme = Theme::default();
         let number = |section: &str, key: &str, value: &toml::Value| -> Result<f64, String> {
             value
                 .as_float()
                 .or_else(|| value.as_integer().map(|i| i as f64))
-                .ok_or_else(|| format!("{}: [{section}] {key} is a number", path.display()))
+                .ok_or_else(|| format!("{file}: [{section}] {key} is a number"))
         };
+        // The palette first: the roles name it.
+        let mut palette = BTreeMap::new();
+        if let Some(entries) = table.get("palette") {
+            let entries = entries.as_table().ok_or_else(|| format!("{file}: [palette] is a table"))?;
+            for (key, value) in entries {
+                let hex = |name: &str, value: &toml::Value| -> Result<u32, String> {
+                    value.as_str().and_then(parse_color).ok_or_else(|| format!("{file}: palette {name} is \"#RRGGBB\" or \"#AARRGGBB\""))
+                };
+                match value {
+                    // A family: purple = { 50 = "#…", 900 = "#…" }, named "purple.900".
+                    toml::Value::Table(shades) => {
+                        for (shade, value) in shades {
+                            palette.insert(format!("{key}.{shade}"), hex(&format!("{key}.{shade}"), value)?);
+                        }
+                    }
+                    other => {
+                        palette.insert(key.clone(), hex(key, other)?);
+                    }
+                }
+            }
+        }
+        let mut dynamic_color = None;
         for (section, value) in &table {
-            let entries = value.as_table().ok_or_else(|| format!("{}: [{section}] is a table", path.display()))?;
+            if section == "palette" {
+                continue;
+            }
+            if section == "field" {
+                return Err(format!("{file}: [field] is now [defaults.TextField] (the same attributes)"));
+            }
+            let entries = value.as_table().ok_or_else(|| format!("{file}: [{section}] is a table"))?;
             for (key, value) in entries {
                 match section.as_str() {
                     "spacing" => {
@@ -85,21 +177,39 @@ impl Theme {
                         theme.radius.insert(key.clone(), number(section, key, value)?);
                     }
                     "colors" => {
-                        let (light, dark) = match value {
-                            toml::Value::String(both) => (both.as_str(), both.as_str()),
-                            toml::Value::Table(t) => {
-                                let get = |k: &str| t.get(k).and_then(|v| v.as_str());
-                                let light = get("light").ok_or_else(|| format!("{}: colors.{key} needs light", path.display()))?;
-                                (light, get("dark").unwrap_or(light))
-                            }
-                            _ => return Err(format!("{}: colors.{key} is \"#RRGGBB\" or {{ light, dark }}", path.display())),
+                        let resolve = |written: &str| {
+                            resolve_in(&palette, written).ok_or_else(|| {
+                                format!("{file}: colors.{key}: \"{written}\" is \"#RRGGBB\", \"#AARRGGBB\" or a [palette] name (\"white\", \"purple.700\"), with an alpha if wanted (\"white@75%\"){}", palette_hint(&palette))
+                            })
                         };
-                        let parse = |hex: &str| parse_color(hex).ok_or_else(|| format!("{}: colors.{key}: \"{hex}\" isn't #RRGGBB or #AARRGGBB", path.display()));
-                        theme.colors.insert(key.clone(), (parse(light)?, parse(dark)?));
+                        let (light, dark) = match value {
+                            toml::Value::String(both) => {
+                                let both = resolve(both)?;
+                                (both, both)
+                            }
+                            toml::Value::Table(t) => {
+                                if let Some(extra) = t.keys().find(|k| !["light", "dark", "on"].contains(&k.as_str())) {
+                                    return Err(format!("{file}: colors.{key}.{extra}: a color is {{ light, dark, on }}"));
+                                }
+                                let get = |k: &str| t.get(k).and_then(|v| v.as_str());
+                                let light = resolve(get("light").ok_or_else(|| format!("{file}: colors.{key} needs light"))?)?;
+                                let dark = get("dark").map(resolve).transpose()?.unwrap_or(light);
+                                if let Some(on) = t.get("on") {
+                                    let on = on.as_str().ok_or_else(|| format!("{file}: colors.{key}.on names a role (\"text\")"))?;
+                                    theme.on.insert(key.clone(), on.to_string());
+                                }
+                                (light, dark)
+                            }
+                            _ => return Err(format!("{file}: colors.{key} is a color (\"#RRGGBB\", \"white\", \"purple.700\") or {{ light, dark, on }}")),
+                        };
+                        if palette.contains_key(key) {
+                            return Err(format!("{file}: `{key}` is both a [palette] color and a role in [colors]: name the role for what it's for"));
+                        }
+                        theme.colors.insert(key.clone(), (light, dark));
                     }
                     "text" => {
-                        let t = value.as_table().ok_or_else(|| format!("{}: text.{key} is {{ size, line, weight, tracking, font_padding }}", path.display()))?;
-                        let size = number("text", key, t.get("size").ok_or_else(|| format!("{}: text.{key} needs size", path.display()))?)?;
+                        let t = value.as_table().ok_or_else(|| format!("{file}: text.{key} is {{ size, line, weight, tracking, font_padding, max_scale }}"))?;
+                        let size = number("text", key, t.get("size").ok_or_else(|| format!("{file}: text.{key} needs size"))?)?;
                         let line = t.get("line").map(|v| number("text", key, v)).transpose()?;
                         let weight = match t.get("weight").and_then(|v| v.as_str()) {
                             None => None,
@@ -107,54 +217,85 @@ impl Theme {
                             Some("medium") => Some(Weight::Medium),
                             Some("semibold") => Some(Weight::Semibold),
                             Some("bold") => Some(Weight::Bold),
-                            Some(other) => return Err(format!("{}: text.{key}.weight \"{other}\" isn't regular, medium, semibold or bold", path.display())),
+                            Some(other) => return Err(format!("{file}: text.{key}.weight \"{other}\" isn't regular, medium, semibold or bold")),
                         };
                         let tracking = t.get("tracking").map(|v| number("text", key, v)).transpose()?;
                         let font_padding = t.get("font_padding").and_then(|v| v.as_bool()).unwrap_or(false);
-                        theme.text.insert(key.clone(), TextToken { size, line, weight, tracking, font_padding });
-                    }
-                    "field" => {
-                        const KEYS: [&str; 8] = ["style", "color", "placeholder_color", "background", "border", "radius", "height", "padding_x"];
-                        if !KEYS.contains(&key.as_str()) {
-                            return Err(format!("{}: [field] {key}: a field's look is {}", path.display(), KEYS.join(", ")));
+                        let max_scale = t.get("max_scale").map(|v| number("text", key, v)).transpose()?;
+                        if max_scale.is_some_and(|m| m < 1.0) {
+                            return Err(format!("{file}: text.{key}.max_scale is 1 or more (1: never scaled)"));
                         }
-                        // Names (a style, a color, a token) and numbers; anything else can't be a look.
-                        let ok = match value {
-                            toml::Value::String(token) => syn::parse_str::<syn::Ident>(token).is_ok(),
-                            toml::Value::Integer(_) | toml::Value::Float(_) => true,
-                            _ => false,
-                        };
-                        if !ok {
-                            return Err(format!("{}: [field] {key} = {value}: a theme name (\"card\") or a number", path.display()));
+                        if let Some(extra) = t.keys().find(|k| !["size", "line", "weight", "tracking", "font_padding", "max_scale"].contains(&k.as_str())) {
+                            return Err(format!("{file}: text.{key}.{extra}: a text style is {{ size, line, weight, tracking, font_padding, max_scale }}"));
                         }
-                        theme.field.insert(key.clone(), value.clone());
+                        theme.text.insert(key.clone(), TextToken { size, line, weight, tracking, font_padding, max_scale });
                     }
+                    "platform" => match key.as_str() {
+                        "dynamic_color" => {
+                            dynamic_color = Some(value.as_bool().ok_or_else(|| format!("{file}: [platform] dynamic_color is true or false"))?);
+                        }
+                        other => return Err(format!("{file}: [platform] {other}: the platform section has dynamic_color")),
+                    },
                     "defaults" | "look" => {
-                        let table = value.as_table().ok_or_else(|| format!("{}: [{section}.{key}] is a table of attributes", path.display()))?;
+                        let table = value.as_table().ok_or_else(|| format!("{file}: [{section}.{key}] is a table of attributes"))?;
                         if section == "defaults" && !crate::check::ELEMENTS.contains(&key.as_str()) {
-                            return Err(format!("{}: [defaults.{key}]: no element `{key}` (elements: {})", path.display(), crate::check::ELEMENTS.join(", ")));
+                            return Err(format!("{file}: [defaults.{key}]: no element `{key}` (elements: {})", crate::check::ELEMENTS.join(", ")));
                         }
                         if section == "look" && syn::parse_str::<syn::Ident>(key).is_err() {
-                            return Err(format!("{}: [look.{key}]: a look's name is a Rust-style name", path.display()));
+                            return Err(format!("{file}: [look.{key}]: a look's name is a Rust-style name"));
                         }
                         let mut attributes = Attributes::new();
                         for (attribute, value) in table {
+                            // A palette color (checked once the roles are all read).
                             let ok = match value {
-                                toml::Value::String(name) => syn::parse_str::<syn::Ident>(name).is_ok(),
+                                toml::Value::String(name) => syn::parse_str::<syn::Ident>(name).is_ok() || name.contains(['.', '@']),
                                 toml::Value::Integer(_) | toml::Value::Float(_) | toml::Value::Boolean(_) => true,
                                 _ => false,
                             };
                             if !ok || attribute == "id" || attribute == "look" {
-                                return Err(format!("{}: [{section}.{key}] {attribute} = {value}: an attribute (not id or look) and a theme name (\"card\"), a number or true/false", path.display()));
+                                return Err(format!("{file}: [{section}.{key}] {attribute} = {value}: an attribute (not id or look) and a theme name (\"surface\", \"purple.700\"), a number or true/false"));
                             }
                             attributes.insert(attribute.clone(), value.clone());
                         }
                         if section == "defaults" { &mut theme.defaults } else { &mut theme.looks }.insert(key.clone(), attributes);
                     }
-                    other => return Err(format!("{}: unknown section [{other}] (spacing, radius, colors, text, field, defaults, look)", path.display())),
+                    other => return Err(format!("{file}: unknown section [{other}] (spacing, radius, palette, colors, text, defaults, look, platform)")),
                 }
             }
         }
+        theme.palette = palette;
+        for (role, on) in &theme.on {
+            if !theme.colors.contains_key(on) {
+                let roles: Vec<String> = theme.colors.keys().cloned().collect();
+                return Err(format!("{file}: colors.{role}.on = \"{on}\": `on` names a role in [colors]{}", crate::check::hint(&roles)));
+            }
+        }
+        // A look's or a default's palette name becomes a color of its own, for that look only.
+        let mut private = Vec::new();
+        for (section, attributes) in theme.defaults.iter_mut().map(|(k, a)| (format!("defaults.{k}"), a)).chain(theme.looks.iter_mut().map(|(k, a)| (format!("look.{k}"), a))) {
+            for (attribute, value) in attributes.iter_mut() {
+                let toml::Value::String(name) = value else { continue };
+                if theme.colors.contains_key(name.as_str()) {
+                    continue;
+                }
+                let is_palette = theme.palette.contains_key(name.split('@').next().unwrap_or_default());
+                if !is_palette && !name.contains(['.', '@']) {
+                    continue;
+                }
+                let palette = &theme.palette;
+                let Some(argb) = resolve_in(palette, name).filter(|_| !name.starts_with('#')) else {
+                    return Err(format!("{file}: [{section}] {attribute} = \"{name}\": not a [palette] color (\"white\", \"purple.700\", \"white@75%\"){}", palette_hint(palette)));
+                };
+                let token = private_name(name);
+                private.push((token.clone(), argb));
+                *value = toml::Value::String(token);
+            }
+        }
+        for (token, argb) in private {
+            theme.colors.insert(token.clone(), (argb, argb));
+            theme.private.insert(token);
+        }
+        theme.dynamic_color = dynamic_color.unwrap_or(theme.colors.is_empty());
         Ok(theme)
     }
 
@@ -166,6 +307,79 @@ impl Theme {
     pub fn lengths(&self) -> Vec<String> {
         self.spacing.keys().chain(self.radius.keys()).cloned().collect()
     }
+
+    /// The colors a view can name: the roles.
+    pub fn roles(&self) -> Vec<String> {
+        self.colors.keys().filter(|c| !self.private.contains(*c)).cloned().collect()
+    }
+
+    /// The role for content on `fill`: its `on`, else the role `on_<fill>`, else `text` on the
+    /// background and surface roles. None: content keeps the color it had (a fill like `clear`).
+    pub fn on(&self, fill: &str) -> Option<String> {
+        if let Some(on) = self.on.get(fill) {
+            return Some(on.clone());
+        }
+        let named = format!("on_{fill}");
+        if self.colors.contains_key(&named) {
+            return Some(named);
+        }
+        (matches!(fill, "background" | "surface") && self.colors.contains_key("text")).then(|| "text".to_string())
+    }
+
+    /// The palette entry a view wrote by mistake (`white`, or `purple_700` for `purple.700`).
+    pub fn palette_name(&self, written: &str) -> Option<String> {
+        if self.palette.contains_key(written) {
+            return Some(written.to_string());
+        }
+        let (family, shade) = written.rsplit_once('_')?;
+        let dotted = format!("{family}.{shade}");
+        self.palette.contains_key(&dotted).then_some(dotted)
+    }
+
+    /// The roles that are this color (in light mode or dark).
+    pub fn roles_of(&self, argb: u32) -> Vec<String> {
+        self.colors.iter().filter(|(name, (light, dark))| !self.private.contains(*name) && (*light == argb || *dark == argb)).map(|(name, _)| name.clone()).collect()
+    }
+}
+
+fn resolve_in(palette: &BTreeMap<String, u32>, written: &str) -> Option<u32> {
+    let (name, alpha) = match written.split_once('@') {
+        Some((name, alpha)) => {
+            let percent: f64 = alpha.strip_suffix('%')?.trim().parse().ok()?;
+            if !(0.0..=100.0).contains(&percent) {
+                return None;
+            }
+            (name.trim(), Some(percent))
+        }
+        None => (written, None),
+    };
+    let argb = if name.starts_with('#') { parse_color(name)? } else { *palette.get(name)? };
+    Some(match alpha {
+        // Of the color's own alpha: "white@75%" is 0xBF on white's 0xFF.
+        Some(percent) => {
+            let a = ((argb >> 24) as f64 * percent / 100.0).round() as u32;
+            (a << 24) | (argb & 0x00FF_FFFF)
+        }
+        None => argb,
+    })
+}
+
+/// The color a look's `"purple.300@20%"` becomes: `palette_purple_300_a20`.
+fn private_name(written: &str) -> String {
+    let mut name = String::from("palette_");
+    for c in written.chars() {
+        match c {
+            '@' => name.push_str("_a"),
+            '%' => {}
+            c if c.is_ascii_alphanumeric() => name.push(c.to_ascii_lowercase()),
+            _ => name.push('_'),
+        }
+    }
+    name
+}
+
+fn palette_hint(palette: &BTreeMap<String, u32>) -> String {
+    if palette.is_empty() { String::new() } else { format!(" (palette: {})", palette.keys().cloned().collect::<Vec<_>>().join(", ")) }
 }
 
 fn parse_color(hex: &str) -> Option<u32> {
@@ -196,6 +410,30 @@ fn swift_weight(weight: Weight) -> &'static str {
     }
 }
 
+/// The Material color-scheme roles the theme sets, each with the app's role it comes from.
+fn material_colors(theme: &Theme) -> Vec<(&'static str, String)> {
+    let mut out = Vec::new();
+    for (role, _, material) in COLOR_ROLES {
+        // Content colors follow the fill's `on` where it names one.
+        let source = match *role {
+            "on_primary" => theme.on.get("primary").cloned().or_else(|| theme.colors.contains_key("on_primary").then(|| "on_primary".into())),
+            "on_error" => theme.on.get("error").cloned().or_else(|| theme.colors.contains_key("on_error").then(|| "on_error".into())),
+            role => theme.colors.contains_key(role).then(|| role.to_string()),
+        };
+        let Some(source) = source else { continue };
+        for slot in *material {
+            // onSurface and onBackground: what's on each (its `on`), `text` otherwise.
+            let source = match *slot {
+                "onSurface" => theme.on.get("surface").cloned().unwrap_or_else(|| source.clone()),
+                "onBackground" => theme.on.get("background").cloned().unwrap_or_else(|| source.clone()),
+                _ => source.clone(),
+            };
+            out.push((*slot, source));
+        }
+    }
+    out
+}
+
 /// `Tokens` for Compose, in the app's package.
 pub fn emit_kotlin(theme: &Theme, package: &str) -> String {
     let mut code = Code::default();
@@ -206,6 +444,8 @@ pub fn emit_kotlin(theme: &Theme, package: &str) -> String {
     code.line("");
     for import in [
         "androidx.compose.foundation.isSystemInDarkTheme",
+        "androidx.compose.material3.ColorScheme",
+        "androidx.compose.material3.Typography",
         "androidx.compose.runtime.Composable",
         "androidx.compose.ui.graphics.Color",
         "androidx.compose.ui.text.PlatformTextStyle",
@@ -242,10 +482,70 @@ pub fn emit_kotlin(theme: &Theme, package: &str) -> String {
             if token.font_padding {
                 args.push("platformStyle = PlatformTextStyle(includeFontPadding = true)".into());
             }
-            code.line(format!("val {} = TextStyle({})", camel(name), args.join(", ")));
+            match token.max_scale {
+                // The cap reads the font scale, so the style is read in a composable.
+                Some(max) => code.line(format!(
+                    "val {}: TextStyle @Composable get() = dev.twinui.runtime.cappedTextStyle(TextStyle({}), {}f)",
+                    camel(name),
+                    args.join(", "),
+                    crate::text::num(max)
+                )),
+                None => code.line(format!("val {} = TextStyle({})", camel(name), args.join(", "))),
+            }
+        }
+        code.line("");
+        code.line("/** Material You's wallpaper colors under the theme's ([platform] dynamic_color). */");
+        code.line(format!("const val DYNAMIC_COLOR = {}", theme.dynamic_color));
+        code.line("");
+        code.line("/** The theme's roles as Material's color scheme, over [base] (Material's own, or the wallpaper's). */");
+        code.line("@Composable");
+        let colors = material_colors(theme);
+        if colors.is_empty() {
+            code.line("fun colorScheme(base: ColorScheme): ColorScheme = base");
+        } else {
+            code.line("fun colorScheme(base: ColorScheme): ColorScheme = base.copy(");
+            code.indent(|code| {
+                for (slot, role) in &colors {
+                    code.line(format!("{slot} = {},", camel(role)));
+                }
+            });
+            code.line(")");
+        }
+        code.line("");
+        code.line("/** The theme's type roles as Material's typography, over [base]. */");
+        code.line("@Composable");
+        let styles: Vec<(&str, &str)> = TEXT_ROLES.iter().filter(|(role, _, _)| theme.text.contains_key(*role)).flat_map(|(role, _, slots)| slots.iter().map(move |slot| (*slot, *role))).collect();
+        if styles.is_empty() {
+            code.line("fun typography(base: Typography): Typography = base");
+        } else {
+            code.line("fun typography(base: Typography): Typography = base.copy(");
+            code.indent(|code| {
+                for (slot, role) in &styles {
+                    code.line(format!("{slot} = {},", camel(role)));
+                }
+            });
+            code.line(")");
         }
     });
     code.finish()
+}
+
+/// The UIKit text style a theme style scales with: the one nearest its size at the default
+/// text size.
+fn relative_to(size: f64) -> &'static str {
+    const STYLES: [(&str, f64); 10] = [
+        ("largeTitle", 34.0),
+        ("title1", 28.0),
+        ("title2", 22.0),
+        ("title3", 20.0),
+        ("body", 17.0),
+        ("callout", 16.0),
+        ("subheadline", 15.0),
+        ("footnote", 13.0),
+        ("caption1", 12.0),
+        ("caption2", 11.0),
+    ];
+    STYLES.iter().min_by(|a, b| (a.1 - size).abs().total_cmp(&(b.1 - size).abs())).map_or("body", |s| s.0)
 }
 
 /// `Tokens` for SwiftUI.
@@ -256,17 +556,32 @@ pub fn emit_swift(theme: &Theme) -> String {
     code.line("import SwiftUI");
     code.line("import UIKit");
     code.line("");
-    code.line("/// The app's theme.toml: colors follow the system's light or dark mode.");
+    code.line("/// The app's theme.toml: colors follow the system's light or dark mode; text styles follow");
+    code.line("/// Dynamic Type (each relative to the UIKit style nearest its size), up to their max_scale.");
     code.block("enum Tokens", "", |code| {
         for (name, (light, dark)) in &theme.colors {
             code.line(format!("static let {} = Color(UIColor {{ $0.userInterfaceStyle == .dark ? {} : {} }})", camel(name), ui_color(*dark), ui_color(*light)));
         }
         for (name, token) in &theme.text {
-            let weight = token.weight.map_or(String::new(), |w| format!(", weight: .{}", swift_weight(w)));
-            code.line(format!("static let {} = Font.system(size: {}{weight})", camel(name), crate::text::num(token.size)));
-            // A Font can't carry letter spacing; Text applies it with .tracking.
-            code.line(format!("static let {}Tracking: CGFloat = {}", camel(name), crate::text::num(token.tracking.unwrap_or(0.0))));
+            let line = token.line.map_or("nil".into(), crate::text::num);
+            let weight = swift_weight(token.weight.unwrap_or(Weight::Regular));
+            let tracking = crate::text::num(token.tracking.unwrap_or(0.0));
+            let max = token.max_scale.map_or("nil".into(), crate::text::num);
+            code.line(format!(
+                "static let {} = TwinFont(size: {}, line: {line}, weight: .{weight}, tracking: {tracking}, relativeTo: .{}, maxScale: {max})",
+                camel(name),
+                crate::text::num(token.size),
+                relative_to(token.size)
+            ));
         }
+        // A type, so no role's name (lower camel case) can clash with it.
+        code.block("enum Platform", "", |code| {
+            code.line("/// The accent: native controls, alerts and links wear the theme's primary.");
+            match theme.colors.contains_key("primary") {
+                true => code.line("static let tint: Color? = Tokens.primary"),
+                false => code.line("static let tint: Color? = nil"),
+            }
+        });
     });
     code.finish()
 }

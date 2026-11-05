@@ -293,9 +293,8 @@ struct GalleryScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Text")
-                    .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
-                    .tracking(Tokens.labelTracking)
+                    .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 Text("Literal")
                     .font(.title.bold())
@@ -319,22 +318,19 @@ struct GalleryScreen: View {
                     .italic()
                     .strikethrough()
                 Text(String(store.count))
-                    .font(Tokens.label)
-                    .tracking(Tokens.labelTracking)
+                    .twinFont(Tokens.label)
                 Text(String(store.ratio))
                 Text(store.summary)
                 if !store.scrolled {
                     Text("Scroll for more")
-                        .font(Tokens.label)
                         .foregroundStyle(Tokens.muted)
-                        .tracking(Tokens.labelTracking)
+                        .twinFont(Tokens.label)
                         .textCase(.uppercase)
                         .lineLimit(2)
                 }
                 Text("Rows, stacks and flows")
-                    .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
-                    .tracking(Tokens.labelTracking)
+                    .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 HStack(spacing: 8) {
                     Text("Fills the row")
@@ -411,9 +407,8 @@ struct GalleryScreen: View {
                 }
                     .accessibilityIdentifier("gallery-flow")
                 Text("Cards")
-                    .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
-                    .tracking(Tokens.labelTracking)
+                    .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Card")
@@ -440,7 +435,7 @@ struct GalleryScreen: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("gallery-card")
                 HStack(spacing: 8) {
-                    VStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .center, spacing: 0) {
                         Image(systemName: "camera.fill")
                             .font(.system(size: 24))
                             .foregroundStyle(Tokens.muted)
@@ -451,19 +446,19 @@ struct GalleryScreen: View {
                         .background {
                             ZStack(alignment: .leading) {
                                 RoundedRectangle(cornerRadius: 32).fill(Color(.secondarySystemBackground))
-                                GeometryReader { g in Color.accentColor.frame(width: g.size.width * min(max(store.progress, 0), 1)) }
+                                GeometryReader { g in Tokens.primary.frame(width: g.size.width * min(max(store.progress, 0), 1)) }
                             }
                                 .clipShape(RoundedRectangle(cornerRadius: 32))
                         }
                         .overlay(RoundedRectangle(cornerRadius: 32).strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 1, dash: [6, 6])))
-                    VStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .center, spacing: 0) {
                         Text("Fixed width")
                     }
                         .padding(16)
                         .frame(width: 100, height: nil)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) {
                         Text("Rigid")
                     }
                         .padding(16)
@@ -471,9 +466,8 @@ struct GalleryScreen: View {
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
                 }
                 Text("Inputs")
-                    .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
-                    .tracking(Tokens.labelTracking)
+                    .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 TextField("Plain", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }))
                     .textFieldStyle(.roundedBorder)
@@ -482,7 +476,7 @@ struct GalleryScreen: View {
                     .accessibilityIdentifier("gallery-plain-field")
                 TextField("", text: Binding(get: { store.formEmail }, set: { store.model.setFormEmail(value: $0) }), prompt: Text(translated("gallery:email")).foregroundStyle(Tokens.muted))
                     .textFieldStyle(.plain)
-                    .font(Tokens.field)
+                    .twinFont(Tokens.field)
                     .foregroundStyle(Tokens.accent)
                     .textInputAutocapitalization(.words)
                     .keyboardType(.emailAddress)
@@ -509,7 +503,7 @@ struct GalleryScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
                 TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text("Area"), axis: .vertical)
                     .textFieldStyle(.plain)
-                    .font(Tokens.field)
+                    .twinFont(Tokens.field)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .frame(minHeight: 120, alignment: .topLeading)
@@ -560,9 +554,8 @@ struct GalleryScreen: View {
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Close")
                 Text("Pictures")
-                    .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
-                    .tracking(Tokens.labelTracking)
+                    .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 HStack(spacing: 8) {
                     Image(systemName: "info.circle.fill")
@@ -622,31 +615,29 @@ struct GalleryScreen: View {
                     .accessibilityIdentifier("gallery-progress")
                 RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
                     .frame(maxWidth: .infinity).frame(height: 6)
-                    .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Color.accentColor).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
+                    .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.primary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
                 GalleryBadge(value: store.ratio, caption: store.summary, on: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }), tap: { store.model.show() }, words: "Badge", size: 24)
                     .accessibilityIdentifier("gallery-native")
                 Rectangle().fill(Color(.separator)).frame(height: 1)
                 Color.clear.frame(height: 16)
                     .accessibilityIdentifier("gallery-gap")
                 Text("Expressions and looks")
-                    .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
-                    .tracking(Tokens.labelTracking)
+                    .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 if store.exprTilesIsEmptyCount {
                     Text("Has tiles")
-                        .font(Tokens.label)
                         .foregroundStyle(Tokens.muted)
-                        .tracking(Tokens.labelTracking)
+                        .twinFont(Tokens.label)
                 }
                 Text(store.exprFormatOfCountTilesLen)
                     .accessibilityIdentifier(store.exprFormatGalleryCountWordsLen)
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(store.exprNameToUppercase)
                 }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
+                    .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.paletteViolet300A20))
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, lineWidth: 1))
                     .opacity(store.exprRatio ? 0.5 : 1)
                     .opacity(store.exprStrict ? 1 : 0.5)
@@ -657,9 +648,8 @@ struct GalleryScreen: View {
                     .accessibilityLabel("Looked")
                     .accessibilityAddTraits(.isButton)
                 Text("Rows of records")
-                    .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
-                    .tracking(Tokens.labelTracking)
+                    .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 if store.hasTiles {
                     TwinReorderable(items: store.tiles, onMove: { from, to in store.model.moved(from: UInt32(from), to: UInt32(to)) }) { index, tile in
@@ -700,9 +690,8 @@ struct GalleryScreen: View {
                     Text((store.exprWordLen.indices.contains(twinRow) ? store.exprWordLen[twinRow] : ""))
                 }
                 Text("Loading")
-                    .font(Tokens.label)
                     .foregroundStyle(Tokens.muted)
-                    .tracking(Tokens.labelTracking)
+                    .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 Button("Load") {
                     store.model.load()

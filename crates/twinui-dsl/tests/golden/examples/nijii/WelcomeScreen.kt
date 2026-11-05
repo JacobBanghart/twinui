@@ -192,7 +192,7 @@ fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeSt
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-get-started").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.getStarted() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-get-started").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.getStarted() }.padding(horizontal = 0.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -223,7 +223,7 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).border(1.dp, Tokens.featureBg, RoundedCornerShape(12.dp)).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -232,13 +232,14 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).padding(0.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = "⏱️",
                         style = Tokens.emoji,
+                        color = Tokens.text,
                     )
                 }
                 Column(
@@ -259,7 +260,7 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).border(1.dp, Tokens.featureBg, RoundedCornerShape(12.dp)).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -268,13 +269,14 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).padding(0.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = "📋",
                         style = Tokens.emoji,
+                        color = Tokens.text,
                     )
                 }
                 Column(
@@ -295,7 +297,7 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).border(1.dp, Tokens.featureBg, RoundedCornerShape(12.dp)).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -304,13 +306,14 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).padding(0.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = "🔒",
                         style = Tokens.emoji,
+                        color = Tokens.text,
                     )
                 }
                 Column(
@@ -350,6 +353,7 @@ private fun RowScope.WelcomePart2(store: WelcomeStore) {
                 Text(
                     text = "☀️",
                     style = Tokens.emojiSmall,
+                    color = Tokens.text,
                 )
                 Text(
                     text = translated("onboarding:welcome.themeOptions.light"),
@@ -361,7 +365,7 @@ private fun RowScope.WelcomePart2(store: WelcomeStore) {
         }
     } else {
         Column(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).border(2.dp, Tokens.clear, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -372,6 +376,7 @@ private fun RowScope.WelcomePart2(store: WelcomeStore) {
                 Text(
                     text = "☀️",
                     style = Tokens.emojiSmall,
+                    color = Tokens.text,
                 )
                 Text(
                     text = translated("onboarding:welcome.themeOptions.light"),
@@ -401,6 +406,7 @@ private fun RowScope.WelcomePart3(store: WelcomeStore) {
                 Text(
                     text = "🌙",
                     style = Tokens.emojiSmall,
+                    color = Tokens.text,
                 )
                 Text(
                     text = translated("onboarding:welcome.themeOptions.dark"),
@@ -412,7 +418,7 @@ private fun RowScope.WelcomePart3(store: WelcomeStore) {
         }
     } else {
         Column(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).border(2.dp, Tokens.clear, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -423,6 +429,7 @@ private fun RowScope.WelcomePart3(store: WelcomeStore) {
                 Text(
                     text = "🌙",
                     style = Tokens.emojiSmall,
+                    color = Tokens.text,
                 )
                 Text(
                     text = translated("onboarding:welcome.themeOptions.dark"),
@@ -452,6 +459,7 @@ private fun RowScope.WelcomePart4(store: WelcomeStore) {
                 Text(
                     text = "📱",
                     style = Tokens.emojiSmall,
+                    color = Tokens.text,
                 )
                 Text(
                     text = translated("onboarding:welcome.themeOptions.auto"),
@@ -463,7 +471,7 @@ private fun RowScope.WelcomePart4(store: WelcomeStore) {
         }
     } else {
         Column(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).border(2.dp, Tokens.clear, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -474,6 +482,7 @@ private fun RowScope.WelcomePart4(store: WelcomeStore) {
                 Text(
                     text = "📱",
                     style = Tokens.emojiSmall,
+                    color = Tokens.text,
                 )
                 Text(
                     text = translated("onboarding:welcome.themeOptions.auto"),

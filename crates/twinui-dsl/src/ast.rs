@@ -271,6 +271,11 @@ impl Parse for Value {
             let lit: syn::LitBool = input.parse()?;
             return Ok(Value::Ident(Ident::new(if lit.value { "true" } else { "false" }, lit.span)));
         }
+        // `[tile, warning]`: several names (`look:` takes them), as a Rust array.
+        if input.peek(token::Bracket) {
+            let array: syn::ExprArray = input.parse()?;
+            return Ok(Value::Expr(Box::new(syn::Expr::Array(array))));
+        }
         let ident: Ident = input.parse()?;
         if ident == "t" && input.peek(token::Paren) {
             let fork = input.fork();

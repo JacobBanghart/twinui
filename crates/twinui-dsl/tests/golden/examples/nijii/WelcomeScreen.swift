@@ -70,34 +70,28 @@ struct WelcomeScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 if !store.scrolled {
                     Text(translated("onboarding:welcome.scrollHint"))
-                        .font(Tokens.caption)
                         .foregroundStyle(Tokens.textDisabled)
-                        .fontWeight(.semibold)
-                        .tracking(1)
+                        .twinFont(Tokens.caption, weight: .semibold, tracking: 1)
                         .textCase(.uppercase)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 }
                 VStack(alignment: .center, spacing: 0) {
                     Text(translated("onboarding:welcome.getStarted"))
-                        .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.onPrimary)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyLargeTracking)
+                        .twinFont(Tokens.bodyLarge, weight: .semibold)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.getStarted() }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("onboarding-get-started")
                 Text(translated("onboarding:welcome.privacy"))
-                    .font(Tokens.caption)
                     .foregroundStyle(Tokens.textDisabled)
-                    .tracking(Tokens.captionTracking)
+                    .twinFont(Tokens.caption)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
@@ -121,24 +115,21 @@ private struct WelcomePart1: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 16) {
-                    VStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .center, spacing: 0) {
                         Text("⏱️")
-                            .font(Tokens.emoji)
-                            .tracking(Tokens.emojiTracking)
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.emoji)
                     }
                         .padding(0)
                         .frame(width: 44, height: 44)
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(translated("onboarding:welcome.features.timer.title"))
-                            .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
+                            .twinFont(Tokens.bodyBold)
                         Text(translated("onboarding:welcome.features.timer.description"))
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -146,27 +137,23 @@ private struct WelcomePart1: View {
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.featureBg, lineWidth: 1))
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 16) {
-                    VStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .center, spacing: 0) {
                         Text("📋")
-                            .font(Tokens.emoji)
-                            .tracking(Tokens.emojiTracking)
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.emoji)
                     }
                         .padding(0)
                         .frame(width: 44, height: 44)
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(translated("onboarding:welcome.features.readout.title"))
-                            .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
+                            .twinFont(Tokens.bodyBold)
                         Text(translated("onboarding:welcome.features.readout.description"))
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -174,27 +161,23 @@ private struct WelcomePart1: View {
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.featureBg, lineWidth: 1))
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 16) {
-                    VStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .center, spacing: 0) {
                         Text("🔒")
-                            .font(Tokens.emoji)
-                            .tracking(Tokens.emojiTracking)
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.emoji)
                     }
                         .padding(0)
                         .frame(width: 44, height: 44)
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(translated("onboarding:welcome.features.privacy.title"))
-                            .font(Tokens.bodyBold)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.bodyBoldTracking)
+                            .twinFont(Tokens.bodyBold)
                         Text(translated("onboarding:welcome.features.privacy.description"))
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -202,7 +185,6 @@ private struct WelcomePart1: View {
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.featureBg, lineWidth: 1))
         }
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -217,13 +199,11 @@ private struct WelcomePart2: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("☀️")
-                        .font(Tokens.emojiSmall)
-                        .tracking(Tokens.emojiSmallTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emojiSmall)
                     Text(translated("onboarding:welcome.themeOptions.light"))
-                        .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.tint)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyLargeTracking)
+                        .twinFont(Tokens.bodyLarge, weight: .semibold)
                 }
                     .frame(maxWidth: .infinity)
             }
@@ -240,20 +220,17 @@ private struct WelcomePart2: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("☀️")
-                        .font(Tokens.emojiSmall)
-                        .tracking(Tokens.emojiSmallTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emojiSmall)
                     Text(translated("onboarding:welcome.themeOptions.light"))
-                        .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.textSecondary)
-                        .fontWeight(.medium)
-                        .tracking(Tokens.bodyLargeTracking)
+                        .twinFont(Tokens.bodyLarge, weight: .medium)
                 }
                     .frame(maxWidth: .infinity)
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.clear, lineWidth: 2))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseLight() }
                 .accessibilityElement(children: .combine)
@@ -272,13 +249,11 @@ private struct WelcomePart3: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("🌙")
-                        .font(Tokens.emojiSmall)
-                        .tracking(Tokens.emojiSmallTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emojiSmall)
                     Text(translated("onboarding:welcome.themeOptions.dark"))
-                        .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.tint)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyLargeTracking)
+                        .twinFont(Tokens.bodyLarge, weight: .semibold)
                 }
                     .frame(maxWidth: .infinity)
             }
@@ -295,20 +270,17 @@ private struct WelcomePart3: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("🌙")
-                        .font(Tokens.emojiSmall)
-                        .tracking(Tokens.emojiSmallTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emojiSmall)
                     Text(translated("onboarding:welcome.themeOptions.dark"))
-                        .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.textSecondary)
-                        .fontWeight(.medium)
-                        .tracking(Tokens.bodyLargeTracking)
+                        .twinFont(Tokens.bodyLarge, weight: .medium)
                 }
                     .frame(maxWidth: .infinity)
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.clear, lineWidth: 2))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseDark() }
                 .accessibilityElement(children: .combine)
@@ -327,13 +299,11 @@ private struct WelcomePart4: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("📱")
-                        .font(Tokens.emojiSmall)
-                        .tracking(Tokens.emojiSmallTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emojiSmall)
                     Text(translated("onboarding:welcome.themeOptions.auto"))
-                        .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.tint)
-                        .fontWeight(.semibold)
-                        .tracking(Tokens.bodyLargeTracking)
+                        .twinFont(Tokens.bodyLarge, weight: .semibold)
                 }
                     .frame(maxWidth: .infinity)
             }
@@ -350,20 +320,17 @@ private struct WelcomePart4: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("📱")
-                        .font(Tokens.emojiSmall)
-                        .tracking(Tokens.emojiSmallTracking)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.emojiSmall)
                     Text(translated("onboarding:welcome.themeOptions.auto"))
-                        .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.textSecondary)
-                        .fontWeight(.medium)
-                        .tracking(Tokens.bodyLargeTracking)
+                        .twinFont(Tokens.bodyLarge, weight: .medium)
                 }
                     .frame(maxWidth: .infinity)
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.clear, lineWidth: 2))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseSystem() }
                 .accessibilityElement(children: .combine)
@@ -390,16 +357,14 @@ private struct WelcomePart5: View {
                         .accessibilityHidden(true)
                     Color.clear.frame(height: 24)
                     Text(translated("onboarding:welcome.title"))
-                        .font(Tokens.welcomeTitle)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.welcomeTitleTracking)
+                        .twinFont(Tokens.welcomeTitle)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                     Color.clear.frame(height: 16)
                     Text(translated("onboarding:welcome.description"))
-                        .font(Tokens.bodyLarge)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyLargeTracking)
+                        .twinFont(Tokens.bodyLarge)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 }
@@ -408,10 +373,8 @@ private struct WelcomePart5: View {
                 WelcomePart1(store: store)
                 Color.clear.frame(height: 32)
                 Text(translated("onboarding:welcome.themeLabel"))
-                    .font(Tokens.caption)
                     .foregroundStyle(Tokens.textDisabled)
-                    .fontWeight(.semibold)
-                    .tracking(1)
+                    .twinFont(Tokens.caption, weight: .semibold, tracking: 1)
                     .textCase(.uppercase)
                 Color.clear.frame(height: 12)
                 HStack(spacing: 12) {

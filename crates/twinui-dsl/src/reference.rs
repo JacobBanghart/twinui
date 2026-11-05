@@ -13,10 +13,10 @@ pub const ELEMENTS: &[(&str, &str, &str)] = &[
     ("Stack", "Children layered on each other, each at its natural size (SwiftUI `ZStack`, Compose `Box`).", ""),
     ("Flow", "Children in rows that wrap (chips), each at its natural size.", ""),
     ("Scroll", "A vertically scrolling column.", ""),
-    ("Card", "A rounded, bordered column; with `action:`, tappable and read as one element.", ""),
+    ("Card", "A rounded column on the theme's surface, edged unless it names its own fill; with `action:`, tappable and read as one element.", ""),
     ("Modal", "The app's own dialog: its children over a dimmed screen while `shown:` is true.", ""),
     ("Text", "Words: a literal, `t(\"ns:key\", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).", "the text"),
-    ("TextField", "An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [field]).", "the String field it edits"),
+    ("TextField", "An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [defaults.TextField]).", "the String field it edits"),
     ("Button", "The platform's button.", "the title"),
     ("Toggle", "A switch bound to a bool field.", "the title"),
     ("List", "A lazy list of rows over a Vec field; `|item, index|` names the row; an optional `header(spacing) { … }` scrolls with it.", "the Vec field"),
@@ -38,7 +38,7 @@ pub const ATTRIBUTES: &[(&str, &str, &str, &str)] = &[
     ("Column", "spacing", "", "The gap between children. Default 8."),
     ("Column", "padding", "", "Space inside, all round. Default 0."),
     ("Column", "align", "", "`center`: children centered across (horizontally). Default start."),
-    ("Column", "background", "", "A color behind it and its padding."),
+    ("Column", "background", "", "A color behind it and its padding; Text and Icons inside that name no color get its `on` role."),
     ("Row", "spacing", "", "The gap between children. Default 8."),
     ("Row", "align", "", "Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.)"),
     ("Row", "justify", "", "Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills)."),
@@ -50,18 +50,18 @@ pub const ATTRIBUTES: &[(&str, &str, &str, &str)] = &[
     ("Scroll", "padding_x", "", "Horizontal padding, where it differs from `padding`."),
     ("Scroll", "padding_y", "", "Vertical padding, where it differs from `padding`."),
     ("Scroll", "align", "", "`center`: children centered across. Default start."),
-    ("Scroll", "background", "", "A color behind it."),
+    ("Scroll", "background", "", "A color behind it; Text and Icons inside that name no color get its `on` role."),
     ("Scroll", "scrolled", "a bool field", "Set true while the content is scrolled past its top (by more than 10 points)."),
-    ("Card", "spacing", "", "The gap between children. Default 8."),
+    ("Card", "spacing", "", "The gap between children. Default 0."),
     ("Card", "padding", "", "Space inside, all round. Default 16."),
     ("Card", "radius", "", "Corner radius. Default 12; `round` (9999) for a circle or pill."),
     ("Card", "action", "an action", "Tapping calls it; the card is read as one element."),
-    ("Card", "background", "", "Fill color. The platform's surface without it."),
-    ("Card", "border", "", "Border color. The platform's outline without it."),
-    ("Card", "border_width", "", "Border width in points. Default 1."),
+    ("Card", "background", "", "Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one), edged."),
+    ("Card", "border", "", "Edge color. Without it, the theme's `border` (the platform's outline) on a Card that names no fill, and no edge on one that does."),
+    ("Card", "border_width", "", "Edge width in points. Default 1 where there's an edge; giving it gives one."),
     ("Card", "border_style", "", "`dashed`: 6-point dashes, 6 apart."),
     ("Card", "progress", "an f64 field or method", "That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content."),
-    ("Card", "progress_color", "", "The `progress:` fill."),
+    ("Card", "progress_color", "", "The `progress:` fill. Default the theme's `primary`."),
     ("Card", "shadow", "", "Elevation in points."),
     ("Card", "rigid", "", "Its natural size in a Row, instead of a share of the width."),
     ("Card", "align", "", "`center`: children centered across. Default start."),
@@ -81,8 +81,8 @@ pub const ATTRIBUTES: &[(&str, &str, &str, &str)] = &[
     ("Modal", "max_width", "", "The most the content takes."),
     ("Modal", "padding", "", "At least this much space on each side. Default 20."),
     ("Modal", "dismiss_outside", "true or false", "`false`: a tap outside does nothing. Default true."),
-    ("Text", "style", "title | headline | body | caption, or a theme.toml [text] style", "The type style. Default body."),
-    ("Text", "color", "", "Its color. The platform's text color without it."),
+    ("Text", "style", "title | headline | body | caption, or a theme.toml [text] style", "The type style: the app's own of that name first. Default body (the theme's `body` when it has one)."),
+    ("Text", "color", "", "Its color. Without it, the `on` role of the fill it sits on, else the theme's `text` (a `caption` on no fill: `text_secondary`), else the platform's."),
     ("Text", "weight", "", "Overrides the style's weight."),
     ("Text", "upper", "", "Upper-cased."),
     ("Text", "lines", "", "At most this many lines, ending in an ellipsis."),
@@ -93,7 +93,7 @@ pub const ATTRIBUTES: &[(&str, &str, &str, &str)] = &[
     ("TextField", "placeholder", "", "Shown while empty."),
     ("TextField", "on_submit", "an action", "The keyboard's return calls it."),
     ("TextField", "style", "a theme.toml [text] style", "The text's style; makes it a styled field (the app's look, not the platform's)."),
-    ("TextField", "color", "", "The text's color (styled fields)."),
+    ("TextField", "color", "", "The text's color (styled fields). Default as a Text's."),
     ("TextField", "placeholder_color", "", "The placeholder's color (styled fields)."),
     ("TextField", "background", "", "Fill color; makes it a styled field."),
     ("TextField", "border", "", "Border color; makes it a styled field."),
@@ -128,12 +128,12 @@ pub const ATTRIBUTES: &[(&str, &str, &str, &str)] = &[
     ("Photo", "size", "", "Width and height. Default 48."),
     ("Photo", "shape", "", "Its clip. Default square."),
     ("Icon", "size", "", "Its size in points. Default 20."),
-    ("Icon", "color", "", "Its color. The platform's without it."),
+    ("Icon", "color", "", "Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's."),
     ("Icon", "decorative", "", "Hidden from screen readers (instead of a `label:`)."),
     ("Icon", "label", "", "What screen readers read."),
     ("Progress", "height", "", "The bar's height. Default 6."),
     ("Progress", "radius", "", "Corner radius. Default half the height."),
-    ("Progress", "color", "", "The filled part."),
+    ("Progress", "color", "", "The filled part. Default the theme's `primary`."),
     ("Progress", "track", "", "The unfilled part."),
     ("Spacer", "size", "", "A fixed gap; without it, the free space."),
     ("Divider", "color", "", "The rule's color. The platform's without it."),
@@ -176,6 +176,20 @@ pub fn gaps(vocabulary: &[Vocabulary]) -> (Vec<String>, Vec<String>) {
 /// The reference's words on Rust expressions in a view.
 const EXPRESSIONS: &str = "## Expressions\n\nWhere an element reads a bool (`if`, `shown:`, `enabled:`, `dimmed:`) or words (Text, `id:`), the view may write a Rust expression instead of a name: `if !contacts.is_empty()`, `Text(format!(\"{}/{}\", done, total))`, and in a row `if step.urgent && !step.checked`. The macro makes each a method of the state (`expr_contacts_is_empty`), so rustc checks it where it's written, and the native screen reads its value like a field's, again whenever an action changes it.\n\n- Name the state's fields bare (`contacts`: a Copy field by value, any other by reference), its methods as `self.method()`; call functions by name (`tr(…)`), and give anything else from outside the screen its path (`crate::x`).\n- A Text expression may be a String, &str, char, number, or an Option of one (None shows nothing). Rust formats it on both platforms: `1.0` shows `1`, where a bound f64 field shows `1.0`.\n- A row expression reads the row's item or index; it's computed for every row and read at the row's index. `if` and Text/`id:` take one in `for` and List rows; `shown:`, `enabled:` and `dimmed:` take expressions of the state only.\n- An expression that panics panics in the action that changed the state, and in the screen's first read.\n\n## Translations\n\nWhere an element takes words, `t(\"ns:key\")` shows the message `key` of the catalog's namespace `ns` (twinui.toml `[i18n]`) in the app's language. Arguments fill its `{{placeholders}}`: `t(\"common:nContacts\", count: contacts.len())`, `t(\"contacts:deleteModal.message\", name: contact.name)`. Each is a field, a getter, `item.field`, a literal, or a Rust expression; `count` picks the plural form and `context` the variant. With arguments it's a method of the state (`t_common_n_contacts`), like an expression. The compiler checks that the key is in the catalog's source language, that the arguments are its placeholders (less the `defaults`), and that a plural gets `count`. In Rust, `twinui::t!(\"ns:key\", name = value)` is the same, checked the same way.\n\n";
 
+/// The reference's theme.toml section: its sections, and the roles twinui knows.
+fn theme_section() -> String {
+    let mut out = String::from("## The theme\n\nAn app's theme.toml, next to its Cargo.toml: `[spacing]` and `[radius]` (lengths), `[palette]` (raw colors: `white = \"#FFFFFF\"`, `purple = { 700 = \"#785AB0\" }`), `[colors]` (roles: a palette name, one at an alpha, `\"white@75%\"`, or a hex; once or `{ light, dark }`; `on = \"role\"` names the color of content on it), `[text]` (`{ size, line, weight, tracking, font_padding, max_scale }`), `[defaults.Element]`, `[look.name]`, and `[platform] dynamic_color` (Android's wallpaper colors under the theme's; on only for a theme without colors).\n\nViews name roles, never the palette: a palette name in a view is an error that names the roles of that color. Looks and defaults may name the palette. Text styles scale with the user's text size on both platforms (iOS: Dynamic Type, relative to the UIKit style nearest the size), at most `max_scale` times.\n\nThe color roles twinui knows. Its elements read them where the view says nothing, and they become Material's color scheme (so its Button, Switch, fields and dialogs wear them) and iOS's tint:\n\n| role | read by | Material |\n|---|---|---|\n");
+    for (role, what, material) in crate::theme::COLOR_ROLES {
+        out.push_str(&format!("| `{role}` | {what} | {} |\n", material.join(", ")));
+    }
+    out.push_str("\nThe type roles: `style: title` and the rest name the app's style of that name, the platform's without one; they become Material's typography.\n\n| style | for | Material |\n|---|---|---|\n");
+    for (role, what, material) in crate::theme::TEXT_ROLES {
+        out.push_str(&format!("| `{role}` | {what} | {} |\n", material.join(", ")));
+    }
+    out.push('\n');
+    out
+}
+
 /// The view's own arguments, `view(on_enter: …, every_second: …) { … }`: (name, what it does).
 pub const HOOKS: &[(&str, &str)] = &[
     ("on_enter", "The screen comes to the top of the navigation stack: pushed, uncovered by a pop, or the first screen at launch. Not the app coming back to the foreground. Load what it shows here."),
@@ -193,7 +207,8 @@ pub fn markdown(vocabulary: &[Vocabulary]) -> String {
     let mut out = String::from(
         "<!-- Generated from the checker (crates/twinui-dsl/src/reference.rs); TWINUI_BLESS=1 cargo test -p twinui-dsl --test reference rewrites it. -->\n\n# The view language\n\n",
     );
-    out.push_str("Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` token. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`: attributes it gets unless it gives them); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.\n\n");
+    out.push_str("Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` role. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`, or several, `look: [tile, warning]`: attributes it gets unless it gives them, a later look's over an earlier's); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.\n\n");
+    out.push_str(&theme_section());
     out.push_str(EXPRESSIONS);
     out.push_str("## The view's arguments\n\n`view(on_enter: load, every_second: tick) { … }`: each takes a `fn(&mut self)` action. Per screen they come in order and in pairs (enter, start, resume … pause, stop, exit); rotation calls none. `on_appear` and `on_leave` are gone: the checker says which to use.\n\n| argument | when |\n|---|---|\n");
     for (name, what) in HOOKS {

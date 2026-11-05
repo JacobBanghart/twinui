@@ -79,7 +79,7 @@ struct ContactsScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 0) {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 22))
@@ -98,9 +98,8 @@ struct ContactsScreen: View {
                         .accessibilityIdentifier("contacts-back")
                     HStack(spacing: 0) {
                         Text("Contacts")
-                            .font(Tokens.title)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.titleTracking)
+                            .twinFont(Tokens.title)
                             .lineLimit(1)
                             .accessibilityIdentifier("contacts-title")
                     }
@@ -142,9 +141,8 @@ private struct ContactsPart1: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
                     Text("Add Contact")
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
                     .frame(maxWidth: .infinity)
@@ -165,9 +163,8 @@ private struct ContactsPart1: View {
                         .foregroundStyle(Tokens.tint)
                         .accessibilityHidden(true)
                     Text("Import")
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
                     .frame(maxWidth: .infinity)
@@ -198,22 +195,19 @@ private struct ContactsPart2: View {
                         HStack(spacing: 0) {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(contact.name)
-                                    .font(Tokens.bodyLarge)
                                     .foregroundStyle(Tokens.text)
-                                    .fontWeight(.semibold)
-                                    .tracking(Tokens.bodyLargeTracking)
+                                    .twinFont(Tokens.bodyLarge, weight: .semibold)
                                     .lineLimit(1)
                                     .accessibilityIdentifier(contact.nameId)
                                 Color.clear.frame(height: 4)
                                 Text(contact.detail)
-                                    .font(Tokens.caption)
                                     .foregroundStyle(Tokens.textSecondary)
-                                    .tracking(Tokens.captionTracking)
+                                    .twinFont(Tokens.caption)
                                     .lineLimit(1)
                             }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Color.clear.frame(width: 12)
-                            VStack(alignment: .center, spacing: 8) {
+                            VStack(alignment: .center, spacing: 0) {
                                 Image(systemName: "phone.fill")
                                     .font(.system(size: 16))
                                     .foregroundStyle(Tokens.onPrimary)
@@ -229,7 +223,7 @@ private struct ContactsPart2: View {
                                 .accessibilityAddTraits(.isButton)
                                 .accessibilityIdentifier(contact.callId)
                             Color.clear.frame(width: 8)
-                            VStack(alignment: .center, spacing: 8) {
+                            VStack(alignment: .center, spacing: 0) {
                                 Image(systemName: "pencil")
                                     .font(.system(size: 16))
                                     .foregroundStyle(Tokens.onPrimary)
@@ -254,16 +248,15 @@ private struct ContactsPart2: View {
                 }
                 if contact.alert {
                     HStack(spacing: 0) {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 0) {
                             HStack(spacing: 4) {
                                 Image(systemName: "checkmark.circle.fill")
                                     .font(.system(size: 11))
                                     .foregroundStyle(Tokens.primary)
                                     .accessibilityHidden(true)
                                 Text("IN ALERT CIRCLE")
-                                    .font(Tokens.badge)
                                     .foregroundStyle(Tokens.primary)
-                                    .tracking(Tokens.badgeTracking)
+                                    .twinFont(Tokens.badge)
                             }
                         }
                             .padding(.horizontal, 8).padding(.vertical, 3)
@@ -291,9 +284,8 @@ private struct ContactsPart3: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
                     Text("Add Contact")
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
                     .frame(maxWidth: .infinity)
@@ -314,9 +306,8 @@ private struct ContactsPart3: View {
                         .foregroundStyle(Tokens.tint)
                         .accessibilityHidden(true)
                     Text("Import")
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.text)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
                     .frame(maxWidth: .infinity)
@@ -342,7 +333,7 @@ private struct ContactsPart4: View {
         if store.empty {
             VStack(alignment: .center, spacing: 0) {
                 Color.clear.frame(height: 28)
-                VStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .center, spacing: 0) {
                     Image(systemName: "person.2.fill")
                         .font(.system(size: 40))
                         .foregroundStyle(Tokens.primary)
@@ -354,16 +345,14 @@ private struct ContactsPart4: View {
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 Color.clear.frame(height: 20)
                 Text("No Emergency Contacts")
-                    .font(Tokens.title)
                     .foregroundStyle(Tokens.text)
-                    .tracking(Tokens.titleTracking)
+                    .twinFont(Tokens.title)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                 Color.clear.frame(height: 12)
                 Text("Add people to call or text when they wander.")
-                    .font(Tokens.body)
                     .foregroundStyle(Tokens.textSecondary)
-                    .tracking(Tokens.bodyTracking)
+                    .twinFont(Tokens.body)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                 Color.clear.frame(height: 20)
@@ -373,14 +362,12 @@ private struct ContactsPart4: View {
                 .frame(maxWidth: .infinity, alignment: .center)
         } else {
             Text(store.count)
-                .font(Tokens.body)
                 .foregroundStyle(Tokens.textSecondary)
-                .tracking(Tokens.bodyTracking)
+                .twinFont(Tokens.body)
             Color.clear.frame(height: 2)
             Text("Press and hold any contact card to reorder emergency priority.")
-                .font(Tokens.caption)
                 .foregroundStyle(Tokens.textSecondary)
-                .tracking(Tokens.captionTracking)
+                .twinFont(Tokens.caption)
             Color.clear.frame(height: 2)
             ContactsPart2(store: store)
             Color.clear.frame(height: 18)
