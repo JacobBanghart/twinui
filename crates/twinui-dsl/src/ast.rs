@@ -412,6 +412,12 @@ fn substitute_tokens(tokens: proc_macro2::TokenStream, args: &[(String, Value)])
                     lit
                 }))),
                 Some(Value::Expr(expr)) => out.extend(quote!((#expr))),
+                // `chosen: role == "family"` given to `if chosen { a } else { b }`.
+                Some(Value::Equals(target, compared)) => match (&**target, &**compared) {
+                    (Value::Ident(name), Value::Str(lit)) => out.extend(quote!((#name == #lit))),
+                    (Value::Path(item, field), Value::Str(lit)) => out.extend(quote!((#item.#field == #lit))),
+                    _ => out.extend(tree.to_token_stream()),
+                },
                 _ => out.extend(tree.to_token_stream()),
             },
             TokenTree::Group(group) => {

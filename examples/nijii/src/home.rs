@@ -101,11 +101,6 @@ twinui::screen! {
             }
         }
 
-        /// The button read as one ("title, subtitle"), as nijii's.
-        fn button_label(&self) -> String {
-            format!("{}, {}", self.button_title(), self.button_subtitle())
-        }
-
         fn contacts_subtitle(&self) -> String {
             match self.contacts {
                 0 => t!("home:quickActions.contactsNone"),
@@ -155,8 +150,11 @@ twinui::screen! {
     }
 
     component EmergencyButton(fill) {
-        // The idle red sweeps across the active one as the search window runs out.
-        Card(action: open_emergency, id: "home-start-emergency", label: button_label, radius: radius_xl, background: fill, progress: sweep, progress_color: emergency_idle, shadow: 4, padding_x: xl, padding_y: lg) {
+        // The idle red sweeps across the active one as the search window runs out. Read as one
+        // ("title, subtitle"), as nijii's.
+        Card(action: open_emergency, id: "home-start-emergency", label: format!("{}, {}", self.button_title(), self.button_subtitle()),
+             radius: radius_xl, background: fill, progress: sweep, progress_color: emergency_idle, shadow: 4,
+             padding_x: xl, padding_y: lg) {
             Row(spacing: md) {
                 Card(look: on_primary_circle) {
                     Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
@@ -200,11 +198,7 @@ twinui::screen! {
                 }
             }
             Spacer(size: xl)
-            if emergency {
-                EmergencyButton(fill: emergency_active)
-            } else {
-                EmergencyButton(fill: emergency_idle)
-            }
+            EmergencyButton(fill: if emergency { emergency_active } else { emergency_idle })
             Spacer(size: lg)
             Row(spacing: md) {
                 QuickAction(symbol: "📞", label: t("home:quickActions.contacts"), detail: contacts_subtitle,

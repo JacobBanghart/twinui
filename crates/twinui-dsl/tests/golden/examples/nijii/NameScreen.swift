@@ -11,13 +11,13 @@ final class NameStore {
     let model: NameModel
     private(set) var name: String
     private(set) var nickname: String
-    private(set) var exprNameTrimIsEmpty: Bool
+    private(set) var exprNotNameTrimIsEmpty: Bool
 
     init(model: NameModel = NameModel.shared()) {
         self.model = model
         name = model.name()
         nickname = model.nickname()
-        exprNameTrimIsEmpty = model.exprNameTrimIsEmpty()
+        exprNotNameTrimIsEmpty = model.exprNotNameTrimIsEmpty()
         model.observe(observer: NameObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -30,9 +30,9 @@ final class NameStore {
             case "nickname":
                 let nickname = model.nickname()
                 if nickname != self.nickname { self.nickname = nickname }
-            case "expr_name_trim_is_empty":
-                let exprNameTrimIsEmpty = model.exprNameTrimIsEmpty()
-                if exprNameTrimIsEmpty != self.exprNameTrimIsEmpty { self.exprNameTrimIsEmpty = exprNameTrimIsEmpty }
+            case "expr_not_name_trim_is_empty":
+                let exprNotNameTrimIsEmpty = model.exprNotNameTrimIsEmpty()
+                if exprNotNameTrimIsEmpty != self.exprNotNameTrimIsEmpty { self.exprNotNameTrimIsEmpty = exprNotNameTrimIsEmpty }
             default:
                 break
             }
@@ -71,8 +71,8 @@ struct NameScreen: View {
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                    .opacity(store.exprNameTrimIsEmpty ? 1 : 0.5)
-                    .allowsHitTesting(store.exprNameTrimIsEmpty)
+                    .opacity(store.exprNotNameTrimIsEmpty ? 1 : 0.5)
+                    .allowsHitTesting(store.exprNotNameTrimIsEmpty)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.save() }
                     .accessibilityElement(children: .combine)

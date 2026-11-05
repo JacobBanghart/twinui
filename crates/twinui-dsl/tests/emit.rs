@@ -80,12 +80,23 @@ fn options_and_numbers_show_as_text() {
     .unwrap();
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
-    for expected in ["text = (store.nickname ?: \"\")", "text = store.count.toString()", "text = store.ratio.toString()", "text = row.label", "text = (row.hint ?: \"\")", "text = row.score.toString()", "import b.Row", "var rows: List<Row> by mutableStateOf(emptyList())"] {
+    // Rust writes the numbers (decision D10c), as it does an expression's: a String getter, or
+    // for a row, a field of the list's row record.
+    for expected in ["text = (store.nickname ?: \"\")", "text = store.exprCount", "text = store.exprRatio", "text = row.label", "text = (row.hint ?: \"\")", "text = row.exprRowScore", "import b.SRowsRow", "var rows: List<SRowsRow> by mutableStateOf(emptyList())"] {
         assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
     }
     let swift = twinui_dsl::swift::emit(&screen);
-    for expected in ["Text(store.nickname ?? \"\")", "Text(String(store.count))", "Text(row.label)", "Text(row.hint ?? \"\")", "Text(String(row.score))", "private(set) var rows: [Row]"] {
+    for expected in ["Text(store.nickname ?? \"\")", "Text(store.exprCount)", "Text(row.label)", "Text(row.hint ?? \"\")", "Text(row.exprRowScore)", "private(set) var rows: [SRowsRow]"] {
         assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
+    }
+    let rust = twinui_dsl::rust::emit(&screen).to_string();
+    for expected in [
+        "fn expr_count (& self) -> :: std :: string :: String",
+        ":: twinui :: __private :: ViewText :: view_text (& (count))",
+        "fn expr_row_score (& self , row : & Row , _ : usize) -> :: std :: string :: String",
+        "pub struct SRowsRow { pub label : :: std :: string :: String , pub hint : :: std :: option :: Option < :: std :: string :: String > , pub score : i32 , pub expr_row_score : :: std :: string :: String , }",
+    ] {
+        assert!(rust.contains(expected), "Rust lacks {expected}:\n{rust}");
     }
 }
 
@@ -235,9 +246,9 @@ fn comparisons_and_assignments_become_model_methods() {
     // Rust compares and assigns; the platforms only call.
     let rust = twinui_dsl::rust::emit(&screen).to_string();
     for expected in [
-        "pub fn role_is_family (& self) -> bool { self . read (| state | state . role == \"family\") }",
-        "pub fn set_role_to_family (& self) { self . write (| state | state . role = :: std :: string :: String :: from (\"family\")) ; }",
-        "role_is_family : state . role == \"family\" ,",
+        "self . read (| state | state . role == \"family\") }",
+        "self . write (| state | state . role = :: std :: string :: String :: from (\"family\")) ; }",
+        "state . role == \"family\" } ,",
     ] {
         assert!(rust.contains(expected), "Rust lacks {expected}:\n{rust}");
     }
@@ -286,7 +297,7 @@ fn a_held_record_is_bound_field_by_field() {
         "# [derive (:: uniffi :: Record , Clone , PartialEq , Debug)] struct Row",
         "pub fn form_name (& self) -> :: std :: string :: String { self . read (| state | :: std :: clone :: Clone :: clone (& state . form . name)) }",
         "pub fn set_form_name (& self , value : :: std :: string :: String) { self . write (| state | state . form . name = value) ; }",
-        "form_role_is_family : state . form . role == \"family\" ,",
+        "state . form . role == \"family\" } ,",
         "state . form . role = :: std :: string :: String :: from (\"family\")",
     ] {
         assert!(rust.contains(expected), "Rust lacks {expected}:\n{rust}");

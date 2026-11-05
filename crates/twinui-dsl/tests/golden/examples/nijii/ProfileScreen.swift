@@ -35,7 +35,6 @@ final class ProfileStore {
     private(set) var mobilityOther: String
     private(set) var mobilityOptions: [MobilityChoice] = []
     private var mobilityOptionsVersion: UInt64 = 0
-    private(set) var photo: String
     private(set) var hasPhoto: Bool
     private(set) var expandedIsPersonal: Bool
     private(set) var expandedIsMedical: Bool
@@ -44,7 +43,8 @@ final class ProfileStore {
     private(set) var formDominantHandIsUnknown: Bool
     private(set) var expandedIsCommunication: Bool
     private(set) var expandedIsDevices: Bool
-    private(set) var exprMobilityIterAnyMMOther: Bool
+    private(set) var exprFormPhotoUriCloneUnwrapOrDefault: String
+    private(set) var exprMobilityContainsOtherToString: Bool
 
     init(model: ProfileModel = ProfileModel.shared()) {
         self.model = model
@@ -72,7 +72,6 @@ final class ProfileStore {
         formMedicAlertId = model.formMedicAlertId()
         formMedicAlertHotline = model.formMedicAlertHotline()
         mobilityOther = model.mobilityOther()
-        photo = model.photo()
         hasPhoto = model.hasPhoto()
         expandedIsPersonal = model.expandedIsPersonal()
         expandedIsMedical = model.expandedIsMedical()
@@ -81,7 +80,8 @@ final class ProfileStore {
         formDominantHandIsUnknown = model.formDominantHandIsUnknown()
         expandedIsCommunication = model.expandedIsCommunication()
         expandedIsDevices = model.expandedIsDevices()
-        exprMobilityIterAnyMMOther = model.exprMobilityIterAnyMMOther()
+        exprFormPhotoUriCloneUnwrapOrDefault = model.exprFormPhotoUriCloneUnwrapOrDefault()
+        exprMobilityContainsOtherToString = model.exprMobilityContainsOtherToString()
         applyMobilityOptions()
         model.observe(observer: ProfileObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -163,9 +163,6 @@ final class ProfileStore {
                 if mobilityOther != self.mobilityOther { self.mobilityOther = mobilityOther }
             case "mobility_options":
                 applyMobilityOptions()
-            case "photo":
-                let photo = model.photo()
-                if photo != self.photo { self.photo = photo }
             case "has_photo":
                 let hasPhoto = model.hasPhoto()
                 if hasPhoto != self.hasPhoto { self.hasPhoto = hasPhoto }
@@ -190,9 +187,12 @@ final class ProfileStore {
             case "expanded_is_devices":
                 let expandedIsDevices = model.expandedIsDevices()
                 if expandedIsDevices != self.expandedIsDevices { self.expandedIsDevices = expandedIsDevices }
-            case "expr_mobility_iter_any_m_m_other":
-                let exprMobilityIterAnyMMOther = model.exprMobilityIterAnyMMOther()
-                if exprMobilityIterAnyMMOther != self.exprMobilityIterAnyMMOther { self.exprMobilityIterAnyMMOther = exprMobilityIterAnyMMOther }
+            case "expr_form_photo_uri_clone_unwrap_or_default":
+                let exprFormPhotoUriCloneUnwrapOrDefault = model.exprFormPhotoUriCloneUnwrapOrDefault()
+                if exprFormPhotoUriCloneUnwrapOrDefault != self.exprFormPhotoUriCloneUnwrapOrDefault { self.exprFormPhotoUriCloneUnwrapOrDefault = exprFormPhotoUriCloneUnwrapOrDefault }
+            case "expr_mobility_contains_other_to_string":
+                let exprMobilityContainsOtherToString = model.exprMobilityContainsOtherToString()
+                if exprMobilityContainsOtherToString != self.exprMobilityContainsOtherToString { self.exprMobilityContainsOtherToString = exprMobilityContainsOtherToString }
             default:
                 break
             }
@@ -242,23 +242,7 @@ struct ProfileScreen: View {
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ProfilePart2(store: store)
-                    ProfilePart6(store: store)
-                    Color.clear.frame(height: 12)
-                    ProfilePart10(store: store)
-                    Color.clear.frame(height: 12)
-                    ProfilePart12(store: store)
-                    Color.clear.frame(height: 12)
-                    ProfilePart14(store: store)
-                    Color.clear.frame(height: 12)
-                    Color.clear.frame(height: 40)
-                }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-                .background(Tokens.background)
+            ProfilePart10(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -329,7 +313,7 @@ private struct ProfilePart2: View {
     var body: some View {
         VStack(alignment: .center, spacing: 0) {
             if store.hasPhoto {
-                TwinPhoto(path: store.photo, size: 120, shape: Circle(), label: nil)
+                TwinPhoto(path: store.exprFormPhotoUriCloneUnwrapOrDefault, size: 120, shape: Circle(), label: nil)
                     .accessibilityIdentifier("profile-photo")
             }
             if !store.hasPhoto {
@@ -590,222 +574,60 @@ private struct ProfilePart5: View {
     }
 }
 
-/// ProfileScreen's piece with `profile-section-personal`.
+/// ProfileScreen's piece with `profile-hand-left`.
 private struct ProfilePart6: View {
     var store: ProfileStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: "person.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .padding(0)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                    Text(translated("profile:sections.personal"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if store.expandedIsPersonal {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    }
-                }
+        HStack(spacing: 8) {
+            VStack(alignment: .center, spacing: 0) {
+                Text(translated("profile:fields.dominantHandLeft"))
+                    .foregroundStyle((store.formDominantHandIsLeft ? Tokens.onPrimary : Tokens.text))
+                    .twinFont(Tokens.body, weight: .medium)
             }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.togglePersonal() }
+                .padding(.horizontal, 0).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsLeft ? Tokens.tint : Tokens.clear)))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formDominantHandIsLeft ? Tokens.tint : Tokens.border), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 8))
+                .onTapGesture { store.model.setFormDominantHandToLeft() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-section-personal")
-            if store.expandedIsPersonal {
-                ProfilePart5(store: store)
+                .accessibilityIdentifier("profile-hand-left")
+            VStack(alignment: .center, spacing: 0) {
+                Text(translated("profile:fields.dominantHandRight"))
+                    .foregroundStyle((store.formDominantHandIsRight ? Tokens.onPrimary : Tokens.text))
+                    .twinFont(Tokens.body, weight: .medium)
             }
+                .padding(.horizontal, 0).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsRight ? Tokens.tint : Tokens.clear)))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formDominantHandIsRight ? Tokens.tint : Tokens.border), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 8))
+                .onTapGesture { store.model.setFormDominantHandToRight() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("profile-hand-right")
+            VStack(alignment: .center, spacing: 0) {
+                Text(translated("profile:fields.dominantHandUnknown"))
+                    .foregroundStyle((store.formDominantHandIsUnknown ? Tokens.onPrimary : Tokens.text))
+                    .twinFont(Tokens.body, weight: .medium)
+            }
+                .padding(.horizontal, 0).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsUnknown ? Tokens.tint : Tokens.clear)))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formDominantHandIsUnknown ? Tokens.tint : Tokens.border), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 8))
+                .onTapGesture { store.model.setFormDominantHandToUnknown() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("profile-hand-unknown")
         }
-            .padding(0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-    }
-}
-
-/// ProfileScreen's piece with `profile-hand-left`.
-private struct ProfilePart7: View {
-    var store: ProfileStore
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if store.formDominantHandIsLeft {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("profile:fields.dominantHandLeft"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.body, weight: .medium)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.setFormDominantHandToLeft() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-hand-left")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("profile:fields.dominantHandLeft"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.body, weight: .medium)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.setFormDominantHandToLeft() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-hand-left")
-            }
-            if store.formDominantHandIsRight {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("profile:fields.dominantHandRight"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.body, weight: .medium)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.setFormDominantHandToRight() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-hand-right")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("profile:fields.dominantHandRight"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.body, weight: .medium)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.setFormDominantHandToRight() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-hand-right")
-            }
-            if store.formDominantHandIsUnknown {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("profile:fields.dominantHandUnknown"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.body, weight: .medium)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.setFormDominantHandToUnknown() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-hand-unknown")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("profile:fields.dominantHandUnknown"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.body, weight: .medium)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.setFormDominantHandToUnknown() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-hand-unknown")
-            }
-        }
-    }
-}
-
-/// ProfileScreen's piece with `profile-mobility-other-text`.
-private struct ProfilePart8: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(translated("profile:fields.mobilityLevel"))
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.bodyBold)
-            Color.clear.frame(height: 4)
-            TwinFlow(spacing: 8) {
-                ForEach(Array(store.mobilityOptions.enumerated()), id: \.offset) { index, option in
-                    if option.chosen {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(option.words)
-                                .foregroundStyle(Tokens.onPrimary)
-                                .twinFont(Tokens.body, weight: .medium)
-                        }
-                            .padding(.horizontal, 12).padding(.vertical, 4)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.tint))
-                            .contentShape(RoundedRectangle(cornerRadius: 9999))
-                            .onTapGesture { store.model.toggleMobility(index: UInt32(index)) }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier(option.tag)
-                    } else {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(option.words)
-                                .foregroundStyle(Tokens.text)
-                                .twinFont(Tokens.body, weight: .medium)
-                        }
-                            .padding(.horizontal, 12).padding(.vertical, 4)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
-                            .contentShape(RoundedRectangle(cornerRadius: 9999))
-                            .onTapGesture { store.model.toggleMobility(index: UInt32(index)) }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier(option.tag)
-                    }
-                }
-            }
-            if store.exprMobilityIterAnyMMOther {
-                Color.clear.frame(height: 8)
-                TextField("", text: Binding(get: { store.mobilityOther }, set: { store.model.setMobilityOther(value: $0) }), prompt: Text(translated("profile:fields.mobilityOtherPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .twinFont(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .accessibilityIdentifier("profile-mobility-other-text")
-            }
-            Color.clear.frame(height: 16)
-        }
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 /// ProfileScreen's piece with `profile-field-medicalConditions`.
-private struct ProfilePart9: View {
+private struct ProfilePart7: View {
     var store: ProfileStore
 
     var body: some View {
@@ -899,72 +721,56 @@ private struct ProfilePart9: View {
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
                 Color.clear.frame(height: 4)
-                ProfilePart7(store: store)
+                ProfilePart6(store: store)
                 Color.clear.frame(height: 16)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ProfilePart8(store: store)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(translated("profile:fields.mobilityLevel"))
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.bodyBold)
+                Color.clear.frame(height: 4)
+                TwinFlow(spacing: 8) {
+                    ForEach(Array(store.mobilityOptions.enumerated()), id: \.offset) { index, option in
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(option.words)
+                                .foregroundStyle((option.chosen ? Tokens.onPrimary : Tokens.text))
+                                .twinFont(Tokens.body, weight: .medium)
+                        }
+                            .padding(.horizontal, 12).padding(.vertical, 4)
+                            .background(RoundedRectangle(cornerRadius: 9999).fill((option.chosen ? Tokens.tint : Tokens.clear)))
+                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((option.chosen ? Tokens.tint : Tokens.border), lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 9999))
+                            .onTapGesture { store.model.toggleMobility(index: UInt32(index)) }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier(option.tag)
+                    }
+                }
+                if store.exprMobilityContainsOtherToString {
+                    Color.clear.frame(height: 8)
+                    TextField("", text: Binding(get: { store.mobilityOther }, set: { store.model.setMobilityOther(value: $0) }), prompt: Text(translated("profile:fields.mobilityOtherPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .twinFont(Tokens.field)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .accessibilityIdentifier("profile-mobility-other-text")
+                }
+                Color.clear.frame(height: 16)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// ProfileScreen's piece with `profile-section-medical`.
-private struct ProfilePart10: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: "cross.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .padding(0)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                    Text(translated("profile:sections.medical"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if store.expandedIsMedical {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.toggleMedical() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-section-medical")
-            if store.expandedIsMedical {
-                ProfilePart9(store: store)
-            }
-        }
-            .padding(0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-    }
-}
-
 /// ProfileScreen's piece with `profile-field-communicationPreference`.
-private struct ProfilePart11: View {
+private struct ProfilePart8: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1127,61 +933,8 @@ private struct ProfilePart11: View {
     }
 }
 
-/// ProfileScreen's piece with `profile-section-communication`.
-private struct ProfilePart12: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: "bubble.left.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .padding(0)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                    Text(translated("profile:sections.communication"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if store.expandedIsCommunication {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.toggleCommunication() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-section-communication")
-            if store.expandedIsCommunication {
-                ProfilePart11(store: store)
-            }
-        }
-            .padding(0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-    }
-}
-
 /// ProfileScreen's piece with `profile-field-locativeDeviceInfo`.
-private struct ProfilePart13: View {
+private struct ProfilePart9: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1280,55 +1033,175 @@ private struct ProfilePart13: View {
     }
 }
 
-/// ProfileScreen's piece with `profile-section-devices`.
-private struct ProfilePart14: View {
+/// ProfileScreen's piece with `profile-photo`.
+private struct ProfilePart10: View {
     var store: ProfileStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: "location.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
+                ProfilePart2(store: store)
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .center, spacing: 0) {
+                                Image(systemName: "person.fill")
+                                    .font(.system(size: 16))
+                                    .foregroundStyle(Tokens.primary)
+                                    .accessibilityHidden(true)
+                            }
+                                .padding(0)
+                                .frame(width: 36, height: 36)
+                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                            Text(translated("profile:sections.personal"))
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.bodyBold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: (store.expandedIsPersonal ? "chevron.up" : "chevron.down"))
+                                .font(.system(size: 16))
+                                .foregroundStyle(Tokens.textSecondary)
+                                .accessibilityHidden(true)
+                        }
                     }
-                        .padding(0)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                    Text(translated("profile:sections.devices"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
+                        .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if store.expandedIsDevices {
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
+                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .contentShape(RoundedRectangle(cornerRadius: 0))
+                        .onTapGesture { store.model.togglePersonal() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("profile-section-personal")
+                    if store.expandedIsPersonal {
+                        ProfilePart5(store: store)
                     }
                 }
+                    .padding(0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                Color.clear.frame(height: 12)
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .center, spacing: 0) {
+                                Image(systemName: "cross.fill")
+                                    .font(.system(size: 16))
+                                    .foregroundStyle(Tokens.primary)
+                                    .accessibilityHidden(true)
+                            }
+                                .padding(0)
+                                .frame(width: 36, height: 36)
+                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                            Text(translated("profile:sections.medical"))
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.bodyBold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: (store.expandedIsMedical ? "chevron.up" : "chevron.down"))
+                                .font(.system(size: 16))
+                                .foregroundStyle(Tokens.textSecondary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .contentShape(RoundedRectangle(cornerRadius: 0))
+                        .onTapGesture { store.model.toggleMedical() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("profile-section-medical")
+                    if store.expandedIsMedical {
+                        ProfilePart7(store: store)
+                    }
+                }
+                    .padding(0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                Color.clear.frame(height: 12)
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .center, spacing: 0) {
+                                Image(systemName: "bubble.left.fill")
+                                    .font(.system(size: 16))
+                                    .foregroundStyle(Tokens.primary)
+                                    .accessibilityHidden(true)
+                            }
+                                .padding(0)
+                                .frame(width: 36, height: 36)
+                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                            Text(translated("profile:sections.communication"))
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.bodyBold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: (store.expandedIsCommunication ? "chevron.up" : "chevron.down"))
+                                .font(.system(size: 16))
+                                .foregroundStyle(Tokens.textSecondary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .contentShape(RoundedRectangle(cornerRadius: 0))
+                        .onTapGesture { store.model.toggleCommunication() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("profile-section-communication")
+                    if store.expandedIsCommunication {
+                        ProfilePart8(store: store)
+                    }
+                }
+                    .padding(0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                Color.clear.frame(height: 12)
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .center, spacing: 0) {
+                                Image(systemName: "location.fill")
+                                    .font(.system(size: 16))
+                                    .foregroundStyle(Tokens.primary)
+                                    .accessibilityHidden(true)
+                            }
+                                .padding(0)
+                                .frame(width: 36, height: 36)
+                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                            Text(translated("profile:sections.devices"))
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.bodyBold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: (store.expandedIsDevices ? "chevron.up" : "chevron.down"))
+                                .font(.system(size: 16))
+                                .foregroundStyle(Tokens.textSecondary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .contentShape(RoundedRectangle(cornerRadius: 0))
+                        .onTapGesture { store.model.toggleDevices() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("profile-section-devices")
+                    if store.expandedIsDevices {
+                        ProfilePart9(store: store)
+                    }
+                }
+                    .padding(0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                Color.clear.frame(height: 12)
+                Color.clear.frame(height: 40)
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.toggleDevices() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-section-devices")
-            if store.expandedIsDevices {
-                ProfilePart13(store: store)
-            }
         }
-            .padding(0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .background(Tokens.background)
     }
 }

@@ -175,7 +175,7 @@ fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeSt
         modifier = modifier.fillMaxSize().background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        WelcomePart5(store)
+        WelcomePart3(store)
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -339,10 +339,14 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
 /** WelcomeScreen's piece with `onboarding-welcome-theme-light`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun RowScope.WelcomePart2(store: WelcomeStore) {
-    if (store.themeIsLight) {
+private fun ColumnScope.WelcomePart2(store: WelcomeStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsLight) Tokens.primaryLight else Tokens.optionBg)).border(2.dp, (if (store.themeIsLight) Tokens.tint else Tokens.clear), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -358,44 +362,13 @@ private fun RowScope.WelcomePart2(store: WelcomeStore) {
                 Text(
                     text = translated("onboarding:welcome.themeOptions.light"),
                     style = Tokens.bodyLarge,
-                    color = Tokens.tint,
-                    fontWeight = FontWeight.SemiBold,
+                    color = (if (store.themeIsLight) Tokens.tint else Tokens.textSecondary),
+                    fontWeight = (if (store.themeIsLight) FontWeight.SemiBold else FontWeight.Medium),
                 )
             }
         }
-    } else {
         Column(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "☀️",
-                    style = Tokens.emojiSmall,
-                    color = Tokens.text,
-                )
-                Text(
-                    text = translated("onboarding:welcome.themeOptions.light"),
-                    style = Tokens.bodyLarge,
-                    color = Tokens.textSecondary,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-    }
-}
-
-/** WelcomeScreen's piece with `onboarding-welcome-theme-dark`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun RowScope.WelcomePart3(store: WelcomeStore) {
-    if (store.themeIsDark) {
-        Column(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsDark) Tokens.primaryLight else Tokens.optionBg)).border(2.dp, (if (store.themeIsDark) Tokens.tint else Tokens.clear), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -411,44 +384,13 @@ private fun RowScope.WelcomePart3(store: WelcomeStore) {
                 Text(
                     text = translated("onboarding:welcome.themeOptions.dark"),
                     style = Tokens.bodyLarge,
-                    color = Tokens.tint,
-                    fontWeight = FontWeight.SemiBold,
+                    color = (if (store.themeIsDark) Tokens.tint else Tokens.textSecondary),
+                    fontWeight = (if (store.themeIsDark) FontWeight.SemiBold else FontWeight.Medium),
                 )
             }
         }
-    } else {
         Column(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "🌙",
-                    style = Tokens.emojiSmall,
-                    color = Tokens.text,
-                )
-                Text(
-                    text = translated("onboarding:welcome.themeOptions.dark"),
-                    style = Tokens.bodyLarge,
-                    color = Tokens.textSecondary,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-    }
-}
-
-/** WelcomeScreen's piece with `onboarding-welcome-theme-system`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun RowScope.WelcomePart4(store: WelcomeStore) {
-    if (store.themeIsSystem) {
-        Column(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsSystem) Tokens.primaryLight else Tokens.optionBg)).border(2.dp, (if (store.themeIsSystem) Tokens.tint else Tokens.clear), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -464,31 +406,8 @@ private fun RowScope.WelcomePart4(store: WelcomeStore) {
                 Text(
                     text = translated("onboarding:welcome.themeOptions.auto"),
                     style = Tokens.bodyLarge,
-                    color = Tokens.tint,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-    } else {
-        Column(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.optionBg).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "📱",
-                    style = Tokens.emojiSmall,
-                    color = Tokens.text,
-                )
-                Text(
-                    text = translated("onboarding:welcome.themeOptions.auto"),
-                    style = Tokens.bodyLarge,
-                    color = Tokens.textSecondary,
-                    fontWeight = FontWeight.Medium,
+                    color = (if (store.themeIsSystem) Tokens.tint else Tokens.textSecondary),
+                    fontWeight = (if (store.themeIsSystem) FontWeight.SemiBold else FontWeight.Medium),
                 )
             }
         }
@@ -498,7 +417,7 @@ private fun RowScope.WelcomePart4(store: WelcomeStore) {
 /** WelcomeScreen's piece with `onboarding-welcome-theme-light`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.WelcomePart5(store: WelcomeStore) {
+private fun ColumnScope.WelcomePart3(store: WelcomeStore) {
     val scrolledScroll = rememberScrollState()
     LaunchedEffect(scrolledScroll) { androidx.compose.runtime.snapshotFlow { scrolledScroll.value > 10 }.collect { store.model.setScrolled(it) } }
     Column(
@@ -545,14 +464,6 @@ private fun ColumnScope.WelcomePart5(store: WelcomeStore) {
             letterSpacing = 1.sp,
         )
         Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WelcomePart2(store)
-            WelcomePart3(store)
-            WelcomePart4(store)
-        }
+        WelcomePart2(store)
     }
 }
