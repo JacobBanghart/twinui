@@ -14,7 +14,8 @@
 # Not checked: anything that imports SwiftUI or UIKit (the views, the runtime, the adapters).
 # Those exist only in Apple's SDKs; that needs xcodebuild on macOS (.github/workflows/ci.yml).
 #
-#   scripts/swift-check-linux [app …]      (default: every examples/* with a twinui.toml)
+#   scripts/swift-check-linux [app …]      (default: every examples/* with a twinui.toml; nijii
+#                                          only when the nijii-rust checkout is beside this repo)
 
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -22,12 +23,26 @@ cd "$root"
 apps=("$@")
 if [ ${#apps[@]} -eq 0 ]; then
   for dir in examples/*/; do
-    [ -f "$dir/twinui.toml" ] && apps+=("$(basename "$dir")")
+    [ -f "$dir/twinui.toml" ] || continue
+    app=$(basename "$dir")
+    # examples/nijii is its own workspace on the private nijii-rust (docs/building-nijii.md).
+    if [ "$app" = nijii ] && [ ! -d "$root/../nijii-rust/core" ]; then
+      echo "swift-check-linux: skipping nijii (no ../nijii-rust beside this repo)" >&2
+      continue
+    fi
+    apps+=("$app")
   done
 fi
 
+# Each app's generated iOS project, relative to the repo (the check runs in a container that sees
+# only the repo): target/twinui/<app>/ios under the app's workspace's target directory, which is
+# examples/nijii/target for nijii and target/ for the rest.
+pairs=()
 for app in "${apps[@]}"; do
   nice -n 10 mise exec -- cargo run -q -p twinui-cli -- generate ios --app "examples/$app" >/dev/null
+  target=$(mise exec -- cargo metadata -q --no-deps --format-version 1 --manifest-path "examples/$app/Cargo.toml" \
+    | python3 -Ic 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
+  pairs+=("$app=$(realpath --relative-to="$root" "$target")/twinui/$app/ios")
 done
 
 check=$(mktemp)
@@ -37,14 +52,15 @@ set -u
 fail=0
 work=$(mktemp -d)
 echo "swiftc: $(swiftc --version 2>&1 | head -1)"
-files=$(find target/twinui/*/ios/Sources crates/*/ios -name '*.swift' | sort)
+srcs=(); for pair in "$@"; do srcs+=("${pair#*=}/Sources"); done
+files=$(find "${srcs[@]}" crates/*/ios -name '*.swift' | sort)
 parsed=0
 for f in $files; do
   if out=$(swiftc -parse "$f" 2>&1); then parsed=$((parsed + 1)); else echo "parse: $f"; echo "$out" | head -5; fail=1; fi
 done
 echo "parse: $parsed files ok"
-for app in "$@"; do
-  d=target/twinui/$app/ios
+for pair in "$@"; do
+  app=${pair%%=*} d=${pair#*=}
   rm -rf "$work"/* && mkdir -p "$work/stores" && cp -r "$d/include" "$work/inc"
   # The module map's `use "Darwin"` names a module Linux doesn't have.
   sed -i '/use "Darwin"/d' "$work/inc/module.modulemap"
@@ -73,7 +89,7 @@ exit $fail
 EOF
 
 if command -v swiftc >/dev/null; then
-  bash "$check" "${apps[@]}"
+  bash "$check" "${pairs[@]}"
 else
-  docker run --rm -v "$root:/work:ro" -v "$check:/check.sh:ro" -w /work swift:latest bash /check.sh "${apps[@]}"
+  docker run --rm -v "$root:/work:ro" -v "$check:/check.sh:ro" -w /work swift:latest bash /check.sh "${pairs[@]}"
 fi

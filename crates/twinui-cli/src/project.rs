@@ -25,10 +25,18 @@ pub struct Project {
     /// The translations twinui.toml's `[i18n]` names: the languages the OS is told about, and
     /// the words of `{ t = "ns:key" }` settings.
     pub catalog: Option<twinui_dsl::i18n::Catalog>,
+    /// Every twinui crate in the app (`twinui`, `twinui-*`), as resolved: one release, or a mix.
+    pub family: Vec<Resolved>,
+    /// What the app's Cargo.toml asks for as `twinui` (None: it gets twinui through another
+    /// crate).
+    pub wanted: Option<Wanted>,
+    /// Every UniFFI in the app, as resolved: one, or the app's own beside twinui's.
+    pub uniffi: Vec<String>,
 }
 
 /// A package as cargo resolved it for the app.
 pub struct Resolved {
+    pub name: String,
     pub version: String,
     /// Where it comes from: a directory (path dependency) or the registry/git source.
     pub source: String,
@@ -215,11 +223,20 @@ impl Project {
             .packages
             .iter()
             .find(|p| p.name == "twinui-dsl" && seen.contains(p.id.as_str()))
-            .map(|p| Resolved {
-                version: p.version.clone(),
-                source: p.source.clone().unwrap_or_else(|| Path::new(&p.manifest_path).parent().unwrap().display().to_string()),
-            })
+            .map(Package::resolved)
             .ok_or("the app doesn't depend on twinui-dsl (through twinui)")?;
+        let mut family: Vec<Resolved> = metadata
+            .packages
+            .iter()
+            .filter(|p| seen.contains(p.id.as_str()) && (p.name == "twinui" || p.name.starts_with("twinui-")))
+            .map(Package::resolved)
+            .collect();
+        family.sort_by(|a, b| (a.name != "twinui", &a.name).cmp(&(b.name != "twinui", &b.name)));
+        let wanted = app.dependencies.iter().find(|d| d.name == "twinui").map(DepSpec::wanted);
+        let mut uniffi: Vec<String> =
+            metadata.packages.iter().filter(|p| p.name == "uniffi" && seen.contains(p.id.as_str())).map(|p| p.version.clone()).collect();
+        uniffi.sort();
+        uniffi.dedup();
 
         // A screen the CLI can't read may be one written for another twinui: say so.
         let screens = find_screens(&dir).map_err(|e| match version_problem(&dsl) {
@@ -251,6 +268,9 @@ impl Project {
             theme,
             dsl,
             catalog,
+            family,
+            wanted,
+            uniffi,
         })
         .and_then(|project| {
             project.words(&project.config.app.name, None).map_err(|e| format!("twinui.toml [app] name: {e}"))?;
@@ -342,10 +362,11 @@ impl Project {
 }
 
 impl Project {
-    /// Before generating: the CLI and the app's proc macro emit from the same twinui-dsl.
+    /// Before generating: the CLI and the app's proc macro emit from the same twinui-dsl, and
+    /// the app's twinui crates are one release.
     /// `TWINUI_ALLOW_MISMATCH=1` goes on anyway, with a warning.
     pub fn check_versions(&self) -> Result<(), String> {
-        let Some(message) = version_problem(&self.dsl) else { return Ok(()) };
+        let Some(message) = version_problem(&self.dsl).or_else(|| family_problem(&self.family)) else { return Ok(()) };
         if std::env::var_os("TWINUI_ALLOW_MISMATCH").is_some() {
             eprintln!("twinui: warning: {message}");
             return Ok(());
@@ -354,8 +375,9 @@ impl Project {
     }
 }
 
-/// Whether the app's twinui-dsl differs from the CLI's: another version, or for a path
-/// dependency (a checkout), another directory.
+/// Whether the app's twinui-dsl differs from the CLI's: another version; for a path dependency
+/// (a checkout), another directory; for a git dependency, when this CLI was itself installed
+/// from git (`cargo install --git`), another commit.
 pub fn version_problem(dsl: &Resolved) -> Option<String> {
     let cli = env!("CARGO_PKG_VERSION");
     let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../twinui-dsl");
@@ -365,14 +387,89 @@ pub fn version_problem(dsl: &Resolved) -> Option<String> {
     } else if Path::new(&dsl.source).is_dir() && own.is_dir() && Path::new(&dsl.source).canonicalize().ok().as_deref() != Some(own.as_path()) {
         Some(format!("the app's twinui is the checkout at {}, and this CLI was built from {}", dsl.source, own.display()))
     } else {
-        None
+        match (git_commit(&dsl.source), checkout_commit(Path::new(env!("CARGO_MANIFEST_DIR")))) {
+            (Some(app), Some(cli)) if !app.starts_with(cli) => {
+                Some(format!("the app's twinui is commit {} and this CLI was installed from commit {cli}", &app[..app.len().min(7)]))
+            }
+            _ => None,
+        }
     };
     let problem = problem?;
     Some(format!(
         "{problem}: the screens' Rust (the proc macro) and their Kotlin and Swift (this CLI) would come from different emitters. \
-         Run the CLI that matches the app (`cargo install twinui-cli --version {}`, or `cargo run -p twinui-cli` in the app's twinui checkout)",
-        dsl.version
+         Run the CLI that matches the app ({})",
+        matching_cli(dsl)
     ))
+}
+
+/// The commit of a git source as cargo metadata writes it: `git+https://…?tag=v0.2.0#<sha>`.
+fn git_commit(source: &str) -> Option<&str> {
+    source.strip_prefix("git+")?.rsplit_once('#').map(|(_, sha)| sha)
+}
+
+/// The short commit of a crate cargo checked out from git: its directory is
+/// `$CARGO_HOME/git/checkouts/<repo>-<hash>/<short sha>/crates/<crate>`.
+fn checkout_commit(crate_dir: &Path) -> Option<&str> {
+    let commit = crate_dir.parent()?.parent()?;
+    let checkouts = commit.parent()?.parent()?;
+    (checkouts.file_name()? == "checkouts" && checkouts.parent()?.file_name()? == "git").then(|| commit.file_name()?.to_str())?
+}
+
+/// How to get the CLI of the app's twinui, from where the app gets it.
+fn matching_cli(dsl: &Resolved) -> String {
+    if let Some(git) = dsl.source.strip_prefix("git+") {
+        // git+https://github.com/…/twinui?tag=v0.2.0#<sha>
+        let (url, query) = git.split('#').next().unwrap_or(git).split_once('?').unwrap_or((git, ""));
+        let pin = query.split('&').find_map(|kv| kv.split_once('=')).map(|(k, v)| format!(" --{k} {v}")).unwrap_or_default();
+        format!("`cargo install --locked --git {url}{pin} twinui-cli`")
+    } else if Path::new(&dsl.source).is_dir() {
+        "`cargo run -p twinui-cli` in the app's twinui checkout".into()
+    } else {
+        format!("`cargo install --locked twinui-cli --version ={}`", dsl.version)
+    }
+}
+
+/// Twinui crates of more than one release in one app (a capability pinned to another tag than
+/// twinui, or taken from another checkout): their Rust and their Kotlin/Swift adapters, or the
+/// runtime's, may not agree.
+pub fn family_problem(family: &[Resolved]) -> Option<String> {
+    let twinui = family.iter().find(|r| r.name == "twinui")?;
+    // A path dependency's crate is <checkout>/crates/<name>.
+    let checkout = |r: &Resolved| Path::new(&r.source).parent().map(Path::to_path_buf);
+    let odd: Vec<String> = family
+        .iter()
+        .filter(|r| {
+            r.version != twinui.version
+                || (r.source.starts_with("git+") && r.source != twinui.source)
+                || (Path::new(&r.source).is_absolute() && Path::new(&twinui.source).is_absolute() && checkout(r) != checkout(twinui))
+        })
+        .map(|r| format!("{} {} ({})", r.name, r.version, r.source))
+        .collect();
+    (!odd.is_empty()).then(|| {
+        format!(
+            "twinui crates from more than one release: twinui {} ({}), but {}; take every twinui crate from the same tag (docs/versioning.md)",
+            twinui.version,
+            twinui.source,
+            odd.join(", ")
+        )
+    })
+}
+
+/// More than one UniFFI in an app (its own code on another minor than twinui's): one library
+/// can't carry two sets of scaffolding, and its bindings come from one generator.
+pub fn uniffi_problem(versions: &[String]) -> Option<String> {
+    (versions.len() > 1).then(|| {
+        format!("UniFFI {} in one app: put the app's uniffi on twinui's minor version (`uniffi = \"0.32\"` for twinui's 0.32.x)", versions.join(" and "))
+    })
+}
+
+/// A git tag that names a release (`v0.2.0`) whose crates say another version: a tag put on the
+/// wrong commit.
+pub fn tag_problem(wanted: &Wanted, version: &str) -> Option<String> {
+    let tag = wanted.tag.as_deref()?;
+    let release = tag.strip_prefix('v')?;
+    (release.split('.').count() == 3 && release != version)
+        .then(|| format!("the app pins tag {tag}, but twinui there is version {version}: the tag isn't a twinui release"))
 }
 
 /// Every `screen!` in the crate's sources, parsed and checked the way the proc macro did (with
@@ -425,6 +522,56 @@ struct Package {
     manifest_path: String,
     targets: Vec<Target>,
     metadata: Option<serde_json::Value>,
+    #[serde(default)]
+    dependencies: Vec<DepSpec>,
+}
+
+impl Package {
+    fn resolved(&self) -> Resolved {
+        Resolved {
+            name: self.name.clone(),
+            version: self.version.clone(),
+            source: self.source.clone().unwrap_or_else(|| Path::new(&self.manifest_path).parent().unwrap().display().to_string()),
+        }
+    }
+}
+
+/// A dependency as the app's Cargo.toml writes it.
+#[derive(Deserialize)]
+struct DepSpec {
+    name: String,
+    /// "git+https://…?tag=v0.2.0" for a git dependency.
+    source: Option<String>,
+    req: String,
+    path: Option<String>,
+}
+
+/// What an app asks for as `twinui`, from its Cargo.toml.
+pub struct Wanted {
+    /// "tag v0.2.0 of https://github.com/…/twinui", "version ^0.2", "the checkout at …".
+    pub describe: String,
+    pub tag: Option<String>,
+}
+
+impl DepSpec {
+    fn wanted(&self) -> Wanted {
+        let mut tag = None;
+        let describe = match (&self.source, &self.path) {
+            (Some(git), _) if git.starts_with("git+") => {
+                let git = &git["git+".len()..];
+                match git.split_once('?') {
+                    Some((url, pin)) => {
+                        tag = pin.strip_prefix("tag=").map(str::to_owned);
+                        format!("{} of {url}", pin.replacen('=', " ", 1))
+                    }
+                    None => format!("the default branch of {git} (pin a tag: docs/versioning.md)"),
+                }
+            }
+            (_, Some(path)) => format!("the checkout at {}", Path::new(path).parent().and_then(Path::parent).unwrap_or(Path::new(path)).display()),
+            _ => format!("version {}", self.req),
+        };
+        Wanted { describe, tag }
+    }
 }
 
 #[derive(Deserialize)]
@@ -455,4 +602,67 @@ struct Dep {
 #[derive(Deserialize)]
 struct DepKind {
     kind: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dep(source: Option<&str>, path: Option<&str>, req: &str) -> DepSpec {
+        DepSpec { name: "twinui".into(), source: source.map(Into::into), req: req.into(), path: path.map(Into::into) }
+    }
+
+    fn resolved(name: &str, version: &str, source: &str) -> Resolved {
+        Resolved { name: name.into(), version: version.into(), source: source.into() }
+    }
+
+    #[test]
+    fn what_the_app_asks_for() {
+        let tag = dep(Some("git+https://github.com/o/twinui?tag=v0.2.0"), None, "*").wanted();
+        assert_eq!(tag.describe, "tag v0.2.0 of https://github.com/o/twinui");
+        assert_eq!(tag.tag.as_deref(), Some("v0.2.0"));
+        let branch = dep(Some("git+https://github.com/o/twinui"), None, "*").wanted();
+        assert!(branch.describe.starts_with("the default branch of https://github.com/o/twinui"), "{}", branch.describe);
+        assert_eq!(dep(None, Some("/src/twinui/crates/twinui"), "*").wanted().describe, "the checkout at /src/twinui");
+        assert_eq!(dep(None, None, "^0.2").wanted().describe, "version ^0.2");
+    }
+
+    #[test]
+    fn a_tag_on_the_wrong_commit() {
+        let wanted = Wanted { describe: String::new(), tag: Some("v0.2.0".into()) };
+        assert_eq!(tag_problem(&wanted, "0.2.0"), None);
+        assert!(tag_problem(&wanted, "0.1.0").unwrap().contains("isn't a twinui release"));
+        let other = Wanted { describe: String::new(), tag: Some("before-the-rename".into()) };
+        assert_eq!(tag_problem(&other, "0.1.0"), None);
+    }
+
+    #[test]
+    fn the_crates_of_one_release() {
+        let git = "git+https://github.com/o/twinui?tag=v0.2.0#abc";
+        let one = [resolved("twinui", "0.2.0", git), resolved("twinui-links", "0.2.0", git)];
+        assert!(family_problem(&one).is_none());
+        let mixed = [resolved("twinui", "0.2.0", git), resolved("twinui-links", "0.2.0", "git+https://github.com/o/twinui?tag=v0.2.1#def")];
+        assert!(family_problem(&mixed).unwrap().contains("twinui-links 0.2.0"));
+        let checkouts = [resolved("twinui", "0.2.0", "/a/twinui/crates/twinui"), resolved("twinui-links", "0.2.0", "/b/twinui/crates/twinui-links")];
+        assert!(family_problem(&checkouts).is_some());
+        let checkout = [resolved("twinui", "0.2.0", "/a/twinui/crates/twinui"), resolved("twinui-links", "0.2.0", "/a/twinui/crates/twinui-links")];
+        assert!(family_problem(&checkout).is_none());
+    }
+
+    #[test]
+    fn one_uniffi() {
+        assert_eq!(uniffi_problem(&["0.32.2".into()]), None);
+        assert!(uniffi_problem(&["0.31.0".into(), "0.32.2".into()]).unwrap().contains("0.31.0 and 0.32.2"));
+    }
+
+    #[test]
+    fn the_commit_a_cli_was_installed_from() {
+        assert_eq!(git_commit("git+https://github.com/o/twinui?tag=v0.2.0#0123abcd"), Some("0123abcd"));
+        assert_eq!(git_commit("registry+https://github.com/rust-lang/crates.io-index"), None);
+        let installed = Path::new("/home/u/.cargo/git/checkouts/twinui-6f17d22bba15001f/0123abc/crates/twinui-cli");
+        assert_eq!(checkout_commit(installed), Some("0123abc"));
+        assert_eq!(checkout_commit(Path::new("/home/u/src/twinui/crates/twinui-cli")), None);
+        let dsl = resolved("twinui-dsl", "0.2.0", "git+https://github.com/o/twinui?tag=v0.2.0#0123abcd");
+        assert_eq!(matching_cli(&dsl), "`cargo install --locked --git https://github.com/o/twinui --tag v0.2.0 twinui-cli`");
+    }
 }

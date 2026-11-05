@@ -1,0 +1,5 @@
+# The ios job is off on purpose (`if: false`, decision M2: see the job in ci.yml).
+paths:
+  .github/workflows/ci.yml:
+    ignore:
+      - 'constant expression "false" in condition'
