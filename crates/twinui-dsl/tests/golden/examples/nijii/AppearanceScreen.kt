@@ -180,7 +180,7 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.skip() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(horizontal = 0.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -191,7 +191,7 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-continue").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-continue").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 0.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -215,7 +215,7 @@ private fun ColumnScope.AppearancePart1(store: AppearanceStore) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -232,26 +232,26 @@ private fun ColumnScope.AppearancePart1(store: AppearanceStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(4.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(4.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(4.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border).border(1.dp, Tokens.border, RoundedCornerShape(4.dp)).padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border).padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }

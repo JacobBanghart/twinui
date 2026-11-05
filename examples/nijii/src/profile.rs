@@ -265,13 +265,12 @@ twinui::screen! {
 
     component HandChoice(words, tag, chosen, tap) {
         if chosen {
-            Card(action: tap, id: tag, radius: radius_md, background: tint, border: tint, padding_x: 0, padding_y: sm,
-                 spacing: 0, align: center) {
+            Card(action: tap, id: tag, radius: radius_md, background: tint, padding_x: 0, padding_y: sm, align: center) {
                 Text(words, weight: medium, color: on_primary)
             }
         } else {
-            Card(action: tap, id: tag, radius: radius_md, background: clear, padding_x: 0, padding_y: sm, spacing: 0,
-                 align: center) {
+            Card(action: tap, id: tag, radius: radius_md, background: clear, border: border, padding_x: 0,
+                 padding_y: sm, align: center) {
                 Text(words, weight: medium, color: text)
             }
         }
@@ -316,22 +315,20 @@ twinui::screen! {
                 }
                 Spacer(size: md)
                 Row(spacing: md, justify: center) {
-                    Card(action: take_photo, id: "profile-photo-take", radius: radius_md, background: tint, border: tint,
-                         padding_x: lg, padding_y: sm, rigid: true, spacing: 0) {
+                    Card(action: take_photo, id: "profile-photo-take", radius: radius_md, background: tint,
+                         padding_x: lg, padding_y: sm, rigid: true) {
                         Text(t("profile:takePhoto"), style: body_bold, color: on_primary)
                     }
-                    Card(action: choose_photo, id: "profile-photo-library", radius: radius_md, background: primary,
-                         border: primary, padding_x: lg, padding_y: sm, rigid: true, spacing: 0) {
+                    Card(action: choose_photo, id: "profile-photo-library", radius: radius_md, background: primary, padding_x: lg, padding_y: sm, rigid: true) {
                         Text(t("profile:choosePhoto"), style: body_bold, color: on_primary)
                     }
                 }
                 Spacer(size: xl)
             }
-            Card(padding: 0, spacing: 0) {
-                Card(action: toggle_personal, id: "profile-section-personal", background: clear, border: clear, radius: 0, padding: lg,
-                     spacing: 0) {
+            Card(padding: 0) {
+                Card(action: toggle_personal, id: "profile-section-personal", background: clear, radius: 0, padding: lg) {
                     Row(spacing: md) {
-                        Card(size: 36, radius: round, background: primary_light, border: primary_light, padding: 0) {
+                        Card(size: 36, radius: round, background: primary_light, padding: 0) {
                             Icon("person.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.personal"), style: body_bold, color: text)
@@ -354,12 +351,12 @@ twinui::screen! {
                         Text(t("profile:fields.dateOfBirth"), style: body_bold, color: text)
                         Spacer(size: xs)
                         // The field and the calendar button share one border, as nijii's.
-                        Card(radius: radius_md, padding_x: md, padding_y: 0, spacing: 0) {
+                        Card(radius: radius_md, padding_x: md, padding_y: 0) {
                             Row(spacing: 0) {
                                 TextField(form.date_of_birth, placeholder: "MM/DD/YYYY", id: "profile-field-dateOfBirth",
                                           background: clear, border: clear, radius: 0, height: 42, padding_x: 0,
                                           keyboard: number, on_change: format_dob)
-                                Card(action: pick_dob, id: "profile-dob-calendar", background: clear, border: clear, padding: 0,
+                                Card(action: pick_dob, id: "profile-dob-calendar", background: clear, padding: 0,
                                      radius: 0, rigid: true) {
                                     Row(spacing: 0, justify: center) {
                                         Spacer(size: sm)
@@ -395,11 +392,10 @@ twinui::screen! {
                 }
             }
             Spacer(size: md)
-            Card(padding: 0, spacing: 0) {
-                Card(action: toggle_medical, id: "profile-section-medical", background: clear, border: clear, radius: 0, padding: lg,
-                     spacing: 0) {
+            Card(padding: 0) {
+                Card(action: toggle_medical, id: "profile-section-medical", background: clear, radius: 0, padding: lg) {
                     Row(spacing: md) {
-                        Card(size: 36, radius: round, background: primary_light, border: primary_light, padding: 0) {
+                        Card(size: 36, radius: round, background: primary_light, padding: 0) {
                             Icon("cross.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.medical"), style: body_bold, color: text)
@@ -446,13 +442,13 @@ twinui::screen! {
                         Flow(spacing: sm) {
                             for option, index in mobility_options {
                                 if option.chosen {
-                                    Card(action: toggle_mobility(index), id: option.tag, radius: round, background: tint, border: tint,
-                                         padding_x: md, padding_y: xs, rigid: true, spacing: 0) {
+                                    Card(action: toggle_mobility(index), id: option.tag, radius: round, background: tint,
+                                         padding_x: md, padding_y: xs, rigid: true) {
                                         Text(option.words, weight: medium, color: on_primary)
                                     }
                                 } else {
                                     Card(action: toggle_mobility(index), id: option.tag, radius: round,
-                                         background: clear, padding_x: md, padding_y: xs, rigid: true, spacing: 0) {
+                                         background: clear, border: border, padding_x: md, padding_y: xs, rigid: true) {
                                         Text(option.words, weight: medium, color: text)
                                     }
                                 }
@@ -469,11 +465,10 @@ twinui::screen! {
                 }
             }
             Spacer(size: md)
-            Card(padding: 0, spacing: 0) {
-                Card(action: toggle_communication, id: "profile-section-communication", background: clear, border: clear, radius: 0, padding: lg,
-                     spacing: 0) {
+            Card(padding: 0) {
+                Card(action: toggle_communication, id: "profile-section-communication", background: clear, radius: 0, padding: lg) {
                     Row(spacing: md) {
-                        Card(size: 36, radius: round, background: primary_light, border: primary_light, padding: 0) {
+                        Card(size: 36, radius: round, background: primary_light, padding: 0) {
                             Icon("bubble.left.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.communication"), style: body_bold, color: text)
@@ -515,11 +510,10 @@ twinui::screen! {
                 }
             }
             Spacer(size: md)
-            Card(padding: 0, spacing: 0) {
-                Card(action: toggle_devices, id: "profile-section-devices", background: clear, border: clear, radius: 0, padding: lg,
-                     spacing: 0) {
+            Card(padding: 0) {
+                Card(action: toggle_devices, id: "profile-section-devices", background: clear, radius: 0, padding: lg) {
                     Row(spacing: md) {
-                        Card(size: 36, radius: round, background: primary_light, border: primary_light, padding: 0) {
+                        Card(size: 36, radius: round, background: primary_light, padding: 0) {
                             Icon("location.fill", size: 16, color: primary, decorative: true)
                         }
                         Text(t("profile:sections.devices"), style: body_bold, color: text)

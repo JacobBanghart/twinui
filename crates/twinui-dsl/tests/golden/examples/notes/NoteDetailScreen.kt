@@ -211,7 +211,7 @@ fun NoteDetailScreen(modifier: Modifier = Modifier, store: NoteDetailStore = Not
         Text(
             text = store.added,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Tokens.textSecondary,
         )
         TextButton(
             onClick = { store.model.delete() },
@@ -222,8 +222,8 @@ fun NoteDetailScreen(modifier: Modifier = Modifier, store: NoteDetailStore = Not
         if (store.hasOthers) {
             Text(
                 text = "OTHER NOTES",
-                style = Tokens.label,
-                color = Tokens.muted,
+                style = Tokens.overline,
+                color = Tokens.textSecondary,
             )
             store.others.forEach { other ->
                 Text(

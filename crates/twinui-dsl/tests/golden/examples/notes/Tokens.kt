@@ -4,6 +4,8 @@
 package dev.twinui.notes
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
@@ -14,9 +16,31 @@ import androidx.compose.ui.unit.sp
 
 /** The app's theme.toml: colors follow the system's light or dark mode. */
 object Tokens {
-    val accent: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFC4B5FD) else Color(0xFF4C2A85)
-    val card: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF2A2140) else Color(0xFFF3EEFC)
-    val cardBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF4C3B73) else Color(0xFFD9CCF5)
-    val muted: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFA8A4BD) else Color(0xFF6B6880)
-    val label = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.SemiBold)
+    val border: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF4C3B73) else Color(0xFFD9CCF5)
+    val primary: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFC4B5FD) else Color(0xFF4C2A85)
+    val surface: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF2A2140) else Color(0xFFF3EEFC)
+    val textSecondary: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFA8A4BD) else Color(0xFF6B6880)
+    val overline = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), fontWeight = FontWeight.SemiBold)
+
+    /** Material You's wallpaper colors under the theme's ([platform] dynamic_color). */
+    const val DYNAMIC_COLOR = false
+
+    /** The theme's roles as Material's color scheme, over [base] (Material's own, or the wallpaper's). */
+    @Composable
+    fun colorScheme(base: ColorScheme): ColorScheme = base.copy(
+        surface = surface,
+        surfaceContainerLowest = surface,
+        surfaceContainerLow = surface,
+        surfaceContainer = surface,
+        surfaceContainerHigh = surface,
+        surfaceContainerHighest = surface,
+        onSurfaceVariant = textSecondary,
+        outline = border,
+        outlineVariant = border,
+        primary = primary,
+    )
+
+    /** The theme's type roles as Material's typography, over [base]. */
+    @Composable
+    fun typography(base: Typography): Typography = base
 }

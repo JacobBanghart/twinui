@@ -44,28 +44,24 @@ struct CompleteScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 60)
                     VStack(alignment: .center, spacing: 0) {
-                        VStack(alignment: .center, spacing: 8) {
+                        VStack(alignment: .center, spacing: 0) {
                             Text(translated("onboarding:complete.icon"))
-                                .font(Tokens.iconLarge)
                                 .foregroundStyle(Tokens.onPrimary)
-                                .tracking(Tokens.iconLargeTracking)
+                                .twinFont(Tokens.iconLarge)
                         }
                             .padding(0)
                             .frame(width: 100, height: 100)
                             .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.success))
-                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.success, lineWidth: 1))
                         Color.clear.frame(height: 32)
                         Text(translated("onboarding:complete.title"))
-                            .font(Tokens.display)
                             .foregroundStyle(Tokens.text)
-                            .tracking(Tokens.displayTracking)
+                            .twinFont(Tokens.display)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                         Color.clear.frame(height: 16)
                         Text(translated("onboarding:complete.description"))
-                            .font(Tokens.body)
                             .foregroundStyle(Tokens.textSecondary)
-                            .tracking(Tokens.bodyTracking)
+                            .twinFont(Tokens.body)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                         Color.clear.frame(height: 32)
@@ -80,14 +76,12 @@ struct CompleteScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translated("onboarding:complete.goHome"))
-                        .font(Tokens.button)
                         .foregroundStyle(Tokens.onPrimary)
-                        .tracking(Tokens.buttonTracking)
+                        .twinFont(Tokens.button)
                 }
                     .padding(.horizontal, 0).padding(.vertical, 16)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.goHome() }
                     .accessibilityElement(children: .combine)
@@ -110,17 +104,15 @@ private struct CompletePart1: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(translated("onboarding:complete.addMoreLater"))
-                .font(Tokens.title)
                 .foregroundStyle(Tokens.text)
-                .tracking(Tokens.titleTracking)
+                .twinFont(Tokens.title)
             Color.clear.frame(height: 0)
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("onboarding:complete.nextSteps.details"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                 }
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,9 +121,8 @@ private struct CompletePart1: View {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("onboarding:complete.nextSteps.deescalation"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                 }
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -140,9 +131,8 @@ private struct CompletePart1: View {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("onboarding:complete.nextSteps.destinations"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                 }
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -151,9 +141,8 @@ private struct CompletePart1: View {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("onboarding:complete.nextSteps.contacts"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                 }
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,9 +151,8 @@ private struct CompletePart1: View {
                 Rectangle().fill(Tokens.border).frame(width: 3)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("onboarding:complete.nextSteps.checklist"))
-                        .font(Tokens.bodyBold)
                         .foregroundStyle(Tokens.textSecondary)
-                        .tracking(Tokens.bodyBoldTracking)
+                        .twinFont(Tokens.bodyBold)
                 }
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)

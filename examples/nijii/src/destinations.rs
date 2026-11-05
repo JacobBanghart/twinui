@@ -321,13 +321,13 @@ twinui::screen! {
 
     component RiskChoice(words, tag, chosen, tap, fill) {
         if chosen {
-            Card(action: tap, id: tag, radius: radius_md, background: fill, border: fill, border_width: 2, padding_x: 0,
-                 padding_y: md, spacing: 0, align: center) {
+            Card(action: tap, id: tag, radius: radius_md, background: fill, padding_x: 0,
+                 padding_y: md, align: center) {
                 Text(words, weight: semibold, color: on_primary)
             }
         } else {
             Card(action: tap, id: tag, radius: radius_md, background: clear, border: fill, border_width: 2, padding_x: 0,
-                 padding_y: md, spacing: 0, align: center) {
+                 padding_y: md, align: center) {
                 Text(words, weight: semibold, color: fill)
             }
         }
@@ -359,16 +359,14 @@ twinui::screen! {
                         for category, index in categories {
                             if category.chosen {
                                 if category.water {
-                                    Card(action: choose_category(index), id: category.tag, radius: radius_md, background: warning,
-                                         border: warning, padding_x: md, padding_y: sm, rigid: true, spacing: 0) {
+                                    Card(action: choose_category(index), id: category.tag, radius: radius_md, background: warning, padding_x: md, padding_y: sm, rigid: true) {
                                         Row(spacing: 6) {
                                             Icon(category.icon, size: 14, color: on_primary, decorative: true)
                                             Text(category.words, style: caption, weight: medium, color: on_primary)
                                         }
                                     }
                                 } else {
-                                    Card(action: choose_category(index), id: category.tag, radius: radius_md, background: primary_600,
-                                         border: primary_600, padding_x: md, padding_y: sm, rigid: true, spacing: 0) {
+                                    Card(action: choose_category(index), id: category.tag, radius: radius_md, background: accent, padding_x: md, padding_y: sm, rigid: true) {
                                         Row(spacing: 6) {
                                             Icon(category.icon, size: 14, color: on_primary, decorative: true)
                                             Text(category.words, style: caption, weight: medium, color: on_primary)
@@ -377,7 +375,7 @@ twinui::screen! {
                                 }
                             } else {
                                 Card(action: choose_category(index), id: category.tag, radius: radius_md, background: input_background,
-                                     border: input_border, padding_x: md, padding_y: sm, rigid: true, spacing: 0) {
+                                     border: input_border, padding_x: md, padding_y: sm, rigid: true) {
                                     Row(spacing: 6) {
                                         Icon(category.icon, size: 14, color: icon, decorative: true)
                                         Text(category.words, style: caption, weight: medium, color: text)
@@ -388,7 +386,7 @@ twinui::screen! {
                     }
                     if form.category == "water" {
                         Spacer(size: sm)
-                        Card(radius: radius_md, background: warning_wash, border: warning_wash, padding: 10, spacing: 0) {
+                        Card(look: warning_banner) {
                             Row(spacing: sm) {
                                 Icon("exclamationmark.triangle.fill", size: 16, color: warning, decorative: true)
                                 Text(t("destinations:waterWarning"), style: caption, color: warning)
@@ -428,22 +426,22 @@ twinui::screen! {
             } else {
                 ScreenHeader(heading: heading, tag: "destinations-title", back_tag: "destinations-back")
                 Scroll(spacing: 0, padding: lg, background: background) {
-                    Card(background: primary_light, border: primary_light, padding: md, spacing: 0) {
+                    Card(background: primary_light, padding: md) {
                         Row(spacing: md) {
-                            Icon("info.circle.fill", size: 18, color: primary_600, decorative: true)
+                            Icon("info.circle.fill", size: 18, color: accent, decorative: true)
                             Text(t("destinations:searchTip"), style: caption, color: text)
                         }
                     }
                     Spacer(size: lg)
                     if places.is_empty() {
                         Column(spacing: md, padding: xxl, align: center) {
-                            Card(size: 88, radius: round, background: primary_light, border: primary_light, padding: 0) {
+                            Card(size: 88, radius: round, background: primary_light, padding: 0) {
                                 Icon("mappin.and.ellipse", size: 40, color: primary, decorative: true)
                             }
                             Text(t("destinations:noDestinations.title"), style: title, color: text, align: center)
                             Text(empty_body, color: text_secondary, align: center)
-                            Card(action: add, id: "destinations-empty-add", background: primary, border: primary,
-                                 padding_x: lg, padding_y: md, rigid: true, spacing: 0) {
+                            Card(action: add, id: "destinations-empty-add", background: primary,
+                                 padding_x: lg, padding_y: md, rigid: true) {
                                 Row(spacing: sm) {
                                     Icon("plus", size: 18, color: on_primary, decorative: true)
                                     Text(t("destinations:noDestinations.button"), style: body_bold, color: on_primary)
@@ -458,53 +456,51 @@ twinui::screen! {
                         for place, index in places, reorder: move_place {
                             Card(action: view(index), id: format!("destinations-item-{index}"), padding: lg, spacing: sm) {
                                 Row(spacing: sm) {
-                                    Card(size: 28, radius: radius_md, background: category_tile, border: category_tile, padding: 0) {
-                                        Icon(place.icon, size: 16, color: primary_600, decorative: true)
+                                    Card(look: category_tile) {
+                                        Icon(place.icon, size: 16, color: accent, decorative: true)
                                     }
                                     Text(place.name, style: body_large, weight: semibold, color: text, lines: 1, id: format!("destinations-item-{index}-name"))
-                                    Card(action: edit(index), id: format!("destinations-item-{index}-edit"), size: 40, radius: radius_md, background: clear,
-                                         border: clear, padding: 0) {
-                                        Icon("pencil", size: 18, color: primary_600, label: t("common:edit"))
+                                    Card(action: edit(index), id: format!("destinations-item-{index}-edit"), size: 40, radius: radius_md, background: clear, padding: 0) {
+                                        Icon("pencil", size: 18, color: accent, label: t("common:edit"))
                                     }
                                 }
                                 Row(spacing: xs) {
                                     if place.high {
-                                        Card(radius: radius_sm, background: risk_high_wash, border: risk_high_border, padding_x: sm,
-                                             padding_y: xxs, rigid: true, spacing: 0) {
+                                        Card(look: risk_high, padding_x: sm,
+                                             padding_y: xxs, rigid: true) {
                                             Text(place.risk, style: small, weight: semibold, color: error)
                                         }
                                     }
                                     if place.medium {
-                                        Card(radius: radius_sm, background: risk_medium_wash, border: risk_medium_border, padding_x: sm,
-                                             padding_y: xxs, rigid: true, spacing: 0) {
+                                        Card(look: risk_medium, padding_x: sm,
+                                             padding_y: xxs, rigid: true) {
                                             Text(place.risk, style: small, weight: semibold, color: warning)
                                         }
                                     }
                                     if place.low {
-                                        Card(radius: radius_sm, background: risk_low_wash, border: risk_low_border, padding_x: sm,
-                                             padding_y: xxs, rigid: true, spacing: 0) {
+                                        Card(look: risk_low, padding_x: sm,
+                                             padding_y: xxs, rigid: true) {
                                             Text(place.risk, style: small, weight: semibold, color: success)
                                         }
                                     }
-                                    Card(radius: radius_sm, background: surface, padding_x: sm, padding_y: xxs,
-                                         rigid: true, spacing: 0) {
+                                    Card(radius: radius_sm, background: surface_variant, border: border, padding_x: sm, padding_y: xxs,
+                                         rigid: true) {
                                         Text(place.category, style: small, weight: medium, color: text_secondary)
                                     }
                                 }
                                 if !place.address.is_empty() {
-                                    Card(action: maps(index), id: format!("destinations-item-{index}-maps"), background: clear, border: clear, radius: 0,
-                                         padding: 0, spacing: 0) {
+                                    Card(action: maps(index), id: format!("destinations-item-{index}-maps"), background: clear, radius: 0,
+                                         padding: 0) {
                                         Row(spacing: sm) {
-                                            Icon("location", size: 14, color: primary_600, decorative: true)
-                                            Text(place.address, style: caption, color: primary_700, lines: 1)
+                                            Icon("location", size: 14, color: accent, decorative: true)
+                                            Text(place.address, look: address)
                                         }
                                     }
                                 }
                             }
                             Spacer(size: md)
                         }
-                        Card(action: add, id: "destinations-add", background: primary, border: primary, padding: lg,
-                             spacing: 0) {
+                        Card(action: add, id: "destinations-add", background: primary, padding: lg) {
                             Row(spacing: sm, justify: center) {
                                 Icon("plus", size: 20, color: on_primary, decorative: true)
                                 Text(t("destinations:addDestination"), style: body_bold, color: on_primary)
@@ -517,8 +513,8 @@ twinui::screen! {
             Modal(shown: viewing.is_some(), on_dismiss: close_detail) {
                 Card(radius: radius_xl, padding: lg, spacing: md) {
                     Row(spacing: md) {
-                        Card(size: 28, radius: radius_md, background: category_tile, border: category_tile, padding: 0) {
-                            Icon(detail_icon, size: 18, color: primary_600, decorative: true)
+                        Card(look: category_tile) {
+                            Icon(detail_icon, size: 18, color: accent, decorative: true)
                         }
                         Column(spacing: xs) {
                             Text(detail_name, style: headline, color: text)
@@ -526,8 +522,8 @@ twinui::screen! {
                         }
                     }
                     if has_detail_address {
-                        Card(action: maps_viewed, id: "destinations-detail-maps", background: clear, border: clear, radius: 0,
-                             padding: 0, spacing: 0) {
+                        Card(action: maps_viewed, id: "destinations-detail-maps", background: clear, radius: 0,
+                             padding: 0) {
                             Detail(symbol: "location", label: t("destinations:detail.address"), value: detail_address)
                         }
                     }
@@ -542,11 +538,11 @@ twinui::screen! {
                     }
                     Row(spacing: md) {
                         Card(action: close_detail, id: "destinations-detail-close", radius: radius_md,
-                             background: clear, padding_x: 0, padding_y: 10, spacing: 0, align: center) {
+                             background: clear, border: border, padding_x: 0, padding_y: 10, align: center) {
                             Text(t("common:close"), style: body_bold, color: text_secondary)
                         }
-                        Card(action: edit_viewed, id: "destinations-detail-edit", radius: radius_md, background: tint, border: tint,
-                             padding_x: 0, padding_y: 10, spacing: 0) {
+                        Card(action: edit_viewed, id: "destinations-detail-edit", radius: radius_md, background: tint,
+                             padding_x: 0, padding_y: 10) {
                             Row(spacing: xs, justify: center) {
                                 Icon("pencil", size: 14, color: on_primary, decorative: true)
                                 Text(t("common:edit"), style: body_bold, color: on_primary)

@@ -445,8 +445,8 @@ private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("readout-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("readout-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
                     modifier = Modifier,
@@ -486,7 +486,7 @@ private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
 @Composable
 private fun ColumnScope.ReadoutPart2(store: ReadoutStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().testTag("readout-script-toggle").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.toggleScript() }.padding(0.dp),
+        modifier = Modifier.fillMaxWidth().testTag("readout-script-toggle").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.toggleScript() }.padding(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
@@ -584,7 +584,7 @@ private fun RowScope.ReadoutPart3(store: ReadoutStore) {
 @Composable
 private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
@@ -609,7 +609,7 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+            HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
             Spacer(Modifier.height(8.dp))
             Text(
                 text = translated("readout:sections.location.time").uppercase(),
@@ -634,7 +634,7 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
 @Composable
 private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
@@ -663,7 +663,7 @@ private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
             ) {
                 store.chips.forEach { chip ->
                     Column(
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.surfaceVariant).border(0.5.dp, Tokens.border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -686,7 +686,7 @@ private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
         if (store.needsVehicle) {
             Spacer(Modifier.height(8.dp))
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.warningWash).border(1.dp, Tokens.warningBorder, RoundedCornerShape(12.dp)).padding(12.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.paletteAmber500A82).border(1.dp, Tokens.paletteAmber500A25, RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -714,7 +714,7 @@ private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = row.label.uppercase(),
@@ -740,7 +740,7 @@ private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
 @Composable
 private fun ColumnScope.ReadoutPart6(store: ReadoutStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
@@ -766,7 +766,7 @@ private fun ColumnScope.ReadoutPart6(store: ReadoutStore) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = row.label.uppercase(),
@@ -792,7 +792,7 @@ private fun ColumnScope.ReadoutPart6(store: ReadoutStore) {
 @Composable
 private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
@@ -818,7 +818,7 @@ private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = row.label.uppercase(),
@@ -844,7 +844,7 @@ private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
 @Composable
 private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
@@ -870,7 +870,7 @@ private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = row.label.uppercase(),
@@ -890,14 +890,14 @@ private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
         }
         if (store.hasHotline) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("readout-medicalert-hotline").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.callHotline() }.padding(0.dp),
+                modifier = Modifier.fillMaxWidth().testTag("readout-medicalert-hotline").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.callHotline() }.padding(0.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
-                    HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.rule)
+                    HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = translated("readout:sections.devices.medicAlertHotline").uppercase(),
@@ -951,7 +951,7 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
                 )
             }
             Column(
-                modifier = Modifier.testTag(contact.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.callContact(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.testTag(contact.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.callContact(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -985,7 +985,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("readout-copy-script").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.copyScript() }.padding(horizontal = 0.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-copy-script").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.copyScript() }.padding(horizontal = 0.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1021,7 +1021,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("readout-copy-all").clip(RoundedCornerShape(8.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.copyAll() }.padding(horizontal = 0.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-copy-all").clip(RoundedCornerShape(8.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.copyAll() }.padding(horizontal = 0.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1068,7 +1068,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("readout-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.error).border(1.dp, Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.call911() }.padding(horizontal = 0.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.call911() }.padding(horizontal = 0.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -1080,7 +1080,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             )
         }
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             ReadoutPart2(store)
@@ -1114,7 +1114,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
@@ -1124,7 +1124,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             ) {
                 if (!store.exprSelfPhotoIsEmpty) {
                     Column(
-                        modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(0.dp, Tokens.clear, RoundedCornerShape(8.dp)).padding(0.dp),
+                        modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).padding(0.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -1137,7 +1137,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 }
                 if (store.exprSelfPhotoIsEmpty) {
                     Column(
-                        modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(8.dp)).padding(0.dp),
+                        modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).padding(0.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -1159,7 +1159,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             ReadoutPart5(store)
         }
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.warningWash).border(1.dp, Tokens.warningBorder, RoundedCornerShape(12.dp)).padding(12.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.paletteAmber500A82).border(1.dp, Tokens.paletteAmber500A25, RoundedCornerShape(12.dp)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1192,7 +1192,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
         }
         if (!store.exprContactsIsEmpty) {
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(

@@ -223,7 +223,7 @@ twinui::screen! {
 
     component InfoLine(label, value) {
         Column {
-            Divider(color: rule)
+            Divider(look: rule)
             Spacer(size: sm)
             Text(label, style: info_label, color: text_secondary, upper: true)
             Spacer(size: 2)
@@ -233,7 +233,7 @@ twinui::screen! {
     }
 
     component Warn(words, symbol_size) {
-        Card(background: warning_wash, border: warning_border, padding: md, spacing: 0) {
+        Card(look: warning_note) {
             Row(spacing: sm) {
                 Icon("exclamationmark.triangle.fill", size: symbol_size, color: warning, decorative: true)
                 Text(words, style: field, color: warning_text)
@@ -245,13 +245,13 @@ twinui::screen! {
         Column(background: background) {
             ScreenHeader(heading: t("readout:screenTitle"), tag: "readout-title", back_tag: "readout-back")
             Scroll(spacing: md, padding: lg, background: background) {
-                Card(action: call_911, id: "readout-call-911", background: error, border: error, shadow: 2,
-                     padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+                Card(action: call_911, id: "readout-call-911", background: error, shadow: 2,
+                     padding_x: 0, padding_y: lg, align: center) {
                     Text(t("readout:callButton"), style: body_large, weight: bold, color: on_primary)
                 }
                 Card(border_width: 0.5, padding: lg, spacing: xs) {
-                    Card(action: toggle_script, id: "readout-script-toggle", background: clear, border: clear, radius: 0,
-                         padding: 0, spacing: 0) {
+                    Card(action: toggle_script, id: "readout-script-toggle", background: clear, radius: 0,
+                         padding: 0) {
                         Row(spacing: 0) {
                             Section(symbol: "phone.connection.fill", heading: t("readout:sections.script.label"),
                                     tint_color: success)
@@ -277,12 +277,12 @@ twinui::screen! {
                 Card(border_width: 0.5, padding: lg, spacing: xs) {
                     Row(spacing: md) {
                         if !self.photo().is_empty() {
-                            Card(size: 80, radius: radius_md, background: clear, border: clear, border_width: 0, padding: 0) {
+                            Card(size: 80, radius: radius_md, background: clear, padding: 0) {
                                 Photo(photo, size: 80, id: "readout-photo", decorative: true)
                             }
                         }
                         if self.photo().is_empty() {
-                            Card(size: 80, radius: radius_md, background: primary_light, border: primary_light, padding: 0) {
+                            Card(size: 80, radius: radius_md, background: primary_light, padding: 0) {
                                 Icon("person.fill", size: 36, color: primary, decorative: true)
                             }
                         }
@@ -312,8 +312,8 @@ twinui::screen! {
                         if !chips.is_empty() {
                             Flow(spacing: sm) {
                                 for chip in chips {
-                                    Card(radius: radius_md, background: surface, border_width: 0.5, padding_x: md,
-                                         padding_y: sm, rigid: true, align: center, spacing: 0) {
+                                    Card(radius: radius_md, background: surface_variant, border_width: 0.5, padding_x: md,
+                                         padding_y: sm, rigid: true, align: center) {
                                         Text(chip.label, style: small, color: text_secondary)
                                         Text(chip.value, style: body_bold, color: text, lines: 1)
                                     }
@@ -353,8 +353,8 @@ twinui::screen! {
                             InfoLine(label: row.label, value: row.value)
                         }
                         if has_hotline {
-                            Card(action: call_hotline, id: "readout-medicalert-hotline", background: clear, border: clear,
-                                 radius: 0, padding: 0, spacing: 0) {
+                            Card(action: call_hotline, id: "readout-medicalert-hotline", background: clear,
+                                 radius: 0, padding: 0) {
                                 InfoLine(label: t("readout:sections.devices.medicAlertHotline"), value: hotline)
                             }
                         }
@@ -371,8 +371,7 @@ twinui::screen! {
                                     Text(contact.name, style: body_bold, color: text, lines: 1)
                                     Text(contact.detail, style: caption, color: text_secondary, lines: 1)
                                 }
-                                Card(action: call_contact(index), id: contact.tag, radius: radius_md, background: success,
-                                     border: success, padding_x: md, padding_y: sm, rigid: true, spacing: 0) {
+                                Card(action: call_contact(index), id: contact.tag, radius: radius_md, background: success, padding_x: md, padding_y: sm, rigid: true) {
                                     Row(spacing: xs) {
                                         Icon("phone.fill", size: 14, color: on_primary, decorative: true)
                                         Text(contact.phone, style: body_bold, color: on_primary)
@@ -383,8 +382,8 @@ twinui::screen! {
                     }
                 }
                 Column(spacing: sm) {
-                    Card(action: copy_script, id: "readout-copy-script", radius: radius_md, background: primary, border: primary,
-                         padding_x: 0, padding_y: md, spacing: 0) {
+                    Card(action: copy_script, id: "readout-copy-script", radius: radius_md, background: primary,
+                         padding_x: 0, padding_y: md) {
                         Row(spacing: sm, justify: center) {
                             if copied == "script" {
                                 Icon("checkmark.circle.fill", size: 18, color: on_primary, decorative: true)
@@ -395,8 +394,7 @@ twinui::screen! {
                             }
                         }
                     }
-                    Card(action: copy_all, id: "readout-copy-all", radius: radius_md, padding_x: 0, padding_y: md,
-                         spacing: 0) {
+                    Card(action: copy_all, id: "readout-copy-all", radius: radius_md, padding_x: 0, padding_y: md) {
                         Row(spacing: sm, justify: center) {
                             if copied == "all" {
                                 Icon("checkmark.circle.fill", size: 18, color: success, decorative: true)
@@ -408,7 +406,7 @@ twinui::screen! {
                         }
                     }
                 }
-                Card(background: silver_bg, border: silver_border, padding: 17, spacing: sm) {
+                Card(look: [panel, silver]) {
                     Text(t("readout:silverAlert.title"), style: body_bold, color: silver_title)
                     Text(t("readout:silverAlert.body"), style: modal_text, color: silver_text)
                 }

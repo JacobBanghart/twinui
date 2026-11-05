@@ -9,6 +9,19 @@ it here first.
   no-op. (D5)
 - **Code lives where the editor can see it.** A screen's components go in a real module
   (`mod components;`), not a loose file the macro reads. (D6)
+- **Views name roles, not raw colors.** theme.toml's `[palette]` holds the brand's raw values;
+  its `[colors]` roles say what each is for (`surface`, `text_secondary`, `timer`), and a view
+  names only roles or looks. A palette name in a view is an error that names the roles of that
+  color, or says to add one, so re-theming an app is editing theme.toml, not its views. Looks and
+  defaults, which live in theme.toml, may name the palette. (D11g)
+- **Say nothing, get the app's theme, not the platform's.** What a view leaves out comes from
+  the app's roles: a Card is `surface` edged in `border`, a Text is `text` (or the `on` role of
+  the fill it sits on), a Text with no style is `body`. The roles also become Material's color
+  scheme and iOS's tint, so native controls wear the app's colors. A Card that names its own
+  fill has no edge unless it names one. The wallpaper's colors (Material You) stay out once a
+  theme sets colors, unless it opts in with `[platform] dynamic_color = true`. (D11b, D11d–f)
+- **Text follows the user's text size**, on both platforms; a style may cap it (`max_scale`),
+  for display text that has to fit, never turn it off. (D11a, D11i)
 - **Looks live in the theme.** Per-element defaults and named looks come from theme.toml, and a
   view may leave them out. With several looks, later ones win, and an attribute written on the
   element beats every look. (D3, D4)

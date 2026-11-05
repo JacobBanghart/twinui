@@ -9,12 +9,20 @@ lg = 16
 [radius]
 card = 16
 
+# The raw values: the orbit purples of the icon and its grays.
+[palette]
+purple = { 50 = "#F3EEFC", 200 = "#D9CCF5", 300 = "#C4B5FD", 700 = "#4C3B73", 800 = "#4C2A85", 900 = "#2A2140" }
+gray = { 400 = "#A8A4BD", 600 = "#6B6880" }
+
+# Roles. twinui's core ones: Notes' accent is `primary` (its Buttons, Toggle and fields are
+# Material's and iOS's own, in it), a Card is `surface` edged in `border`, a caption is
+# `text_secondary`.
 [colors]
-# The orbit purple of the icon, lighter on dark backgrounds.
-accent = { light = "#4C2A85", dark = "#C4B5FD" }
-card = { light = "#F3EEFC", dark = "#2A2140" }
-card_border = { light = "#D9CCF5", dark = "#4C3B73" }
-muted = { light = "#6B6880", dark = "#A8A4BD" }
+primary = { light = "purple.800", dark = "purple.300" }
+surface = { light = "purple.50", dark = "purple.900" }
+border = { light = "purple.200", dark = "purple.700" }
+text_secondary = { light = "gray.600", dark = "gray.400" }
 
 [text]
-label = { size = 12, line = 16, weight = "semibold" }
+# A section's label, small capitals over the latest note (not `label`: that one is the controls').
+overline = { size = 12, line = 16, weight = "semibold" }

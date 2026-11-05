@@ -2,7 +2,39 @@
 
 # The view language
 
-Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` token. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`: attributes it gets unless it gives them); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.
+Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` role. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`, or several, `look: [tile, warning]`: attributes it gets unless it gives them, a later look's over an earlier's); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.
+
+## The theme
+
+An app's theme.toml, next to its Cargo.toml: `[spacing]` and `[radius]` (lengths), `[palette]` (raw colors: `white = "#FFFFFF"`, `purple = { 700 = "#785AB0" }`), `[colors]` (roles: a palette name, one at an alpha, `"white@75%"`, or a hex; once or `{ light, dark }`; `on = "role"` names the color of content on it), `[text]` (`{ size, line, weight, tracking, font_padding, max_scale }`), `[defaults.Element]`, `[look.name]`, and `[platform] dynamic_color` (Android's wallpaper colors under the theme's; on only for a theme without colors).
+
+Views name roles, never the palette: a palette name in a view is an error that names the roles of that color. Looks and defaults may name the palette. Text styles scale with the user's text size on both platforms (iOS: Dynamic Type, relative to the UIKit style nearest the size), at most `max_scale` times.
+
+The color roles twinui knows. Its elements read them where the view says nothing, and they become Material's color scheme (so its Button, Switch, fields and dialogs wear them) and iOS's tint:
+
+| role | read by | Material |
+|---|---|---|
+| `background` | Behind the screen; content on it is `text`. | background |
+| `surface` | A Card's fill when it names none; content on it is `text`. | surface, surfaceContainerLowest, surfaceContainerLow, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest |
+| `text` | A Text's and an Icon's color when they name none and sit on no fill with its own `on`. | onBackground, onSurface |
+| `text_secondary` | A `caption`'s color when the app has no caption style of its own. | onSurfaceVariant |
+| `border` | A Card's edge when it names no fill. | outline, outlineVariant |
+| `primary` | The accent: Progress and a Card's progress, Material's filled controls, iOS's tint. | primary |
+| `on_primary` | Content on `primary` (unless `primary` names its own `on`). | onPrimary |
+| `error` | Errors; a destructive Button. | error |
+| `on_error` | Content on `error` (unless `error` names its own `on`). | onError |
+
+The type roles: `style: title` and the rest name the app's style of that name, the platform's without one; they become Material's typography.
+
+| style | for | Material |
+|---|---|---|
+| `display` | Big numbers and splash titles. | displayLarge, displayMedium, displaySmall |
+| `title` | A screen's title; a dialog's. | headlineLarge, headlineMedium, headlineSmall |
+| `headline` | A section's heading. | titleLarge, titleMedium, titleSmall |
+| `body` | Text's default; a dialog's message, a field's text. | bodyLarge, bodyMedium |
+| `label` | A control's label (Material's buttons). | labelLarge, labelMedium |
+| `caption` | Secondary text, smaller. | bodySmall |
+| `small` | The smallest text. | labelSmall |
 
 ## Expressions
 
@@ -41,7 +73,7 @@ Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 | `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
 | `padding` | a number or a spacing/radius token | Space inside, all round. Default 0. |
 | `align` | start \| center | `center`: children centered across (horizontally). Default start. |
-| `background` | a color token | A color behind it and its padding. |
+| `background` | a color role | A color behind it and its padding; Text and Icons inside that name no color get its `on` role. |
 
 ## Row
 
@@ -81,25 +113,25 @@ A vertically scrolling column.
 | `padding_x` | a number or a spacing/radius token | Horizontal padding, where it differs from `padding`. |
 | `padding_y` | a number or a spacing/radius token | Vertical padding, where it differs from `padding`. |
 | `align` | start \| center | `center`: children centered across. Default start. |
-| `background` | a color token | A color behind it. |
+| `background` | a color role | A color behind it; Text and Icons inside that name no color get its `on` role. |
 | `scrolled` | a bool field | Set true while the content is scrolled past its top (by more than 10 points). |
 
 ## Card
 
-A rounded, bordered column; with `action:`, tappable and read as one element.
+A rounded column on the theme's surface, edged unless it names its own fill; with `action:`, tappable and read as one element.
 
 | attribute | takes | |
 |---|---|---|
-| `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
+| `spacing` | a number or a spacing/radius token | The gap between children. Default 0. |
 | `padding` | a number or a spacing/radius token | Space inside, all round. Default 16. |
 | `radius` | a number or a spacing/radius token | Corner radius. Default 12; `round` (9999) for a circle or pill. |
 | `action` | an action | Tapping calls it; the card is read as one element. |
-| `background` | a color token | Fill color. The platform's surface without it. |
-| `border` | a color token | Border color. The platform's outline without it. |
-| `border_width` | a number or a spacing/radius token | Border width in points. Default 1. |
+| `background` | a color role | Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one), edged. |
+| `border` | a color role | Edge color. Without it, the theme's `border` (the platform's outline) on a Card that names no fill, and no edge on one that does. |
+| `border_width` | a number or a spacing/radius token | Edge width in points. Default 1 where there's an edge; giving it gives one. |
 | `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
 | `progress` | an f64 field or method | That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content. |
-| `progress_color` | a color token | The `progress:` fill. |
+| `progress_color` | a color role | The `progress:` fill. Default the theme's `primary`. |
 | `shadow` | a number or a spacing/radius token | Elevation in points. |
 | `rigid` | true or false | Its natural size in a Row, instead of a share of the width. |
 | `align` | start \| center | `center`: children centered across. Default start. |
@@ -122,7 +154,7 @@ The app's own dialog: its children over a dimmed screen while `shown:` is true.
 |---|---|---|
 | `shown` | a bool field or method, or `field == "value"` | Shown while true. Required. |
 | `on_dismiss` | an action | Back, or a tap outside, calls it. |
-| `scrim` | a color token | A color dimming the screen (the platform's dimming without it). |
+| `scrim` | a color role | A color dimming the screen (the platform's dimming without it). |
 | `max_width` | a number or a spacing/radius token | The most the content takes. |
 | `padding` | a number or a spacing/radius token | At least this much space on each side. Default 20. |
 | `dismiss_outside` | true or false | `false`: a tap outside does nothing. Default true. |
@@ -135,8 +167,8 @@ First, unnamed: the text.
 
 | attribute | takes | |
 |---|---|---|
-| `style` | title \| headline \| body \| caption, or a theme.toml [text] style | The type style. Default body. |
-| `color` | a color token | Its color. The platform's text color without it. |
+| `style` | title \| headline \| body \| caption, or a theme.toml [text] style | The type style: the app's own of that name first. Default body (the theme's `body` when it has one). |
+| `color` | a color role | Its color. Without it, the `on` role of the fill it sits on, else the theme's `text` (a `caption` on no fill: `text_secondary`), else the platform's. |
 | `weight` | regular \| medium \| semibold \| bold | Overrides the style's weight. |
 | `upper` | true or false | Upper-cased. |
 | `lines` | a number or a spacing/radius token | At most this many lines, ending in an ellipsis. |
@@ -147,7 +179,7 @@ First, unnamed: the text.
 
 ## TextField
 
-An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [field]).
+An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [defaults.TextField]).
 
 First, unnamed: the String field it edits.
 
@@ -156,10 +188,10 @@ First, unnamed: the String field it edits.
 | `placeholder` | words: "…" or t("ns:key", name: value…) | Shown while empty. |
 | `on_submit` | an action | The keyboard's return calls it. |
 | `style` | a theme.toml [text] style | The text's style; makes it a styled field (the app's look, not the platform's). |
-| `color` | a color token | The text's color (styled fields). |
-| `placeholder_color` | a color token | The placeholder's color (styled fields). |
-| `background` | a color token | Fill color; makes it a styled field. |
-| `border` | a color token | Border color; makes it a styled field. |
+| `color` | a color role | The text's color (styled fields). Default as a Text's. |
+| `placeholder_color` | a color role | The placeholder's color (styled fields). |
+| `background` | a color role | Fill color; makes it a styled field. |
+| `border` | a color role | Border color; makes it a styled field. |
 | `radius` | a number or a spacing/radius token | Corner radius (styled fields). Default 12. |
 | `height` | a number or a spacing/radius token | Its height; makes it a styled field. Default 48 (80 for a text area). |
 | `padding_x` | a number or a spacing/radius token | Space before and after the text (styled fields). Default 16. |
@@ -250,7 +282,7 @@ First, unnamed: the symbol's name.
 | attribute | takes | |
 |---|---|---|
 | `size` | a number or a spacing/radius token | Its size in points. Default 20. |
-| `color` | a color token | Its color. The platform's without it. |
+| `color` | a color role | Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's. |
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
 | `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
 
@@ -264,8 +296,8 @@ First, unnamed: the f64 field or method.
 |---|---|---|
 | `height` | a number or a spacing/radius token | The bar's height. Default 6. |
 | `radius` | a number or a spacing/radius token | Corner radius. Default half the height. |
-| `color` | a color token | The filled part. |
-| `track` | a color token | The unfilled part. |
+| `color` | a color role | The filled part. Default the theme's `primary`. |
+| `track` | a color role | The unfilled part. |
 
 ## Spacer
 
@@ -281,7 +313,7 @@ A hairline rule across a column (down a row).
 
 | attribute | takes | |
 |---|---|---|
-| `color` | a color token | The rule's color. The platform's without it. |
+| `color` | a color role | The rule's color. The platform's without it. |
 | `thickness` | a number or a spacing/radius token | In points. Default 1. |
 
 ## Native

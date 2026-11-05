@@ -231,7 +231,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
         }
         Column(
             modifier = Modifier.fillMaxWidth().testTag("home-settings").clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openSettings() }.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -326,7 +326,7 @@ private fun ColumnScope.HomePart1(store: HomeStore) {
 private fun ColumnScope.HomePart2(store: HomeStore) {
     Column(
         modifier = Modifier.fillMaxWidth().testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.emergencyActive).border(1.dp, Tokens.emergencyActive, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openEmergency() }.padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -376,7 +376,7 @@ private fun ColumnScope.HomePart2(store: HomeStore) {
 private fun ColumnScope.HomePart3(store: HomeStore) {
     Column(
         modifier = Modifier.fillMaxWidth().testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.emergencyIdle).border(1.dp, Tokens.emergencyIdle, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openEmergency() }.padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -442,6 +442,7 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
                 Text(
                     text = "📞",
                     style = Tokens.emoji,
+                    color = Tokens.text,
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -470,6 +471,7 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
                 Text(
                     text = "📍",
                     style = Tokens.emoji,
+                    color = Tokens.text,
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -509,7 +511,7 @@ private fun ColumnScope.HomePart5(store: HomeStore) {
             )
             Column(
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
                     modifier = Modifier,
