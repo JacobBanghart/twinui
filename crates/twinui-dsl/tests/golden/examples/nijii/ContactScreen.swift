@@ -14,7 +14,7 @@ final class ContactStore {
     private(set) var relationship: String
     private(set) var error: String
     private(set) var exprErrorIsEmpty: Bool
-    private(set) var exprSelfComplete: Bool
+    private(set) var exprNotSelfComplete: Bool
 
     init(model: ContactModel = ContactModel.shared()) {
         self.model = model
@@ -23,7 +23,7 @@ final class ContactStore {
         relationship = model.relationship()
         error = model.error()
         exprErrorIsEmpty = model.exprErrorIsEmpty()
-        exprSelfComplete = model.exprSelfComplete()
+        exprNotSelfComplete = model.exprNotSelfComplete()
         model.observe(observer: ContactObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -45,9 +45,9 @@ final class ContactStore {
             case "expr_error_is_empty":
                 let exprErrorIsEmpty = model.exprErrorIsEmpty()
                 if exprErrorIsEmpty != self.exprErrorIsEmpty { self.exprErrorIsEmpty = exprErrorIsEmpty }
-            case "expr_self_complete":
-                let exprSelfComplete = model.exprSelfComplete()
-                if exprSelfComplete != self.exprSelfComplete { self.exprSelfComplete = exprSelfComplete }
+            case "expr_not_self_complete":
+                let exprNotSelfComplete = model.exprNotSelfComplete()
+                if exprNotSelfComplete != self.exprNotSelfComplete { self.exprNotSelfComplete = exprNotSelfComplete }
             default:
                 break
             }
@@ -134,7 +134,7 @@ struct ContactScreen: View {
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                    .opacity(store.exprSelfComplete ? 0.5 : 1)
+                    .opacity(store.exprNotSelfComplete ? 0.5 : 1)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.save() }
                     .accessibilityElement(children: .combine)

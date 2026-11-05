@@ -128,6 +128,8 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
         TwinNative.load("nijii")
     }
 
+    var lastSeen: String? by mutableStateOf(model.lastSeen())
+        private set
     var expanded: Boolean by mutableStateOf(model.expanded())
         private set
     var chips: List<InfoChip> by mutableStateOf(emptyList())
@@ -166,8 +168,6 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
         private set
     var dob: String by mutableStateOf(model.dob())
         private set
-    var lastSeenText: String by mutableStateOf(model.lastSeenText())
-        private set
     var needsVehicle: Boolean by mutableStateOf(model.needsVehicle())
         private set
     var vehicleNote: String by mutableStateOf(model.vehicleNote())
@@ -184,7 +184,7 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
         private set
     var exprLastSeenIsSome: Boolean by mutableStateOf(model.exprLastSeenIsSome())
         private set
-    var exprChipsIsEmptyMarksIsEmpty: Boolean by mutableStateOf(model.exprChipsIsEmptyMarksIsEmpty())
+    var exprNotChipsIsEmptyOrNotMarksIsEmpty: Boolean by mutableStateOf(model.exprNotChipsIsEmptyOrNotMarksIsEmpty())
         private set
     var exprChipsIsEmpty: Boolean by mutableStateOf(model.exprChipsIsEmpty())
         private set
@@ -192,7 +192,7 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
         private set
     var exprCommunicationIsEmpty: Boolean by mutableStateOf(model.exprCommunicationIsEmpty())
         private set
-    var exprDevicesIsEmptySelfHasHotline: Boolean by mutableStateOf(model.exprDevicesIsEmptySelfHasHotline())
+    var exprNotDevicesIsEmptyOrSelfHasHotline: Boolean by mutableStateOf(model.exprNotDevicesIsEmptyOrSelfHasHotline())
         private set
     var exprContactsIsEmpty: Boolean by mutableStateOf(model.exprContactsIsEmpty())
         private set
@@ -373,6 +373,7 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
     private fun refresh(names: Collection<String>) {
         for (name in names) {
             when (name) {
+                "last_seen" -> this.lastSeen = model.lastSeen()
                 "expanded" -> this.expanded = model.expanded()
                 "chips" -> applyChips()
                 "marks" -> applyMarks()
@@ -389,7 +390,6 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
                 "goes_by" -> this.goesBy = model.goesBy()
                 "has_dob" -> this.hasDob = model.hasDob()
                 "dob" -> this.dob = model.dob()
-                "last_seen_text" -> this.lastSeenText = model.lastSeenText()
                 "needs_vehicle" -> this.needsVehicle = model.needsVehicle()
                 "vehicle_note" -> this.vehicleNote = model.vehicleNote()
                 "has_hotline" -> this.hasHotline = model.hasHotline()
@@ -398,11 +398,11 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
                 "copied_is_all" -> this.copiedIsAll = model.copiedIsAll()
                 "expr_self_photo_is_empty" -> this.exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
                 "expr_last_seen_is_some" -> this.exprLastSeenIsSome = model.exprLastSeenIsSome()
-                "expr_chips_is_empty_marks_is_empty" -> this.exprChipsIsEmptyMarksIsEmpty = model.exprChipsIsEmptyMarksIsEmpty()
+                "expr_not_chips_is_empty_or_not_marks_is_empty" -> this.exprNotChipsIsEmptyOrNotMarksIsEmpty = model.exprNotChipsIsEmptyOrNotMarksIsEmpty()
                 "expr_chips_is_empty" -> this.exprChipsIsEmpty = model.exprChipsIsEmpty()
                 "expr_medical_is_empty" -> this.exprMedicalIsEmpty = model.exprMedicalIsEmpty()
                 "expr_communication_is_empty" -> this.exprCommunicationIsEmpty = model.exprCommunicationIsEmpty()
-                "expr_devices_is_empty_self_has_hotline" -> this.exprDevicesIsEmptySelfHasHotline = model.exprDevicesIsEmptySelfHasHotline()
+                "expr_not_devices_is_empty_or_self_has_hotline" -> this.exprNotDevicesIsEmptyOrSelfHasHotline = model.exprNotDevicesIsEmptyOrSelfHasHotline()
                 "expr_contacts_is_empty" -> this.exprContactsIsEmpty = model.exprContactsIsEmpty()
             }
         }
@@ -486,47 +486,71 @@ private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
 @Composable
 private fun ColumnScope.ReadoutPart2(store: ReadoutStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().testTag("readout-script-toggle").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.toggleScript() }.padding(0.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag("readout-script-toggle").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.toggleScript() }.padding(0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Filled.PhoneInTalk,
-                    contentDescription = null,
-                    tint = Tokens.success,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = translated("readout:sections.script.label").uppercase(),
-                    style = Tokens.section,
-                    color = Tokens.success,
+                Row(
                     modifier = Modifier.weight(1f),
-                )
-            }
-            if (store.expanded) {
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PhoneInTalk,
+                        contentDescription = null,
+                        tint = Tokens.success,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = translated("readout:sections.script.label").uppercase(),
+                        style = Tokens.section,
+                        color = Tokens.success,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Icon(
-                    imageVector = Icons.Filled.KeyboardArrowUp,
+                    imageVector = (if (store.expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                     contentDescription = null,
                     tint = Tokens.textSecondary,
                     modifier = Modifier.size(16.dp),
                 )
-            } else {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = Tokens.textSecondary,
-                    modifier = Modifier.size(16.dp),
+            }
+        }
+        if (store.expanded) {
+            Text(
+                text = translated("readout:sections.script.hint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
+            Text(
+                text = store.script,
+                style = Tokens.modalText,
+                color = Tokens.text,
+                modifier = Modifier.testTag("readout-script-text"),
+            )
+            if (store.hasMissing) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = store.missing,
+                    style = Tokens.caption,
+                    color = Tokens.warning,
+                    modifier = Modifier.testTag("readout-script-missing"),
                 )
             }
+        } else {
+            Text(
+                text = translated("readout:sections.script.collapsed"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+            )
         }
     }
 }
@@ -618,7 +642,7 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = store.lastSeenText,
+                text = (store.lastSeen ?: ""),
                 style = Tokens.modalText,
                 color = Tokens.text,
                 maxLines = 4,
@@ -1079,40 +1103,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 fontWeight = FontWeight.Bold,
             )
         }
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            ReadoutPart2(store)
-            if (store.expanded) {
-                Text(
-                    text = translated("readout:sections.script.hint"),
-                    style = Tokens.caption,
-                    color = Tokens.textSecondary,
-                )
-                Text(
-                    text = store.script,
-                    style = Tokens.modalText,
-                    color = Tokens.text,
-                    modifier = Modifier.testTag("readout-script-text"),
-                )
-                if (store.hasMissing) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = store.missing,
-                        style = Tokens.caption,
-                        color = Tokens.warning,
-                        modifier = Modifier.testTag("readout-script-missing"),
-                    )
-                }
-            } else {
-                Text(
-                    text = translated("readout:sections.script.collapsed"),
-                    style = Tokens.caption,
-                    color = Tokens.textSecondary,
-                )
-            }
-        }
+        ReadoutPart2(store)
         Column(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1155,7 +1146,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
         if (store.exprLastSeenIsSome) {
             ReadoutPart4(store)
         }
-        if (store.exprChipsIsEmptyMarksIsEmpty) {
+        if (store.exprNotChipsIsEmptyOrNotMarksIsEmpty) {
             ReadoutPart5(store)
         }
         Column(
@@ -1187,7 +1178,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
         if (!store.exprCommunicationIsEmpty) {
             ReadoutPart7(store)
         }
-        if (store.exprDevicesIsEmptySelfHasHotline) {
+        if (store.exprNotDevicesIsEmptyOrSelfHasHotline) {
             ReadoutPart8(store)
         }
         if (!store.exprContactsIsEmpty) {

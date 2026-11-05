@@ -55,19 +55,11 @@ twinui::screen! {
     }
 
     component ThemeChoice(symbol, name, tag, chosen, tap) {
-        if chosen {
-            Card(action: tap, id: tag, background: primary_light, border: tint, border_width: 2, padding: md) {
-                Row(spacing: sm, justify: center) {
-                    Text(symbol, style: emoji_small)
-                    Text(name, style: body_large, weight: semibold, color: tint)
-                }
-            }
-        } else {
-            Card(action: tap, id: tag, background: option_bg, padding: md) {
-                Row(spacing: sm, justify: center) {
-                    Text(symbol, style: emoji_small)
-                    Text(name, style: body_large, weight: medium, color: text_secondary)
-                }
+        Card(action: tap, id: tag, background: if chosen { primary_light } else { option_bg }, border: if chosen { tint } else { clear },
+             border_width: 2, padding: md) {
+            Row(spacing: sm, justify: center) {
+                Text(symbol, style: emoji_small)
+                Text(name, style: body_large, weight: if chosen { semibold } else { medium }, color: if chosen { tint } else { text_secondary })
             }
         }
     }

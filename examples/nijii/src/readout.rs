@@ -201,7 +201,6 @@ twinui::screen! {
             let d = self.profile.as_ref().and_then(|p| p.date_of_birth.clone()).unwrap_or_default();
             t!("readout:sections.identity.dob", dob = d)
         }
-        fn last_seen_text(&self) -> String { self.last_seen.clone().unwrap_or_default() }
         fn needs_vehicle(&self) -> bool {
             readout::needs_vehicle_check(self.profile.as_ref().and_then(|p| p.mobility_level.as_deref()))
         }
@@ -255,11 +254,7 @@ twinui::screen! {
                         Row(spacing: 0) {
                             Section(symbol: "phone.connection.fill", heading: t("readout:sections.script.label"),
                                     tint_color: success)
-                            if expanded {
-                                Icon("chevron.up", size: 16, color: text_secondary, decorative: true)
-                            } else {
-                                Icon("chevron.down", size: 16, color: text_secondary, decorative: true)
-                            }
+                            Icon(if expanded { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
                         }
                     }
                     if expanded {
@@ -303,7 +298,7 @@ twinui::screen! {
                 if last_seen.is_some() {
                     Card(border_width: 0.5, padding: lg, spacing: xs) {
                         Section(symbol: "clock.fill", heading: t("readout:sections.location.title"), tint_color: primary)
-                        InfoLine(label: t("readout:sections.location.time"), value: last_seen_text)
+                        InfoLine(label: t("readout:sections.location.time"), value: last_seen)
                     }
                 }
                 if !chips.is_empty() || !marks.is_empty() {

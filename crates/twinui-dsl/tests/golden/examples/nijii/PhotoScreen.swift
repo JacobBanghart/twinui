@@ -12,14 +12,14 @@ final class PhotoStore {
     private(set) var photo: String
     private(set) var continueWords: String
     private(set) var exprPhotoIsEmpty: Bool
-    private(set) var exprPhotoIsEmptySaving: Bool
+    private(set) var exprNotPhotoIsEmptyAndNotSaving: Bool
 
     init(model: PhotoModel = PhotoModel.shared()) {
         self.model = model
         photo = model.photo()
         continueWords = model.continueWords()
         exprPhotoIsEmpty = model.exprPhotoIsEmpty()
-        exprPhotoIsEmptySaving = model.exprPhotoIsEmptySaving()
+        exprNotPhotoIsEmptyAndNotSaving = model.exprNotPhotoIsEmptyAndNotSaving()
         model.observe(observer: PhotoObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -35,9 +35,9 @@ final class PhotoStore {
             case "expr_photo_is_empty":
                 let exprPhotoIsEmpty = model.exprPhotoIsEmpty()
                 if exprPhotoIsEmpty != self.exprPhotoIsEmpty { self.exprPhotoIsEmpty = exprPhotoIsEmpty }
-            case "expr_photo_is_empty_saving":
-                let exprPhotoIsEmptySaving = model.exprPhotoIsEmptySaving()
-                if exprPhotoIsEmptySaving != self.exprPhotoIsEmptySaving { self.exprPhotoIsEmptySaving = exprPhotoIsEmptySaving }
+            case "expr_not_photo_is_empty_and_not_saving":
+                let exprNotPhotoIsEmptyAndNotSaving = model.exprNotPhotoIsEmptyAndNotSaving()
+                if exprNotPhotoIsEmptyAndNotSaving != self.exprNotPhotoIsEmptyAndNotSaving { self.exprNotPhotoIsEmptyAndNotSaving = exprNotPhotoIsEmptyAndNotSaving }
             default:
                 break
             }
@@ -89,8 +89,8 @@ struct PhotoScreen: View {
                     .padding(.horizontal, 0).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                    .opacity(store.exprPhotoIsEmptySaving ? 1 : 0.5)
-                    .allowsHitTesting(store.exprPhotoIsEmptySaving)
+                    .opacity(store.exprNotPhotoIsEmptyAndNotSaving ? 1 : 0.5)
+                    .allowsHitTesting(store.exprNotPhotoIsEmptyAndNotSaving)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.keep() }
                     .accessibilityElement(children: .combine)

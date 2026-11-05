@@ -1,7 +1,7 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Binding, ButtonStyle, Element, NativeArg, Screen, StackAlign, TextSource, TextStyle, ValueType};
+use crate::check::{ActionRef, AsNum, Binding, ButtonStyle, Chosen, Color, Element, NativeArg, Screen, StackAlign, Test, TextSource, TextStyle, ValueType};
 use crate::text::{Code, camel, num, reindent, swift_str};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -343,7 +343,6 @@ fn swift_type(ty: ValueType, screen: &Screen) -> String {
         ValueType::Int => "Int32".into(),
         ValueType::Double => "Double".into(),
         ValueType::StringList => "[String]".into(),
-        ValueType::BoolList => "[Bool]".into(),
         ValueType::RecordList(record) => format!("[{}]", screen.records[record].name),
     }
 }
@@ -365,10 +364,6 @@ fn binding(binding: &Binding) -> String {
         Binding::Item(name) => (name.to_string(), ValueType::String),
         Binding::ItemField(item, field, ty) => (format!("{item}.{}", camel(&field.to_string())), *ty),
         // A row expression's values arrive as their own list: read this row's.
-        Binding::RowExpr(getter, index) => {
-            let list = format!("store.{}", camel(&getter.to_string()));
-            (format!("({list}.indices.contains({index}) ? {list}[{index}] : \"\")"), ValueType::String)
-        }
     };
     match ty {
         ValueType::OptString => format!("{expr} ?? \"\""),
@@ -383,10 +378,6 @@ fn value(binding: &Binding) -> String {
         Binding::Field(name, _) | Binding::Getter(name, _) => format!("store.{}", camel(&name.to_string())),
         Binding::Item(name) => name.to_string(),
         Binding::ItemField(item, field, _) => format!("{item}.{}", camel(&field.to_string())),
-        Binding::RowExpr(getter, index) => {
-            let list = format!("store.{}", camel(&getter.to_string()));
-            format!("({list}.indices.contains({index}) ? {list}[{index}] : \"\")")
-        }
     }
 }
 
@@ -406,27 +397,57 @@ fn setter(field: &syn::Ident) -> String {
     )
 }
 
+/// What an `if` (or a value chosen by one) tests: the store's bool, or a row item's field.
+fn test(test: &Test) -> String {
+    let not = if test.negated { "!" } else { "" };
+    match &test.field {
+        Some(field) => format!("{not}{}.{}", test.condition, camel(&field.to_string())),
+        None => format!("{not}store.{}", camel(&test.condition.to_string())),
+    }
+}
+
+/// A value chosen by the state, as Swift conditionals between its values; a Rust
+/// expression's number is the store's getter.
+fn chosen<T>(value: &Chosen<T>, fixed: &dyn Fn(&T) -> String) -> String {
+    match value {
+        Chosen::Fixed(value) => fixed(value),
+        Chosen::If(t, then, otherwise) => format!("({} ? {} : {})", test(t), chosen(then, fixed), chosen(otherwise, fixed)),
+        Chosen::Bound(getter) => format!("store.{}", camel(&getter.to_string())),
+    }
+}
+
+/// A theme color.
+fn paint(color: &Color) -> String {
+    chosen(color, &|token| format!("Tokens.{}", camel(token)))
+}
+
+/// A number (a length, an opacity), or one chosen by the state.
+fn number(n: &impl AsNum) -> String {
+    chosen(&n.as_num(), &|n| num(*n))
+}
+
+/// Half a number (a shadow's offset).
+fn half(n: &impl AsNum) -> String {
+    match n.as_num() {
+        Chosen::Fixed(n) => num(n / 2.0),
+        other => format!("{} / 2", number(&other)),
+    }
+}
+
 fn element(code: &mut Code, element: &Element, parent: Parent) {
     piece(code, &landmark(std::slice::from_ref(element)), |code| inline(code, element, parent));
 }
 
 fn inline(code: &mut Code, element: &Element, parent: Parent) {
     match element {
-        Element::If { condition, field, index, negated, then, otherwise } => {
-            let not = if *negated { "!" } else { "" };
-            let value = match (field, index) {
-                (Some(field), _) => format!("{condition}.{}", camel(&field.to_string())),
-                (None, Some(index)) => {
-                    let list = format!("store.{}", camel(&condition.to_string()));
-                    format!("({list}.indices.contains({index}) ? {list}[{index}] : false)")
-                }
-                (None, None) => format!("store.{}", camel(&condition.to_string())),
-            };
+        Element::If { test: t, then, otherwise } => {
+            let value = test(t);
+            let (not, condition) = (if t.negated { "!" } else { "" }, &t.condition);
             // Each branch is a piece: a big one is a view of its own.
             let branch = |code: &mut Code, children: &[Element], what: String| {
                 code.indent(|code| piece(code, &what, |code| children.iter().for_each(|c| self::element(code, c, parent))));
             };
-            code.line(format!("if {not}{value} {{"));
+            code.line(format!("if {value} {{"));
             branch(code, then, format!("`if {not}{condition}`: {}", landmark(then)));
             if !otherwise.is_empty() {
                 code.line("} else {");
@@ -448,15 +469,15 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 in_row(|| children.iter().for_each(|c| self::element(code, c, parent)));
             });
         }
-        Element::Icon { name, bound, size, color, label, .. } => {
+        Element::Icon { symbol, bound, size, color, label } => {
             match bound {
                 Some(bound) => code.line(format!("Image(systemName: {})", binding(bound))),
-                None => code.line(format!("Image(systemName: {})", swift_str(name))),
+                None => code.line(format!("Image(systemName: {})", chosen(symbol, &|s| swift_str(&s.name)))),
             }
             code.indent(|code| {
-                code.line(format!(".font(.system(size: {}))", num(*size)));
+                code.line(format!(".font(.system(size: {}))", number(size)));
                 if let Some(color) = color {
-                    code.line(format!(".foregroundStyle(Tokens.{})", camel(color)));
+                    code.line(format!(".foregroundStyle({})", paint(color)));
                 }
                 match label {
                     Some(label) => code.line(format!(".accessibilityLabel({})", words(label))),
@@ -470,8 +491,8 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
             code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
         }
         Element::Card { spacing, radius, action: on_tap, background, border, border_width, dashed, progress, progress_color, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
-            let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), |c| format!("Tokens.{}", camel(c)));
-            let line = border.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
+            let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), paint);
+            let line = border.as_ref().map_or("Color(.separator)".into(), paint);
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
             let across = if *center { ".center" } else { ".leading" };
             let inside = if *rigid { Parent::Wrap } else { Parent::Column };
@@ -482,17 +503,17 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
             });
             code.indent(|code| {
                 if padding_x == padding_y {
-                    code.line(format!(".padding({})", num(*padding_x)));
+                    code.line(format!(".padding({})", number(padding_x)));
                 } else {
-                    code.line(format!(".padding(.horizontal, {}).padding(.vertical, {})", num(*padding_x), num(*padding_y)));
+                    code.line(format!(".padding(.horizontal, {}).padding(.vertical, {})", number(padding_x), number(padding_y)));
                 }
                 if let Some(size) = size {
-                    code.line(format!(".frame(width: {0}, height: {0})", num(*size)));
+                    code.line(format!(".frame(width: {0}, height: {0})", number(size)));
                 } else if let Some(min) = min_width {
-                    code.line(format!(".frame(minWidth: {})", num(*min)));
+                    code.line(format!(".frame(minWidth: {})", number(min)));
                 } else if width.is_some() || height.is_some() {
-                    let w = width.map_or("nil".into(), num);
-                    let h = height.map_or("nil".into(), num);
+                    let w = width.as_ref().map_or("nil".into(), number);
+                    let h = height.as_ref().map_or("nil".into(), number);
                     code.line(format!(".frame(width: {w}, height: {h})"));
                 } else if !*rigid {
                     code.line(format!(".frame(maxWidth: .infinity, alignment: {across})"));
@@ -500,7 +521,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 match progress {
                     // The fill, and over it `progress` of the width from the leading edge.
                     Some(progress) => {
-                        let color = progress_color.as_ref().map_or("Color.accentColor".into(), |c| format!("Tokens.{}", camel(c)));
+                        let color = progress_color.as_ref().map_or("Color.accentColor".into(), paint);
                         let fraction = format!("min(max(store.{}, 0), 1)", camel(&progress.to_string()));
                         code.block(".background", "", |code| {
                             code.block("ZStack(alignment: .leading)", "", |code| {
@@ -513,18 +534,20 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     None => code.line(format!(".background({shape}.fill({fill}))")),
                 }
                 if *dashed {
-                    code.line(format!(".overlay({shape}.strokeBorder({line}, style: StrokeStyle(lineWidth: {}, dash: [6, 6])))", num(*border_width)));
-                } else if *border_width > 0.0 {
-                    code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", num(*border_width)));
+                    code.line(format!(".overlay({shape}.strokeBorder({line}, style: StrokeStyle(lineWidth: {}, dash: [6, 6])))", number(border_width)));
+                } else if border_width.fixed().is_none_or(|w| *w > 0.0) {
+                    code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", number(border_width)));
                 }
                 if let Some(shadow) = shadow {
-                    code.line(format!(".shadow(color: .black.opacity(0.12), radius: {}, y: {})", num(*shadow), num(*shadow / 2.0)));
+                    // A shadow chosen by the state may be none: no color then, as no shadow at all.
+                    let opacity = if shadow.fixed().is_some() { "0.12".to_string() } else { format!("{} > 0 ? 0.12 : 0", number(shadow)) };
+                    code.line(format!(".shadow(color: .black.opacity({opacity}), radius: {}, y: {})", number(shadow), half(shadow)));
                 }
                 if let Some(dimmed) = dimmed {
                     code.line(format!(".opacity(store.{} ? 0.5 : 1)", camel(&dimmed.to_string())));
                 }
                 if let Some(opacity) = opacity {
-                    code.line(format!(".opacity({})", num(*opacity)));
+                    code.line(format!(".opacity({})", number(opacity)));
                 }
                 if let Some(enabled) = enabled {
                     let enabled = camel(&enabled.to_string());
@@ -563,7 +586,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     _ => code.line(format!(".frame(maxWidth: .infinity, alignment: .{across})")),
                 }
                 if let Some(color) = &look.background {
-                    code.line(format!(".background(Tokens.{})", camel(color)));
+                    code.line(format!(".background({})", paint(color)));
                 }
             });
         }
@@ -586,7 +609,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
             // Over the screen, dimmed, as RN's transparent Modal.
             let shown = camel(&shown.to_string());
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
-            let dim = scrim.as_ref().map_or("Color.black.opacity(0.5)".to_string(), |s| format!("Tokens.{}", camel(s)));
+            let dim = scrim.as_ref().map_or("Color.black.opacity(0.5)".to_string(), paint);
             // The dimming takes the taps outside either way: they dismiss, or stop there.
             let dismiss = if *dismiss_outside { dismiss } else { String::new() };
             code.block(format!("if store.{shown}"), "", |code| {
@@ -605,8 +628,8 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
             });
         }
         Element::Progress { value, height, radius, color, track } => {
-            let color = color.as_ref().map_or("Color.accentColor".into(), |c| format!("Tokens.{}", camel(c)));
-            let track = track.as_ref().map_or("Color(.systemFill)".into(), |c| format!("Tokens.{}", camel(c)));
+            let color = color.as_ref().map_or("Color.accentColor".into(), paint);
+            let track = track.as_ref().map_or("Color(.systemFill)".into(), paint);
             let fraction = format!("min(max(store.{}, 0), 1)", camel(&value.to_string()));
             code.line(format!("RoundedRectangle(cornerRadius: {}).fill({track})", num(*radius)));
             code.indent(|code| {
@@ -655,17 +678,24 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     TextStyle::Token(_) => {}
                 }
                 if let Some(color) = &options.color {
-                    code.line(format!(".foregroundStyle(Tokens.{})", camel(color)));
+                    code.line(format!(".foregroundStyle({})", paint(color)));
                 }
-                let weight = options.weight.map(|weight| match weight {
-                    crate::check::Weight::Regular => "regular",
-                    crate::check::Weight::Medium => "medium",
-                    crate::check::Weight::Semibold => "semibold",
-                    crate::check::Weight::Bold => "bold",
+                let weight = options.weight.as_ref().map(|weight| {
+                    let weight = chosen(weight, &|w| {
+                        let w = match w {
+                            crate::check::Weight::Regular => "regular",
+                            crate::check::Weight::Medium => "medium",
+                            crate::check::Weight::Semibold => "semibold",
+                            crate::check::Weight::Bold => "bold",
+                        };
+                        format!("Font.Weight.{w}")
+                    });
+                    // `.semibold` alone, as before, when it doesn't depend on the state.
+                    weight.strip_prefix("Font.Weight").map_or(weight.clone(), String::from)
                 });
                 if !matches!(style, TextStyle::Token(_)) {
-                    if let Some(weight) = weight {
-                        code.line(format!(".fontWeight(.{weight})"));
+                    if let Some(weight) = &weight {
+                        code.line(format!(".fontWeight({weight})"));
                     }
                     if let Some(tracking) = options.tracking {
                         code.line(format!(".tracking({})", num(tracking)));
@@ -681,7 +711,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     // Dynamic Type and the style's line height; the Text's weight and tracking
                     // in place of the style's.
                     let mut args = vec![format!("Tokens.{}", camel(token))];
-                    args.extend(weight.map(|w| format!("weight: .{w}")));
+                    args.extend(weight.map(|w| format!("weight: {w}")));
                     args.extend(options.tracking.map(|t| format!("tracking: {}", num(t))));
                     code.line(format!(".twinFont({})", args.join(", ")));
                 }
@@ -702,7 +732,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
         Element::TextField { field, placeholder, on_submit, look: Some(look) } => {
             let shape = format!("RoundedRectangle(cornerRadius: {})", num(look.radius));
             let prompt = match &look.placeholder_color {
-                Some(color) => format!("Text({}).foregroundStyle(Tokens.{})", words(placeholder), camel(color)),
+                Some(color) => format!("Text({}).foregroundStyle({})", words(placeholder), paint(color)),
                 None => format!("Text({})", words(placeholder)),
             };
             let axis = if look.lines > 1 { ", axis: .vertical" } else { "" };
@@ -713,7 +743,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     code.line(format!(".twinFont(Tokens.{})", camel(style)));
                 }
                 if let Some(color) = &look.color {
-                    code.line(format!(".foregroundStyle(Tokens.{})", camel(color)));
+                    code.line(format!(".foregroundStyle({})", paint(color)));
                 }
                 match look.capitalize.as_deref() {
                     Some("words") => code.line(".textInputAutocapitalization(.words)"),
@@ -737,10 +767,10 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     code.line(format!(".frame(height: {})", num(look.height)));
                 }
                 if let Some(background) = &look.background {
-                    code.line(format!(".background({shape}.fill(Tokens.{}))", camel(background)));
+                    code.line(format!(".background({shape}.fill({}))", paint(background)));
                 }
                 if let Some(border) = &look.border {
-                    code.line(format!(".overlay({shape}.strokeBorder(Tokens.{}, lineWidth: 1))", camel(border)));
+                    code.line(format!(".overlay({shape}.strokeBorder({}, lineWidth: 1))", paint(border)));
                 }
                 if let Some(submit) = on_submit {
                     code.line(".submitLabel(.done)");
@@ -802,7 +832,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 code.indent(|code| code.line(format!(".coordinateSpace(name: \"{field}\")")));
             }
             if let Some(color) = &look.background {
-                code.indent(|code| code.line(format!(".background(Tokens.{})", camel(color))));
+                code.indent(|code| code.line(format!(".background({})", paint(color))));
             }
         }
         Element::List { field, item, index, padding, header, header_spacing, on_select, key, children } => {
@@ -888,7 +918,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
             code.indent(|code| {
                 code.line(".resizable()");
                 code.line(".scaledToFill()");
-                code.line(format!(".frame(width: {0}, height: {0})", num(*size)));
+                code.line(format!(".frame(width: {0}, height: {0})", number(size)));
                 match shape {
                     crate::check::Shape::Square => code.line(".clipped()"),
                     crate::check::Shape::Rounded => code.line(".clipShape(RoundedRectangle(cornerRadius: 12))"),
@@ -907,15 +937,15 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 crate::check::Shape::Circle => "Circle()",
             };
             let label = label.as_ref().map_or("nil".into(), words);
-            code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), num(*size)));
+            code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), number(size)));
         }
         Element::Gap(size) => match parent {
-            Parent::Row | Parent::RowRigid => code.line(format!("Color.clear.frame(width: {})", num(*size))),
-            _ => code.line(format!("Color.clear.frame(height: {})", num(*size))),
+            Parent::Row | Parent::RowRigid => code.line(format!("Color.clear.frame(width: {})", number(size))),
+            _ => code.line(format!("Color.clear.frame(height: {})", number(size))),
         },
         Element::Spacer => code.line("Spacer()"),
         Element::Divider { color, thickness } => {
-            let color = color.as_ref().map_or("Color(.separator)".into(), |c| format!("Tokens.{}", camel(c)));
+            let color = color.as_ref().map_or("Color(.separator)".into(), paint);
             match parent {
                 Parent::Row | Parent::RowRigid => code.line(format!("Rectangle().fill({color}).frame(width: {})", num(*thickness))),
                 _ => code.line(format!("Rectangle().fill({color}).frame(height: {})", num(*thickness))),

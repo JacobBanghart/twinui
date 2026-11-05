@@ -20,6 +20,7 @@ pub mod dialog;
 pub mod i18n;
 pub mod list;
 pub mod navigation;
+mod panics;
 pub mod platform;
 pub mod task;
 pub mod view;
@@ -28,6 +29,8 @@ pub mod view;
 pub mod __private {
     pub use std::sync::{Arc, Mutex, OnceLock, PoisonError};
     use std::cell::RefCell;
+
+    pub use crate::panics::{Running, Site, first_panic, install as install_panic_hook, poisoned, running};
 
     thread_local! {
         /// The models this thread is changing (an action or update running), innermost last.
@@ -63,7 +66,8 @@ pub mod __private {
 
     /// What a view expression in a Text (`Text(contacts.len())`) may be: words, a number, or
     /// an Option of one (None shows nothing). Rust formats it, so it reads the same on both
-    /// platforms.
+    /// platforms. Implemented through [`Shown`] by one blanket impl, so a type that isn't one
+    /// gets this message alone, without a list of the types that are.
     #[diagnostic::on_unimplemented(
         message = "a view can't show `{Self}` as text",
         label = "Text shows a String, &str, char, number, or an Option of one",
@@ -73,15 +77,22 @@ pub mod __private {
         fn view_text(&self) -> String;
     }
 
-    /// The text of a view expression (the macro's Text methods call this).
-    pub fn view_text<T: ViewText + ?Sized>(value: &T) -> String {
-        value.view_text()
+    #[diagnostic::do_not_recommend]
+    impl<T: Shown + ?Sized> ViewText for T {
+        fn view_text(&self) -> String {
+            self.shown()
+        }
+    }
+
+    /// The types [`ViewText`] shows.
+    pub trait Shown {
+        fn shown(&self) -> String;
     }
 
     macro_rules! shown_by_display {
         ($($ty:ty),*) => {$(
-            impl ViewText for $ty {
-                fn view_text(&self) -> String {
+            impl Shown for $ty {
+                fn shown(&self) -> String {
                     ::std::string::ToString::to_string(self)
                 }
             }
@@ -89,21 +100,61 @@ pub mod __private {
     }
     shown_by_display!(String, str, char, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, f32, f64);
 
-    impl ViewText for std::borrow::Cow<'_, str> {
-        fn view_text(&self) -> String {
+    impl Shown for std::borrow::Cow<'_, str> {
+        fn shown(&self) -> String {
             self.to_string()
         }
     }
 
-    impl<T: ViewText + ?Sized> ViewText for &T {
-        fn view_text(&self) -> String {
-            (**self).view_text()
+    impl<T: Shown + ?Sized> Shown for &T {
+        fn shown(&self) -> String {
+            (**self).shown()
         }
     }
 
-    impl<T: ViewText> ViewText for Option<T> {
-        fn view_text(&self) -> String {
-            self.as_ref().map(ViewText::view_text).unwrap_or_default()
+    impl<T: Shown> Shown for Option<T> {
+        fn shown(&self) -> String {
+            self.as_ref().map(Shown::shown).unwrap_or_default()
+        }
+    }
+
+    /// What a view expression in a number attribute (`progress:`, `size:`) may be. Rust's
+    /// integer literals are i32, so `if wide { 2 } else { 1 }` is one too.
+    #[diagnostic::on_unimplemented(
+        message = "a view can't use `{Self}` as a number",
+        label = "this attribute takes a number: f64, f32, or an integer up to 32 bits",
+        note = "convert it in the expression: `count as f64`"
+    )]
+    pub trait ViewNumber {
+        fn view_number(&self) -> f64;
+    }
+
+    #[diagnostic::do_not_recommend]
+    impl<T: Number + ?Sized> ViewNumber for T {
+        fn view_number(&self) -> f64 {
+            self.number()
+        }
+    }
+
+    /// The types [`ViewNumber`] takes.
+    pub trait Number {
+        fn number(&self) -> f64;
+    }
+
+    macro_rules! number_as_f64 {
+        ($($ty:ty),*) => {$(
+            impl Number for $ty {
+                fn number(&self) -> f64 {
+                    f64::from(*self)
+                }
+            }
+        )*};
+    }
+    number_as_f64!(i8, i16, i32, u8, u16, u32, f32, f64);
+
+    impl<T: Number + ?Sized> Number for &T {
+        fn number(&self) -> f64 {
+            (**self).number()
         }
     }
 }

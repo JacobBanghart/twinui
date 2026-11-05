@@ -160,39 +160,21 @@ twinui::components! {
 
     // OptionChip: an icon and a caption (500) in a bordered pill; filled with `fill` when chosen.
     component Chip(symbol, words, tag, chosen, tap) {
-        if chosen {
-            Card(action: tap, id: tag, radius: radius_md, background: primary, padding_x: md, padding_y: sm,
-                 rigid: true) {
-                Row(spacing: 6) {
-                    Icon(symbol, size: 14, color: on_primary, decorative: true)
-                    Text(words, style: caption, weight: medium, color: on_primary)
-                }
-            }
-        } else {
-            Card(action: tap, id: tag, radius: radius_md, background: input_background, border: input_border, padding_x: md,
-                 padding_y: sm, rigid: true) {
-                Row(spacing: 6) {
-                    Icon(symbol, size: 14, color: icon, decorative: true)
-                    Text(words, style: caption, weight: medium, color: text)
-                }
+        Card(action: tap, id: tag, radius: radius_md, background: if chosen { primary } else { input_background },
+             border: if chosen { primary } else { input_border }, padding_x: md, padding_y: sm, rigid: true) {
+            Row(spacing: 6) {
+                Icon(symbol, size: 14, color: if chosen { on_primary } else { icon }, decorative: true)
+                Text(words, style: caption, weight: medium, color: if chosen { on_primary } else { text })
             }
         }
     }
 
     // The form's on/off switch: 50x30, a 24 knob at either end.
     component Switch(on) {
-        if on {
-            Card(width: 50, height: 30, radius: 15, background: success, padding: 3) {
-                Row(spacing: 0) {
-                    Spacer(size: 20)
-                    Card(look: knob) { Spacer(size: 0) }
-                }
-            }
-        } else {
-            Card(width: 50, height: 30, radius: 15, background: border, padding: 3) {
-                Row(spacing: 0) {
-                    Card(look: knob) { Spacer(size: 0) }
-                }
+        Card(width: 50, height: 30, radius: 15, background: if on { success } else { border }, padding: 3) {
+            Row(spacing: 0) {
+                Spacer(size: if on { 20 } else { 0 })
+                Card(look: knob) { Spacer(size: 0) }
             }
         }
     }

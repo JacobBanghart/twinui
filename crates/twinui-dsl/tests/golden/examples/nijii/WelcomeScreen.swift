@@ -66,7 +66,7 @@ struct WelcomeScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            WelcomePart5(store: store)
+            WelcomePart3(store: store)
             VStack(alignment: .leading, spacing: 16) {
                 if !store.scrolled {
                     Text(translated("onboarding:welcome.scrollHint"))
@@ -195,142 +195,62 @@ private struct WelcomePart2: View {
     var store: WelcomeStore
 
     var body: some View {
-        if store.themeIsLight {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("☀️")
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.emojiSmall)
                     Text(translated("onboarding:welcome.themeOptions.light"))
-                        .foregroundStyle(Tokens.tint)
-                        .twinFont(Tokens.bodyLarge, weight: .semibold)
+                        .foregroundStyle((store.themeIsLight ? Tokens.tint : Tokens.textSecondary))
+                        .twinFont(Tokens.bodyLarge, weight: (store.themeIsLight ? Font.Weight.semibold : Font.Weight.medium))
                 }
                     .frame(maxWidth: .infinity)
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsLight ? Tokens.primaryLight : Tokens.optionBg)))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsLight ? Tokens.tint : Tokens.clear), lineWidth: 2))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseLight() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("onboarding-welcome-theme-light")
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Text("☀️")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emojiSmall)
-                    Text(translated("onboarding:welcome.themeOptions.light"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.bodyLarge, weight: .medium)
-                }
-                    .frame(maxWidth: .infinity)
-            }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseLight() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("onboarding-welcome-theme-light")
-        }
-    }
-}
-
-/// WelcomeScreen's piece with `onboarding-welcome-theme-dark`.
-private struct WelcomePart3: View {
-    var store: WelcomeStore
-
-    var body: some View {
-        if store.themeIsDark {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("🌙")
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.emojiSmall)
                     Text(translated("onboarding:welcome.themeOptions.dark"))
-                        .foregroundStyle(Tokens.tint)
-                        .twinFont(Tokens.bodyLarge, weight: .semibold)
+                        .foregroundStyle((store.themeIsDark ? Tokens.tint : Tokens.textSecondary))
+                        .twinFont(Tokens.bodyLarge, weight: (store.themeIsDark ? Font.Weight.semibold : Font.Weight.medium))
                 }
                     .frame(maxWidth: .infinity)
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsDark ? Tokens.primaryLight : Tokens.optionBg)))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsDark ? Tokens.tint : Tokens.clear), lineWidth: 2))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseDark() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("onboarding-welcome-theme-dark")
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Text("🌙")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emojiSmall)
-                    Text(translated("onboarding:welcome.themeOptions.dark"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.bodyLarge, weight: .medium)
-                }
-                    .frame(maxWidth: .infinity)
-            }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseDark() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("onboarding-welcome-theme-dark")
-        }
-    }
-}
-
-/// WelcomeScreen's piece with `onboarding-welcome-theme-system`.
-private struct WelcomePart4: View {
-    var store: WelcomeStore
-
-    var body: some View {
-        if store.themeIsSystem {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("📱")
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.emojiSmall)
                     Text(translated("onboarding:welcome.themeOptions.auto"))
-                        .foregroundStyle(Tokens.tint)
-                        .twinFont(Tokens.bodyLarge, weight: .semibold)
+                        .foregroundStyle((store.themeIsSystem ? Tokens.tint : Tokens.textSecondary))
+                        .twinFont(Tokens.bodyLarge, weight: (store.themeIsSystem ? Font.Weight.semibold : Font.Weight.medium))
                 }
                     .frame(maxWidth: .infinity)
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseSystem() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("onboarding-welcome-theme-system")
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Text("📱")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emojiSmall)
-                    Text(translated("onboarding:welcome.themeOptions.auto"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.bodyLarge, weight: .medium)
-                }
-                    .frame(maxWidth: .infinity)
-            }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.optionBg))
+                .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsSystem ? Tokens.primaryLight : Tokens.optionBg)))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsSystem ? Tokens.tint : Tokens.clear), lineWidth: 2))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseSystem() }
                 .accessibilityElement(children: .combine)
@@ -341,7 +261,7 @@ private struct WelcomePart4: View {
 }
 
 /// WelcomeScreen's piece with `onboarding-welcome-theme-light`.
-private struct WelcomePart5: View {
+private struct WelcomePart3: View {
     var store: WelcomeStore
 
     var body: some View {
@@ -377,11 +297,7 @@ private struct WelcomePart5: View {
                     .twinFont(Tokens.caption, weight: .semibold, tracking: 1)
                     .textCase(.uppercase)
                 Color.clear.frame(height: 12)
-                HStack(spacing: 12) {
-                    WelcomePart2(store: store)
-                    WelcomePart3(store: store)
-                    WelcomePart4(store: store)
-                }
+                WelcomePart2(store: store)
             }
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)

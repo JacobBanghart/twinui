@@ -9,7 +9,7 @@ final class EmergencyStore {
     static let shared = EmergencyStore()
 
     let model: EmergencyModel
-    private(set) var steps: [Step] = []
+    private(set) var steps: [EmergencyStepsRow] = []
     private var stepsVersion: UInt64 = 0
     private(set) var wearing: String
     private(set) var showWearing: Bool
@@ -18,22 +18,20 @@ final class EmergencyStore {
     private(set) var timer: String
     private(set) var timerHint: String
     private(set) var progress: Double
-    private(set) var directionText: String
     private(set) var tips: String
-    private(set) var catchUpTitle: String
-    private(set) var catchUpBody: String
     private(set) var infoTitle: String
     private(set) var infoMessage: String
     private(set) var tEmergencyTimerStepsProgress: String
     private(set) var exprSelfDirectionIsSome: Bool
-    private(set) var exprFormatStepsIterFilterSSChecked: String
-    private(set) var exprFormatEmergencyStepStepId: [String]
-    private(set) var exprStepHintIsEmpty: [Bool]
-    private(set) var exprModalFound: Bool
-    private(set) var exprModalLeave: Bool
-    private(set) var exprModalCatchUpWarningModal: Bool
-    private(set) var exprModalCatchUpExpired: Bool
-    private(set) var exprModalNoContactsModalSmsError: Bool
+    private(set) var exprSelfDirection: String
+    private(set) var exprFormatSelfStepsDoneStepsLen: String
+    private(set) var exprModalEqFound: Bool
+    private(set) var exprModalEqLeave: Bool
+    private(set) var exprModalEqCatchUpWarningOrModalEq: Bool
+    private(set) var exprSelfCatchUpTextTitle: String
+    private(set) var exprSelfCatchUpTextBody: String
+    private(set) var exprModalEqCatchUpExpired: Bool
+    private(set) var exprModalEqNoContactsOrModalEq: Bool
 
     init(model: EmergencyModel = EmergencyModel.shared()) {
         self.model = model
@@ -44,22 +42,20 @@ final class EmergencyStore {
         timer = model.timer()
         timerHint = model.timerHint()
         progress = model.progress()
-        directionText = model.directionText()
         tips = model.tips()
-        catchUpTitle = model.catchUpTitle()
-        catchUpBody = model.catchUpBody()
         infoTitle = model.infoTitle()
         infoMessage = model.infoMessage()
         tEmergencyTimerStepsProgress = model.tEmergencyTimerStepsProgress()
         exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
-        exprFormatStepsIterFilterSSChecked = model.exprFormatStepsIterFilterSSChecked()
-        exprFormatEmergencyStepStepId = model.exprFormatEmergencyStepStepId()
-        exprStepHintIsEmpty = model.exprStepHintIsEmpty()
-        exprModalFound = model.exprModalFound()
-        exprModalLeave = model.exprModalLeave()
-        exprModalCatchUpWarningModal = model.exprModalCatchUpWarningModal()
-        exprModalCatchUpExpired = model.exprModalCatchUpExpired()
-        exprModalNoContactsModalSmsError = model.exprModalNoContactsModalSmsError()
+        exprSelfDirection = model.exprSelfDirection()
+        exprFormatSelfStepsDoneStepsLen = model.exprFormatSelfStepsDoneStepsLen()
+        exprModalEqFound = model.exprModalEqFound()
+        exprModalEqLeave = model.exprModalEqLeave()
+        exprModalEqCatchUpWarningOrModalEq = model.exprModalEqCatchUpWarningOrModalEq()
+        exprSelfCatchUpTextTitle = model.exprSelfCatchUpTextTitle()
+        exprSelfCatchUpTextBody = model.exprSelfCatchUpTextBody()
+        exprModalEqCatchUpExpired = model.exprModalEqCatchUpExpired()
+        exprModalEqNoContactsOrModalEq = model.exprModalEqNoContactsOrModalEq()
         applySteps()
         model.observe(observer: EmergencyObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -90,18 +86,9 @@ final class EmergencyStore {
             case "progress":
                 let progress = model.progress()
                 if progress != self.progress { self.progress = progress }
-            case "direction_text":
-                let directionText = model.directionText()
-                if directionText != self.directionText { self.directionText = directionText }
             case "tips":
                 let tips = model.tips()
                 if tips != self.tips { self.tips = tips }
-            case "catch_up_title":
-                let catchUpTitle = model.catchUpTitle()
-                if catchUpTitle != self.catchUpTitle { self.catchUpTitle = catchUpTitle }
-            case "catch_up_body":
-                let catchUpBody = model.catchUpBody()
-                if catchUpBody != self.catchUpBody { self.catchUpBody = catchUpBody }
             case "info_title":
                 let infoTitle = model.infoTitle()
                 if infoTitle != self.infoTitle { self.infoTitle = infoTitle }
@@ -114,30 +101,33 @@ final class EmergencyStore {
             case "expr_self_direction_is_some":
                 let exprSelfDirectionIsSome = model.exprSelfDirectionIsSome()
                 if exprSelfDirectionIsSome != self.exprSelfDirectionIsSome { self.exprSelfDirectionIsSome = exprSelfDirectionIsSome }
-            case "expr_format_steps_iter_filter_s_s_checked":
-                let exprFormatStepsIterFilterSSChecked = model.exprFormatStepsIterFilterSSChecked()
-                if exprFormatStepsIterFilterSSChecked != self.exprFormatStepsIterFilterSSChecked { self.exprFormatStepsIterFilterSSChecked = exprFormatStepsIterFilterSSChecked }
-            case "expr_format_emergency_step_step_id":
-                let exprFormatEmergencyStepStepId = model.exprFormatEmergencyStepStepId()
-                if exprFormatEmergencyStepStepId != self.exprFormatEmergencyStepStepId { self.exprFormatEmergencyStepStepId = exprFormatEmergencyStepStepId }
-            case "expr_step_hint_is_empty":
-                let exprStepHintIsEmpty = model.exprStepHintIsEmpty()
-                if exprStepHintIsEmpty != self.exprStepHintIsEmpty { self.exprStepHintIsEmpty = exprStepHintIsEmpty }
-            case "expr_modal_found":
-                let exprModalFound = model.exprModalFound()
-                if exprModalFound != self.exprModalFound { self.exprModalFound = exprModalFound }
-            case "expr_modal_leave":
-                let exprModalLeave = model.exprModalLeave()
-                if exprModalLeave != self.exprModalLeave { self.exprModalLeave = exprModalLeave }
-            case "expr_modal_catch_up_warning_modal":
-                let exprModalCatchUpWarningModal = model.exprModalCatchUpWarningModal()
-                if exprModalCatchUpWarningModal != self.exprModalCatchUpWarningModal { self.exprModalCatchUpWarningModal = exprModalCatchUpWarningModal }
-            case "expr_modal_catch_up_expired":
-                let exprModalCatchUpExpired = model.exprModalCatchUpExpired()
-                if exprModalCatchUpExpired != self.exprModalCatchUpExpired { self.exprModalCatchUpExpired = exprModalCatchUpExpired }
-            case "expr_modal_no_contacts_modal_sms_error":
-                let exprModalNoContactsModalSmsError = model.exprModalNoContactsModalSmsError()
-                if exprModalNoContactsModalSmsError != self.exprModalNoContactsModalSmsError { self.exprModalNoContactsModalSmsError = exprModalNoContactsModalSmsError }
+            case "expr_self_direction":
+                let exprSelfDirection = model.exprSelfDirection()
+                if exprSelfDirection != self.exprSelfDirection { self.exprSelfDirection = exprSelfDirection }
+            case "expr_format_self_steps_done_steps_len":
+                let exprFormatSelfStepsDoneStepsLen = model.exprFormatSelfStepsDoneStepsLen()
+                if exprFormatSelfStepsDoneStepsLen != self.exprFormatSelfStepsDoneStepsLen { self.exprFormatSelfStepsDoneStepsLen = exprFormatSelfStepsDoneStepsLen }
+            case "expr_modal_eq_found":
+                let exprModalEqFound = model.exprModalEqFound()
+                if exprModalEqFound != self.exprModalEqFound { self.exprModalEqFound = exprModalEqFound }
+            case "expr_modal_eq_leave":
+                let exprModalEqLeave = model.exprModalEqLeave()
+                if exprModalEqLeave != self.exprModalEqLeave { self.exprModalEqLeave = exprModalEqLeave }
+            case "expr_modal_eq_catch_up_warning_or_modal_eq":
+                let exprModalEqCatchUpWarningOrModalEq = model.exprModalEqCatchUpWarningOrModalEq()
+                if exprModalEqCatchUpWarningOrModalEq != self.exprModalEqCatchUpWarningOrModalEq { self.exprModalEqCatchUpWarningOrModalEq = exprModalEqCatchUpWarningOrModalEq }
+            case "expr_self_catch_up_text_title":
+                let exprSelfCatchUpTextTitle = model.exprSelfCatchUpTextTitle()
+                if exprSelfCatchUpTextTitle != self.exprSelfCatchUpTextTitle { self.exprSelfCatchUpTextTitle = exprSelfCatchUpTextTitle }
+            case "expr_self_catch_up_text_body":
+                let exprSelfCatchUpTextBody = model.exprSelfCatchUpTextBody()
+                if exprSelfCatchUpTextBody != self.exprSelfCatchUpTextBody { self.exprSelfCatchUpTextBody = exprSelfCatchUpTextBody }
+            case "expr_modal_eq_catch_up_expired":
+                let exprModalEqCatchUpExpired = model.exprModalEqCatchUpExpired()
+                if exprModalEqCatchUpExpired != self.exprModalEqCatchUpExpired { self.exprModalEqCatchUpExpired = exprModalEqCatchUpExpired }
+            case "expr_modal_eq_no_contacts_or_modal_eq":
+                let exprModalEqNoContactsOrModalEq = model.exprModalEqNoContactsOrModalEq()
+                if exprModalEqNoContactsOrModalEq != self.exprModalEqNoContactsOrModalEq { self.exprModalEqNoContactsOrModalEq = exprModalEqNoContactsOrModalEq }
             default:
                 break
             }
@@ -220,34 +210,61 @@ struct EmergencyScreen: View {
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            EmergencyPart5(store: store)
+            EmergencyPart4(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
             .accessibilityIdentifier("emergency-screen")
             .overlay {
-                EmergencyPart6(store: store)
-                if store.exprModalLeave {
+                EmergencyPart5(store: store)
+                if store.exprModalEqLeave {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
-                            EmergencyPart7(store: store)
+                            EmergencyPart6(store: store)
                         }
                             .frame(maxWidth: 340)
                             .padding(.horizontal, 24)
                     }
                 }
-                if store.exprModalCatchUpWarningModal {
+                if store.exprModalEqCatchUpWarningOrModalEq {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
-                            EmergencyPart8(store: store)
+                            VStack(alignment: .center, spacing: 12) {
+                                Text(store.exprSelfCatchUpTextTitle)
+                                    .foregroundStyle(Tokens.text)
+                                    .twinFont(Tokens.title)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                Text(store.exprSelfCatchUpTextBody)
+                                    .foregroundStyle(Tokens.textSecondary)
+                                    .twinFont(Tokens.modalText)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                VStack(alignment: .center, spacing: 0) {
+                                    Text(translated("common:ok"))
+                                        .foregroundStyle(Tokens.onPrimary)
+                                        .twinFont(Tokens.bodyBold)
+                                }
+                                    .padding(.horizontal, 16).padding(.vertical, 12)
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                    .background(RoundedRectangle(cornerRadius: 8).fill((store.exprModalEqCatchUpExpired ? Tokens.error : Tokens.primary)))
+                                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                                    .onTapGesture { store.model.dismiss() }
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityIdentifier("emergency-modal-catchup-ok")
+                            }
+                                .padding(24)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.surface))
                         }
                             .frame(maxWidth: 340)
                             .padding(.horizontal, 24)
                     }
                 }
-                if store.exprModalNoContactsModalSmsError {
+                if store.exprModalEqNoContactsOrModalEq {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
@@ -296,79 +313,8 @@ struct EmergencyScreen: View {
     }
 }
 
-/// EmergencyScreen's piece with `emergency-timer-label`.
-private struct EmergencyPart1: View {
-    var store: EmergencyStore
-
-    var body: some View {
-        if store.expired {
-            VStack(alignment: .center, spacing: 4) {
-                Text(store.timerLabel)
-                    .foregroundStyle(Tokens.onPrimary75)
-                    .twinFont(Tokens.caption, weight: .semibold, tracking: 1)
-                    .textCase(.uppercase)
-                    .accessibilityIdentifier("emergency-timer-label")
-                Text(store.timer)
-                    .foregroundStyle(Tokens.onPrimary)
-                    .twinFont(Tokens.countdown)
-                    .accessibilityIdentifier("emergency-timer")
-                Text(store.timerHint)
-                    .foregroundStyle(Tokens.onPrimary90)
-                    .twinFont(Tokens.body)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                Color.clear.frame(height: 8)
-                RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
-                    .frame(maxWidth: .infinity).frame(height: 6)
-                    .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
-                Text(store.tEmergencyTimerStepsProgress)
-                    .foregroundStyle(Tokens.onPrimary90)
-                    .twinFont(Tokens.caption)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("emergency-progress")
-            }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.error))
-                .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-        } else {
-            VStack(alignment: .center, spacing: 4) {
-                Text(store.timerLabel)
-                    .foregroundStyle(Tokens.onPrimary75)
-                    .twinFont(Tokens.caption, weight: .semibold, tracking: 1)
-                    .textCase(.uppercase)
-                    .accessibilityIdentifier("emergency-timer-label")
-                Text(store.timer)
-                    .foregroundStyle(Tokens.onPrimary)
-                    .twinFont(Tokens.countdown)
-                    .accessibilityIdentifier("emergency-timer")
-                Text(store.timerHint)
-                    .foregroundStyle(Tokens.onPrimary90)
-                    .twinFont(Tokens.body)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                Color.clear.frame(height: 8)
-                RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
-                    .frame(maxWidth: .infinity).frame(height: 6)
-                    .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
-                Text(store.tEmergencyTimerStepsProgress)
-                    .foregroundStyle(Tokens.onPrimary90)
-                    .twinFont(Tokens.caption)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("emergency-progress")
-            }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.timer))
-                .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-        }
-    }
-}
-
 /// EmergencyScreen's piece with `emergency-wearing-input`.
-private struct EmergencyPart2: View {
+private struct EmergencyPart1: View {
     var store: EmergencyStore
 
     var body: some View {
@@ -417,7 +363,7 @@ private struct EmergencyPart2: View {
 }
 
 /// EmergencyScreen's piece with `emergency-found`.
-private struct EmergencyPart3: View {
+private struct EmergencyPart2: View {
     var store: EmergencyStore
 
     var body: some View {
@@ -443,37 +389,21 @@ private struct EmergencyPart3: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("emergency-found")
-            if store.expired {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("emergency:actions.call911"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.action)
-                }
-                    .padding(.horizontal, 24).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.error))
-                    .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.call() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("emergency-call-911")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("emergency:actions.call911"))
-                        .foregroundStyle(Tokens.error)
-                        .twinFont(Tokens.action)
-                }
-                    .padding(.horizontal, 24).padding(.vertical, 18)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.call() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("emergency-call-911")
+            VStack(alignment: .center, spacing: 0) {
+                Text(translated("emergency:actions.call911"))
+                    .foregroundStyle((store.expired ? Tokens.onPrimary : Tokens.error))
+                    .twinFont(Tokens.action)
             }
+                .padding(.horizontal, 24).padding(.vertical, (store.expired ? 16 : 18))
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill((store.expired ? Tokens.error : Tokens.clear)))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: (store.expired ? 1 : 2)))
+                .shadow(color: .black.opacity((store.expired ? 2 : 0) > 0 ? 0.12 : 0), radius: (store.expired ? 2 : 0), y: (store.expired ? 2 : 0) / 2)
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.call() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("emergency-call-911")
             HStack(spacing: 8) {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translated("emergency:actions.infoSheet"))
@@ -510,7 +440,7 @@ private struct EmergencyPart3: View {
 }
 
 /// EmergencyScreen's piece.
-private struct EmergencyPart4: View {
+private struct EmergencyPart3: View {
     var store: EmergencyStore
 
     var body: some View {
@@ -548,21 +478,21 @@ private struct EmergencyPart4: View {
                     .onTapGesture { store.model.toggle(index: UInt32(index)) }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier((store.exprFormatEmergencyStepStepId.indices.contains(index) ? store.exprFormatEmergencyStepStepId[index] : ""))
+                    .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
             } else {
-                if step.urgent {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .top, spacing: 12) {
-                            VStack(alignment: .center, spacing: 0) {
-                                Text(step.number)
-                                    .foregroundStyle(Tokens.error)
-                                    .twinFont(Tokens.caption, weight: .bold)
-                            }
-                                .padding(0)
-                                .frame(width: 32, height: 32)
-                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteRed500A94))
-                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.error, lineWidth: 1.5))
-                            VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .center, spacing: 0) {
+                            Text(step.number)
+                                .foregroundStyle((step.urgent ? Tokens.error : Tokens.stepNumber))
+                                .twinFont(Tokens.caption, weight: .bold)
+                        }
+                            .padding(0)
+                            .frame(width: 32, height: 32)
+                            .background(RoundedRectangle(cornerRadius: 9999).fill((step.urgent ? Tokens.urgentWash : Tokens.stepNumberBg)))
+                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((step.urgent ? Tokens.error : Tokens.stepNumberBg), lineWidth: (step.urgent ? 1.5 : 1)))
+                        VStack(alignment: .leading, spacing: 4) {
+                            if step.urgent {
                                 HStack(spacing: 8) {
                                     Text(step.title)
                                         .foregroundStyle(Tokens.text)
@@ -576,94 +506,90 @@ private struct EmergencyPart4: View {
                                         .padding(.horizontal, 8).padding(.vertical, 2)
                                         .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.error))
                                 }
-                                Text(step.description)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .twinFont(Tokens.stepText)
-                                if !(store.exprStepHintIsEmpty.indices.contains(index) ? store.exprStepHintIsEmpty[index] : false) {
-                                    Text(step.hint)
-                                        .foregroundStyle(Tokens.accent)
-                                        .italic()
-                                        .twinFont(Tokens.caption)
-                                }
-                            }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 2))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                        .onTapGesture { store.model.toggle(index: UInt32(index)) }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier((store.exprFormatEmergencyStepStepId.indices.contains(index) ? store.exprFormatEmergencyStepStepId[index] : ""))
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .top, spacing: 12) {
-                            VStack(alignment: .center, spacing: 0) {
-                                Text(step.number)
-                                    .foregroundStyle(Tokens.stepNumber)
-                                    .twinFont(Tokens.caption, weight: .bold)
-                            }
-                                .padding(0)
-                                .frame(width: 32, height: 32)
-                                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.stepNumberBg))
-                            VStack(alignment: .leading, spacing: 4) {
+                            } else {
                                 Text(step.title)
                                     .foregroundStyle(Tokens.text)
                                     .twinFont(Tokens.bodyBold)
-                                Text(step.description)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .twinFont(Tokens.stepText)
-                                if !(store.exprStepHintIsEmpty.indices.contains(index) ? store.exprStepHintIsEmpty[index] : false) {
-                                    Text(step.hint)
-                                        .foregroundStyle(Tokens.accent)
-                                        .italic()
-                                        .twinFont(Tokens.caption)
-                                }
-                                if step.showPlaces {
-                                    Color.clear.frame(height: 4)
-                                    Rectangle().fill(Tokens.border).frame(height: 1)
-                                    Text(translated("emergency:checklist.savedPlaces"))
-                                        .foregroundStyle(Tokens.textSecondary)
-                                        .twinFont(Tokens.small, weight: .semibold, tracking: 0.4)
-                                        .textCase(.uppercase)
-                                    Text(step.places)
-                                        .foregroundStyle(Tokens.accent)
-                                        .twinFont(Tokens.caption)
-                                        .lineLimit(2)
-                                }
                             }
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(step.description)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .twinFont(Tokens.stepText)
+                            if !step.exprStepHintIsEmpty {
+                                Text(step.hint)
+                                    .foregroundStyle(Tokens.accent)
+                                    .italic()
+                                    .twinFont(Tokens.caption)
+                            }
+                            if step.exprStepIdEqFamiliarPlacesAndNotPlaces {
+                                Color.clear.frame(height: 4)
+                                Rectangle().fill(Tokens.border).frame(height: 1)
+                                Text(translated("emergency:checklist.savedPlaces"))
+                                    .foregroundStyle(Tokens.textSecondary)
+                                    .twinFont(Tokens.small, weight: .semibold, tracking: 0.4)
+                                    .textCase(.uppercase)
+                                Text(step.places)
+                                    .foregroundStyle(Tokens.accent)
+                                    .twinFont(Tokens.caption)
+                                    .lineLimit(2)
+                            }
                         }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                        .padding(13)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                        .onTapGesture { store.model.toggle(index: UInt32(index)) }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier((store.exprFormatEmergencyStepStepId.indices.contains(index) ? store.exprFormatEmergencyStepStepId[index] : ""))
                 }
+                    .padding((step.urgent ? 14 : 13))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((step.urgent ? Tokens.error : Tokens.border), lineWidth: (step.urgent ? 2 : 1)))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .onTapGesture { store.model.toggle(index: UInt32(index)) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
             }
         }
     }
 }
 
 /// EmergencyScreen's piece with `emergency-timer-label`.
-private struct EmergencyPart5: View {
+private struct EmergencyPart4: View {
     var store: EmergencyStore
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                EmergencyPart1(store: store)
+                VStack(alignment: .center, spacing: 4) {
+                    Text(store.timerLabel)
+                        .foregroundStyle(Tokens.onPrimary75)
+                        .twinFont(Tokens.caption, weight: .semibold, tracking: 1)
+                        .textCase(.uppercase)
+                        .accessibilityIdentifier("emergency-timer-label")
+                    Text(store.timer)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.countdown)
+                        .accessibilityIdentifier("emergency-timer")
+                    Text(store.timerHint)
+                        .foregroundStyle(Tokens.onPrimary90)
+                        .twinFont(Tokens.body)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    Color.clear.frame(height: 8)
+                    RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
+                        .frame(maxWidth: .infinity).frame(height: 6)
+                        .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
+                    Text(store.tEmergencyTimerStepsProgress)
+                        .foregroundStyle(Tokens.onPrimary90)
+                        .twinFont(Tokens.caption)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("emergency-progress")
+                }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 16).fill((store.expired ? Tokens.error : Tokens.timer)))
+                    .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
                 if store.exprSelfDirectionIsSome {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(store.directionText)
+                        Text(store.exprSelfDirection)
                             .foregroundStyle(Tokens.palettePurple800)
                             .twinFont(Tokens.bodyBold)
                     }
@@ -672,19 +598,19 @@ private struct EmergencyPart5: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.paletteGold100))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.paletteGold300, lineWidth: 1))
                 }
+                EmergencyPart1(store: store)
                 EmergencyPart2(store: store)
-                EmergencyPart3(store: store)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 0) {
                         Text(translated("emergency:checklist.title"))
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.title)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(store.exprFormatStepsIterFilterSSChecked)
+                        Text(store.exprFormatSelfStepsDoneStepsLen)
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.bodyBold)
                     }
-                    EmergencyPart4(store: store)
+                    EmergencyPart3(store: store)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 8) {
@@ -710,11 +636,11 @@ private struct EmergencyPart5: View {
 }
 
 /// EmergencyScreen's piece with `emergency-modal-found-ok`.
-private struct EmergencyPart6: View {
+private struct EmergencyPart5: View {
     var store: EmergencyStore
 
     var body: some View {
-        if store.exprModalFound {
+        if store.exprModalEqFound {
             ZStack {
                 Tokens.overlay.ignoresSafeArea().onTapGesture {  }
                 VStack(spacing: 0) {
@@ -764,7 +690,7 @@ private struct EmergencyPart6: View {
 }
 
 /// EmergencyScreen's piece with `emergency-modal-leave-stay`.
-private struct EmergencyPart7: View {
+private struct EmergencyPart6: View {
     var store: EmergencyStore
 
     var body: some View {
@@ -820,58 +746,6 @@ private struct EmergencyPart7: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("emergency-modal-leave-end")
-        }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.surface))
-    }
-}
-
-/// EmergencyScreen's piece with `emergency-modal-catchup-ok`.
-private struct EmergencyPart8: View {
-    var store: EmergencyStore
-
-    var body: some View {
-        VStack(alignment: .center, spacing: 12) {
-            Text(store.catchUpTitle)
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.title)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            Text(store.catchUpBody)
-                .foregroundStyle(Tokens.textSecondary)
-                .twinFont(Tokens.modalText)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            if store.exprModalCatchUpExpired {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("common:ok"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.dismiss() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("emergency-modal-catchup-ok")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("common:ok"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.dismiss() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("emergency-modal-catchup-ok")
-            }
         }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .center)

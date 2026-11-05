@@ -69,6 +69,7 @@ input_placeholder = { light = "neutral.400", dark = "neutral.500" }
 icon = { light = "neutral.500", dark = "neutral.400" }
 # A checked emergency step.
 step_done = { light = "purple.50", dark = "purple.900" }
+urgent_wash = "red.500@9.4%"
 step_number_bg = { light = "neutral.200", dark = "neutral.700" }
 step_number = { light = "neutral.600", dark = "neutral.300" }
 tips_bg = { light = "purple.50", dark = "purple.900@37.6%" }
@@ -216,12 +217,6 @@ border = "purple.300"
 size = 32
 radius = "round"
 padding = 0
-
-# An urgent step's badge: a wash of the error color inside its 1.5 point ring.
-[look.urgent]
-background = "red.500@9.4%"
-border = "error"
-border_width = 1.5
 
 # A bordered panel: 16 inside the 1 point border.
 [look.panel]
