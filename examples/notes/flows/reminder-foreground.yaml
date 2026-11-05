@@ -1,0 +1,26 @@
+# A tapped reminder, pushed to Notes while it's in front (twinui_notifications::on_opened):
+# post the reminder, wait for it in the shade over Notes, tap it, and the status line says so.
+appId: dev.twinui.notes
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn: "Remind in 10 s"
+- assertVisible:
+    id: notes-status
+    text: "(?i)reminder in 10 seconds"
+- swipe:
+    start: 50%, 1%
+    end: 50%, 80%
+- extendedWaitUntil:
+    visible: "Notes reminder"
+    timeout: 30000
+- takeScreenshot: ${OUT}-reminder-posted
+- tapOn: "Notes reminder"
+- extendedWaitUntil:
+    visible:
+      id: notes-status
+      text: "(?i)opened from the reminder"
+    timeout: 10000
+- takeScreenshot: ${OUT}-reminder-foreground

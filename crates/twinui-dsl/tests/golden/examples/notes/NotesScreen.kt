@@ -218,10 +218,6 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.shared) {
-    TwinScreenLifecycle(
-        route = "Notes",
-        onResume = { store.model.appeared() },
-    )
     LazyColumn(modifier = modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())) {
         item {
             Column(

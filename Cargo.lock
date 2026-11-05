@@ -1723,10 +1723,13 @@ version = "0.1.0"
 dependencies = [
  "jni",
  "log",
+ "ring",
  "rustls",
  "rustls-platform-verifier",
+ "rustls-webpki",
  "uniffi",
  "ureq",
+ "webpki-roots",
 ]
 
 [[package]]
@@ -1749,6 +1752,7 @@ name = "twinui-notifications"
 version = "0.1.0"
 dependencies = [
  "log",
+ "twinui",
  "uniffi",
 ]
 

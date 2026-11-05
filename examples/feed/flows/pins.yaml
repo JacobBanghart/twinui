@@ -1,0 +1,46 @@
+# Certificate pins (twinui.toml [[http.pins]]): jsonplaceholder's real roots load with both
+# clients; pinning-test.badssl.com's deliberately wrong pins fail with the pinning error, with
+# both. Needs the internet. `adb logcat -s twinui` shows each failure as
+# "twinui-http: …: certificate pinning failed with the … client: …".
+appId: dev.twinui.feed
+---
+- launchApp:
+    stopApp: true
+- tapOn:
+    id: feed-http
+# The right pins.
+- tapOn: "Platform client"
+- tapOn:
+    id: feed-load
+- extendedWaitUntil:
+    visible: "HTTP 200, .* with the platform's client"
+    timeout: 20000
+- assertVisible: "sunt aut facere.*"
+# The wrong pins, with the platform's client (the network security config's <pin-set>)…
+- tapOn:
+    id: feed-url
+- inputText: "https://pinning-test.badssl.com/"
+- tapOn:
+    id: feed-load
+- extendedWaitUntil:
+    visible: "Failed with the platform's client: certificate pinning: .*Pin verification failed.*"
+    timeout: 20000
+- takeScreenshot: ${OUT}-pins-platform
+# …and with the Rust client (twinui-http's verifier, from the same config).
+- tapOn: "Platform client"
+- tapOn:
+    id: feed-load
+- extendedWaitUntil:
+    visible: "Failed with the Rust client: certificate pinning: .*pinned to.*"
+    timeout: 20000
+- takeScreenshot: ${OUT}-pins-rust
+# The right pins again, with the Rust client (a new process: an empty address, the Rust client).
+- launchApp:
+    stopApp: true
+- tapOn:
+    id: feed-http
+- tapOn:
+    id: feed-load
+- extendedWaitUntil:
+    visible: "HTTP 200, .* with the Rust client"
+    timeout: 20000

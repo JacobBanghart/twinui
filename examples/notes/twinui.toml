@@ -8,6 +8,8 @@ version = "0.1.0"
 build = 1
 # The screen! the app opens on.
 root = "Notes"
+# Run at launch, before any screen: says who hears of a tapped reminder.
+start = "start"
 # Behind assets/icon.png on Android, where launchers cut icons to their shape.
 icon-background = "#2E1F55"
 
