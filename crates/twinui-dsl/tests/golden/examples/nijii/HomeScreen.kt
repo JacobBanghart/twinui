@@ -143,11 +143,11 @@ class HomeStore(val model: HomeModel) : HomeObserver {
         private set
     var buttonSubtitle: String by mutableStateOf(model.buttonSubtitle())
         private set
-    var buttonLabel: String by mutableStateOf(model.buttonLabel())
-        private set
     var contactsSubtitle: String by mutableStateOf(model.contactsSubtitle())
         private set
     var exprPhotoIsEmpty: Boolean by mutableStateOf(model.exprPhotoIsEmpty())
+        private set
+    var exprFormatSelfButtonTitleSelf: String by mutableStateOf(model.exprFormatSelfButtonTitleSelf())
         private set
     var exprInfoIsEmpty: Boolean by mutableStateOf(model.exprInfoIsEmpty())
         private set
@@ -201,9 +201,9 @@ class HomeStore(val model: HomeModel) : HomeObserver {
                 "sweep" -> this.sweep = model.sweep()
                 "button_title" -> this.buttonTitle = model.buttonTitle()
                 "button_subtitle" -> this.buttonSubtitle = model.buttonSubtitle()
-                "button_label" -> this.buttonLabel = model.buttonLabel()
                 "contacts_subtitle" -> this.contactsSubtitle = model.contactsSubtitle()
                 "expr_photo_is_empty" -> this.exprPhotoIsEmpty = model.exprPhotoIsEmpty()
+                "expr_format_self_button_title_self" -> this.exprFormatSelfButtonTitleSelf = model.exprFormatSelfButtonTitleSelf()
                 "expr_info_is_empty" -> this.exprInfoIsEmpty = model.exprInfoIsEmpty()
             }
         }
@@ -257,16 +257,12 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
             HomePart1(store)
         }
         Spacer(Modifier.height(24.dp))
-        if (store.emergency) {
-            HomePart2(store)
-        } else {
-            HomePart3(store)
-        }
+        HomePart2(store)
         Spacer(Modifier.height(16.dp))
-        HomePart4(store)
+        HomePart3(store)
         Spacer(Modifier.height(16.dp))
         if (store.hasProfile) {
-            HomePart5(store)
+            HomePart4(store)
             Spacer(Modifier.height(16.dp))
         }
         Column(
@@ -353,57 +349,7 @@ private fun RowScope.HomePart1(store: HomeStore) {
 @Composable
 private fun ColumnScope.HomePart2(store: HomeStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.emergencyActive).then(dev.twinui.runtime.TwinDraw.sweep(store.sweep.toFloat(), Tokens.emergencyIdle)).clearAndSetSemantics { contentDescription = store.buttonLabel; role = Role.Button }.clickable(role = Role.Button) { store.model.openEmergency() }.padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhiteA20).padding(0.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Warning,
-                    contentDescription = null,
-                    tint = Tokens.onPrimary,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = store.buttonTitle,
-                    style = Tokens.bodyBold,
-                    color = Tokens.onPrimary,
-                )
-                Text(
-                    text = store.buttonSubtitle,
-                    style = Tokens.caption,
-                    color = Tokens.onPrimarySoft,
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Tokens.onPrimaryFaint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-/** HomeScreen's piece with `home-start-emergency`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.HomePart3(store: HomeStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.emergencyIdle).then(dev.twinui.runtime.TwinDraw.sweep(store.sweep.toFloat(), Tokens.emergencyIdle)).clearAndSetSemantics { contentDescription = store.buttonLabel; role = Role.Button }.clickable(role = Role.Button) { store.model.openEmergency() }.padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxWidth().testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background((if (store.emergency) Tokens.emergencyActive else Tokens.emergencyIdle)).then(dev.twinui.runtime.TwinDraw.sweep(store.sweep.toFloat(), Tokens.emergencyIdle)).clearAndSetSemantics { contentDescription = store.exprFormatSelfButtonTitleSelf; role = Role.Button }.clickable(role = Role.Button) { store.model.openEmergency() }.padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
@@ -451,7 +397,7 @@ private fun ColumnScope.HomePart3(store: HomeStore) {
 /** HomeScreen's piece with `home-contacts`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.HomePart4(store: HomeStore) {
+private fun ColumnScope.HomePart3(store: HomeStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -521,7 +467,7 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
 /** HomeScreen's piece with `home-readout`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.HomePart5(store: HomeStore) {
+private fun ColumnScope.HomePart4(store: HomeStore) {
     Column(
         modifier = Modifier.fillMaxWidth().testTag("home-readout").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openReadout() }.padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

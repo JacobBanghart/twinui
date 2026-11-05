@@ -119,6 +119,7 @@ import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.gallery.KeyedModel
 import uniffi.gallery.KeyedObserver
 import uniffi.gallery.Entry
+import uniffi.gallery.KeyedEntriesRow
 
 /** The Keyed screen's state for Compose. Rust owns it ([KeyedModel]); this re-reads it on every change. */
 class KeyedStore(val model: KeyedModel) : KeyedObserver {
@@ -126,7 +127,7 @@ class KeyedStore(val model: KeyedModel) : KeyedObserver {
         TwinNative.load("gallery")
     }
 
-    var entries: List<Entry> by mutableStateOf(emptyList())
+    var entries: List<KeyedEntriesRow> by mutableStateOf(emptyList())
         private set
     private var entriesVersion: ULong = 0uL
 
@@ -219,7 +220,7 @@ fun KeyedScreen(modifier: Modifier = Modifier, store: KeyedStore = KeyedStore.sh
                     modifier = Modifier.weight(1f).testTag(entry.title),
                 )
                 Text(
-                    text = entry.id.toString(),
+                    text = entry.exprEntryId,
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }

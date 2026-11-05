@@ -120,6 +120,7 @@ import uniffi.nijii.PlacesModel
 import uniffi.nijii.PlacesObserver
 import uniffi.nijii.Place
 import uniffi.nijii.Category
+import uniffi.nijii.PlacesPlacesRow
 
 /** The Places screen's state for Compose. Rust owns it ([PlacesModel]); this re-reads it on every change. */
 class PlacesStore(val model: PlacesModel) : PlacesObserver {
@@ -127,7 +128,7 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
         TwinNative.load("nijii")
     }
 
-    var places: List<Place> by mutableStateOf(emptyList())
+    var places: List<PlacesPlacesRow> by mutableStateOf(emptyList())
         private set
     private var placesVersion: ULong = 0uL
     var showForm: Boolean by mutableStateOf(model.showForm())
@@ -175,8 +176,6 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
         private set
     var detailNotes: String by mutableStateOf(model.detailNotes())
         private set
-    var hasDetailNotes: Boolean by mutableStateOf(model.hasDetailNotes())
-        private set
     var formCategoryIsWater: Boolean by mutableStateOf(model.formCategoryIsWater())
         private set
     var formCategoryIsOther: Boolean by mutableStateOf(model.formCategoryIsOther())
@@ -193,17 +192,9 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
         private set
     var tCommonNLocations: String by mutableStateOf(model.tCommonNLocations())
         private set
-    var exprFormatDestinationsItemIndex: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndex())
-        private set
-    var exprFormatDestinationsItemIndexName: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndexName())
-        private set
-    var exprFormatDestinationsItemIndexEdit: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndexEdit())
-        private set
-    var exprPlaceAddressIsEmpty: List<Boolean> by mutableStateOf(model.exprPlaceAddressIsEmpty())
-        private set
-    var exprFormatDestinationsItemIndexMaps: List<String> by mutableStateOf(model.exprFormatDestinationsItemIndexMaps())
-        private set
     var exprViewingIsSome: Boolean by mutableStateOf(model.exprViewingIsSome())
+        private set
+    var exprSelfDetailNotesIsEmpty: Boolean by mutableStateOf(model.exprSelfDetailNotesIsEmpty())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -297,7 +288,6 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
                 "has_detail_reason" -> this.hasDetailReason = model.hasDetailReason()
                 "detail_reason" -> this.detailReason = model.detailReason()
                 "detail_notes" -> this.detailNotes = model.detailNotes()
-                "has_detail_notes" -> this.hasDetailNotes = model.hasDetailNotes()
                 "form_category_is_water" -> this.formCategoryIsWater = model.formCategoryIsWater()
                 "form_category_is_other" -> this.formCategoryIsOther = model.formCategoryIsOther()
                 "form_risk_is_high" -> this.formRiskIsHigh = model.formRiskIsHigh()
@@ -306,12 +296,8 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
                 "expr_editing_is_some" -> this.exprEditingIsSome = model.exprEditingIsSome()
                 "expr_places_is_empty" -> this.exprPlacesIsEmpty = model.exprPlacesIsEmpty()
                 "t_common_n_locations" -> this.tCommonNLocations = model.tCommonNLocations()
-                "expr_format_destinations_item_index" -> this.exprFormatDestinationsItemIndex = model.exprFormatDestinationsItemIndex()
-                "expr_format_destinations_item_index_name" -> this.exprFormatDestinationsItemIndexName = model.exprFormatDestinationsItemIndexName()
-                "expr_format_destinations_item_index_edit" -> this.exprFormatDestinationsItemIndexEdit = model.exprFormatDestinationsItemIndexEdit()
-                "expr_place_address_is_empty" -> this.exprPlaceAddressIsEmpty = model.exprPlaceAddressIsEmpty()
-                "expr_format_destinations_item_index_maps" -> this.exprFormatDestinationsItemIndexMaps = model.exprFormatDestinationsItemIndexMaps()
                 "expr_viewing_is_some" -> this.exprViewingIsSome = model.exprViewingIsSome()
+                "expr_self_detail_notes_is_empty" -> this.exprSelfDetailNotesIsEmpty = model.exprSelfDetailNotesIsEmpty()
             }
         }
     }
@@ -400,15 +386,15 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
             ) {
                 PlacesPart1(store)
             }
-            PlacesPart4(store)
+            PlacesPart3(store)
         } else {
-            PlacesPart5(store)
-            PlacesPart8(store)
+            PlacesPart4(store)
+            PlacesPart7(store)
         }
         if (store.exprViewingIsSome) {
             Dialog(onDismissRequest = { store.model.closeDetail() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
-                    PlacesPart9(store)
+                    PlacesPart8(store)
                 }
             }
         }
@@ -475,178 +461,50 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
     }
 }
 
-/** PlacesScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun FlowRowScope.PlacesPart2(store: PlacesStore) {
-    store.categories.forEachIndexed { index, category ->
-        if (category.chosen) {
-            if (category.water) {
-                Column(
-                    modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.warning).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = twinIcon(category.icon),
-                            contentDescription = null,
-                            tint = Tokens.onPrimary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = category.words,
-                            style = Tokens.caption,
-                            color = Tokens.onPrimary,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-            } else {
-                Column(
-                    modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.accent).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = twinIcon(category.icon),
-                            contentDescription = null,
-                            tint = Tokens.onPrimary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = category.words,
-                            style = Tokens.caption,
-                            color = Tokens.onPrimary,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = twinIcon(category.icon),
-                        contentDescription = null,
-                        tint = Tokens.icon,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = category.words,
-                        style = Tokens.caption,
-                        color = Tokens.text,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** PlacesScreen's piece with `destinations-form-risk-high`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart3(store: PlacesStore) {
+private fun ColumnScope.PlacesPart2(store: PlacesStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (store.formRiskIsHigh) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(horizontal = 0.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("destinations:riskLevels.high"),
-                    style = Tokens.body,
-                    color = Tokens.onPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(2.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(horizontal = 0.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("destinations:riskLevels.high"),
-                    style = Tokens.body,
-                    color = Tokens.error,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsHigh) Tokens.error else Tokens.clear)).border(2.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(horizontal = 0.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = translated("destinations:riskLevels.high"),
+                style = Tokens.body,
+                color = (if (store.formRiskIsHigh) Tokens.onPrimary else Tokens.error),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
-        if (store.formRiskIsMedium) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background(Tokens.warning).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(horizontal = 0.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("destinations:riskLevels.medium"),
-                    style = Tokens.body,
-                    color = Tokens.onPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(2.dp, Tokens.warning, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(horizontal = 0.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("destinations:riskLevels.medium"),
-                    style = Tokens.body,
-                    color = Tokens.warning,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsMedium) Tokens.warning else Tokens.clear)).border(2.dp, Tokens.warning, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(horizontal = 0.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = translated("destinations:riskLevels.medium"),
+                style = Tokens.body,
+                color = (if (store.formRiskIsMedium) Tokens.onPrimary else Tokens.warning),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
-        if (store.formRiskIsLow) {
-            Column(
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-low").clip(RoundedCornerShape(8.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.setFormRiskToLow() }.padding(horizontal = 0.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("destinations:riskLevels.low"),
-                    style = Tokens.body,
-                    color = Tokens.onPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-low").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(2.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToLow() }.padding(horizontal = 0.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("destinations:riskLevels.low"),
-                    style = Tokens.body,
-                    color = Tokens.success,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f).testTag("destinations-form-risk-low").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsLow) Tokens.success else Tokens.clear)).border(2.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToLow() }.padding(horizontal = 0.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = translated("destinations:riskLevels.low"),
+                style = Tokens.body,
+                color = (if (store.formRiskIsLow) Tokens.onPrimary else Tokens.success),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
@@ -654,7 +512,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
 /** PlacesScreen's piece with `destinations-form-name`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart4(store: PlacesStore) {
+private fun ColumnScope.PlacesPart3(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -709,7 +567,31 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            PlacesPart2(store)
+            store.categories.forEachIndexed { index, category ->
+                Column(
+                    modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background((if (!category.chosen) Tokens.inputBackground else (if (category.water) Tokens.warning else Tokens.accent))).border(1.dp, (if (!category.chosen) Tokens.inputBorder else (if (category.water) Tokens.warning else Tokens.accent)), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    Row(
+                        modifier = Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = twinIcon(category.icon),
+                            contentDescription = null,
+                            tint = (if (category.chosen) Tokens.onPrimary else Tokens.icon),
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = category.words,
+                            style = Tokens.caption,
+                            color = (if (category.chosen) Tokens.onPrimary else Tokens.text),
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
         }
         if (store.formCategoryIsWater) {
             Spacer(Modifier.height(8.dp))
@@ -774,7 +656,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             color = Tokens.text,
         )
         Spacer(Modifier.height(4.dp))
-        PlacesPart3(store)
+        PlacesPart2(store)
         Spacer(Modifier.height(16.dp))
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -921,7 +803,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
 /** PlacesScreen's piece with `destinations-back`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart5(store: PlacesStore) {
+private fun ColumnScope.PlacesPart4(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -971,7 +853,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore) {
 /** PlacesScreen's piece with `destinations-empty-add`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart6(store: PlacesStore) {
+private fun ColumnScope.PlacesPart5(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1031,11 +913,11 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
 /** PlacesScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart7(store: PlacesStore) {
+private fun ColumnScope.PlacesPart6(store: PlacesStore) {
     TwinReorderable(store.places, onMove = { from, to -> store.model.movePlace(from.toUInt(), to.toUInt()) }) { index, place ->
         Column(Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndex.getOrElse(index) { "" }).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
+                modifier = Modifier.fillMaxWidth().testTag(place.exprFormatDestinationsItemIndex).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
@@ -1062,10 +944,10 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).testTag(store.exprFormatDestinationsItemIndexName.getOrElse(index) { "" }),
+                        modifier = Modifier.weight(1f).testTag(place.exprFormatDestinationsItemIndexName),
                     )
                     Column(
-                        modifier = Modifier.size(40.dp).testTag(store.exprFormatDestinationsItemIndexEdit.getOrElse(index) { "" }).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
+                        modifier = Modifier.size(40.dp).testTag(place.exprFormatDestinationsItemIndexEdit).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.padding(0.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -1133,9 +1015,9 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                         )
                     }
                 }
-                if (!store.exprPlaceAddressIsEmpty.getOrElse(index) { false }) {
+                if (!place.exprPlaceAddressIsEmpty) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().testTag(store.exprFormatDestinationsItemIndexMaps.getOrElse(index) { "" }).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.maps(index.toUInt()) }.padding(0.dp),
+                        modifier = Modifier.fillMaxWidth().testTag(place.exprFormatDestinationsItemIndexMaps).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.maps(index.toUInt()) }.padding(0.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         Row(
@@ -1169,7 +1051,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
 /** PlacesScreen's piece with `destinations-empty-add`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart8(store: PlacesStore) {
+private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1199,7 +1081,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
         }
         Spacer(Modifier.height(16.dp))
         if (store.exprPlacesIsEmpty) {
-            PlacesPart6(store)
+            PlacesPart5(store)
         } else {
             Text(
                 text = store.tCommonNLocations,
@@ -1213,7 +1095,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
                 color = Tokens.textSecondary,
             )
             Spacer(Modifier.height(12.dp))
-            PlacesPart7(store)
+            PlacesPart6(store)
             Column(
                 modifier = Modifier.fillMaxWidth().testTag("destinations-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1244,7 +1126,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
 /** PlacesScreen's piece with `destinations-detail-maps`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart9(store: PlacesStore) {
+private fun ColumnScope.PlacesPart8(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1363,7 +1245,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
                 )
             }
         }
-        if (store.hasDetailNotes) {
+        if (!store.exprSelfDetailNotesIsEmpty) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -380,7 +380,7 @@ fn a_cards_border_style_and_progress_are_checked() {
         struct S { n: i32 }
         view { Card(progress: n) { Text("x") } }
     });
-    assert!(message.contains("`progress:` takes an f64 field or `fn n(&self) -> f64`"), "{message}");
+    assert!(message.contains("`progress:` takes an f64 field, `fn n(&self) -> f64` or an expression (0 to 1)"), "{message}");
 }
 
 #[test]
@@ -684,6 +684,13 @@ fn translation_arguments_match_the_placeholders() {
     // Rust's `=` in a view.
     let message = errors_in(&dir, quote! { struct S { name: String } view { Text(t("home:greeting", name = name)) } });
     assert!(message.contains("a view's t() takes `name: value` (`t!` in Rust takes `name = value`)"), "{message}");
+    // Decision D10a holds inside an argument too.
+    let message = errors_in(&dir, quote! {
+        struct S { steps: Vec<Step> }
+        struct Step { label: String, done: bool }
+        view { Text(t("common:steps", checked: steps.iter().filter(|s| s.done).count(), total: steps.len())) }
+    });
+    assert!(message.contains("can't go in a view expression"), "{message}");
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -694,7 +701,7 @@ fn translations_with_arguments_are_methods_of_the_state() {
         quote! {
             struct S { contacts: Vec<String>, name: String, steps: Vec<Step> }
             struct Step { label: String, done: bool }
-            impl S { fn total(&self) -> i32 { 3 } }
+            impl S { fn total(&self) -> i32 { 3 } fn done(&self) -> usize { 2 } }
             view {
                 Column {
                     // A default argument may be left out; a key alone stays the platforms' lookup.
@@ -703,7 +710,7 @@ fn translations_with_arguments_are_methods_of_the_state() {
                     Text(t("common:nContacts", count: contacts.len()))
                     Text(t("home:greeting", name: name))
                     Text(t("home:friend", context: "male"))
-                    Text(t("common:steps", checked: steps.iter().filter(|s| s.done).count(), total: total))
+                    Text(t("common:steps", checked: self.done(), total: total))
                     for step in steps { Text(t("home:greeting", name: step.label)) }
                 }
             }
@@ -715,14 +722,14 @@ fn translations_with_arguments_are_methods_of_the_state() {
         Err(e) => panic!("{e}"),
     };
     let names: Vec<String> = screen.getters.iter().map(|g| g.name.to_string()).collect();
-    assert_eq!(names, ["t_common_n_contacts", "t_home_greeting", "t_home_friend", "t_common_steps", "t_home_greeting_2"], "{names:?}");
+    assert_eq!(names, ["t_common_n_contacts", "t_home_greeting", "t_home_friend", "t_common_steps"], "{names:?}");
     let rust = twinui_dsl::rust::emit(&screen).to_string();
     assert!(rust.contains("fn t_common_n_contacts (& self) -> :: std :: string :: String"), "{rust}");
     assert!(rust.contains(":: twinui :: i18n :: format (\"common:nContacts\" , & [(\"count\" , :: twinui :: __private :: arg (& (contacts . len ())))])"), "{rust}");
     // A getter named bare is called.
     assert!(rust.contains("(\"total\" , :: twinui :: __private :: arg (& (self . total ())))"), "{rust}");
-    // The row's is a list, read at the row's index.
-    assert!(rust.contains("fn t_home_greeting_2 (& self) -> :: std :: vec :: Vec < :: std :: string :: String >"), "{rust}");
+    // The row's is a field of the row record the list is shown as (decision D10d).
+    assert!(rust.contains("fn expr_rows_steps (& self)") && rust.contains("t_home_greeting_2 : self . t_home_greeting_2 (item , index)"), "{rust}");
     // The catalog's files are watched.
     assert!(rust.contains("home.json"), "{rust}");
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };

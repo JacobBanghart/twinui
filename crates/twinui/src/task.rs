@@ -202,7 +202,8 @@ impl<F: Future> Future for Cancellable<F> {
         // SAFETY: pinned along with self.
         let work = unsafe { Pin::new_unchecked(&mut this.work) };
         // A panic in the work ends it as if cancelled, rather than taking a pool thread with it.
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work.poll(cx))) {
+        // (The panic hook logs it without crashing the app: see crate::panics.)
+        match crate::panics::catching(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work.poll(cx)))) {
             Ok(poll) => poll.map(Some),
             Err(_) => {
                 log::error!("twinui::task: the work panicked; its result is dropped");

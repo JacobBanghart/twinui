@@ -119,6 +119,8 @@ import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.gallery.GalleryModel
 import uniffi.gallery.GalleryObserver
 import uniffi.gallery.Tile
+import uniffi.gallery.GalleryTilesRow
+import uniffi.gallery.GalleryWordsRow
 
 /** The Gallery screen's state for Compose. Rust owns it ([GalleryModel]); this re-reads it on every change. */
 class GalleryStore(val model: GalleryModel) : GalleryObserver {
@@ -152,8 +154,6 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var nickname: String? by mutableStateOf(model.nickname())
         private set
-    var count: Int by mutableStateOf(model.count())
-        private set
     var ratio: Double by mutableStateOf(model.ratio())
         private set
     var on: Boolean by mutableStateOf(model.on())
@@ -170,17 +170,15 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var tag: String by mutableStateOf(model.tag())
         private set
-    var tiles: List<Tile> by mutableStateOf(emptyList())
+    var tiles: List<GalleryTilesRow> by mutableStateOf(emptyList())
         private set
     private var tilesVersion: ULong = 0uL
-    var words: List<String> by mutableStateOf(emptyList())
+    var words: List<GalleryWordsRow> by mutableStateOf(emptyList())
         private set
     private var wordsVersion: ULong = 0uL
     var formEmail: String by mutableStateOf(model.formEmail())
         private set
     var formAgree: Boolean by mutableStateOf(model.formAgree())
-        private set
-    var ticks: Int by mutableStateOf(model.ticks())
         private set
     var loaded: List<String> by mutableStateOf(emptyList())
         private set
@@ -203,27 +201,35 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var formPlanIsEmpty: Boolean by mutableStateOf(model.formPlanIsEmpty())
         private set
-    var exprTilesIsEmptyCount: Boolean by mutableStateOf(model.exprTilesIsEmptyCount())
+    var roleIsAdmin: Boolean by mutableStateOf(model.roleIsAdmin())
+        private set
+    var exprCount: String by mutableStateOf(model.exprCount())
+        private set
+    var exprRatio: String by mutableStateOf(model.exprRatio())
+        private set
+    var exprNotTilesIsEmptyAndCountGe0: Boolean by mutableStateOf(model.exprNotTilesIsEmptyAndCountGe0())
         private set
     var exprFormatGalleryCountWordsLen: String by mutableStateOf(model.exprFormatGalleryCountWordsLen())
         private set
     var exprFormatOfCountTilesLen: String by mutableStateOf(model.exprFormatOfCountTilesLen())
         private set
-    var exprRatio: Boolean by mutableStateOf(model.exprRatio())
+    var exprRatioGt0p5: Boolean by mutableStateOf(model.exprRatioGt0p5())
         private set
-    var exprStrict: Boolean by mutableStateOf(model.exprStrict())
+    var exprNotStrict: Boolean by mutableStateOf(model.exprNotStrict())
         private set
     var exprNameToUppercase: String by mutableStateOf(model.exprNameToUppercase())
         private set
-    var exprTileScoreIndex: List<Boolean> by mutableStateOf(model.exprTileScoreIndex())
+    var exprCountGt3: Boolean by mutableStateOf(model.exprCountGt3())
         private set
-    var exprFormatGalleryTileIndex: List<String> by mutableStateOf(model.exprFormatGalleryTileIndex())
+    var exprSelfProgressTimes200: Double by mutableStateOf(model.exprSelfProgressTimes200())
         private set
-    var exprFormatIndexTileTitle: List<String> by mutableStateOf(model.exprFormatIndexTileTitle())
+    var expr4PlusRatio: Double by mutableStateOf(model.expr4PlusRatio())
         private set
-    var exprWordLen: List<String> by mutableStateOf(model.exprWordLen())
+    var exprRatioTimes0p5: Double by mutableStateOf(model.exprRatioTimes0p5())
         private set
-    var exprStrictOpen: Boolean by mutableStateOf(model.exprStrictOpen())
+    var exprTicks: String by mutableStateOf(model.exprTicks())
+        private set
+    var exprStrictAndNotOpen: Boolean by mutableStateOf(model.exprStrictAndNotOpen())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -323,7 +329,6 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
             when (name) {
                 "name" -> this.name = model.name()
                 "nickname" -> this.nickname = model.nickname()
-                "count" -> this.count = model.count()
                 "ratio" -> this.ratio = model.ratio()
                 "on" -> this.on = model.on()
                 "scrolled" -> this.scrolled = model.scrolled()
@@ -336,7 +341,6 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "words" -> applyWords()
                 "form_email" -> this.formEmail = model.formEmail()
                 "form_agree" -> this.formAgree = model.formAgree()
-                "ticks" -> this.ticks = model.ticks()
                 "loaded" -> applyLoaded()
                 "loaded_loading" -> this.loadedLoading = model.loadedLoading()
                 "loaded_error" -> this.loadedError = model.loadedError()
@@ -347,17 +351,21 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "role_is_chip" -> this.roleIsChip = model.roleIsChip()
                 "form_plan_is_monthly" -> this.formPlanIsMonthly = model.formPlanIsMonthly()
                 "form_plan_is_empty" -> this.formPlanIsEmpty = model.formPlanIsEmpty()
-                "expr_tiles_is_empty_count" -> this.exprTilesIsEmptyCount = model.exprTilesIsEmptyCount()
+                "role_is_admin" -> this.roleIsAdmin = model.roleIsAdmin()
+                "expr_count" -> this.exprCount = model.exprCount()
+                "expr_ratio" -> this.exprRatio = model.exprRatio()
+                "expr_not_tiles_is_empty_and_count_ge_0" -> this.exprNotTilesIsEmptyAndCountGe0 = model.exprNotTilesIsEmptyAndCountGe0()
                 "expr_format_gallery_count_words_len" -> this.exprFormatGalleryCountWordsLen = model.exprFormatGalleryCountWordsLen()
                 "expr_format_of_count_tiles_len" -> this.exprFormatOfCountTilesLen = model.exprFormatOfCountTilesLen()
-                "expr_ratio" -> this.exprRatio = model.exprRatio()
-                "expr_strict" -> this.exprStrict = model.exprStrict()
+                "expr_ratio_gt_0p5" -> this.exprRatioGt0p5 = model.exprRatioGt0p5()
+                "expr_not_strict" -> this.exprNotStrict = model.exprNotStrict()
                 "expr_name_to_uppercase" -> this.exprNameToUppercase = model.exprNameToUppercase()
-                "expr_tile_score_index" -> this.exprTileScoreIndex = model.exprTileScoreIndex()
-                "expr_format_gallery_tile_index" -> this.exprFormatGalleryTileIndex = model.exprFormatGalleryTileIndex()
-                "expr_format_index_tile_title" -> this.exprFormatIndexTileTitle = model.exprFormatIndexTileTitle()
-                "expr_word_len" -> this.exprWordLen = model.exprWordLen()
-                "expr_strict_open" -> this.exprStrictOpen = model.exprStrictOpen()
+                "expr_count_gt_3" -> this.exprCountGt3 = model.exprCountGt3()
+                "expr_self_progress_times_200" -> this.exprSelfProgressTimes200 = model.exprSelfProgressTimes200()
+                "expr_4_plus_ratio" -> this.expr4PlusRatio = model.expr4PlusRatio()
+                "expr_ratio_times_0p5" -> this.exprRatioTimes0p5 = model.exprRatioTimes0p5()
+                "expr_ticks" -> this.exprTicks = model.exprTicks()
+                "expr_strict_and_not_open" -> this.exprStrictAndNotOpen = model.exprStrictAndNotOpen()
             }
         }
         canvas0Gate.open()
@@ -485,11 +493,11 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             textDecoration = TextDecoration.LineThrough,
         )
         Text(
-            text = store.count.toString(),
+            text = store.exprCount,
             style = Tokens.label,
         )
         Text(
-            text = store.ratio.toString(),
+            text = store.exprRatio,
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(
@@ -635,7 +643,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                     }
                 }
                 Text(
-                    text = word,
+                    text = word.value,
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -900,7 +908,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             style = Tokens.label,
             color = Tokens.muted,
         )
-        if (store.exprTilesIsEmptyCount) {
+        if (store.exprNotTilesIsEmptyAndCountGe0) {
             Text(
                 text = "Has tiles",
                 style = Tokens.label,
@@ -913,13 +921,44 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             modifier = Modifier.testTag(store.exprFormatGalleryCountWordsLen),
         )
         Column(
-            modifier = Modifier.fillMaxWidth().alpha(if (store.exprStrict) 1f else 0.5f).alpha(if (store.exprRatio) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.paletteViolet300A20).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clearAndSetSemantics { contentDescription = "Looked"; role = Role.Button }.clickable(enabled = store.exprStrict, role = Role.Button) { store.model.show() }.padding(12.dp),
+            modifier = Modifier.fillMaxWidth().alpha(if (store.exprNotStrict) 1f else 0.5f).alpha(if (store.exprRatioGt0p5) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.paletteViolet300A20).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clearAndSetSemantics { contentDescription = "Looked"; role = Role.Button }.clickable(enabled = store.exprNotStrict, role = Role.Button) { store.model.show() }.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
                 text = store.exprNameToUppercase,
                 style = MaterialTheme.typography.bodyLarge,
             )
+        }
+        Text(
+            text = "VALUES CHOSEN BY THE STATE",
+            style = Tokens.label,
+            color = Tokens.muted,
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag("gallery-chosen").alpha((if (store.exprCountGt3) 0.5f else 1f)).shadow((if (store.on) 2.dp else 0.dp), RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background((if (store.on) Tokens.accent else Tokens.card)).border((if (store.open) 2.dp else 1.dp), (if (store.roleIsAdmin) Tokens.accent else (if (store.strict) Tokens.muted else Tokens.cardBorder)), RoundedCornerShape(12.dp)).padding((if (store.strict) 16.dp else 8.dp)),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = "Chosen",
+                style = MaterialTheme.typography.bodyLarge,
+                color = (if (!store.on) Tokens.muted else Tokens.accent),
+                fontWeight = (if (store.on) FontWeight.Bold else FontWeight.Normal),
+            )
+            Icon(
+                imageVector = (if (store.open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
+                contentDescription = null,
+                modifier = Modifier.size((if (store.open) 16.dp else 14.dp)),
+            )
+            Spacer(Modifier.height((if (store.open) 16.dp else 0.dp)))
+        }
+        Column(
+            modifier = Modifier.width(store.exprSelfProgressTimes200.dp).height(store.expr4PlusRatio.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Spacer(Modifier.height(0.dp))
+        }
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth(store.exprRatioTimes0p5.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
         }
         Text(
             text = "ROWS OF RECORDS",
@@ -931,14 +970,14 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         }
         store.words.forEach { word ->
             Text(
-                text = word,
+                text = word.value,
                 style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.testTag(word),
+                modifier = Modifier.testTag(word.value),
             )
         }
-        store.words.forEachIndexed { twinRow, word ->
+        store.words.forEach { word ->
             Text(
-                text = store.exprWordLen.getOrElse(twinRow) { "" },
+                text = word.exprWordLen,
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
@@ -970,7 +1009,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             )
         }
         Text(
-            text = store.ticks.toString(),
+            text = store.exprTicks,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.testTag(store.tag),
         )
@@ -994,7 +1033,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 }
             }
         }
-        if (store.exprStrictOpen) {
+        if (store.exprStrictAndNotOpen) {
             Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
                     Column(
@@ -1080,11 +1119,11 @@ private fun ColumnScope.GalleryPart2(store: GalleryStore) {
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
-                    text = tile.score.toString(),
+                    text = tile.exprTileScore,
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
-                    text = tile.weight.toString(),
+                    text = tile.exprTileWeight,
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 if (tile.done) {
@@ -1104,7 +1143,7 @@ private fun ColumnScope.GalleryPart2(store: GalleryStore) {
                     tap = { store.model.remove(index.toUInt()) },
                     modifier = Modifier.weight(1f),
                 )
-                if (store.exprTileScoreIndex.getOrElse(index) { false }) {
+                if (tile.exprTileScoreGt5AndIndexGt0) {
                     Text(
                         text = "High",
                         style = MaterialTheme.typography.bodyLarge,
@@ -1112,9 +1151,14 @@ private fun ColumnScope.GalleryPart2(store: GalleryStore) {
                     )
                 }
                 Text(
-                    text = store.exprFormatIndexTileTitle.getOrElse(index) { "" },
+                    text = tile.exprFormatIndexPlus1TileTitle,
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.testTag(store.exprFormatGalleryTileIndex.getOrElse(index) { "" }),
+                    modifier = Modifier.testTag(tile.exprFormatGalleryTileIndex),
+                )
+                Text(
+                    text = "Done?",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = (if (tile.done) Tokens.accent else (if (tile.exprTileScoreGt5) Tokens.muted else Tokens.accent)),
                 )
             }
         }

@@ -118,6 +118,7 @@ import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.gallery.RowsModel
 import uniffi.gallery.RowsObserver
+import uniffi.gallery.RowsItemsRow
 
 /** The Rows screen's state for Compose. Rust owns it ([RowsModel]); this re-reads it on every change. */
 class RowsStore(val model: RowsModel) : RowsObserver {
@@ -125,16 +126,10 @@ class RowsStore(val model: RowsModel) : RowsObserver {
         TwinNative.load("gallery")
     }
 
-    var items: List<String> by mutableStateOf(emptyList())
+    var items: List<RowsItemsRow> by mutableStateOf(emptyList())
         private set
     private var itemsVersion: ULong = 0uL
-    var picked: Int by mutableStateOf(model.picked())
-        private set
-    var exprIndex: List<Boolean> by mutableStateOf(model.exprIndex())
-        private set
-    var exprFormatRowsEvenIndex: List<String> by mutableStateOf(model.exprFormatRowsEvenIndex())
-        private set
-    var exprItemToUppercase: List<String> by mutableStateOf(model.exprItemToUppercase())
+    var exprPicked: String by mutableStateOf(model.exprPicked())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -179,10 +174,7 @@ class RowsStore(val model: RowsModel) : RowsObserver {
         for (name in names) {
             when (name) {
                 "items" -> applyItems()
-                "picked" -> this.picked = model.picked()
-                "expr_index" -> this.exprIndex = model.exprIndex()
-                "expr_format_rows_even_index" -> this.exprFormatRowsEvenIndex = model.exprFormatRowsEvenIndex()
-                "expr_item_to_uppercase" -> this.exprItemToUppercase = model.exprItemToUppercase()
+                "expr_picked" -> this.exprPicked = model.exprPicked()
             }
         }
     }
@@ -212,7 +204,7 @@ fun RowsScreen(modifier: Modifier = Modifier, store: RowsStore = RowsStore.share
                     Text("‹ Back")
                 }
                 Text(
-                    text = store.picked.toString(),
+                    text = store.exprPicked,
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 TextButton(
@@ -230,9 +222,9 @@ fun RowsScreen(modifier: Modifier = Modifier, store: RowsStore = RowsStore.share
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = item,
+                    text = item.value,
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f).testTag(item),
+                    modifier = Modifier.weight(1f).testTag(item.value),
                 )
                 TextButton(
                     onClick = { store.model.pick(index.toUInt()) },
@@ -240,15 +232,15 @@ fun RowsScreen(modifier: Modifier = Modifier, store: RowsStore = RowsStore.share
                     Text("Pick")
                 }
                 GalleryRowMark(
-                    text = item,
+                    text = item.value,
                     tap = { store.model.pick(index.toUInt()) },
                     modifier = Modifier.weight(1f),
                 )
-                if (store.exprIndex.getOrElse(index) { false }) {
+                if (item.exprIndexRem2Eq0) {
                     Text(
-                        text = store.exprItemToUppercase.getOrElse(index) { "" },
+                        text = item.exprItemToUppercase,
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f).testTag(store.exprFormatRowsEvenIndex.getOrElse(index) { "" }),
+                        modifier = Modifier.weight(1f).testTag(item.exprFormatRowsEvenIndex),
                     )
                 }
             }

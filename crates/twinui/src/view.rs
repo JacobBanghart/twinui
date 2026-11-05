@@ -32,7 +32,7 @@ impl Column {
     pub const align: Attribute = Attribute;
     /// A color behind it and its padding; Text and Icons inside that name no color get its `on` role.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const background: Attribute = Attribute;
 }
 
@@ -128,7 +128,7 @@ impl Scroll {
     pub const align: Attribute = Attribute;
     /// A color behind it; Text and Icons inside that name no color get its `on` role.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const background: Attribute = Attribute;
     /// Set true while the content is scrolled past its top (by more than 10 points).
     ///
@@ -152,7 +152,7 @@ impl Card {
     pub const spacing: Attribute = Attribute;
     /// Space inside, all round. Default 16.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const padding: Attribute = Attribute;
     /// Corner radius. Default 12; `round` (9999) for a circle or pill.
     ///
@@ -164,15 +164,15 @@ impl Card {
     pub const action: Attribute = Attribute;
     /// Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one), edged.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const background: Attribute = Attribute;
     /// Edge color. Without it, the theme's `border` (the platform's outline) on a Card that names no fill, and no edge on one that does.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const border: Attribute = Attribute;
     /// Edge width in points. Default 1 where there's an edge; giving it gives one.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const border_width: Attribute = Attribute;
     /// `dashed`: 6-point dashes, 6 apart.
     ///
@@ -180,15 +180,15 @@ impl Card {
     pub const border_style: Attribute = Attribute;
     /// That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content.
     ///
-    /// Takes an f64 field or method.
+    /// Takes an f64 field or method, or an expression.
     pub const progress: Attribute = Attribute;
     /// The `progress:` fill. Default the theme's `primary`.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const progress_color: Attribute = Attribute;
     /// Elevation in points.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
     /// Its natural size in a Row, instead of a share of the width.
     ///
@@ -200,31 +200,31 @@ impl Card {
     pub const align: Attribute = Attribute;
     /// Horizontal padding, where it differs from `padding`.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const padding_x: Attribute = Attribute;
     /// Vertical padding, where it differs from `padding`.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const padding_y: Attribute = Attribute;
     /// A fixed square, its content centered (a circle with `radius: round`).
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const size: Attribute = Attribute;
     /// A fixed width.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const width: Attribute = Attribute;
     /// At least this wide.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const min_width: Attribute = Attribute;
     /// A fixed height.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const height: Attribute = Attribute;
     /// Drawn at this opacity (0 to 1).
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const opacity: Attribute = Attribute;
     /// What screen readers and UI tests read for the whole card, instead of its children's words.
     ///
@@ -260,7 +260,7 @@ impl Modal {
     pub const on_dismiss: Attribute = Attribute;
     /// A color dimming the screen (the platform's dimming without it).
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const scrim: Attribute = Attribute;
     /// The most the content takes.
     ///
@@ -294,11 +294,11 @@ impl Text {
     pub const style: Attribute = Attribute;
     /// Its color. Without it, the `on` role of the fill it sits on, else the theme's `text` (a `caption` on no fill: `text_secondary`), else the platform's.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const color: Attribute = Attribute;
     /// Overrides the style's weight.
     ///
-    /// Takes regular | medium | semibold | bold.
+    /// Takes regular | medium | semibold | bold, or `if … { a } else { b }`.
     pub const weight: Attribute = Attribute;
     /// Upper-cased.
     ///
@@ -352,19 +352,19 @@ impl TextField {
     pub const style: Attribute = Attribute;
     /// The text's color (styled fields). Default as a Text's.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const color: Attribute = Attribute;
     /// The placeholder's color (styled fields).
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const placeholder_color: Attribute = Attribute;
     /// Fill color; makes it a styled field.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const background: Attribute = Attribute;
     /// Border color; makes it a styled field.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const border: Attribute = Attribute;
     /// Corner radius (styled fields). Default 12.
     ///
@@ -526,7 +526,7 @@ impl Image {
     pub const label: Attribute = Attribute;
     /// Width and height. Default 48.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const size: Attribute = Attribute;
     /// Its clip. Default square.
     ///
@@ -556,7 +556,7 @@ impl Photo {
     pub const label: Attribute = Attribute;
     /// Width and height. Default 48.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const size: Attribute = Attribute;
     /// Its clip. Default square.
     ///
@@ -564,7 +564,7 @@ impl Photo {
     pub const shape: Attribute = Attribute;
 }
 
-/// An SF Symbols name (Android shows the mapped Material icon), or a String binding.
+/// An SF Symbols name (Android shows the mapped Material icon), names chosen by the state (`if open { "chevron.up" } else { "chevron.down" }`), or a String binding.
 ///
 /// First, unnamed: the symbol's name.
 ///
@@ -578,11 +578,11 @@ impl Icon {
     pub const id: Attribute = Attribute;
     /// Its size in points. Default 20.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const size: Attribute = Attribute;
     /// Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const color: Attribute = Attribute;
     /// Hidden from screen readers (instead of a `label:`).
     ///
@@ -596,7 +596,7 @@ impl Icon {
 
 /// A bar filled to an f64 (0 to 1).
 ///
-/// First, unnamed: the f64 field or method.
+/// First, unnamed: an f64 field or method, or an expression.
 ///
 /// Attributes: `id`, `height`, `radius`, `color`, `track`.
 pub struct Progress;
@@ -616,11 +616,11 @@ impl Progress {
     pub const radius: Attribute = Attribute;
     /// The filled part. Default the theme's `primary`.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const color: Attribute = Attribute;
     /// The unfilled part.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const track: Attribute = Attribute;
 }
 
@@ -636,7 +636,7 @@ impl Spacer {
     pub const id: Attribute = Attribute;
     /// A fixed gap; without it, the free space.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const size: Attribute = Attribute;
 }
 
@@ -652,7 +652,7 @@ impl Divider {
     pub const id: Attribute = Attribute;
     /// The rule's color. The platform's without it.
     ///
-    /// Takes a color role.
+    /// Takes a color role, or `if … { a } else { b }`.
     pub const color: Attribute = Attribute;
     /// In points. Default 1.
     ///
