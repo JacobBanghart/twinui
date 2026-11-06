@@ -61,6 +61,18 @@ pub fn spacer_fill(parent: Parent) -> Fill {
     }
 }
 
+/// From this many lines of what an emitter writes, a piece of the view (an element, or an `if`
+/// branch) is a function of its own (a private composable, a private View) instead of inline in
+/// the screen's. Compose's Column, Row and Box are inline functions, so a screen emitted whole is
+/// one method: Emergency's was 20,177 instructions, past what ART compiles. A function of its own
+/// is also a restart scope: a change recomposes only the pieces that read it. SwiftUI's type
+/// checker works on smaller expressions, and with the @Observable store a change re-renders only
+/// the views whose body read it.
+///
+/// The count is of the emitted lines, so Compose and SwiftUI cut a screen in different places
+/// (and number its pieces differently). What may be cut is in the tree: [`Node::movable`].
+pub const SPLIT_LINES: usize = 40;
+
 /// Between a List's rows' children.
 pub const ROW_GAP: f64 = 8.0;
 /// Above and below a List's rows.
@@ -101,6 +113,15 @@ pub struct Lowered<'a> {
     /// Whether the screen ends at the bottom with a scroll, which then clears the navigation bar
     /// itself: the root, or the root column's last element, is one.
     pub bottom_scroll: bool,
+    /// See [`SPLIT_LINES`]: tests split from elsewhere (`usize::MAX`: never).
+    pub split_at: usize,
+}
+
+impl Lowered<'_> {
+    /// Whether a piece of this many lines moves out of the screen's function.
+    pub fn splits(&self, lines: usize) -> bool {
+        lines >= self.split_at
+    }
 }
 
 /// An element, where it sits.
@@ -112,6 +133,9 @@ pub struct Node {
     /// What it's called if it's moved into a function of its own: the first test ID in it, to
     /// find it by.
     pub what: String,
+    /// Whether it can move into a function of its own. In a component's function, whose
+    /// parameters a piece would need passed, nothing can, and the screen's root stays.
+    pub movable: bool,
     pub kind: Kind,
 }
 
@@ -193,6 +217,7 @@ impl FieldLook {
 /// One branch of an `if`, which is a piece as an element is.
 pub struct Branch {
     pub what: String,
+    pub movable: bool,
     pub nodes: Vec<Node>,
 }
 
@@ -280,10 +305,11 @@ pub enum Overlay {
 /// A screen's view, with its decisions made.
 pub fn lower(screen: &Screen) -> Lowered<'_> {
     let mut lowering = Lowering::default();
-    let root = lowering.node(&screen.root, Parent::Root);
+    let mut root = lowering.node(&screen.root, Parent::Root);
+    root.movable = false;
     let mut overlay = Vec::new();
     lowering.overlay(&screen.root, &mut overlay);
-    Lowered { screen, root, overlay, functions: lowering.functions, bottom_scroll: bottom_scroll(&screen.root) }
+    Lowered { screen, root, overlay, functions: lowering.functions, bottom_scroll: bottom_scroll(&screen.root), split_at: SPLIT_LINES }
 }
 
 /// Every `Native("Name", …)` in a screen, in its components' bodies and children too.
@@ -297,17 +323,44 @@ pub fn natives(screen: &Screen) -> Vec<(String, Vec<(Ident, NativeArg)>)> {
     found
 }
 
-/// The name a component's function goes by: the screen's and the component's, numbered past
-/// what's `taken`, and out of the way of the names a screen's own code has.
-pub fn function_name(screen: &str, component: &str, taken: &dyn Fn(&str) -> bool) -> String {
-    let base = if ["Screen", "Store", "Model", "Observer"].contains(&component) { format!("{screen}{component}View") } else { format!("{screen}{component}") };
-    let mut name = base.clone();
-    let mut n = 1;
-    while taken(&name) {
-        n += 1;
-        name = format!("{base}{n}");
+/// What an emitter has moved out of a screen's function so far: pieces and components' functions.
+#[derive(Default)]
+pub struct Moved {
+    /// Each one's source, in the order they were finished.
+    pub sources: Vec<String>,
+    /// The components' functions among them: their place in [`Lowered::functions`], their name.
+    names: Vec<(usize, String)>,
+}
+
+impl Moved {
+    /// The name of a piece that's about to be added.
+    pub fn part(&self, screen: &str) -> String {
+        format!("{screen}Part{}", self.sources.len() + 1)
     }
-    name
+
+    /// The name of a component's function, once it's written.
+    pub fn function(&self, function: usize) -> Option<String> {
+        self.names.iter().find(|(f, _)| *f == function).map(|(_, name)| name.clone())
+    }
+
+    /// A name for a component's function: the screen's and the component's, numbered past what's
+    /// written, and out of the way of the names a screen's own code has.
+    pub fn name(&self, screen: &str, component: &str) -> String {
+        let base = if ["Screen", "Store", "Model", "Observer"].contains(&component) { format!("{screen}{component}View") } else { format!("{screen}{component}") };
+        let mut name = base.clone();
+        let mut n = 1;
+        while self.names.iter().any(|(_, taken)| *taken == name) {
+            n += 1;
+            name = format!("{base}{n}");
+        }
+        name
+    }
+
+    /// A component's function, written.
+    pub fn add_function(&mut self, function: usize, name: String, source: String) {
+        self.sources.push(source);
+        self.names.push((function, name));
+    }
 }
 
 /// Whether an element ends at the bottom with a scroll (or list): itself, or every branch of an
@@ -367,6 +420,8 @@ struct Lowering {
     keys: Vec<String>,
     /// While a function's body is lowered: each slot's parameter, and where it went.
     slots: Vec<(String, Option<Parent>)>,
+    /// How many functions' bodies are being lowered.
+    in_function: usize,
 }
 
 impl Lowering {
@@ -391,7 +446,7 @@ impl Lowering {
             _ => fill(parent, &modifiers),
         };
         let kind = self.kind(inner, parent);
-        Node { parent, fill, style: Style::of(&modifiers), what, kind }
+        Node { parent, fill, style: Style::of(&modifiers), what, movable: self.in_function == 0, kind }
     }
 
     fn kind(&mut self, element: &Element, parent: Parent) -> Kind {
@@ -418,8 +473,9 @@ impl Lowering {
             Element::Text { source, style, color, options } => Kind::Text { source: source.clone(), style: style.clone(), ink: Ink::of(color.as_ref(), style), options: options.clone() },
             Element::If { test, then, otherwise } => {
                 let (not, condition) = (if test.negated { "!" } else { "" }, &test.condition);
-                let then = Branch { what: format!("`if {not}{condition}`: {}", landmark(then)), nodes: self.nodes(then, parent) };
-                let otherwise = Branch { what: format!("`if {not}{condition}`'s else: {}", landmark(otherwise)), nodes: self.nodes(otherwise, parent) };
+                let movable = self.in_function == 0;
+                let then = Branch { what: format!("`if {not}{condition}`: {}", landmark(then)), movable, nodes: self.nodes(then, parent) };
+                let otherwise = Branch { what: format!("`if {not}{condition}`'s else: {}", landmark(otherwise)), movable, nodes: self.nodes(otherwise, parent) };
                 Kind::If { test: test.clone(), then, otherwise }
             }
             Element::For { field, item, index, reorder, children } => {
@@ -455,7 +511,9 @@ impl Lowering {
                     Some(function) => function,
                     None => {
                         let outer = std::mem::replace(&mut self.slots, used.slots.iter().map(|(slot, _)| (slot_param(slot), None)).collect());
+                        self.in_function += 1;
                         let body = self.node(&used.body, parent);
+                        self.in_function -= 1;
                         let places = std::mem::replace(&mut self.slots, outer);
                         // A slot's children are written where the use is, and sit where it's put.
                         let slots = places.into_iter().map(|(name, place)| (name, place.unwrap_or(Parent::Column))).collect();
