@@ -429,6 +429,8 @@ mod tests {
 
     #[test]
     fn a_get_and_its_response() {
+        // Pins are global, and another test pins 127.0.0.1.
+        let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let (url, server) = serve(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n[]");
         let response = blocking(&Request::get(&format!("{url}/posts")).header("Accept", "application/json")).unwrap();
         assert_eq!(response.status, 200);
@@ -441,6 +443,7 @@ mod tests {
 
     #[test]
     fn a_404_is_a_response() {
+        let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let (url, _server) = serve(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
         let response = blocking(&Request::get(&url)).unwrap();
         assert_eq!(response.status, 404);
@@ -449,6 +452,7 @@ mod tests {
 
     #[test]
     fn a_failed_handshake_is_tls() {
+        let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         // A plain HTTP server at an https: address, answering the handshake with HTTP.
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("https://{}", listener.local_addr().unwrap());
@@ -462,12 +466,14 @@ mod tests {
 
     #[test]
     fn an_unknown_name_is_unreachable() {
+        let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let error = blocking(&Request::get("http://twinui-http.invalid/")).unwrap_err();
         assert!(matches!(error, HttpError::Unreachable { .. }), "{error:?}");
     }
 
     #[test]
     fn nobody_listening_is_unreachable() {
+        let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         // A port that was free a moment ago.
         let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let error = blocking(&Request::get(&format!("http://127.0.0.1:{port}"))).unwrap_err();
