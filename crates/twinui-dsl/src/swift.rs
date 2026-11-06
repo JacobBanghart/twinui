@@ -1,8 +1,8 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
-use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Node, Overlay, Parent};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Node, Overlay, Parent, Style};
 use crate::text::{Code, camel, local, num, pascal, reindent, row_locals, swift_str};
 
 thread_local! {
@@ -597,7 +597,7 @@ fn padding(code: &mut Code, edges: &Edges) {
 }
 
 /// Where a fixed width or height puts the content: `alignment`, unless a square centers it.
-fn fixed_at<'a>(style: &Modifiers, alignment: &'a str) -> Option<&'a str> {
+fn fixed_at<'a>(style: &Style, alignment: &'a str) -> Option<&'a str> {
     style.frame.is_none().then_some(alignment)
 }
 
@@ -629,7 +629,7 @@ struct Frame<'a> {
 /// background, border, clip, shadow, opacity, the tap, which takes the whole box, the test ID, and
 /// the margin outside it all, so a test's bounds are the box's. The one place the shared attributes
 /// turn into SwiftUI (decision D9a).
-fn dress(code: &mut Code, style: &Modifiers, frame: Frame) {
+fn dress(code: &mut Code, style: &Style, frame: Frame) {
     code.indent(|code| {
         padding(code, &style.padding);
         let shape = style.radius.as_ref().map(|radius| format!("RoundedRectangle(cornerRadius: {})", number(radius)));
@@ -678,12 +678,11 @@ fn dress(code: &mut Code, style: &Modifiers, frame: Frame) {
             (Some(background), None) => code.line(format!(".background({})", drawn(background))),
             (None, None) => {}
         }
-        if let Some(border) = &style.border {
-            let width = style.border_width.clone().unwrap_or(Chosen::Fixed(1.0));
-            if style.dashed {
-                code.line(format!(".overlay({outline}.strokeBorder({}, style: StrokeStyle(lineWidth: {}, dash: [6, 6])))", paint(border), number(&width)));
-            } else if width.fixed().is_none_or(|w| *w > 0.0) {
-                code.line(format!(".overlay({outline}.strokeBorder({}, lineWidth: {}))", paint(border), number(&width)));
+        if let Some(edge) = &style.edge {
+            if edge.dashed {
+                code.line(format!(".overlay({outline}.strokeBorder({}, style: StrokeStyle(lineWidth: {}, dash: [6, 6])))", paint(&edge.color), number(&edge.width)));
+            } else {
+                code.line(format!(".overlay({outline}.strokeBorder({}, lineWidth: {}))", paint(&edge.color), number(&edge.width)));
             }
         }
         if let Some(shape) = &shape {
@@ -932,7 +931,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                 Some(color) => format!("Text({}).foregroundStyle({})", words(placeholder), paint(color)),
                 None => format!("Text({})", words(placeholder)),
             };
-            let multiline = look.lines.fixed().is_none_or(|n| *n > 1.0);
+            let multiline = look.multiline;
             let axis = if multiline { ", axis: .vertical" } else { "" };
             code.line(format!("TextField(\"\", text: {}, prompt: {prompt}{axis})", setter(field)));
             code.indent(|code| {
@@ -1033,17 +1032,17 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                     });
                     code.indent(|code| {
                         code.line(".listRowSeparator(.hidden)");
-                        insets(code, side(&style.padding.top), "8".to_string());
+                        insets(code, side(&style.padding.top), number(&lower::HEADER_BELOW));
                     });
                 }
                 let source = format!("store.{}", camel(&field.to_string()));
                 let id = key.as_ref().map_or("offset".to_string(), |key| format!("element.{}", camel(&key.to_string())));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
-                    code.block("HStack(spacing: 8)", "", |code| {
+                    code.block(format!("HStack(spacing: {})", number(&lower::ROW_GAP)), "", |code| {
                         in_row(field, item, index, || each(code, lowered, children));
                     });
                     code.indent(|code| {
-                        insets(code, "4".to_string(), "4".to_string());
+                        insets(code, number(&lower::ROW_PADDING), number(&lower::ROW_PADDING));
                         if let Some(action) = on_select {
                             // The whole row; its own buttons (borderless) still get their taps.
                             code.line(format!(".twinTappable(in: Rectangle()) {{ store.model.{}(index: UInt32({index})) }}", camel(&action.to_string())));
@@ -1096,7 +1095,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                 code.line(format!(".frame(width: {0}, height: {0})", number(size)));
                 match shape {
                     crate::check::Shape::Square => code.line(".clipped()"),
-                    crate::check::Shape::Rounded => code.line(".clipShape(RoundedRectangle(cornerRadius: 12))"),
+                    crate::check::Shape::Rounded => code.line(format!(".clipShape(RoundedRectangle(cornerRadius: {}))", number(&lower::ROUNDED))),
                     crate::check::Shape::Circle => code.line(".clipShape(Circle())"),
                 }
                 match label {
@@ -1108,9 +1107,9 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
         }
         Kind::Photo { source, label, size, shape } => {
             let shape = match shape {
-                crate::check::Shape::Square => "Rectangle()",
-                crate::check::Shape::Rounded => "RoundedRectangle(cornerRadius: 12)",
-                crate::check::Shape::Circle => "Circle()",
+                crate::check::Shape::Square => "Rectangle()".to_string(),
+                crate::check::Shape::Rounded => format!("RoundedRectangle(cornerRadius: {})", number(&lower::ROUNDED)),
+                crate::check::Shape::Circle => "Circle()".to_string(),
             };
             let label = label.as_ref().map_or("nil".into(), words);
             code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), number(size)));

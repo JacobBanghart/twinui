@@ -458,11 +458,6 @@ impl Modifiers {
             && label.is_none()
             && *padding == Edges::default()
     }
-
-    /// The same without its padding: what goes around a scroll's content, or into a field's.
-    pub fn without_padding(&self) -> Modifiers {
-        Modifiers { padding: Edges::default(), ..self.clone() }
-    }
 }
 
 /// A color no theme role gives: the platform's own, where the app has none.
