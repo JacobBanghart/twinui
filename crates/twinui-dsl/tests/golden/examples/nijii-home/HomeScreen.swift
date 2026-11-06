@@ -138,7 +138,7 @@ struct HomeScreen: View {
                     }
                         .accessibilityIdentifier("home-profile")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+                    .padding(.bottom, 24)
                 HomePart1(store: store)
                 HomePart2(store: store)
                 if store.hasProfile {
@@ -264,11 +264,11 @@ private struct HomePart2: View {
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Text("Contacts")
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 Text(store.contactsSubtitle)
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
@@ -288,11 +288,11 @@ private struct HomePart2: View {
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Text("Places")
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 Text("Likely spots")
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
@@ -357,6 +357,6 @@ private struct HomePart3: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openReadout() }
             .accessibilityIdentifier("home-readout")
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+            .padding(.bottom, 16)
     }
 }

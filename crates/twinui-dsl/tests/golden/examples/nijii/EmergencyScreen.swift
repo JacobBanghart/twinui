@@ -192,7 +192,7 @@ struct EmergencyScreen: View {
                             .foregroundStyle(Tokens.tint)
                             .accessibilityLabel(translated("common:back"))
                     }
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                        .padding(.trailing, 22)
                         .twinTappable(in: Rectangle()) { store.model.askToLeave() }
                         .accessibilityIdentifier("emergency-back")
                     Spacer()
@@ -455,7 +455,7 @@ private struct EmergencyPart2: View {
                         }
                         if step.exprStepIdEqFamiliarPlacesAndNotPlaces {
                             Rectangle().fill(Tokens.border).frame(height: 1)
-                                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                                .padding(.top, 8)
                             Text(translated("emergency:checklist.savedPlaces"))
                                 .foregroundStyle(Tokens.textSecondary)
                                 .twinFont(Tokens.small, weight: .semibold, tracking: 0.4)
@@ -502,7 +502,7 @@ private struct EmergencyPart3: View {
                         .twinFont(Tokens.body)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                        .padding(.bottom, 12)
                     RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
                         .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
                         .frame(height: 6)

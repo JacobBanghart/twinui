@@ -271,7 +271,7 @@ private struct ContactsPart1: View {
                 .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.setFormRoleToOther() }
                 .accessibilityIdentifier("contacts-form-role-other")
         }
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+            .padding(.bottom, 16)
     }
 }
 
@@ -285,12 +285,12 @@ private struct ContactsPart2: View {
                 Text(store.formTitle)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.headline)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+                    .padding(.bottom, 24)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("contacts:form.nameLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translated("contacts:form.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -303,12 +303,12 @@ private struct ContactsPart2: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-name")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("contacts:form.phoneLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formPhone }, set: { store.model.setFormPhone(value: $0) }), prompt: Text(translated("contacts:form.phonePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -322,12 +322,12 @@ private struct ContactsPart2: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-phone")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("contacts:form.relationshipLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formRelationship }, set: { store.model.setFormRelationship(value: $0) }), prompt: Text(translated("contacts:form.relationshipPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -340,12 +340,12 @@ private struct ContactsPart2: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-relationship")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("contacts:form.addressLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translated("contacts:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -358,11 +358,11 @@ private struct ContactsPart2: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-address")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 Text(translated("contacts:form.roleLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 ContactsPart1(store: store)
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -380,7 +380,7 @@ private struct ContactsPart2: View {
                             .frame(width: 24, height: 24)
                             .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhite))
                             .clipShape(RoundedRectangle(cornerRadius: 9999))
-                            .padding(EdgeInsets(top: 0, leading: (store.formNotify ? 20 : 0), bottom: 0, trailing: 0))
+                            .padding(.leading, (store.formNotify ? 20 : 0))
                     }
                         .padding(3)
                         .frame(width: 50, height: 30, alignment: .leading)
@@ -394,12 +394,12 @@ private struct ContactsPart2: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.toggleNotify() }
                     .accessibilityIdentifier("contacts-form-notify")
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("contacts:form.notesLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translated("contacts:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -412,7 +412,7 @@ private struct ContactsPart2: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-notes")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 if store.exprEditingIsSome {
                     HStack(spacing: 4) {
                         Image(systemName: "trash")
@@ -430,7 +430,7 @@ private struct ContactsPart2: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.delete() }
                         .accessibilityIdentifier("contacts-form-delete")
-                        .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
+                        .padding(.top, 12)
                 }
             }
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
@@ -453,19 +453,19 @@ private struct ContactsPart3: View {
                 .frame(width: 88, height: 88)
                 .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                 .clipShape(RoundedRectangle(cornerRadius: 9999))
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 0))
+                .padding(.bottom, 20)
             Text(translated("contacts:noContacts.title"))
                 .foregroundStyle(Tokens.text)
                 .twinFont(Tokens.title)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                .padding(.bottom, 12)
             Text(translated("contacts:noContacts.body"))
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 0))
+                .padding(.bottom, 20)
             HStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Image(systemName: "plus")
@@ -529,7 +529,7 @@ private struct ContactsPart4: View {
                                 .lineLimit(1)
                         }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 12))
+                            .padding(.trailing, 12)
                         Image(systemName: "phone.fill")
                             .font(.system(size: 16))
                             .foregroundStyle(Tokens.onPrimary)
@@ -539,7 +539,7 @@ private struct ContactsPart4: View {
                             .clipShape(RoundedRectangle(cornerRadius: 9999))
                             .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.call(index: UInt32(index)) }
                             .accessibilityIdentifier(contact.exprFormatContactsItemIndexCall)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 8))
+                            .padding(.trailing, 8)
                         Image(systemName: "pencil")
                             .font(.system(size: 16))
                             .foregroundStyle(Tokens.onPrimary)
@@ -555,7 +555,7 @@ private struct ContactsPart4: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .padding(EdgeInsets(top: 10, leading: 0, bottom: 0, trailing: 0))
+                        .padding(.top, 10)
                     if contact.alert {
                         HStack(spacing: 0) {
                             HStack(spacing: 4) {
@@ -572,10 +572,10 @@ private struct ContactsPart4: View {
                                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 12))
+                            .padding(.trailing, 12)
                     }
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                    .padding(.bottom, 2)
             }
         }
     }
@@ -589,11 +589,11 @@ private struct ContactsPart5: View {
         Text(store.tCommonNContacts)
             .foregroundStyle(Tokens.textSecondary)
             .twinFont(Tokens.body)
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+            .padding(.bottom, 2)
         Text(translated("contacts:reorderHint"))
             .foregroundStyle(Tokens.textSecondary)
             .twinFont(Tokens.caption)
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+            .padding(.bottom, 2)
         ContactsPart4(store: store)
         HStack(spacing: 8) {
             HStack(spacing: 8) {
@@ -631,7 +631,7 @@ private struct ContactsPart5: View {
                 .accessibilityIdentifier("contacts-import")
         }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(EdgeInsets(top: 18, leading: 0, bottom: 0, trailing: 0))
+            .padding(.top, 18)
     }
 }
 
@@ -657,7 +657,7 @@ private struct ContactsPart6: View {
                             .foregroundStyle(Tokens.tint)
                             .accessibilityLabel(translated("common:back"))
                     }
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                        .padding(.trailing, 22)
                         .twinTappable(in: Rectangle()) { store.model.back() }
                         .accessibilityIdentifier("contacts-back")
                     Spacer()
@@ -685,7 +685,7 @@ private struct ContactsPart6: View {
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                    .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("contacts-back")
                 HStack(spacing: 0) {
@@ -697,7 +697,7 @@ private struct ContactsPart6: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .center)
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
+                .padding(.trailing, 44)
                 .padding(12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

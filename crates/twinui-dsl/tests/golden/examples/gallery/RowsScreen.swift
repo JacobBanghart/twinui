@@ -115,7 +115,7 @@ struct RowsScreen: View {
             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .accessibilityIdentifier("rows-list")
-            .padding(EdgeInsets(top: 2, leading: 0, bottom: 0, trailing: 0))
+            .padding(.top, 2)
             .twinLifecycle(
                 route: "Rows",
                 onEnter: { store.model.appeared() }
