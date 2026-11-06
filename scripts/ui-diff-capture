@@ -35,6 +35,11 @@ for n in ET.fromstring(sys.stdin.read()).iter("node"):
         break
 ' "$1"
 }
+dismiss_anr() { # a busy box can leave "System UI isn't responding" over the app: wait it out
+  local at
+  at="$(find_id android:id/aerr_wait)"
+  [ -z "$at" ] || { timeout 90 "$ADB" shell input tap $at; sleep 2; }
+}
 tap_id() { # tap the node with this resource-id, scrolling down to it if it's below the fold
   local at tries=0
   until at="$(find_id "$1")"; [ -n "$at" ]; do
@@ -108,6 +113,7 @@ capture_files() {
   timeout 90 "$ADB" shell am force-stop "$APP" || return 1
   timeout 90 "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null || return 1
   sleep 2
+  dismiss_anr
   if [ -f "$STATES/$state" ]; then
     # On fd 3: adb shell reads stdin, and would swallow the rest of the file.
     while read -r verb id text <&3; do step "$verb" "$id" "$text" || return 1; done 3<"$STATES/$state"
@@ -120,6 +126,8 @@ capture_files() {
   python3 -Ic 'import sys; sys.exit(open(sys.argv[1], "rb").read(8) != b"\x89PNG\r\n\x1a\n")' "$shot.png" || return 1
   timeout 90 "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null || return 1
   timeout 90 "$ADB" pull /sdcard/ui.xml "$shot.xml" >/dev/null || return 1
+  # The dialog, not the app: a capture of it mustn't reach the cache.
+  if grep -q 'android:id/aerr_' "$shot.xml"; then dismiss_anr; return 1; fi
   python3 -I "$NIJII/maestro/extract_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json" || return 1
   if [ -n "$reseed" ]; then
     timeout 90 "$ADB" shell am force-stop "$APP" || return 1
