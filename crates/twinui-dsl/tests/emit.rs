@@ -374,7 +374,7 @@ fn nijii_screens() -> Vec<twinui_dsl::Screen> {
         }
         let mut find = Find(Vec::new());
         find.visit_file(&file);
-        screens.extend(find.0.into_iter().map(|tokens| twinui_dsl::parse_screen(tokens, Some(&common::app_root(&root))).unwrap()));
+        screens.extend(find.0.into_iter().map(|tokens| common::parse_screen(tokens, &root).unwrap()));
     }
     screens.sort_by_key(|s| s.name.to_string());
     screens

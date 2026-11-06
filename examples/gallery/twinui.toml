@@ -10,3 +10,9 @@ build = 1
 root = "Gallery"
 start = "start"
 links = ["twinui-gallery"]
+
+# Every t("…") in the views is checked against this when the crate compiles.
+[i18n]
+catalog = "i18n/locales"
+source = "en"
+shipped = ["en"]

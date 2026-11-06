@@ -44,7 +44,7 @@ fn screens(app: &Path) -> Vec<twinui_dsl::Screen> {
         let mut finder = Finder::default();
         finder.visit_file(&syntax);
         for tokens in finder.0 {
-            screens.push(twinui_dsl::parse_screen(tokens, Some(&common::app_root(app))).unwrap_or_else(|e| panic!("{}: {e}", file.display())));
+            screens.push(common::parse_screen(tokens, app).unwrap_or_else(|e| panic!("{}: {e}", file.display())));
         }
     }
     screens

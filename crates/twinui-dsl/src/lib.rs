@@ -85,8 +85,18 @@ pub fn expand_screen(tokens: TokenStream, shader_root: Option<&Path>) -> TokenSt
 }
 
 /// Parses and checks a `screen!` body. With `shader_root` (the crate's manifest directory),
-/// Canvas shaders are read and validated too.
+/// Canvas shaders are read and validated too, and translation keys against the crate's catalog,
+/// which a crate that says `t()` must have.
 pub fn parse_screen(tokens: TokenStream, shader_root: Option<&Path>) -> syn::Result<Screen> {
     let raw: ast::RawScreen = syn::parse2(tokens)?;
     check::check(raw, shader_root)
+}
+
+/// [`parse_screen`] with no catalog and no check of its keys, for twinui's own tests: nijii's
+/// catalog is in the private nijii-rust, which a checkout of twinui alone (CI's) doesn't have.
+/// Only `parse_screen` and `expand_screen` are the macro's and the CLI's, so no app gets here.
+#[doc(hidden)]
+pub fn parse_screen_without_catalog(tokens: TokenStream, shader_root: Option<&Path>) -> syn::Result<Screen> {
+    let raw: ast::RawScreen = syn::parse2(tokens)?;
+    check::check_without_catalog(raw, shader_root)
 }
