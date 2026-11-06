@@ -77,8 +77,6 @@ object TwinNotifications {
 
         override fun cancel(id: UInt) = Alerts.cancel(app, id.toInt())
 
-        override fun cancelPending() = Alerts.cancelPending(app)
-
         override fun cancelAll() = Alerts.cancelAll(app)
 
         override fun showOngoing(ongoing: Ongoing): Boolean = OngoingService.show(app, StoredOngoing.from(ongoing))

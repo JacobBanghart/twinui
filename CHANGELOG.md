@@ -63,9 +63,8 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   because iOS only knows once it has tried: `twinui_links::dial(number, |opened| …)`. The platform
   trait's `open_url` takes an id and answers through `links_open_finished`, so fakes change. Every
   answer, `compose_text`'s too, comes on the UI thread outside any action. 9b89d0f
-- **twinui-notifications:** `NotificationsPlatform` gains `cancel_pending`: fakes change.
-  `cancel_all` also takes down what already went off, on Android as on iOS; `cancel_pending` leaves
-  it. 9b89d0f
+- **twinui-notifications:** `cancel_all` on Android also takes down what already went off, as iOS's
+  always did. 9b89d0f
 - **twinui-http:** the Rust client refuses `http:` to a pinned host (`HttpError::Pinning`) and a
   redirect from `https:` to `http:` (`HttpError::NotPermitted`). An app that followed one loses it.
   0227fc2
