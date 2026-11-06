@@ -62,9 +62,9 @@ fn canvas_needs_an_accessibility_label() {
 fn unknown_element_and_argument_are_both_reported() {
     let message = errors(quote! {
         struct S { n: i32 }
-        view { Column(gap: 4) { Video("x") } }
+        view { Column(gape: 4) { Video("x") } }
     });
-    assert!(message.contains("Column has no argument `gap`"), "{message}");
+    assert!(message.contains("Column has no argument `gape`; did you mean `gap`?"), "{message}");
     assert!(message.contains("unknown element `Video`"), "{message}");
 }
 
@@ -555,13 +555,35 @@ fn loadable_binds_its_value_and_state() {
 }
 
 #[test]
+fn a_renamed_attribute_says_what_it_is_now() {
+    let message = errors(quote! {
+        struct S { shown: bool }
+        view { Column(spacing: 4) { Modal(shown: shown, padding: 8) { Text("x") } } }
+    });
+    assert!(message.contains("Column has no argument `spacing`; it's `gap:` now"), "{message}");
+    assert!(message.contains("Modal has no argument `padding`; a Modal's distance from the screen's edges is `margin:` now"), "{message}");
+}
+
+/// What the platform draws doesn't take chrome: a Button with its own look is a tappable Text.
+#[test]
+fn the_platforms_controls_take_no_chrome() {
+    let message = errors(quote! {
+        struct S { on: bool }
+        impl S { fn go(&mut self) {} }
+        view { Column { Button("x", action: go, background: red) Toggle("y", bind: on, padding: 4) } }
+    });
+    assert!(message.contains("Button has no argument `background`"), "{message}");
+    assert!(message.contains("Toggle has no argument `padding`"), "{message}");
+}
+
+#[test]
 fn unknown_names_say_what_there_is() {
     let message = errors(quote! {
         struct S { shown: bool }
         view { Colum { Card(paddin: 4) { Text("x") } if shwn { Text("y") } } }
     });
     assert!(message.contains("unknown element `Colum`; did you mean `Column`?"), "{message}");
-    assert!(message.contains("Card has no argument `paddin`; did you mean `padding`? (Card takes: id, spacing, padding,"), "{message}");
+    assert!(message.contains("Card has no argument `paddin`; did you mean `padding`? (Card takes: id, gap, align,"), "{message}");
     assert!(message.contains("`if`: no bool field or method `shwn`; did you mean `shown`? (available: shown)"), "{message}");
 }
 
@@ -991,7 +1013,7 @@ fn slots_misused_in_the_definition() {
         struct S { name: String }
         component Twice(title) { Column { children Text(title) children } }
         component Valued(top) { Column { top Text(top) } }
-        component Dressed() { Column { children(spacing: 4) } }
+        component Dressed() { Column { children(gap: 4) } }
         component Bare() { children }
         view { Text(name) }
     });

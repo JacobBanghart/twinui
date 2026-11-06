@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -293,7 +294,7 @@ private fun ColumnScope.HomePart1(store: HomeStore) {
         }
         Box(modifier = Modifier.testTag("home-profile"), contentAlignment = Alignment.BottomEnd) {
             Column(
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.openProfile() }.padding(0.dp),
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.openProfile() },
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -305,7 +306,7 @@ private fun ColumnScope.HomePart1(store: HomeStore) {
                 )
             }
             Column(
-                modifier = Modifier.size(20.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.tint).border(2.dp, Tokens.onPrimary, RoundedCornerShape(9999.dp)).padding(0.dp),
+                modifier = Modifier.size(20.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.tint).border(2.dp, Tokens.onPrimary, RoundedCornerShape(9999.dp)),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -334,7 +335,7 @@ private fun ColumnScope.HomePart2(store: HomeStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.onPrimaryWash).border(1.dp, Tokens.onPrimaryWash, RoundedCornerShape(9999.dp)).padding(0.dp),
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.onPrimaryWash).border(1.dp, Tokens.onPrimaryWash, RoundedCornerShape(9999.dp)),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -384,7 +385,7 @@ private fun ColumnScope.HomePart3(store: HomeStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.onPrimaryWash).border(1.dp, Tokens.onPrimaryWash, RoundedCornerShape(9999.dp)).padding(0.dp),
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.onPrimaryWash).border(1.dp, Tokens.onPrimaryWash, RoundedCornerShape(9999.dp)),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -435,7 +436,7 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -464,7 +465,7 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

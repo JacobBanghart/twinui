@@ -49,27 +49,27 @@ struct CompleteScreen: View {
                                 .foregroundStyle(Tokens.onPrimary)
                                 .twinFont(Tokens.iconLarge)
                         }
-                            .padding(0)
                             .frame(width: 100, height: 100)
                             .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.success))
+                            .clipShape(RoundedRectangle(cornerRadius: 9999))
                         Color.clear.frame(height: 32)
                         Text(translated("onboarding:complete.title"))
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.display)
                             .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: .infinity, alignment: .center)
                         Color.clear.frame(height: 16)
                         Text(translated("onboarding:complete.description"))
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.body)
                             .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: .infinity, alignment: .center)
                         Color.clear.frame(height: 32)
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
                     CompletePart1(store: store)
                 }
-                    .padding(.horizontal, 24).padding(.vertical, 0)
+                    .padding(.horizontal, 24)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
                 .background(Tokens.background)
@@ -79,9 +79,10 @@ struct CompleteScreen: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .twinFont(Tokens.button)
                 }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
+                    .padding(.vertical, 16)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.goHome() }
                     .accessibilityElement(children: .combine)

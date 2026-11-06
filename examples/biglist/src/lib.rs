@@ -106,14 +106,14 @@ twinui::screen! {
 
     view(every_second: tick) {
         List(rows, padding: 12, key: id) |row, index| {
-            header(spacing: 8) {
-                Row(spacing: 4) {
+            header(gap: 8) {
+                Row(gap: 4) {
                     Button("100", action: load_100, style: plain, id: "load-100")
                     Button("1k", action: load_1k, style: plain, id: "load-1k")
                     Button("10k", action: load_10k, style: plain, id: "load-10k")
                     Button("Bench", action: bench, style: plain, id: "bench")
                 }
-                Row(spacing: 4) {
+                Row(gap: 4) {
                     Button("Toggle", action: toggle_third, style: plain, id: "toggle")
                     Button("Append", action: append, style: plain, id: "append")
                     Button("Other", action: other, style: plain, id: "other")
@@ -122,7 +122,7 @@ twinui::screen! {
                 Text(summary, style: headline, id: "summary")
                 Text(status, style: caption, id: "status")
             }
-            Column(spacing: 2) {
+            Column(gap: 2) {
                 Text(row.title, style: headline)
                 Text(row.subtitle, style: caption)
                 Text(row.author, style: caption)

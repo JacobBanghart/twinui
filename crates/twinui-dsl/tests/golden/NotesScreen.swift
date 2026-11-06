@@ -133,12 +133,12 @@ struct NotesScreen: View {
                         .accessibilityIdentifier("notes-add")
                 }
                 TwinCanvas(target: store.canvas0, gate: store.canvas0Gate)
-                    .frame(height: 140)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement()
                     .accessibilityLabel("Orbit visualization")
                     .accessibilityValue(store.summary)
                     .accessibilityAddTraits(.updatesFrequently)
+                    .frame(height: 140)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 Toggle("Pause orbits", isOn: Binding(get: { store.paused }, set: { store.model.setPaused(value: $0) }))
                 FocusSlider(minutes: Binding(get: { store.focusMinutes }, set: { store.model.setFocusMinutes(value: $0) }), longest: 30, label: "Focus length")
                     .accessibilityIdentifier("notes-focus-length")
@@ -194,6 +194,7 @@ struct NotesScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.surface))
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.border, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
                         .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
                         .contentShape(RoundedRectangle(cornerRadius: 16))
                         .onTapGesture { store.model.openLatest() }

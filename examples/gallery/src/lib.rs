@@ -147,7 +147,7 @@ twinui::screen! {
 
     view(on_enter: appeared, on_exit: left, on_start: started, on_stop: stopped, on_resume: resumed,
          on_pause: paused, every_second: tick, on_back: back) {
-        Scroll(spacing: md, padding: 0, padding_x: lg, padding_y: sm, align: start, background: card,
+        Scroll(gap: md, padding: 0, padding_x: lg, padding_y: sm, align: start, background: card,
                scrolled: scrolled, id: "gallery-scroll") {
             Caption(words: "Text")
             Text("Literal", style: title, color: accent, weight: regular, id: "gallery-text")
@@ -160,17 +160,17 @@ twinui::screen! {
             if !scrolled { Caption(words: "Scroll for more", lines: 2) }
 
             Caption(words: "Rows, stacks and flows")
-            Row(spacing: sm, justify: start, id: "gallery-row") {
+            Row(gap: sm, justify: start, id: "gallery-row") {
                 Text("Fills the row")
                 Text("Natural width", style: caption)
                 TextField(name, placeholder: "In a row")
                 Divider(color: muted, thickness: 2, id: "gallery-vertical-rule")
                 Spacer()
             }
-            Row(spacing: 0, justify: center) { Text("Centered") }
+            Row(gap: 0, justify: center) { Text("Centered") }
             Row(align: top) {
                 Text("Top")
-                Column(spacing: 2, padding: 4, align: center, background: card, id: "gallery-column") {
+                Column(gap: 2, padding: 4, align: center, background: card, id: "gallery-column") {
                     Text("A")
                     Text("B")
                 }
@@ -181,7 +181,7 @@ twinui::screen! {
             Stack(align: top_end) { Text("Top end") }
             Stack(align: bottom_start) { Text("Bottom start") }
             Stack(align: bottom_end, fill: true) { Text("Bottom end, filling") }
-            Flow(spacing: sm, id: "gallery-flow") {
+            Flow(gap: sm, id: "gallery-flow") {
                 for word, index in words {
                     Pill(words: "Chip", tap: set(role, "chip"), chosen: role == "chip", id: "gallery-chip")
                     Text(word)
@@ -189,7 +189,7 @@ twinui::screen! {
             }
 
             Caption(words: "Cards")
-            Card(spacing: sm, padding: md, radius: card, action: show, background: card, border: card_border,
+            Card(gap: sm, padding: md, radius: card, action: show, background: card, border: card_border,
                  border_width: 2, border_style: solid, progress: ratio, progress_color: accent, shadow: 4,
                  align: start, padding_x: lg, padding_y: sm, min_width: 120, height: 80, opacity: 0.9,
                  label: summary, dimmed: strict, enabled: on, id: "gallery-card") {
@@ -268,6 +268,38 @@ twinui::screen! {
             // Numbers from Rust expressions.
             Card(width: self.progress() * 200.0, height: 4.0 + ratio, rigid: true) { Spacer(size: 0) }
             Progress(ratio * 0.5)
+            Caption(words: "The box model: one set of attributes, on every element")
+            // From the outside in: margin, size, shadow, clip, background, border, padding, content.
+            Text("Chrome on a leaf", margin: 2, margin_x: 4, margin_y: 6, padding: 2, padding_x: sm, padding_y: 4, background: accent,
+                 border: card_border, border_width: 2, border_style: dashed, radius: card, shadow: 2, opacity: 0.9, id: "gallery-boxed-text")
+            Text("Each side", margin_top: 1, margin_bottom: 2, margin_start: 3, margin_end: 4, padding_top: 1, padding_bottom: 2,
+                 padding_start: 3, padding_end: 4, min_width: 80, height: 40, background: card)
+            Text("A tappable leaf", action: show, label: summary, enabled: on, dimmed: strict, padding: sm, border: accent)
+            Text("Words of a label", label: "Grouped")
+            Icon("star.fill", label: "Star", action: show, width: 48, height: 40, radius: 8, background: card, padding: 2,
+                 margin_start: sm, id: "gallery-boxed-icon")
+            Image(asset: "swatch.png", decorative: true, margin: 2, padding: 2, border: accent, action: show, id: "gallery-boxed-image")
+            Photo(photo, decorative: true, margin_y: 2, opacity: 0.5, action: show, shadow: 1)
+            Row(gap: if open { lg } else { sm }, padding: sm, margin_bottom: 4, radius: if strict { 16 } else { 8 }, background: accent,
+                action: show, label: "A tappable row", id: "gallery-boxed-row") {
+                Text("On its fill's color", lines: if open { 1 } else { 2 }, tracking: if strict { 1.5 } else { 0 })
+                Icon("chevron.right", decorative: true)
+            }
+            Column(gap: self.progress() * 8.0, padding: 2, border_width: 1, radius: ratio * 8.0, height: 60.0 + ratio, min_width: 50, opacity: 0.9) {
+                Text("A")
+                Text("B")
+            }
+            Stack(align: bottom_end, width: 120, height: 48, background: card, radius: 8, margin_x: sm, padding: 2, action: show) { Text("Boxed") }
+            Flow(gap: if open { 2 } else { 4 }, background: card, radius: 8, padding: sm, margin_y: 2, action: show) { Text("Flow") }
+            TextField(name, placeholder: "Boxed", margin_y: 4, shadow: 1, opacity: 0.9, padding: 8, padding_x: 12, border_width: 2, height: 40, id: "gallery-boxed-field")
+            Toggle("Boxed toggle", bind: on, margin_top: 4, min_width: 120, opacity: 0.9)
+            Button("Boxed button", action: show, style: plain, margin_top: 4, width: 160, height: 44, min_width: 120, opacity: 0.9)
+            Canvas(shader: "shaders/flat.wgsl", uniforms: uniforms, label: "Boxed canvas", radius: 4, margin_y: 4, width: 200, border: accent, background: card)
+            Progress(ratio, margin_y: 4, opacity: 0.9, width: 120)
+            Divider(color: muted, thickness: if open { 2 } else { 1 }, margin_y: 4)
+            Card(gap: ratio * 4.0, radius: if on { 8 } else { 12 }, margin: 2, padding: 4) { Text("Numbers from the state") }
+            Modal(shown: strict && count > 3, max_width: self.progress() * 400.0, margin_x: 4) { Text("A narrow modal") }
+
             Caption(words: "Components with children")
             Panel(heading: t("gallery:panel"), symbol: "star.fill", tag: "gallery-panel", tap: show, open: on, tint: accent) {
                 aside { Text(summary, style: label) }
@@ -310,7 +342,7 @@ twinui::screen! {
             for item in loaded { Text(item) }
             Text(ticks, id: tag)
 
-            Modal(shown: open, on_dismiss: dismiss, scrim: scrim, max_width: 340, padding: lg,
+            Modal(shown: open, on_dismiss: dismiss, scrim: scrim, max_width: 340, margin: lg,
                   dismiss_outside: false, id: "gallery-modal") {
                 Text("A modal that keeps taps outside", id: "gallery-modal-text")
                 Button("Close", action: dismiss)
@@ -351,8 +383,8 @@ twinui::screen! {
     }
 
     view(on_enter: appeared) {
-        List(items, padding: lg, on_select: pick, id: "rows-list") |item, index| {
-            header(spacing: sm) {
+        List(items, padding: lg, padding_top: 2, on_select: pick, margin_top: 2, background: card, radius: 8, id: "rows-list") |item, index| {
+            header(gap: if picked > 0 { sm } else { md }) {
                 Button("‹ Back", action: back, style: plain)
                 Text(picked)
                 Button("Keyed rows", action: keyed, style: plain, id: "rows-keyed")

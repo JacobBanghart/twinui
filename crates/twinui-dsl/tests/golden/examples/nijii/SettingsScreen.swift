@@ -122,8 +122,8 @@ struct SettingsScreen: View {
                             Color.clear.frame(width: 22)
                         }
                     }
-                        .padding(0)
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .clipShape(RoundedRectangle(cornerRadius: 0))
                         .contentShape(RoundedRectangle(cornerRadius: 0))
                         .onTapGesture { store.model.back() }
                         .accessibilityElement(children: .combine)
@@ -136,7 +136,7 @@ struct SettingsScreen: View {
                             .lineLimit(1)
                             .accessibilityIdentifier("settings-title")
                     }
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, alignment: .center)
                     Color.clear.frame(width: 44)
                 }
             }
@@ -195,6 +195,7 @@ private struct SettingsSettingsCard<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -213,10 +214,11 @@ private struct SettingsPart2: View {
                     .foregroundStyle((store.themeIsSystem ? Tokens.tint : Tokens.text))
                     .twinFont(Tokens.option, weight: (store.themeIsSystem ? Font.Weight.semibold : Font.Weight.regular))
             }
-                .padding(.horizontal, 0).padding(.vertical, 16)
+                .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsSystem ? Tokens.primaryLight : Tokens.clear)))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsSystem ? Tokens.tint : Tokens.border), lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseSystem() }
                 .accessibilityElement(children: .combine)
@@ -231,10 +233,11 @@ private struct SettingsPart2: View {
                     .foregroundStyle((store.themeIsLight ? Tokens.tint : Tokens.text))
                     .twinFont(Tokens.option, weight: (store.themeIsLight ? Font.Weight.semibold : Font.Weight.regular))
             }
-                .padding(.horizontal, 0).padding(.vertical, 16)
+                .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsLight ? Tokens.primaryLight : Tokens.clear)))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsLight ? Tokens.tint : Tokens.border), lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseLight() }
                 .accessibilityElement(children: .combine)
@@ -249,10 +252,11 @@ private struct SettingsPart2: View {
                     .foregroundStyle((store.themeIsDark ? Tokens.tint : Tokens.text))
                     .twinFont(Tokens.option, weight: (store.themeIsDark ? Font.Weight.semibold : Font.Weight.regular))
             }
-                .padding(.horizontal, 0).padding(.vertical, 16)
+                .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsDark ? Tokens.primaryLight : Tokens.clear)))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsDark ? Tokens.tint : Tokens.border), lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.chooseDark() }
                 .accessibilityElement(children: .combine)
@@ -304,6 +308,7 @@ private struct SettingsSettingsCard2<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -342,10 +347,11 @@ private struct SettingsPart4: View {
                             .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
                             .twinFont(Tokens.option, weight: (store.languageIsEn ? Font.Weight.semibold : Font.Weight.regular))
                     }
-                        .padding(.horizontal, 0).padding(.vertical, 16)
+                        .padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEn ? Tokens.primaryLight : Tokens.clear)))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEn ? Tokens.tint : Tokens.border), lineWidth: 2))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .contentShape(RoundedRectangle(cornerRadius: 12))
                         .onTapGesture { store.model.chooseEnglish() }
                         .accessibilityElement(children: .combine)
@@ -356,10 +362,11 @@ private struct SettingsPart4: View {
                             .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
                             .twinFont(Tokens.option, weight: (store.languageIsEs ? Font.Weight.semibold : Font.Weight.regular))
                     }
-                        .padding(.horizontal, 0).padding(.vertical, 16)
+                        .padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEs ? Tokens.primaryLight : Tokens.clear)))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEs ? Tokens.tint : Tokens.border), lineWidth: 2))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .contentShape(RoundedRectangle(cornerRadius: 12))
                         .onTapGesture { store.model.chooseSpanish() }
                         .accessibilityElement(children: .combine)
@@ -406,9 +413,9 @@ private struct SettingsPart5: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .padding(0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .clipShape(RoundedRectangle(cornerRadius: 0))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.versionTapped() }
                 .accessibilityElement(children: .combine)
@@ -468,9 +475,9 @@ private struct SettingsPart5: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .padding(0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .clipShape(RoundedRectangle(cornerRadius: 0))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.copyDeviceId() }
                 .accessibilityElement(children: .combine)
@@ -481,6 +488,7 @@ private struct SettingsPart5: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -517,11 +525,12 @@ private struct SettingsPart6: View {
                                     .foregroundStyle(Tokens.onPrimary)
                                     .twinFont(Tokens.bodyBold)
                             }
-                                .frame(maxWidth: .infinity)
+                                .frame(maxWidth: .infinity, alignment: .center)
                         }
                             .padding(.horizontal, 20).padding(.vertical, 14)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
                             .opacity(store.deleting ? 0.5 : 1)
                             .contentShape(RoundedRectangle(cornerRadius: 8))
                             .onTapGesture { store.model.deleteAccount() }

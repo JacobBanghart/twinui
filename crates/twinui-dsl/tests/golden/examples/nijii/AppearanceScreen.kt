@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -185,7 +186,7 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
         },
         footer = {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -196,7 +197,7 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-continue").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-continue").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.save() }.padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -266,7 +267,7 @@ private fun AppearanceOnboardingStep(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(20.dp))
@@ -298,7 +299,7 @@ private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -315,25 +316,25 @@ private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border).padding(0.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
@@ -372,7 +373,7 @@ private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-height").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.height.isEmpty()) Text(translated("onboarding:appearance.heightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
@@ -399,7 +400,7 @@ private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-weight").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.weight.isEmpty()) Text(translated("onboarding:appearance.weightPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
@@ -435,7 +436,7 @@ private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
                 cursorBrush = SolidColor(Tokens.text),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-hair").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.hair.isEmpty()) Text(translated("onboarding:appearance.hairPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
@@ -459,7 +460,7 @@ private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
                 cursorBrush = SolidColor(Tokens.text),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-appearance-eyes").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.eyes.isEmpty()) Text(translated("onboarding:appearance.eyePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }

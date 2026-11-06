@@ -6,14 +6,14 @@ twinui::components! {
     // The screen has a `back` action.
     component ScreenHeader(heading, tag, back_tag) {
         Column(padding: md) {
-            Row(spacing: 0) {
+            Row(gap: 0) {
                 Card(action: back, id: back_tag, background: clear, padding: 0, radius: 0, rigid: true) {
-                    Row(spacing: 0) {
+                    Row(gap: 0) {
                         Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
                         Spacer(size: 22)
                     }
                 }
-                Row(spacing: 0, justify: center) {
+                Row(gap: 0, justify: center) {
                     Text(heading, style: title, color: text, lines: 1, id: tag)
                 }
                 Spacer(size: 44)
@@ -24,7 +24,7 @@ twinui::components! {
     // A section title with its icon (SectionHeader in Settings).
     component SectionHeader(symbol, symbol_color, heading) {
         Column {
-            Row(spacing: sm) {
+            Row(gap: sm) {
                 Icon(symbol, size: 20, color: symbol_color, decorative: true)
                 Text(heading, style: subtitle, color: text)
             }
@@ -67,11 +67,11 @@ twinui::components! {
     // primary), a balancing 44. Each dot is a width and a color, as the step needs them.
     component StepHeader(w1, c1, w2, c2, w3, c3, w4, c4) {
         Column {
-            Row(spacing: 0) {
+            Row(gap: 0) {
                 Card(action: back, size: 44, background: clear, padding: 0, radius: 0) {
                     Icon("chevron.left", size: 20, color: tint, label: t("common:back"))
                 }
-                Row(spacing: sm, justify: center) {
+                Row(gap: sm, justify: center) {
                     Card(width: w1, height: 8, radius: radius_sm, background: c1, padding: 0) { Spacer(size: 0) }
                     Card(width: w2, height: 8, radius: radius_sm, background: c2, padding: 0) { Spacer(size: 0) }
                     Card(width: w3, height: 8, radius: radius_sm, background: c3, padding: 0) { Spacer(size: 0) }
@@ -87,14 +87,14 @@ twinui::components! {
     // its footer stays put under it.
     component OnboardingStep(heading, dots, footer) {
         Column(background: background) {
-            Scroll(spacing: 0, padding_x: xl, padding_y: 0, background: background) {
+            Scroll(gap: 0, padding_x: xl, padding_y: 0, background: background) {
                 Spacer(size: 20)
                 dots
                 Text(heading, style: title, color: text)
                 Spacer(size: sm)
                 children
             }
-            Column(spacing: md, padding: lg) { footer }
+            Column(gap: md, padding: lg) { footer }
         }
     }
 
@@ -131,12 +131,12 @@ twinui::components! {
     component SaveHeader(heading, tag, back_tag, save_words, save_tag, save) {
         Column(padding: md) {
             Stack(align: center, fill: true) {
-                Row(spacing: 0, justify: center) {
+                Row(gap: 0, justify: center) {
                     Text(heading, style: title, color: text, lines: 1, id: tag)
                 }
-                Row(spacing: 0) {
+                Row(gap: 0) {
                     Card(action: back, id: back_tag, background: clear, padding: 0, radius: 0, rigid: true) {
-                        Row(spacing: 0) {
+                        Row(gap: 0) {
                             Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
                             Spacer(size: 22)
                         }
@@ -177,7 +177,7 @@ twinui::components! {
     component Chip(symbol, words, tag, chosen, tap) {
         Card(action: tap, id: tag, radius: radius_md, background: if chosen { primary } else { input_background },
              border: if chosen { primary } else { input_border }, padding_x: md, padding_y: sm, rigid: true) {
-            Row(spacing: 6) {
+            Row(gap: 6) {
                 Icon(symbol, size: 14, color: if chosen { on_primary } else { icon }, decorative: true)
                 Text(words, style: caption, weight: medium, color: if chosen { on_primary } else { text })
             }
@@ -187,7 +187,7 @@ twinui::components! {
     // The form's on/off switch: 50x30, a 24 knob at either end.
     component Switch(on) {
         Card(width: 50, height: 30, radius: 15, background: if on { success } else { border }, padding: 3) {
-            Row(spacing: 0) {
+            Row(gap: 0) {
                 Spacer(size: if on { 20 } else { 0 })
                 Card(look: knob) { Spacer(size: 0) }
             }
@@ -199,7 +199,7 @@ twinui::components! {
         Column {
             Spacer(size: md)
             Card(action: tap, id: tag, radius: radius_md, background: clear, border: error, padding_x: md, padding_y: 10) {
-                Row(spacing: xs, justify: center) {
+                Row(gap: xs, justify: center) {
                     Icon("trash", size: 14, color: error, decorative: true)
                     Text(words, style: body_bold, color: error)
                 }

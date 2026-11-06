@@ -1,7 +1,7 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Element, NativeArg, ParamKind, Screen, StackAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, StackAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
 use crate::text::{Code, camel, num, reindent, swift_str};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -198,8 +198,10 @@ fn landmark(elements: &[Element]) -> String {
     let mut id = None;
     for element in elements {
         element.visit(&mut |e| {
-            if let (None, Element::Tagged { id: TextSource::Literal(tag), .. }) = (&id, e) {
-                id = Some(tag.clone());
+            if let (None, Element::Styled { style, .. }) = (&id, e) {
+                if let Some(TextSource::Literal(tag)) = &style.id {
+                    id = Some(tag.clone());
+                }
             }
         });
     }
@@ -428,7 +430,7 @@ fn overlay(code: &mut Code, root: &Element) {
             | Element::Scroll { children, .. }
             | Element::Card { children, .. }
             | Element::For { children, .. } => children.iter().for_each(|c| walk(code, c)),
-            Element::Tagged { inner, .. } => walk(code, inner),
+            Element::Styled { inner, .. } => walk(code, inner),
             Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| walk(code, c)),
             Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| walk(code, c)),
             Element::Use(used) => {
@@ -572,9 +574,15 @@ fn chosen<T>(value: &Chosen<T>, fixed: &dyn Fn(&T) -> String) -> String {
     }
 }
 
-/// A theme color.
+/// A theme color, or the platform's where the app has none.
 fn paint(color: &Color) -> String {
-    chosen(color, &|token| format!("Tokens.{}", camel(token)))
+    let token = |token: &String| match token.as_str() {
+        PLATFORM_SURFACE => "Color(.secondarySystemBackground)".to_string(),
+        PLATFORM_EDGE => "Color(.separator)".to_string(),
+        PLATFORM_ACCENT => "Color.accentColor".to_string(),
+        token => format!("Tokens.{}", camel(token)),
+    };
+    chosen(color, &token)
 }
 
 /// A number (a length, an opacity), or one chosen by the state.
@@ -590,12 +598,167 @@ fn half(n: &impl AsNum) -> String {
     }
 }
 
+/// A whole number (lines).
+fn whole(n: &Num) -> String {
+    match n {
+        Chosen::Fixed(n) => num(n.trunc()),
+        Chosen::If(t, then, otherwise) => format!("({} ? {} : {})", test(t), whole(then), whole(otherwise)),
+        Chosen::Bound(getter) => format!("Int(store.{})", camel(&getter.to_string())),
+    }
+}
+
+/// `.padding(…)` for `edges`, or nothing for none.
+fn padding(code: &mut Code, edges: &Edges) {
+    let [top, bottom, start, end] = edges.sides();
+    let side = |side: Option<&Num>| side.map_or("0".to_string(), number);
+    if top == bottom && start == end {
+        match (start, top) {
+            (Some(x), Some(y)) if x == y => code.line(format!(".padding({})", number(x))),
+            (Some(x), Some(y)) => code.line(format!(".padding(.horizontal, {}).padding(.vertical, {})", number(x), number(y))),
+            (Some(x), None) => code.line(format!(".padding(.horizontal, {})", number(x))),
+            (None, Some(y)) => code.line(format!(".padding(.vertical, {})", number(y))),
+            (None, None) => {}
+        }
+    } else {
+        code.line(format!(".padding(EdgeInsets(top: {}, leading: {}, bottom: {}, trailing: {}))", side(top), side(start), side(bottom), side(end)));
+    }
+}
+
+/// Where a fixed width or height puts the content: `alignment`, unless a square centers it.
+fn fixed_at<'a>(style: &Modifiers, alignment: &'a str) -> Option<&'a str> {
+    style.frame.is_none().then_some(alignment)
+}
+
+/// How the box model sizes an element, past what it writes.
+#[derive(Clone, Copy, Default)]
+struct Frame<'a> {
+    /// It fills the space across, what's in it placed here: `.leading`.
+    fill: Option<&'a str>,
+    /// It fills the space down too.
+    tall: bool,
+    /// Where its content sits in a fixed width or height, when that's not the middle.
+    fixed: Option<&'a str>,
+}
+
+/// The box model as SwiftUI modifiers (each wraps what's before it, so inside out): padding, size,
+/// background, border, clip, shadow, opacity, the tap, which takes the whole box, the test ID, and
+/// the margin outside it all, so a test's bounds are the box's. The one place the shared attributes
+/// turn into SwiftUI (decision D9a).
+fn dress(code: &mut Code, style: &Modifiers, frame: Frame) {
+    code.indent(|code| {
+        padding(code, &style.padding);
+        let shape = style.radius.as_ref().map(|radius| format!("RoundedRectangle(cornerRadius: {})", number(radius)));
+        let outline = shape.clone().unwrap_or("Rectangle()".to_string());
+        let fill = frame.fill.map(|alignment| format!("maxWidth: .infinity, {}alignment: {alignment}", if frame.tall { "maxHeight: .infinity, " } else { "" }));
+        if let Some(square) = &style.frame {
+            code.line(format!(".frame(width: {0}, height: {0})", number(square)));
+        } else if style.width.is_some() || style.height.is_some() || style.min_height.is_some() {
+            let mut sizes = Vec::new();
+            if let Some(width) = &style.width {
+                sizes.push(format!("width: {}", number(width)));
+            }
+            if let Some(height) = &style.height {
+                sizes.push(format!("height: {}", number(height)));
+            }
+            if let Some(min) = &style.min_height {
+                sizes.push(format!("minHeight: {}", number(min)));
+            }
+            sizes.extend(frame.fixed.map(|alignment| format!("alignment: {alignment}")));
+            code.line(format!(".frame({})", sizes.join(", ")));
+        }
+        match (&style.min_width, fill) {
+            (Some(min), Some(fill)) => code.line(format!(".frame(minWidth: {}, {fill})", number(min))),
+            (Some(min), None) => code.line(format!(".frame(minWidth: {})", number(min))),
+            (None, Some(fill)) => code.line(format!(".frame({fill})")),
+            (None, None) => {}
+        }
+        let drawn = |fill: &Color| match &shape {
+            Some(shape) => format!("{shape}.fill({})", paint(fill)),
+            None => paint(fill),
+        };
+        match (&style.background, &style.progress) {
+            // The fill, and over it `progress` of the width from the leading edge.
+            (background, Some((progress, color))) => {
+                let fraction = format!("min(max({}, 0), 1)", state(progress));
+                code.block(".background", "", |code| {
+                    code.block("ZStack(alignment: .leading)", "", |code| {
+                        if let Some(background) = background {
+                            code.line(drawn(background));
+                        }
+                        code.line(format!("GeometryReader {{ g in {}.frame(width: g.size.width * {fraction}) }}", paint(color)));
+                    });
+                    code.indent(|code| code.line(format!(".clipShape({outline})")));
+                });
+            }
+            (Some(background), None) => code.line(format!(".background({})", drawn(background))),
+            (None, None) => {}
+        }
+        if let Some(border) = &style.border {
+            let width = style.border_width.clone().unwrap_or(Chosen::Fixed(1.0));
+            if style.dashed {
+                code.line(format!(".overlay({outline}.strokeBorder({}, style: StrokeStyle(lineWidth: {}, dash: [6, 6])))", paint(border), number(&width)));
+            } else if width.fixed().is_none_or(|w| *w > 0.0) {
+                code.line(format!(".overlay({outline}.strokeBorder({}, lineWidth: {}))", paint(border), number(&width)));
+            }
+        }
+        if let Some(shape) = &shape {
+            code.line(format!(".clipShape({shape})"));
+        }
+        if let Some(shadow) = &style.shadow {
+            // A shadow chosen by the state may be none: no color then, as no shadow at all.
+            let opacity = if shadow.fixed().is_some() { "0.12".to_string() } else { format!("{} > 0 ? 0.12 : 0", number(shadow)) };
+            code.line(format!(".shadow(color: .black.opacity({opacity}), radius: {}, y: {})", number(shadow), half(shadow)));
+        }
+        if let Some(dimmed) = &style.dimmed {
+            code.line(format!(".opacity({} ? 0.5 : 1)", state(dimmed)));
+        }
+        if let Some(opacity) = &style.opacity {
+            code.line(format!(".opacity({})", number(opacity)));
+        }
+        if let Some(enabled) = &style.enabled {
+            code.line(format!(".opacity({} ? 1 : 0.5)", state(enabled)));
+            code.line(format!(".allowsHitTesting({})", state(enabled)));
+        }
+        if let Some(on_tap) = &style.action {
+            // Tappable as a whole, and one element for VoiceOver.
+            code.line(format!(".contentShape({outline})"));
+            code.line(format!(".onTapGesture {{ {} }}", action(on_tap)));
+            match &style.label {
+                Some(label) => {
+                    code.line(".accessibilityElement(children: .ignore)");
+                    code.line(format!(".accessibilityLabel({})", words(label)));
+                }
+                None => code.line(".accessibilityElement(children: .combine)"),
+            }
+            code.line(".accessibilityAddTraits(.isButton)");
+        } else if let Some(label) = &style.label {
+            code.line(".accessibilityElement(children: .ignore)");
+            code.line(format!(".accessibilityLabel({})", words(label)));
+        }
+        if let Some(id) = &style.id {
+            code.line(format!(".accessibilityIdentifier({})", words(id)));
+        }
+        padding(code, &style.margin);
+    });
+}
+
 fn element(code: &mut Code, element: &Element, parent: Parent) {
-    piece(code, &landmark(std::slice::from_ref(element)), |code| inline(code, element, parent));
+    piece(code, &landmark(std::slice::from_ref(element)), |code| match element {
+        Element::Styled { style, inner } => styled(code, inner, parent, style),
+        other => styled(code, other, parent, &Modifiers::default()),
+    });
 }
 
 fn inline(code: &mut Code, element: &Element, parent: Parent) {
     match element {
+        Element::Styled { style, inner } => styled(code, inner, parent, style),
+        other => styled(code, other, parent, &Modifiers::default()),
+    }
+}
+
+fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers) {
+    match element {
+        Element::Styled { inner, .. } => styled(code, inner, parent, style),
         // A Modal-rooted component is drawn in the screen's overlay, as a Modal is.
         Element::Use(used) if matches!(used.body.untagged(), Element::Modal { .. }) && !IN_OVERLAY.with(|c| c.get()) => {}
         Element::Use(used) => component(code, used, parent),
@@ -630,12 +793,14 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
             code.lambda(format!("TwinReorderable(items: store.{}, onMove: {{ from, to in {moved} }}) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
                 code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| in_row(|| children.iter().for_each(|c| self::element(code, c, Parent::Column))));
             });
+            dress(code, style, Frame::default());
         }
         Element::For { field, item, index, reorder: None, children } => {
             let index = index.as_ref().map_or("_".to_string(), |i| i.to_string());
             code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
                 in_row(|| children.iter().for_each(|c| self::element(code, c, parent)));
             });
+            dress(code, style, Frame::default());
         }
         Element::Icon { symbol, bound, size, color, label } => {
             match bound {
@@ -652,128 +817,47 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
+            dress(code, style, Frame { fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
-        Element::Tagged { id, inner } => {
-            inline(code, inner, parent);
-            let id = words(id);
-            code.indent(|code| code.line(format!(".accessibilityIdentifier({id})")));
-        }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, dashed, progress, progress_color, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
-            let fill = background.as_ref().map_or("Color(.secondarySystemBackground)".into(), paint);
-            let line = border.as_ref().map_or("Color(.separator)".into(), paint);
-            let shape = format!("RoundedRectangle(cornerRadius: {})", num(*radius));
+        Element::Card { gap, rigid, center, children } => {
             let across = if *center { ".center" } else { ".leading" };
             let inside = if *rigid { Parent::Wrap } else { Parent::Column };
-            code.block(format!("VStack(alignment: {across}, spacing: {})", num(*spacing)), "", |code| {
+            code.block(format!("VStack(alignment: {across}, spacing: {})", number(gap)), "", |code| {
                 for child in children {
                     self::element(code, child, inside);
                 }
             });
-            code.indent(|code| {
-                if padding_x == padding_y {
-                    code.line(format!(".padding({})", number(padding_x)));
-                } else {
-                    code.line(format!(".padding(.horizontal, {}).padding(.vertical, {})", number(padding_x), number(padding_y)));
-                }
-                if let Some(size) = size {
-                    code.line(format!(".frame(width: {0}, height: {0})", number(size)));
-                } else if let Some(min) = min_width {
-                    code.line(format!(".frame(minWidth: {})", number(min)));
-                } else if width.is_some() || height.is_some() {
-                    let w = width.as_ref().map_or("nil".into(), number);
-                    let h = height.as_ref().map_or("nil".into(), number);
-                    code.line(format!(".frame(width: {w}, height: {h})"));
-                } else if !*rigid {
-                    code.line(format!(".frame(maxWidth: .infinity, alignment: {across})"));
-                }
-                match progress {
-                    // The fill, and over it `progress` of the width from the leading edge.
-                    Some(progress) => {
-                        let color = progress_color.as_ref().map_or("Color.accentColor".into(), paint);
-                        let fraction = format!("min(max(store.{}, 0), 1)", camel(&progress.to_string()));
-                        code.block(".background", "", |code| {
-                            code.block("ZStack(alignment: .leading)", "", |code| {
-                                code.line(format!("{shape}.fill({fill})"));
-                                code.line(format!("GeometryReader {{ g in {color}.frame(width: g.size.width * {fraction}) }}"));
-                            });
-                            code.indent(|code| code.line(format!(".clipShape({shape})")));
-                        });
-                    }
-                    None => code.line(format!(".background({shape}.fill({fill}))")),
-                }
-                if *dashed {
-                    code.line(format!(".overlay({shape}.strokeBorder({line}, style: StrokeStyle(lineWidth: {}, dash: [6, 6])))", number(border_width)));
-                } else if border_width.fixed().is_none_or(|w| *w > 0.0) {
-                    code.line(format!(".overlay({shape}.strokeBorder({line}, lineWidth: {}))", number(border_width)));
-                }
-                if let Some(shadow) = shadow {
-                    // A shadow chosen by the state may be none: no color then, as no shadow at all.
-                    let opacity = if shadow.fixed().is_some() { "0.12".to_string() } else { format!("{} > 0 ? 0.12 : 0", number(shadow)) };
-                    code.line(format!(".shadow(color: .black.opacity({opacity}), radius: {}, y: {})", number(shadow), half(shadow)));
-                }
-                if let Some(dimmed) = dimmed {
-                    code.line(format!(".opacity(store.{} ? 0.5 : 1)", camel(&dimmed.to_string())));
-                }
-                if let Some(opacity) = opacity {
-                    code.line(format!(".opacity({})", number(opacity)));
-                }
-                if let Some(enabled) = enabled {
-                    let enabled = camel(&enabled.to_string());
-                    code.line(format!(".opacity(store.{enabled} ? 1 : 0.5)"));
-                    code.line(format!(".allowsHitTesting(store.{enabled})"));
-                }
-                if let Some(on_tap) = on_tap {
-                    // Tappable as a whole, and one element for VoiceOver.
-                    code.line(format!(".contentShape({shape})"));
-                    code.line(format!(".onTapGesture {{ {} }}", action(on_tap)));
-                    match label {
-                        Some(label) => {
-                            code.line(".accessibilityElement(children: .ignore)");
-                            code.line(format!(".accessibilityLabel({})", words(label)));
-                        }
-                        None => code.line(".accessibilityElement(children: .combine)"),
-                    }
-                    code.line(".accessibilityAddTraits(.isButton)");
-                }
-            });
+            dress(code, style, Frame { fill: (!*rigid).then_some(across), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
-        Element::Column { spacing, padding, look, children } => {
-            let across = if look.center { "center" } else { "leading" };
-            code.block(format!("VStack(alignment: .{across}, spacing: {})", num(*spacing)), "", |code| {
+        Element::Column { gap, center, children } => {
+            let across = if *center { "center" } else { "leading" };
+            code.block(format!("VStack(alignment: .{across}, spacing: {})", number(gap)), "", |code| {
                 for child in children {
                     self::element(code, child, Parent::Column);
                 }
             });
-            code.indent(|code| {
-                if *padding > 0.0 {
-                    code.line(format!(".padding({})", num(*padding)));
-                }
-                match parent {
-                    Parent::Root => code.line(format!(".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top{})", if look.center { "" } else { "Leading" })),
-                    Parent::Wrap => {}
-                    _ => code.line(format!(".frame(maxWidth: .infinity, alignment: .{across})")),
-                }
-                if let Some(color) = &look.background {
-                    code.line(format!(".background({})", paint(color)));
-                }
-            });
+            let aligned = format!(".{across}");
+            let fixed = fixed_at(style, ".topLeading");
+            match parent {
+                Parent::Root => dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed }),
+                Parent::Wrap => dress(code, style, Frame { fixed, ..Frame::default() }),
+                _ => dress(code, style, Frame { fill: Some(&aligned), fixed, ..Frame::default() }),
+            }
         }
-        Element::Row { spacing, center, top, children } => {
+        Element::Row { gap, center, top, children } => {
             let alignment = if *top { "alignment: .top, " } else { "" };
-            code.block(format!("HStack({alignment}spacing: {})", num(*spacing)), "", |code| {
+            code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| {
                 // Inside a container at its natural size, or centered, nothing in the row fills.
                 let rigid = parent == Parent::Wrap || *center;
                 for (child, child_parent) in children.iter().zip(row_parents(children)) {
                     self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
                 }
             });
-            if *center {
-                code.indent(|code| code.line(".frame(maxWidth: .infinity)"));
-            }
+            dress(code, style, Frame { fill: center.then_some(".center"), fixed: fixed_at(style, ".leading"), ..Frame::default() });
         }
         // In the layout, nothing: the screen draws it in its overlay.
         Element::Modal { .. } if !IN_OVERLAY.with(|c| c.get()) => {}
-        Element::Modal { shown, on_dismiss, scrim, max_width, padding, dismiss_outside, children } => {
+        Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children } => {
             // Over the screen, dimmed, as RN's transparent Modal.
             let shown = state(shown);
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
@@ -788,51 +872,54 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     });
                     code.indent(|code| {
                         if let Some(width) = max_width {
-                            code.line(format!(".frame(maxWidth: {})", num(*width)));
+                            code.line(format!(".frame(maxWidth: {})", number(width)));
                         }
-                        code.line(format!(".padding(.horizontal, {})", num(*padding)));
+                        if let Some(id) = &style.id {
+                            code.line(format!(".accessibilityIdentifier({})", words(id)));
+                        }
+                        padding(code, margin);
                     });
                 });
             });
         }
-        Element::Progress { value, height, radius, color, track } => {
+        Element::Progress { value, color, track } => {
             let color = color.as_ref().map_or("Color.accentColor".into(), paint);
             let track = track.as_ref().map_or("Color(.systemFill)".into(), paint);
-            let fraction = format!("min(max(store.{}, 0), 1)", camel(&value.to_string()));
-            code.line(format!("RoundedRectangle(cornerRadius: {}).fill({track})", num(*radius)));
+            let fraction = format!("min(max({}, 0), 1)", state(value));
+            let radius = style.radius.as_ref().map_or("0".to_string(), number);
+            code.line(format!("RoundedRectangle(cornerRadius: {radius}).fill({track})"));
             code.indent(|code| {
-                code.line(format!(".frame(maxWidth: .infinity).frame(height: {})", num(*height)));
-                code.line(format!(".overlay(alignment: .leading) {{ GeometryReader {{ g in RoundedRectangle(cornerRadius: {}).fill({color}).frame(width: g.size.width * {fraction}) }} }}", num(*radius)));
+                code.line(format!(".overlay(alignment: .leading) {{ GeometryReader {{ g in RoundedRectangle(cornerRadius: {radius}).fill({color}).frame(width: g.size.width * {fraction}) }} }}"));
             });
+            dress(code, style, Frame { fill: Some(".leading"), ..Frame::default() });
         }
-        Element::Flow { spacing, children } => {
-            code.block(format!("TwinFlow(spacing: {})", num(*spacing)), "", |code| {
+        Element::Flow { gap, children } => {
+            code.block(format!("TwinFlow(spacing: {})", number(gap)), "", |code| {
                 children.iter().for_each(|c| self::element(code, c, Parent::RowRigid));
             });
+            dress(code, style, Frame::default());
         }
         Element::Stack { align, fill, children } => {
             let align = match align {
-                StackAlign::Center => "center",
-                StackAlign::TopStart => "topLeading",
-                StackAlign::TopEnd => "topTrailing",
-                StackAlign::BottomStart => "bottomLeading",
-                StackAlign::BottomEnd => "bottomTrailing",
+                StackAlign::Center => ".center",
+                StackAlign::TopStart => ".topLeading",
+                StackAlign::TopEnd => ".topTrailing",
+                StackAlign::BottomStart => ".bottomLeading",
+                StackAlign::BottomEnd => ".bottomTrailing",
             };
             let inside = if *fill { Parent::Column } else { Parent::Wrap };
-            code.block(format!("ZStack(alignment: .{align})"), "", |code| {
+            code.block(format!("ZStack(alignment: {align})"), "", |code| {
                 children.iter().for_each(|c| self::element(code, c, inside));
             });
-            if *fill {
-                code.indent(|code| code.line(format!(".frame(maxWidth: .infinity, alignment: .{align})")));
-            }
+            dress(code, style, Frame { fill: fill.then_some(align), fixed: fixed_at(style, align), ..Frame::default() });
         }
-        Element::Text { source, style, options } => {
+        Element::Text { source, style: text_style, options } => {
             match source {
                 TextSource::Literal(text) => code.line(format!("Text({})", swift_str(text))),
                 source => code.line(format!("Text({})", words(source))),
             }
             code.indent(|code| {
-                match style {
+                match text_style {
                     TextStyle::Title => code.line(".font(.title.bold())"),
                     TextStyle::Headline => code.line(".font(.headline)"),
                     TextStyle::Body => {}
@@ -861,12 +948,12 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     // `.semibold` alone, as before, when it doesn't depend on the state.
                     weight.strip_prefix("Font.Weight").map_or(weight.clone(), String::from)
                 });
-                if !matches!(style, TextStyle::Token(_)) {
+                if !matches!(text_style, TextStyle::Token(_)) {
                     if let Some(weight) = &weight {
                         code.line(format!(".fontWeight({weight})"));
                     }
-                    if let Some(tracking) = options.tracking {
-                        code.line(format!(".tracking({})", num(tracking)));
+                    if let Some(tracking) = &options.tracking {
+                        code.line(format!(".tracking({})", number(tracking)));
                     }
                 }
                 if options.italic {
@@ -875,35 +962,34 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 if options.strike {
                     code.line(".strikethrough()");
                 }
-                if let TextStyle::Token(token) = style {
+                if let TextStyle::Token(token) = text_style {
                     // Dynamic Type and the style's line height; the Text's weight and tracking
                     // in place of the style's.
                     let mut args = vec![format!("Tokens.{}", camel(token))];
                     args.extend(weight.map(|w| format!("weight: {w}")));
-                    args.extend(options.tracking.map(|t| format!("tracking: {}", num(t))));
+                    args.extend(options.tracking.as_ref().map(|t| format!("tracking: {}", number(t))));
                     code.line(format!(".twinFont({})", args.join(", ")));
                 }
                 if options.upper {
                     code.line(".textCase(.uppercase)");
                 }
-                if let Some(lines) = options.lines {
-                    code.line(format!(".lineLimit({lines})"));
+                if let Some(lines) = &options.lines {
+                    code.line(format!(".lineLimit({})", whole(lines)));
                 }
                 if options.center {
                     code.line(".multilineTextAlignment(.center)");
-                    code.line(".frame(maxWidth: .infinity)");
-                } else if parent == Parent::Row {
-                    code.line(".frame(maxWidth: .infinity, alignment: .leading)");
                 }
             });
+            let fill = if options.center { Some(".center") } else { (parent == Parent::Row).then_some(".leading") };
+            dress(code, style, Frame { fill, fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
         Element::TextField { field, placeholder, on_submit, look: Some(look) } => {
-            let shape = format!("RoundedRectangle(cornerRadius: {})", num(look.radius));
             let prompt = match &look.placeholder_color {
                 Some(color) => format!("Text({}).foregroundStyle({})", words(placeholder), paint(color)),
                 None => format!("Text({})", words(placeholder)),
             };
-            let axis = if look.lines > 1 { ", axis: .vertical" } else { "" };
+            let multiline = look.lines.fixed().is_none_or(|n| *n > 1.0);
+            let axis = if multiline { ", axis: .vertical" } else { "" };
             code.line(format!("TextField(\"\", text: {}, prompt: {prompt}{axis})", setter(field)));
             code.indent(|code| {
                 code.line(".textFieldStyle(.plain)");
@@ -927,24 +1013,12 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 if let Some(changed) = &look.on_change {
                     code.line(format!(".onChange(of: store.{}) {{ {} }}", camel(&field.to_string()), action(changed)));
                 }
-                code.line(format!(".padding(.horizontal, {})", num(look.padding_x)));
-                if look.lines > 1 {
-                    code.line(".padding(.vertical, 8)");
-                    code.line(format!(".frame(minHeight: {}, alignment: .topLeading)", num(look.area_height)));
-                } else {
-                    code.line(format!(".frame(height: {})", num(look.height)));
-                }
-                if let Some(background) = &look.background {
-                    code.line(format!(".background({shape}.fill({}))", paint(background)));
-                }
-                if let Some(border) = &look.border {
-                    code.line(format!(".overlay({shape}.strokeBorder({}, lineWidth: 1))", paint(border)));
-                }
                 if let Some(submit) = on_submit {
                     code.line(".submitLabel(.done)");
                     code.line(format!(".onSubmit {{ {} }}", action(submit)));
                 }
             });
+            dress(code, style, Frame { fixed: multiline.then_some(".topLeading"), ..Frame::default() });
         }
         Element::TextField { field, placeholder, on_submit, look: None } => {
             code.line(format!("TextField({}, text: {})", words(placeholder), setter(field)));
@@ -955,14 +1029,15 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     code.line(format!(".onSubmit {{ {} }}", action(submit)));
                 }
             });
+            dress(code, style, Frame::default());
         }
-        Element::Button { title, action: on_tap, style, label } => {
-            let role = if matches!(style, ButtonStyle::Destructive) { ", role: .destructive" } else { "" };
+        Element::Button { title, action: on_tap, style: button_style, label } => {
+            let role = if matches!(button_style, ButtonStyle::Destructive) { ", role: .destructive" } else { "" };
             code.block(format!("Button({}{role})", words(title)), "", |code| {
                 code.line(action(on_tap));
             });
             code.indent(|code| {
-                match style {
+                match button_style {
                     ButtonStyle::Prominent => code.line(".buttonStyle(.borderedProminent)"),
                     ButtonStyle::Plain | ButtonStyle::Destructive => code.line(".buttonStyle(.borderless)"),
                 }
@@ -970,26 +1045,22 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     code.line(format!(".accessibilityLabel({})", words(label)));
                 }
             });
+            dress(code, style, Frame::default());
         }
         Element::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
+            dress(code, style, Frame::default());
         }
-        Element::Scroll { spacing, padding_x, padding_y, look, scrolled, children, .. } => {
-            let across = if look.center { "center" } else { "leading" };
+        Element::Scroll { gap, center, scrolled, children } => {
+            let across = if *center { "center" } else { "leading" };
             code.block("ScrollView", "", |code| {
-                code.block(format!("VStack(alignment: .{across}, spacing: {})", num(*spacing)), "", |code| {
+                code.block(format!("VStack(alignment: .{across}, spacing: {})", number(gap)), "", |code| {
                     for child in children {
                         self::element(code, child, Parent::Column);
                     }
                 });
                 code.indent(|code| {
-                    if padding_x == padding_y {
-                        if *padding_x > 0.0 {
-                            code.line(format!(".padding({})", num(*padding_x)));
-                        }
-                    } else {
-                        code.line(format!(".padding(.horizontal, {}).padding(.vertical, {})", num(*padding_x), num(*padding_y)));
-                    }
+                    padding(code, &style.padding);
                     code.line(format!(".frame(maxWidth: .infinity, alignment: .{across})"));
                     if let Some(field) = scrolled {
                         code.line(format!(".twinScrolled({}, in: \"{field}\")", setter(field)));
@@ -999,33 +1070,28 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
             if let Some(field) = scrolled {
                 code.indent(|code| code.line(format!(".coordinateSpace(name: \"{field}\")")));
             }
-            if let Some(color) = &look.background {
-                code.indent(|code| code.line(format!(".background({})", paint(color))));
-            }
+            dress(code, &style.without_padding(), Frame::default());
         }
-        Element::List { field, item, index, padding, header, header_spacing, on_select, key, children } => {
+        Element::List { field, item, index, header, header_gap, on_select, key, children } => {
             let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), |i| i.to_string());
-            let insets = |code: &mut Code, top: f64, bottom: f64| {
-                if *padding > 0.0 {
-                    code.line(format!(
-                        ".listRowInsets(EdgeInsets(top: {}, leading: {p}, bottom: {}, trailing: {p}))",
-                        num(top),
-                        num(bottom),
-                        p = num(*padding)
-                    ));
+            let side = |side: &Option<Num>| side.as_ref().map_or("0".to_string(), number);
+            let (leading, trailing) = (side(&style.padding.start), side(&style.padding.end));
+            let insets = |code: &mut Code, top: String, bottom: String| {
+                if !style.padding.is_zero() {
+                    code.line(format!(".listRowInsets(EdgeInsets(top: {top}, leading: {leading}, bottom: {bottom}, trailing: {trailing}))"));
                 }
             };
             code.block("List", "", |code| {
                 if !header.is_empty() {
                     // The header is the list's first row, so it scrolls with the others.
-                    code.block(format!("VStack(alignment: .leading, spacing: {})", num(*header_spacing)), "", |code| {
+                    code.block(format!("VStack(alignment: .leading, spacing: {})", number(header_gap)), "", |code| {
                         for child in header {
                             self::element(code, child, Parent::Column);
                         }
                     });
                     code.indent(|code| {
                         code.line(".listRowSeparator(.hidden)");
-                        insets(code, *padding, 8.0);
+                        insets(code, side(&style.padding.top), "8".to_string());
                     });
                 }
                 let source = format!("store.{}", camel(&field.to_string()));
@@ -1035,7 +1101,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                         in_row(|| children.iter().zip(row_parents(children)).for_each(|(child, parent)| self::element(code, child, parent)));
                     });
                     code.indent(|code| {
-                        insets(code, 4.0, 4.0);
+                        insets(code, "4".to_string(), "4".to_string());
                         if let Some(action) = on_select {
                             // The whole row; its own buttons (borderless) still get their taps.
                             code.line(".contentShape(Rectangle())");
@@ -1046,6 +1112,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 });
             });
             code.indent(|code| code.line(".listStyle(.plain)"));
+            dress(code, &style.without_padding(), Frame::default());
         }
         Element::Native { name, args } => {
             // The app's own View (its crate's ios/): each argument by label, in the order
@@ -1065,12 +1132,11 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 })
                 .collect();
             code.line(format!("{name}({})", args.join(", ")));
+            dress(code, style, Frame::default());
         }
-        Element::Canvas { index, height, label, value } => {
+        Element::Canvas { index, label, value } => {
             code.line(format!("TwinCanvas(target: store.canvas{index}, gate: store.canvas{index}Gate)"));
             code.indent(|code| {
-                code.line(format!(".frame(height: {})", num(*height)));
-                code.line(".clipShape(RoundedRectangle(cornerRadius: 12))");
                 // One accessibility element for the whole GPU surface: what it shows, and its
                 // current state, from Rust.
                 code.line(".accessibilityElement()");
@@ -1080,6 +1146,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                 }
                 code.line(".accessibilityAddTraits(.updatesFrequently)");
             });
+            dress(code, style, Frame::default());
         }
         Element::Image { asset, label, size, shape } => {
             code.line(format!("Image({})", swift_str(&asset.resource)));
@@ -1097,6 +1164,7 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
+            dress(code, style, Frame { fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
         Element::Photo { source, label, size, shape } => {
             let shape = match shape {
@@ -1106,18 +1174,26 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
             };
             let label = label.as_ref().map_or("nil".into(), words);
             code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), number(size)));
+            dress(code, style, Frame { fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
-        Element::Gap(size) => match parent {
-            Parent::Row | Parent::RowRigid => code.line(format!("Color.clear.frame(width: {})", number(size))),
-            _ => code.line(format!("Color.clear.frame(height: {})", number(size))),
-        },
-        Element::Spacer => code.line("Spacer()"),
+        Element::Gap(size) => {
+            match parent {
+                Parent::Row | Parent::RowRigid => code.line(format!("Color.clear.frame(width: {})", number(size))),
+                _ => code.line(format!("Color.clear.frame(height: {})", number(size))),
+            }
+            dress(code, style, Frame::default());
+        }
+        Element::Spacer => {
+            code.line("Spacer()");
+            dress(code, style, Frame::default());
+        }
         Element::Divider { color, thickness } => {
             let color = color.as_ref().map_or("Color(.separator)".into(), paint);
             match parent {
-                Parent::Row | Parent::RowRigid => code.line(format!("Rectangle().fill({color}).frame(width: {})", num(*thickness))),
-                _ => code.line(format!("Rectangle().fill({color}).frame(height: {})", num(*thickness))),
+                Parent::Row | Parent::RowRigid => code.line(format!("Rectangle().fill({color}).frame(width: {})", number(thickness))),
+                _ => code.line(format!("Rectangle().fill({color}).frame(height: {})", number(thickness))),
             }
+            dress(code, style, Frame::default());
         }
     }
 }

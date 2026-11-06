@@ -33,7 +33,7 @@ field = { size = 18, line = 22, font_padding = true }
 # What every element of a kind gets unless it says otherwise (Flow's gap: the emitted code is the
 # same shape set or not, so no unset path goes uncompiled).
 [defaults.Flow]
-spacing = "sm"
+gap = "sm"
 
 # Named looks: the attributes an element gets with `look: name`, unless it writes them.
 [look.note]

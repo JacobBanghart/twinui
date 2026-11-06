@@ -264,7 +264,7 @@ twinui::screen! {
 
     component HandChoice(words, tag, chosen, tap) {
         Card(action: tap, id: tag, radius: radius_md, background: if chosen { tint } else { clear }, border: if chosen { tint } else { border },
-             padding_x: 0, padding_y: sm, spacing: 0, align: center) {
+             padding_x: 0, padding_y: sm, gap: 0, align: center) {
             Text(words, weight: medium, color: if chosen { on_primary } else { text })
         }
     }
@@ -273,7 +273,7 @@ twinui::screen! {
     component Section(symbol, heading, tag, tap, open) {
         Card(padding: 0) {
             Card(action: tap, id: tag, background: clear, radius: 0, padding: lg) {
-                Row(spacing: md) {
+                Row(gap: md) {
                     Card(size: 36, radius: round, background: primary_light, padding: 0) {
                         Icon(symbol, size: 16, color: primary, decorative: true)
                     }
@@ -313,7 +313,7 @@ twinui::screen! {
         Column(background: background) {
             SaveHeader(heading: t("profile:screenTitle"), tag: "profile-title", back_tag: "profile-back",
                        save_words: t("profile:save"), save_tag: "profile-save", save: save)
-            Scroll(spacing: 0, padding: lg, background: background) {
+            Scroll(gap: 0, padding: lg, background: background) {
             // The photo.
             Column(align: center) {
                 if has_photo {
@@ -325,7 +325,7 @@ twinui::screen! {
                     }
                 }
                 Spacer(size: md)
-                Row(spacing: md, justify: center) {
+                Row(gap: md, justify: center) {
                     Card(action: take_photo, id: "profile-photo-take", radius: radius_md, background: tint,
                          padding_x: lg, padding_y: sm, rigid: true) {
                         Text(t("profile:takePhoto"), style: body_bold, color: on_primary)
@@ -349,13 +349,13 @@ twinui::screen! {
                     Spacer(size: xs)
                     // The field and the calendar button share one border, as nijii's.
                     Card(radius: radius_md, padding_x: md, padding_y: 0) {
-                        Row(spacing: 0) {
+                        Row(gap: 0) {
                             TextField(form.date_of_birth, placeholder: "MM/DD/YYYY", id: "profile-field-dateOfBirth",
                                       background: clear, radius: 0, height: 42, padding_x: 0,
                                       keyboard: number, on_change: format_dob)
                             Card(action: pick_dob, id: "profile-dob-calendar", background: clear, padding: 0,
                                  radius: 0, rigid: true) {
-                                Row(spacing: 0, justify: center) {
+                                Row(gap: 0, justify: center) {
                                     Spacer(size: sm)
                                     Icon("calendar", size: 18, color: text_secondary, label: t("profile:dateModal.title"))
                                     Spacer(size: sm)
@@ -365,7 +365,7 @@ twinui::screen! {
                     }
                     Spacer(size: lg)
                 }
-                Row(spacing: md) {
+                Row(gap: md) {
                     ProfileField(label: t("profile:fields.height"), value: form.height,
                                  hint: t("profile:fields.heightPlaceholder"), tag: "profile-field-height",
                                  height: 44, keyboard: number, on_change: format_height)
@@ -373,7 +373,7 @@ twinui::screen! {
                                  hint: t("profile:fields.weightPlaceholder"), tag: "profile-field-weight",
                                  height: 44, keyboard: number, on_change: format_weight)
                 }
-                Row(spacing: md) {
+                Row(gap: md) {
                     ProfileField(label: t("profile:fields.hairColor"), value: form.hair_color,
                                  hint: t("profile:fields.hairColorPlaceholder"), tag: "profile-field-hairColor",
                                  height: 44, capitalize: sentences)
@@ -407,7 +407,7 @@ twinui::screen! {
                     Spacer(size: xs)
                     Text(t("profile:fields.dominantHandHint"), style: caption, color: text_secondary)
                     Spacer(size: xs)
-                    Row(spacing: sm) {
+                    Row(gap: sm) {
                         HandChoice(words: t("profile:fields.dominantHandLeft"), tag: "profile-hand-left",
                                    chosen: form.dominant_hand == "left", tap: set(form.dominant_hand, "left"))
                         HandChoice(words: t("profile:fields.dominantHandRight"), tag: "profile-hand-right",
@@ -420,7 +420,7 @@ twinui::screen! {
                 Column {
                     Text(t("profile:fields.mobilityLevel"), style: body_bold, color: text)
                     Spacer(size: xs)
-                    Flow(spacing: sm) {
+                    Flow(gap: sm) {
                         for option, index in mobility_options {
                             Card(action: toggle_mobility(index), id: option.tag, radius: round, background: if option.chosen { tint } else { clear },
                                  border: if option.chosen { tint } else { border }, padding_x: md, padding_y: xs, rigid: true) {

@@ -196,7 +196,7 @@ private struct ContactsPart1: View {
                     .lineLimit(1)
                     .accessibilityIdentifier("contacts-title")
             }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .center)
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 0) {
@@ -207,8 +207,8 @@ private struct ContactsPart1: View {
                         Color.clear.frame(width: 22)
                     }
                 }
-                    .padding(0)
                     .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                    .clipShape(RoundedRectangle(cornerRadius: 0))
                     .contentShape(RoundedRectangle(cornerRadius: 0))
                     .onTapGesture { store.model.back() }
                     .accessibilityElement(children: .combine)
@@ -224,6 +224,7 @@ private struct ContactsPart1: View {
                     .padding(.horizontal, 12).padding(.vertical, 4)
                     .frame(minWidth: 72)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
                     .contentShape(RoundedRectangle(cornerRadius: 8))
                     .onTapGesture { store.model.save() }
                     .accessibilityElement(children: .combine)
@@ -255,6 +256,7 @@ private struct ContactsPart2: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 8).fill((store.formRoleIsPrimaryCaregiver ? Tokens.primary : Tokens.inputBackground)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formRoleIsPrimaryCaregiver ? Tokens.primary : Tokens.inputBorder), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.setFormRoleToPrimaryCaregiver() }
                 .accessibilityElement(children: .combine)
@@ -274,6 +276,7 @@ private struct ContactsPart2: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 8).fill((store.formRoleIsCaregiver ? Tokens.primary : Tokens.inputBackground)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formRoleIsCaregiver ? Tokens.primary : Tokens.inputBorder), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.setFormRoleToCaregiver() }
                 .accessibilityElement(children: .combine)
@@ -293,6 +296,7 @@ private struct ContactsPart2: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 8).fill((store.formRoleIsFamily ? Tokens.primary : Tokens.inputBackground)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formRoleIsFamily ? Tokens.primary : Tokens.inputBorder), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.setFormRoleToFamily() }
                 .accessibilityElement(children: .combine)
@@ -312,6 +316,7 @@ private struct ContactsPart2: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 8).fill((store.formRoleIsNeighbor ? Tokens.primary : Tokens.inputBackground)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formRoleIsNeighbor ? Tokens.primary : Tokens.inputBorder), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.setFormRoleToNeighbor() }
                 .accessibilityElement(children: .combine)
@@ -331,6 +336,7 @@ private struct ContactsPart2: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 8).fill((store.formRoleIsFriend ? Tokens.primary : Tokens.inputBackground)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formRoleIsFriend ? Tokens.primary : Tokens.inputBorder), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.setFormRoleToFriend() }
                 .accessibilityElement(children: .combine)
@@ -350,6 +356,7 @@ private struct ContactsPart2: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 8).fill((store.formRoleIsOther ? Tokens.primary : Tokens.inputBackground)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formRoleIsOther ? Tokens.primary : Tokens.inputBorder), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.setFormRoleToOther() }
                 .accessibilityElement(children: .combine)
@@ -384,6 +391,7 @@ private struct ContactsPart3: View {
                         .frame(height: 44)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-name")
                     Color.clear.frame(height: 12)
                 }
@@ -403,6 +411,7 @@ private struct ContactsPart3: View {
                         .frame(height: 44)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-phone")
                     Color.clear.frame(height: 12)
                 }
@@ -421,6 +430,7 @@ private struct ContactsPart3: View {
                         .frame(height: 44)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-relationship")
                     Color.clear.frame(height: 12)
                 }
@@ -435,11 +445,11 @@ private struct ContactsPart3: View {
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
                         .frame(minHeight: 80, alignment: .topLeading)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-address")
                     Color.clear.frame(height: 12)
                 }
@@ -467,20 +477,22 @@ private struct ContactsPart3: View {
                                 VStack(alignment: .center, spacing: 0) {
                                     Color.clear.frame(height: 0)
                                 }
-                                    .padding(0)
                                     .frame(width: 24, height: 24)
                                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhite))
+                                    .clipShape(RoundedRectangle(cornerRadius: 9999))
                             }
                         }
                             .padding(3)
-                            .frame(width: 50, height: 30)
+                            .frame(width: 50, height: 30, alignment: .topLeading)
                             .background(RoundedRectangle(cornerRadius: 15).fill((store.formNotify ? Tokens.success : Tokens.border)))
+                            .clipShape(RoundedRectangle(cornerRadius: 15))
                     }
                 }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.toggleNotify() }
                     .accessibilityElement(children: .combine)
@@ -497,11 +509,11 @@ private struct ContactsPart3: View {
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
                         .frame(minHeight: 80, alignment: .topLeading)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.inputBackground))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("contacts-form-notes")
                     Color.clear.frame(height: 12)
                 }
@@ -519,12 +531,13 @@ private struct ContactsPart3: View {
                                     .foregroundStyle(Tokens.error)
                                     .twinFont(Tokens.bodyBold)
                             }
-                                .frame(maxWidth: .infinity)
+                                .frame(maxWidth: .infinity, alignment: .center)
                         }
                             .padding(.horizontal, 12).padding(.vertical, 10)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
                             .contentShape(RoundedRectangle(cornerRadius: 8))
                             .onTapGesture { store.model.delete() }
                             .accessibilityElement(children: .combine)
@@ -559,11 +572,12 @@ private struct ContactsPart4: View {
                         .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.add() }
                 .accessibilityElement(children: .combine)
@@ -580,12 +594,13 @@ private struct ContactsPart4: View {
                         .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
                 .padding(17)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.import() }
                 .accessibilityElement(children: .combine)
@@ -627,9 +642,9 @@ private struct ContactsPart5: View {
                                         .foregroundStyle(Tokens.onPrimary)
                                         .accessibilityLabel(translated("contacts:actions.call"))
                                 }
-                                    .padding(0)
                                     .frame(width: 44, height: 44)
                                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.success))
+                                    .clipShape(RoundedRectangle(cornerRadius: 9999))
                                     .contentShape(RoundedRectangle(cornerRadius: 9999))
                                     .onTapGesture { store.model.call(index: UInt32(index)) }
                                     .accessibilityElement(children: .combine)
@@ -642,9 +657,9 @@ private struct ContactsPart5: View {
                                         .foregroundStyle(Tokens.onPrimary)
                                         .accessibilityLabel(translated("common:edit"))
                                 }
-                                    .padding(0)
                                     .frame(width: 44, height: 44)
                                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primary))
+                                    .clipShape(RoundedRectangle(cornerRadius: 9999))
                                     .contentShape(RoundedRectangle(cornerRadius: 9999))
                                     .onTapGesture { store.model.edit(index: UInt32(index)) }
                                     .accessibilityElement(children: .combine)
@@ -657,6 +672,7 @@ private struct ContactsPart5: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                     if contact.alert {
                         HStack(spacing: 0) {
@@ -674,6 +690,7 @@ private struct ContactsPart5: View {
                                 .padding(.horizontal, 8).padding(.vertical, 3)
                                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
                                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
                             Color.clear.frame(width: 12)
                         }
                     }
@@ -701,11 +718,12 @@ private struct ContactsPart6: View {
                         .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.add() }
                 .accessibilityElement(children: .combine)
@@ -722,12 +740,13 @@ private struct ContactsPart6: View {
                         .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
                 .padding(17)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.import() }
                 .accessibilityElement(children: .combine)
@@ -751,21 +770,21 @@ private struct ContactsPart7: View {
                         .foregroundStyle(Tokens.primary)
                         .accessibilityHidden(true)
                 }
-                    .padding(0)
                     .frame(width: 88, height: 88)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
                 Color.clear.frame(height: 20)
                 Text(translated("contacts:noContacts.title"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.title)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 Color.clear.frame(height: 12)
                 Text(translated("contacts:noContacts.body"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 Color.clear.frame(height: 20)
                 ContactsPart4(store: store)
             }
@@ -803,8 +822,8 @@ private struct ContactsPart8: View {
                         Color.clear.frame(width: 22)
                     }
                 }
-                    .padding(0)
                     .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                    .clipShape(RoundedRectangle(cornerRadius: 0))
                     .contentShape(RoundedRectangle(cornerRadius: 0))
                     .onTapGesture { store.model.back() }
                     .accessibilityElement(children: .combine)
@@ -817,7 +836,7 @@ private struct ContactsPart8: View {
                         .lineLimit(1)
                         .accessibilityIdentifier("contacts-title")
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 Color.clear.frame(width: 44)
             }
         }

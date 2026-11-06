@@ -123,20 +123,20 @@ twinui::screen! {
     }
 
     view(every_second: tick) {
-        Column(spacing: 12, padding: 16) {
+        Column(gap: 12, padding: 16) {
             Text("Feed", style: title)
             Text(seconds, id: "feed-seconds")
             TextField(draft, placeholder: "Type while it loads", id: "feed-draft")
-            Row(spacing: 8) {
+            Row(gap: 8) {
                 Button("Block", action: load_blocking, id: "feed-block")
                 Button("Thread", action: load_thread, id: "feed-thread")
             }
-            Row(spacing: 8) {
+            Row(gap: 8) {
                 Button("Task", action: load, id: "feed-task")
                 Button("Twice", action: load_twice, id: "feed-twice")
                 Button("Stop", action: stop, id: "feed-stop")
             }
-            Row(spacing: 8) {
+            Row(gap: 8) {
                 Button("Race", action: race, id: "feed-race")
                 Text(count, id: "feed-count")
                 Button("HTTP", action: open_posts, style: plain, id: "feed-http")

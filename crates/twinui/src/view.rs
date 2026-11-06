@@ -10,7 +10,7 @@ pub struct Attribute;
 
 /// Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 ///
-/// Attributes: `id`, `spacing`, `padding`, `align`, `background`.
+/// Attributes: `id`, `gap`, `align`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Column;
 
 impl Column {
@@ -20,25 +20,129 @@ impl Column {
     pub const id: Attribute = Attribute;
     /// The gap between children. Default 8.
     ///
-    /// Takes a number or a spacing/radius token.
-    pub const spacing: Attribute = Attribute;
-    /// Space inside, all round. Default 0.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const padding: Attribute = Attribute;
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const gap: Attribute = Attribute;
     /// `center`: children centered across (horizontally). Default start.
     ///
     /// Takes start | center.
     pub const align: Attribute = Attribute;
-    /// A color behind it and its padding; Text and Icons inside that name no color get its `on` role.
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// What screen readers and UI tests read for the whole of it, instead of its children's words.
+    ///
+    /// Takes words or a String binding.
+    pub const label: Attribute = Attribute;
+    /// Dimmed to half while true, but still tappable.
+    ///
+    /// Takes a bool field or method.
+    pub const dimmed: Attribute = Attribute;
+    /// Tappable only while true; dimmed to half otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// Children side by side, centered vertically; the first Text or TextField fills the space (SwiftUI `HStack`, Compose `Row`).
 ///
-/// Attributes: `id`, `spacing`, `align`, `justify`.
+/// Attributes: `id`, `gap`, `align`, `justify`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Row;
 
 impl Row {
@@ -48,8 +152,8 @@ impl Row {
     pub const id: Attribute = Attribute;
     /// The gap between children. Default 8.
     ///
-    /// Takes a number or a spacing/radius token.
-    pub const spacing: Attribute = Attribute;
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const gap: Attribute = Attribute;
     /// Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.)
     ///
     /// Takes top.
@@ -58,11 +162,123 @@ impl Row {
     ///
     /// Takes start | center.
     pub const justify: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// What screen readers and UI tests read for the whole of it, instead of its children's words.
+    ///
+    /// Takes words or a String binding.
+    pub const label: Attribute = Attribute;
+    /// Dimmed to half while true, but still tappable.
+    ///
+    /// Takes a bool field or method.
+    pub const dimmed: Attribute = Attribute;
+    /// Tappable only while true; dimmed to half otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// Children layered on each other, each at its natural size (SwiftUI `ZStack`, Compose `Box`).
 ///
-/// Attributes: `id`, `align`, `fill`.
+/// Attributes: `id`, `align`, `fill`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Stack;
 
 impl Stack {
@@ -78,11 +294,123 @@ impl Stack {
     ///
     /// Takes true or false.
     pub const fill: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// What screen readers and UI tests read for the whole of it, instead of its children's words.
+    ///
+    /// Takes words or a String binding.
+    pub const label: Attribute = Attribute;
+    /// Dimmed to half while true, but still tappable.
+    ///
+    /// Takes a bool field or method.
+    pub const dimmed: Attribute = Attribute;
+    /// Tappable only while true; dimmed to half otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// Children in rows that wrap (chips), each at its natural size.
 ///
-/// Attributes: `id`, `spacing`.
+/// Attributes: `id`, `gap`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Flow;
 
 impl Flow {
@@ -92,13 +420,125 @@ impl Flow {
     pub const id: Attribute = Attribute;
     /// The gap between chips, both ways. Default 8.
     ///
-    /// Takes a number or a spacing/radius token.
-    pub const spacing: Attribute = Attribute;
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const gap: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// What screen readers and UI tests read for the whole of it, instead of its children's words.
+    ///
+    /// Takes words or a String binding.
+    pub const label: Attribute = Attribute;
+    /// Dimmed to half while true, but still tappable.
+    ///
+    /// Takes a bool field or method.
+    pub const dimmed: Attribute = Attribute;
+    /// Tappable only while true; dimmed to half otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// A vertically scrolling column.
 ///
-/// Attributes: `id`, `spacing`, `padding`, `padding_x`, `padding_y`, `align`, `background`, `scrolled`.
+/// Attributes: `id`, `gap`, `align`, `scrolled`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Scroll;
 
 impl Scroll {
@@ -108,37 +548,117 @@ impl Scroll {
     pub const id: Attribute = Attribute;
     /// The gap between children. Default 8.
     ///
-    /// Takes a number or a spacing/radius token.
-    pub const spacing: Attribute = Attribute;
-    /// Space inside the scrolled content, all round. Default 0.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const padding: Attribute = Attribute;
-    /// Horizontal padding, where it differs from `padding`.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const padding_x: Attribute = Attribute;
-    /// Vertical padding, where it differs from `padding`.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const padding_y: Attribute = Attribute;
-    /// `center`: children centered across. Default start.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const gap: Attribute = Attribute;
+    /// `center`: children centered across (horizontally). Default start.
     ///
     /// Takes start | center.
     pub const align: Attribute = Attribute;
-    /// A color behind it; Text and Icons inside that name no color get its `on` role.
-    ///
-    /// Takes a color role, or `if … { a } else { b }`.
-    pub const background: Attribute = Attribute;
     /// Set true while the content is scrolled past its top (by more than 10 points).
     ///
     /// Takes a bool field.
     pub const scrolled: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Space inside the scrolled content, all round. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// A rounded column on the theme's surface, edged unless it names its own fill; with `action:`, tappable and read as one element.
 ///
-/// Attributes: `id`, `spacing`, `padding`, `radius`, `action`, `background`, `border`, `border_width`, `border_style`, `progress`, `progress_color`, `shadow`, `rigid`, `align`, `padding_x`, `padding_y`, `size`, `width`, `min_width`, `height`, `opacity`, `label`, `dimmed`, `enabled`.
+/// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `rigid`, `size`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Card;
 
 impl Card {
@@ -148,21 +668,77 @@ impl Card {
     pub const id: Attribute = Attribute;
     /// The gap between children. Default 0.
     ///
-    /// Takes a number or a spacing/radius token.
-    pub const spacing: Attribute = Attribute;
-    /// Space inside, all round. Default 16.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const gap: Attribute = Attribute;
+    /// `center`: children centered across (horizontally). Default start.
+    ///
+    /// Takes start | center.
+    pub const align: Attribute = Attribute;
+    /// That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content.
+    ///
+    /// Takes an f64 field or method, or an expression.
+    pub const progress: Attribute = Attribute;
+    /// The `progress:` fill. Default the theme's `primary`.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const progress_color: Attribute = Attribute;
+    /// Its natural size in a Row, instead of a share of the width.
+    ///
+    /// Takes true or false.
+    pub const rigid: Attribute = Attribute;
+    /// A fixed square, its content centered (a circle with `radius: round`).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
-    pub const padding: Attribute = Attribute;
-    /// Corner radius. Default 12; `round` (9999) for a circle or pill.
+    pub const size: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together. Default 12; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
-    /// Tapping calls it; the card is read as one element.
-    ///
-    /// Takes an action.
-    pub const action: Attribute = Attribute;
-    /// Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one), edged.
+    /// Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one).
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const background: Attribute = Attribute;
@@ -178,55 +754,15 @@ impl Card {
     ///
     /// Takes solid | dashed.
     pub const border_style: Attribute = Attribute;
-    /// That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content.
-    ///
-    /// Takes an f64 field or method, or an expression.
-    pub const progress: Attribute = Attribute;
-    /// The `progress:` fill. Default the theme's `primary`.
-    ///
-    /// Takes a color role, or `if … { a } else { b }`.
-    pub const progress_color: Attribute = Attribute;
-    /// Elevation in points.
-    ///
-    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
-    pub const shadow: Attribute = Attribute;
-    /// Its natural size in a Row, instead of a share of the width.
-    ///
-    /// Takes true or false.
-    pub const rigid: Attribute = Attribute;
-    /// `center`: children centered across. Default start.
-    ///
-    /// Takes start | center.
-    pub const align: Attribute = Attribute;
-    /// Horizontal padding, where it differs from `padding`.
-    ///
-    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
-    pub const padding_x: Attribute = Attribute;
-    /// Vertical padding, where it differs from `padding`.
-    ///
-    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
-    pub const padding_y: Attribute = Attribute;
-    /// A fixed square, its content centered (a circle with `radius: round`).
-    ///
-    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
-    pub const size: Attribute = Attribute;
-    /// A fixed width.
-    ///
-    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
-    pub const width: Attribute = Attribute;
-    /// At least this wide.
-    ///
-    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
-    pub const min_width: Attribute = Attribute;
-    /// A fixed height.
-    ///
-    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
-    pub const height: Attribute = Attribute;
     /// Drawn at this opacity (0 to 1).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const opacity: Attribute = Attribute;
-    /// What screen readers and UI tests read for the whole card, instead of its children's words.
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// What screen readers and UI tests read for the whole of it, instead of its children's words.
     ///
     /// Takes words or a String binding.
     pub const label: Attribute = Attribute;
@@ -238,11 +774,39 @@ impl Card {
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 16.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// The app's own dialog: its children over a dimmed screen while `shown:` is true.
 ///
-/// Attributes: `id`, `shown`, `on_dismiss`, `scrim`, `max_width`, `padding`, `dismiss_outside`.
+/// Attributes: `id`, `shown`, `on_dismiss`, `scrim`, `max_width`, `dismiss_outside`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`.
 pub struct Modal;
 
 impl Modal {
@@ -264,23 +828,47 @@ impl Modal {
     pub const scrim: Attribute = Attribute;
     /// The most the content takes.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const max_width: Attribute = Attribute;
-    /// At least this much space on each side. Default 20.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const padding: Attribute = Attribute;
     /// `false`: a tap outside does nothing. Default true.
     ///
     /// Takes true or false.
     pub const dismiss_outside: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
 }
 
 /// Words: a literal, `t("ns:key", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
 ///
 /// First, unnamed: the text.
 ///
-/// Attributes: `id`, `style`, `color`, `weight`, `upper`, `lines`, `tracking`, `align`, `italic`, `strike`.
+/// Attributes: `id`, `align`, `style`, `color`, `weight`, `upper`, `lines`, `tracking`, `italic`, `strike`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Text;
 
 impl Text {
@@ -288,6 +876,10 @@ impl Text {
     ///
     /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
+    /// `center`: centered across the available width (the text's own alignment).
+    ///
+    /// Takes start | center.
+    pub const align: Attribute = Attribute;
     /// The type style: the app's own of that name first. Default body (the theme's `body` when it has one).
     ///
     /// Takes title | headline | body | caption, or a theme.toml [text] style.
@@ -306,16 +898,12 @@ impl Text {
     pub const upper: Attribute = Attribute;
     /// At most this many lines, ending in an ellipsis.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const lines: Attribute = Attribute;
     /// Extra space between letters, in points.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const tracking: Attribute = Attribute;
-    /// `center`: centered across the available width (the text's own alignment).
-    ///
-    /// Takes start | center.
-    pub const align: Attribute = Attribute;
     /// Italic.
     ///
     /// Takes true or false.
@@ -324,13 +912,125 @@ impl Text {
     ///
     /// Takes true or false.
     pub const strike: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// What screen readers and UI tests read for the whole of it, instead of its children's words.
+    ///
+    /// Takes words or a String binding.
+    pub const label: Attribute = Attribute;
+    /// Dimmed to half while true, but still tappable.
+    ///
+    /// Takes a bool field or method.
+    pub const dimmed: Attribute = Attribute;
+    /// Tappable only while true; dimmed to half otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [defaults.TextField]).
 ///
 /// First, unnamed: the String field it edits.
 ///
-/// Attributes: `id`, `placeholder`, `on_submit`, `style`, `color`, `placeholder_color`, `background`, `border`, `radius`, `height`, `padding_x`, `capitalize`, `keyboard`, `on_change`, `lines`.
+/// Attributes: `id`, `placeholder`, `on_submit`, `style`, `color`, `placeholder_color`, `capitalize`, `keyboard`, `on_change`, `lines`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct TextField;
 
 impl TextField {
@@ -358,26 +1058,6 @@ impl TextField {
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const placeholder_color: Attribute = Attribute;
-    /// Fill color; makes it a styled field.
-    ///
-    /// Takes a color role, or `if … { a } else { b }`.
-    pub const background: Attribute = Attribute;
-    /// Border color; makes it a styled field.
-    ///
-    /// Takes a color role, or `if … { a } else { b }`.
-    pub const border: Attribute = Attribute;
-    /// Corner radius (styled fields). Default 12.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const radius: Attribute = Attribute;
-    /// Its height; makes it a styled field. Default 48 (80 for a text area).
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const height: Attribute = Attribute;
-    /// Space before and after the text (styled fields). Default 16.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const padding_x: Attribute = Attribute;
     /// The keyboard's capitalization (styled fields).
     ///
     /// Takes words | sentences.
@@ -392,15 +1072,111 @@ impl TextField {
     pub const on_change: Attribute = Attribute;
     /// More than one: a text area that grows (styled fields).
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const lines: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// Its height; makes it a styled field. Default 48 (80 for a text area, which grows from it).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius (styled fields). Default 12.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// Fill color; makes it a styled field.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Border color; makes it a styled field.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Space inside the field, around the text (styled fields). Default 16 at the sides, 8 above and below a text area.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// The platform's button.
 ///
 /// First, unnamed: the title.
 ///
-/// Attributes: `id`, `action`, `style`, `label`.
+/// Attributes: `id`, `action`, `style`, `label`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `opacity`.
 pub struct Button;
 
 impl Button {
@@ -420,13 +1196,57 @@ impl Button {
     ///
     /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
 }
 
 /// A switch bound to a bool field.
 ///
 /// First, unnamed: the title.
 ///
-/// Attributes: `id`, `bind`.
+/// Attributes: `id`, `bind`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `opacity`.
 pub struct Toggle;
 
 impl Toggle {
@@ -438,13 +1258,57 @@ impl Toggle {
     ///
     /// Takes a bool field.
     pub const bind: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
 }
 
 /// A lazy list of rows over a Vec field; `|item, index|` names the row; an optional `header(spacing) { … }` scrolls with it.
 ///
 /// First, unnamed: the Vec field.
 ///
-/// Attributes: `id`, `padding`, `on_select`, `key`.
+/// Attributes: `id`, `on_select`, `key`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct List;
 
 impl List {
@@ -452,10 +1316,6 @@ impl List {
     ///
     /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
-    /// Space around the rows. Default 0.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const padding: Attribute = Attribute;
     /// Tapping a row calls it with the row's index.
     ///
     /// Takes an indexed action.
@@ -464,11 +1324,107 @@ impl List {
     ///
     /// Takes a String or i32 field of the row's record.
     pub const key: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Space around the rows. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// A wgpu surface drawing a WGSL shader.
 ///
-/// Attributes: `id`, `shader`, `uniforms`, `animate`, `height`, `label`, `value`.
+/// Attributes: `id`, `shader`, `uniforms`, `animate`, `label`, `value`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`.
 pub struct Canvas;
 
 impl Canvas {
@@ -488,10 +1444,6 @@ impl Canvas {
     ///
     /// Takes a bool field or method.
     pub const animate: Attribute = Attribute;
-    /// Its height. Default 200.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const height: Attribute = Attribute;
     /// What screen readers read. Required.
     ///
     /// Takes a string literal.
@@ -500,11 +1452,79 @@ impl Canvas {
     ///
     /// Takes a binding.
     pub const value: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// Its height. Default 200.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius. Default 12.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
 }
 
 /// A picture from the crate's assets/.
 ///
-/// Attributes: `id`, `asset`, `decorative`, `label`, `size`, `shape`.
+/// Attributes: `id`, `asset`, `decorative`, `label`, `size`, `shape`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Image;
 
 impl Image {
@@ -532,13 +1552,121 @@ impl Image {
     ///
     /// Takes square | rounded | circle.
     pub const shape: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// Dimmed to half while true, but still tappable.
+    ///
+    /// Takes a bool field or method.
+    pub const dimmed: Attribute = Attribute;
+    /// Tappable only while true; dimmed to half otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// A picture from a file named by a String (a photo the user took).
 ///
 /// First, unnamed: the String holding the path or file:// URI.
 ///
-/// Attributes: `id`, `decorative`, `label`, `size`, `shape`.
+/// Attributes: `id`, `decorative`, `label`, `size`, `shape`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Photo;
 
 impl Photo {
@@ -562,13 +1690,121 @@ impl Photo {
     ///
     /// Takes square | rounded | circle.
     pub const shape: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// Dimmed to half while true, but still tappable.
+    ///
+    /// Takes a bool field or method.
+    pub const dimmed: Attribute = Attribute;
+    /// Tappable only while true; dimmed to half otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// An SF Symbols name (Android shows the mapped Material icon), names chosen by the state (`if open { "chevron.up" } else { "chevron.down" }`), or a String binding.
 ///
 /// First, unnamed: the symbol's name.
 ///
-/// Attributes: `id`, `size`, `color`, `decorative`, `label`.
+/// Attributes: `id`, `decorative`, `label`, `size`, `color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Icon;
 
 impl Icon {
@@ -576,14 +1812,6 @@ impl Icon {
     ///
     /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
-    /// Its size in points. Default 20.
-    ///
-    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
-    pub const size: Attribute = Attribute;
-    /// Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's.
-    ///
-    /// Takes a color role, or `if … { a } else { b }`.
-    pub const color: Attribute = Attribute;
     /// Hidden from screen readers (instead of a `label:`).
     ///
     /// Takes true or false.
@@ -592,13 +1820,129 @@ impl Icon {
     ///
     /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
+    /// Its size in points. Default 20.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const size: Attribute = Attribute;
+    /// Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const color: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// Dimmed to half while true, but still tappable.
+    ///
+    /// Takes a bool field or method.
+    pub const dimmed: Attribute = Attribute;
+    /// Tappable only while true; dimmed to half otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
 }
 
 /// A bar filled to an f64 (0 to 1).
 ///
 /// First, unnamed: an f64 field or method, or an expression.
 ///
-/// Attributes: `id`, `height`, `radius`, `color`, `track`.
+/// Attributes: `id`, `color`, `track`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `radius`, `opacity`.
 pub struct Progress;
 
 impl Progress {
@@ -606,14 +1950,6 @@ impl Progress {
     ///
     /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
-    /// The bar's height. Default 6.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const height: Attribute = Attribute;
-    /// Corner radius. Default half the height.
-    ///
-    /// Takes a number or a spacing/radius token.
-    pub const radius: Attribute = Attribute;
     /// The filled part. Default the theme's `primary`.
     ///
     /// Takes a color role, or `if … { a } else { b }`.
@@ -622,6 +1958,54 @@ impl Progress {
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const track: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// The bar's height. Default 6.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Corner radius. Default half the height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
 }
 
 /// With `size:`, a fixed gap (height in a column, width in a row); without, the free space.
@@ -642,7 +2026,7 @@ impl Spacer {
 
 /// A hairline rule across a column (down a row).
 ///
-/// Attributes: `id`, `color`, `thickness`.
+/// Attributes: `id`, `color`, `thickness`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `opacity`.
 pub struct Divider;
 
 impl Divider {
@@ -656,8 +2040,52 @@ impl Divider {
     pub const color: Attribute = Attribute;
     /// In points. Default 1.
     ///
-    /// Takes a number or a spacing/radius token.
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const thickness: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
 }
 
 /// The app's own @Composable and SwiftUI View (in its crate's android/kotlin/ and ios/), for what no element does. Each named argument is passed by name: a field, `&self` method, row item or `item.field` as its value; `bind(field)` as a value and its setter (Compose `name` + `onNameChange`, SwiftUI `@Binding`); an action as a callback; a string or a number. `twinui generate` prints the signature it calls when the app hasn't written it.
@@ -676,12 +2104,12 @@ impl Native {
 
 /// A List's header: `header(spacing: …) { … }` before its row, scrolling with the rows, laid out as a column.
 ///
-/// Attributes: `spacing`.
+/// Attributes: `gap`.
 pub struct header;
 
 impl header {
     /// The gap between the header's children. Default 12.
     ///
-    /// Takes a number or a spacing/radius token.
-    pub const spacing: Attribute = Attribute;
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const gap: Attribute = Attribute;
 }

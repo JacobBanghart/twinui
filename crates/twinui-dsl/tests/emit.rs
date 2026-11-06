@@ -506,9 +506,9 @@ fn sections_screen() -> twinui_dsl::Screen {
                 fn tick(&mut self, index: u32) {}
             }
             component Section(symbol, heading, tag, tap, shown) {
-                Card(padding: 0, spacing: 0) {
+                Card(padding: 0, gap: 0) {
                     Card(action: tap, id: tag, padding: 16) {
-                        Row(spacing: 8) {
+                        Row(gap: 8) {
                             Icon(symbol, size: 16, decorative: true)
                             Text(heading, weight: bold)
                         }
@@ -626,7 +626,7 @@ fn a_slot_in_a_row_is_written_in_place() {
     let screen = twinui_dsl::parse_screen(
         quote::quote! {
             struct S { name: String }
-            component Line(title) { Row(spacing: 4) { Text(title) children } }
+            component Line(title) { Row(gap: 4) { Text(title) children } }
             view { Column { Line(title: name) { Text(name) } } }
         },
         None,
@@ -837,4 +837,98 @@ fn component_functions_are_the_components_written_in_place() {
     twinui_dsl::kotlin::split_at(40);
     twinui_dsl::swift::split_at(40);
     assert!(functions >= 9, "nijii's components with children make {functions} functions");
+}
+
+fn compose(tokens: proc_macro2::TokenStream) -> (String, String) {
+    let screen = twinui_dsl::parse_screen(tokens, None).unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    (twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen))
+}
+
+/// One box model, in one order, on any element: Compose reads its chain outside in and SwiftUI
+/// inside out, and the test ID sits inside the margin, so a test's bounds are the box's.
+#[test]
+fn the_box_model_is_one_order_on_every_element() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S { on: bool }
+        impl S { fn go(&mut self) {} }
+        view {
+            Column {
+                Text("A", margin: 1, width: 2, shadow: 3, radius: 4, border_width: 1, padding: 5, action: go, id: "text")
+            }
+        }
+    });
+    let chain = kotlin.lines().find(|l| l.contains("testTag(\"text\")")).unwrap();
+    let order = [".padding(1.dp)", ".width(2.dp)", ".testTag(\"text\")", ".shadow(3.dp", ".clip(", ".border(", ".clickable(", ".padding(5.dp)"];
+    let mut at = 0;
+    for part in order {
+        let found = chain[at..].find(part).unwrap_or_else(|| panic!("{part} after {at} in {chain}"));
+        at += found + part.len();
+    }
+    let lines: Vec<&str> = swift.lines().map(str::trim).collect();
+    let line = |part: &str| lines.iter().position(|l| l.starts_with(part)).unwrap_or_else(|| panic!("{part} in {swift}"));
+    let order = [".padding(5)", ".frame(width: 2", ".overlay(", ".clipShape(", ".shadow(", ".onTapGesture", ".accessibilityIdentifier(\"text\")", ".padding(1)"];
+    assert!(order.windows(2).all(|pair| line(pair[0]) < line(pair[1])), "{swift}");
+}
+
+/// Sides that differ, on Compose's and SwiftUI's own terms; a side of no length says nothing.
+#[test]
+fn margins_and_paddings_are_written_as_few_ways_as_they_can_be() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S {}
+        view {
+            Column {
+                Text("A", margin_x: 4, margin_y: 0, id: "x")
+                Text("B", margin_top: 1, margin_bottom: 2, margin_start: 3, margin_end: 4, id: "sides")
+                Text("C", padding_top: 8, id: "top")
+            }
+        }
+    });
+    assert!(kotlin.contains("Modifier.padding(horizontal = 4.dp).testTag(\"x\")"), "{kotlin}");
+    assert!(kotlin.contains("Modifier.padding(start = 3.dp, top = 1.dp, end = 4.dp, bottom = 2.dp).testTag(\"sides\")"), "{kotlin}");
+    assert!(kotlin.contains("Modifier.testTag(\"top\").padding(top = 8.dp)"), "{kotlin}");
+    assert!(swift.contains(".padding(.horizontal, 4)"), "{swift}");
+    assert!(swift.contains(".padding(EdgeInsets(top: 1, leading: 3, bottom: 2, trailing: 4))"), "{swift}");
+    assert!(swift.contains(".padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))"), "{swift}");
+}
+
+/// A number anywhere can be chosen by the state or computed by Rust.
+#[test]
+fn every_number_takes_a_choice_or_an_expression() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S { open: bool, ratio: f64 }
+        view {
+            Column(gap: if open { 2 } else { 4 }, radius: ratio * 8.0) {
+                Text("A", lines: if open { 1 } else { 3 }, tracking: ratio * 2.0)
+                Divider(thickness: if open { 2 } else { 1 })
+            }
+        }
+    });
+    assert!(kotlin.contains("Arrangement.spacedBy((if (store.open) 2.dp else 4.dp))"), "{kotlin}");
+    assert!(kotlin.contains("RoundedCornerShape(store.expr"), "{kotlin}");
+    assert!(kotlin.contains("maxLines = (if (store.open) 1 else 3)"), "{kotlin}");
+    assert!(swift.contains("VStack(alignment: .leading, spacing: (store.open ? 2 : 4))"), "{swift}");
+    assert!(swift.contains(".lineLimit((store.open ? 1 : 3))"), "{swift}");
+    assert!(swift.contains(".tracking(store.expr"), "{swift}");
+}
+
+/// A leaf with a fill reads its content color from it, as a Card's children do.
+#[test]
+fn a_leaf_on_its_own_fill_gets_the_fills_content_color() {
+    let dir = std::env::temp_dir().join(format!("twinui-leaf-fill-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("theme.toml"), "[colors]\nbrand = { light = \"#112233\", on = \"on_brand\" }\non_brand = \"#FFFFFF\"\ntext = \"#000000\"\n").unwrap();
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S {}
+            view { Column { Text("On the fill", background: brand) Icon("star.fill", background: brand, decorative: true) Text("Plain") } }
+        },
+        Some(&dir),
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(kotlin.matches("color = Tokens.onBrand,").count() + kotlin.matches("tint = Tokens.onBrand,").count(), 2, "{kotlin}");
+    assert!(kotlin.contains("color = Tokens.text,"), "{kotlin}");
 }

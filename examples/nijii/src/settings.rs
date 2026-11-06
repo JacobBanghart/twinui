@@ -120,7 +120,7 @@ twinui::screen! {
 
     component ThemeOption(symbol, name, tag, chosen, tap) {
         Card(action: tap, id: tag, background: if chosen { primary_light } else { clear }, border: if chosen { tint } else { border },
-             border_width: 2, padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+             border_width: 2, padding_x: 0, padding_y: lg, gap: 0, align: center) {
             Text(symbol, style: emoji_large)
             Spacer(size: xs)
             Text(name, style: option, color: if chosen { tint } else { text }, weight: if chosen { semibold } else { regular })
@@ -130,7 +130,7 @@ twinui::screen! {
     // Option without a symbol (the developer tools' languages).
     component LanguageOption(name, tag, chosen, tap) {
         Card(action: tap, id: tag, background: if chosen { primary_light } else { clear }, border: if chosen { tint } else { border },
-             border_width: 2, padding_x: 0, padding_y: lg, spacing: 0, align: center) {
+             border_width: 2, padding_x: 0, padding_y: lg, gap: 0, align: center) {
             Text(name, style: option, color: if chosen { tint } else { text }, weight: if chosen { semibold } else { regular })
         }
     }
@@ -149,10 +149,10 @@ twinui::screen! {
     view(on_enter: appeared) {
         Column(background: background) {
             ScreenHeader(heading: t("settings:screenTitle"), tag: "settings-title", back_tag: "settings-back")
-            Scroll(spacing: 0, padding: xl, background: background) {
+            Scroll(gap: 0, padding: xl, background: background) {
                 SettingsCard(symbol: "paintbrush.fill", symbol_color: text, heading: t("settings:sections.appearance.title"),
                              words: t("settings:sections.appearance.description")) {
-                    Row(spacing: md) {
+                    Row(gap: md) {
                         ThemeOption(symbol: "📱", name: t("settings:themeOptions.system"), tag: "settings-theme-system",
                                     chosen: theme == "system", tap: choose_system)
                         ThemeOption(symbol: "☀️", name: t("settings:themeOptions.light"), tag: "settings-theme-light",
@@ -165,7 +165,7 @@ twinui::screen! {
                 SettingsCard(symbol: "trash.fill", symbol_color: error, heading: t("settings:sections.deleteAccount.title"),
                              words: t("settings:sections.deleteAccount.description")) {
                     Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error, padding_x: 20, padding_y: 14, dimmed: deleting) {
-                        Row(spacing: sm, justify: center) {
+                        Row(gap: sm, justify: center) {
                             Icon("trash.fill", size: 18, color: on_primary, decorative: true)
                             Text(delete_words, style: body_bold, color: on_primary)
                         }
@@ -178,7 +178,7 @@ twinui::screen! {
                         SectionHeader(symbol: "globe", symbol_color: text, heading: t("settings:languageSection.title"))
                         Text(t("settings:languageSection.description"), color: text_secondary)
                         Spacer(size: lg)
-                        Row(spacing: md) {
+                        Row(gap: md) {
                             LanguageOption(name: "English", tag: "settings-language-en", chosen: language == "en", tap: choose_english)
                             LanguageOption(name: "Español", tag: "settings-language-es", chosen: language == "es", tap: choose_spanish)
                         }

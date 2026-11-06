@@ -81,9 +81,10 @@ struct PhotoScreen: View {
                         .foregroundStyle(Tokens.textDisabled)
                         .twinFont(Tokens.body)
                 }
-                    .padding(.horizontal, 0).padding(.vertical, 8)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                    .clipShape(RoundedRectangle(cornerRadius: 0))
                     .contentShape(RoundedRectangle(cornerRadius: 0))
                     .onTapGesture { store.model.skip() }
                     .accessibilityElement(children: .combine)
@@ -94,9 +95,10 @@ struct PhotoScreen: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .twinFont(Tokens.button)
                 }
-                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .opacity(store.exprNotPhotoIsEmptyAndNotSaving ? 1 : 0.5)
                     .allowsHitTesting(store.exprNotPhotoIsEmptyAndNotSaving)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
@@ -125,13 +127,13 @@ struct PhotoScreen: View {
                                 .foregroundStyle(Tokens.textSecondary)
                                 .twinFont(Tokens.body)
                         }
-                            .padding(0)
                             .frame(width: 200, height: 200)
                             .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.surfaceVariant))
                             .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
+                            .clipShape(RoundedRectangle(cornerRadius: 9999))
                     }
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 Color.clear.frame(height: 24)
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .center, spacing: 0) {
@@ -139,10 +141,11 @@ struct PhotoScreen: View {
                             .foregroundStyle(Tokens.primary)
                             .twinFont(Tokens.bodyBold)
                     }
-                        .padding(.horizontal, 0).padding(.vertical, 15)
+                        .padding(.vertical, 15)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .contentShape(RoundedRectangle(cornerRadius: 12))
                         .onTapGesture { store.model.take() }
                         .accessibilityElement(children: .combine)
@@ -153,10 +156,11 @@ struct PhotoScreen: View {
                             .foregroundStyle(Tokens.primary)
                             .twinFont(Tokens.bodyBold)
                     }
-                        .padding(.horizontal, 0).padding(.vertical, 15)
+                        .padding(.vertical, 15)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .contentShape(RoundedRectangle(cornerRadius: 12))
                         .onTapGesture { store.model.choose() }
                         .accessibilityElement(children: .combine)
@@ -170,7 +174,7 @@ struct PhotoScreen: View {
                     .italic()
                     .twinFont(Tokens.note)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
         )
     }
@@ -204,7 +208,7 @@ private struct PhotoOnboardingStep<DotsContent: View, FooterContent: View, Conte
                     Color.clear.frame(height: 8)
                     content
                 }
-                    .padding(.horizontal, 24).padding(.vertical, 0)
+                    .padding(.horizontal, 24)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
                 .background(Tokens.background)
@@ -231,9 +235,9 @@ private struct PhotoPart2: View {
                     .foregroundStyle(Tokens.tint)
                     .accessibilityLabel(translated("common:back"))
             }
-                .padding(0)
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .clipShape(RoundedRectangle(cornerRadius: 0))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.back() }
                 .accessibilityElement(children: .combine)
@@ -242,29 +246,29 @@ private struct PhotoPart2: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 8, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 24, height: 8)
+                    .frame(width: 24, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 8, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 8, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
             }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .center)
             Color.clear.frame(width: 44)
         }
     }
