@@ -121,10 +121,7 @@ struct WelcomeScreen: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.getStarted() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.getStarted() }
                     .accessibilityIdentifier("onboarding-get-started")
                 Text(translated("onboarding:welcome.privacy"))
                     .foregroundStyle(Tokens.textDisabled)
@@ -236,10 +233,7 @@ private struct WelcomePart2: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsLight ? Tokens.primaryLight : Tokens.optionBg)))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsLight ? Tokens.tint : Tokens.clear), lineWidth: 2))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseLight() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseLight() }
                 .accessibilityIdentifier("onboarding-welcome-theme-light")
             HStack(spacing: 8) {
                 Text("🌙")
@@ -254,10 +248,7 @@ private struct WelcomePart2: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsDark ? Tokens.primaryLight : Tokens.optionBg)))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsDark ? Tokens.tint : Tokens.clear), lineWidth: 2))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseDark() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseDark() }
                 .accessibilityIdentifier("onboarding-welcome-theme-dark")
             HStack(spacing: 8) {
                 Text("📱")
@@ -272,10 +263,7 @@ private struct WelcomePart2: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsSystem ? Tokens.primaryLight : Tokens.optionBg)))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsSystem ? Tokens.tint : Tokens.clear), lineWidth: 2))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseSystem() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseSystem() }
                 .accessibilityIdentifier("onboarding-welcome-theme-system")
         }
     }

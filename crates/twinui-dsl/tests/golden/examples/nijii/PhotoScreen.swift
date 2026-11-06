@@ -75,10 +75,7 @@ struct PhotoScreen: View {
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                         .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .onTapGesture { store.model.back() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: Rectangle()) { store.model.back() }
                     HStack(spacing: 8) {
                         ZStack(alignment: .center) {
                         }
@@ -113,10 +110,7 @@ struct PhotoScreen: View {
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.skip() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: Rectangle()) { store.model.skip() }
                     .accessibilityIdentifier("onboarding-photo-skip")
                 Text(store.continueWords)
                     .foregroundStyle(Tokens.onPrimary)
@@ -128,10 +122,7 @@ struct PhotoScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .opacity(store.exprNotPhotoIsEmptyAndNotSaving ? 1 : 0.5)
                     .allowsHitTesting(store.exprNotPhotoIsEmptyAndNotSaving)
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.keep() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.keep() }
                     .accessibilityIdentifier("onboarding-photo-continue")
             },
             content: {
@@ -171,10 +162,7 @@ struct PhotoScreen: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                        .onTapGesture { store.model.take() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.take() }
                         .accessibilityIdentifier("onboarding-photo-take")
                     Text(translated("onboarding:photo.chooseLibrary"))
                         .foregroundStyle(Tokens.primary)
@@ -185,10 +173,7 @@ struct PhotoScreen: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                        .onTapGesture { store.model.choose() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.choose() }
                         .accessibilityIdentifier("onboarding-photo-library")
                 }
                     .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))

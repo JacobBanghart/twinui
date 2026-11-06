@@ -305,10 +305,7 @@ struct ReadoutScreen: View {
                         .accessibilityLabel(translated("common:back"))
                 }
                     .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.back() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("readout-back")
                 HStack(spacing: 0) {
                     Text(translated("readout:screenTitle"))
@@ -357,10 +354,7 @@ private struct ReadoutPart1: View {
                     .accessibilityHidden(true)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { store.model.toggleScript() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: Rectangle()) { store.model.toggleScript() }
                 .accessibilityIdentifier("readout-script-toggle")
             if store.expanded {
                 Text(translated("readout:sections.script.hint"))
@@ -633,10 +627,7 @@ private struct ReadoutPart6: View {
                             .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                        .onTapGesture { store.model.callHotline() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: Rectangle()) { store.model.callHotline() }
                         .accessibilityIdentifier("readout-medicalert-hotline")
                 }
             }
@@ -686,47 +677,46 @@ private struct ReadoutPart8: View {
     var store: ReadoutStore
 
     var body: some View {
-        ReadoutSection3(
-            store: store,
-            symbol: "phone.fill",
-            heading: translated("readout:contacts.title"),
-            content: {
-                ForEach(Array(store.contacts.enumerated()), id: \.offset) { index, contact in
-                    Rectangle().fill(Tokens.border).frame(height: 1)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(contact.name)
-                                .foregroundStyle(Tokens.text)
-                                .twinFont(Tokens.bodyBold)
-                                .lineLimit(1)
-                            Text(contact.detail)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .twinFont(Tokens.caption)
-                                .lineLimit(1)
+        if !store.exprContactsIsEmpty {
+            ReadoutSection3(
+                store: store,
+                symbol: "phone.fill",
+                heading: translated("readout:contacts.title"),
+                content: {
+                    ForEach(Array(store.contacts.enumerated()), id: \.offset) { index, contact in
+                        Rectangle().fill(Tokens.border).frame(height: 1)
+                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(contact.name)
+                                    .foregroundStyle(Tokens.text)
+                                    .twinFont(Tokens.bodyBold)
+                                    .lineLimit(1)
+                                Text(contact.detail)
+                                    .foregroundStyle(Tokens.textSecondary)
+                                    .twinFont(Tokens.caption)
+                                    .lineLimit(1)
+                            }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            HStack(spacing: 4) {
+                                Image(systemName: "phone.fill")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(Tokens.onPrimary)
+                                    .accessibilityHidden(true)
+                                Text(contact.phone)
+                                    .foregroundStyle(Tokens.onPrimary)
+                                    .twinFont(Tokens.bodyBold)
+                            }
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                                .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.callContact(index: UInt32(index)) }
+                                .accessibilityIdentifier(contact.tag)
                         }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        HStack(spacing: 4) {
-                            Image(systemName: "phone.fill")
-                                .font(.system(size: 14))
-                                .foregroundStyle(Tokens.onPrimary)
-                                .accessibilityHidden(true)
-                            Text(contact.phone)
-                                .foregroundStyle(Tokens.onPrimary)
-                                .twinFont(Tokens.bodyBold)
-                        }
-                            .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .contentShape(RoundedRectangle(cornerRadius: 8))
-                            .onTapGesture { store.model.callContact(index: UInt32(index)) }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier(contact.tag)
                     }
                 }
-            }
-        )
+            )
+        }
     }
 }
 
@@ -759,10 +749,7 @@ private struct ReadoutPart9: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
-                .contentShape(RoundedRectangle(cornerRadius: 8))
-                .onTapGesture { store.model.copyScript() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.copyScript() }
                 .accessibilityIdentifier("readout-copy-script")
             HStack(spacing: 8) {
                 if store.copiedIsAll {
@@ -788,10 +775,7 @@ private struct ReadoutPart9: View {
                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
-                .contentShape(RoundedRectangle(cornerRadius: 8))
-                .onTapGesture { store.model.copyAll() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.copyAll() }
                 .accessibilityIdentifier("readout-copy-all")
         }
     }
@@ -813,10 +797,7 @@ private struct ReadoutPart10: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.error))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.call911() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.call911() }
                     .accessibilityIdentifier("readout-call-911")
                 ReadoutPart1(store: store)
                 ReadoutPart2(store: store)
@@ -913,9 +894,7 @@ private struct ReadoutPart10: View {
                 if store.exprNotDevicesIsEmptyOrSelfHasHotline {
                     ReadoutPart6(store: store)
                 }
-                if !store.exprContactsIsEmpty {
-                    ReadoutPart8(store: store)
-                }
+                ReadoutPart8(store: store)
                 ReadoutPart9(store: store)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translated("readout:silverAlert.title"))

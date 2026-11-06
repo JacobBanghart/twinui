@@ -706,17 +706,12 @@ fn dress(code: &mut Code, style: &Modifiers, frame: Frame) {
             code.line(format!(".allowsHitTesting({})", state(enabled)));
         }
         if let Some(on_tap) = &style.action {
-            // Tappable as a whole, and one element for VoiceOver.
-            code.line(format!(".contentShape({outline})"));
-            code.line(format!(".onTapGesture {{ {} }}", action(on_tap)));
-            match &style.label {
-                Some(label) => {
-                    code.line(".accessibilityElement(children: .ignore)");
-                    code.line(format!(".accessibilityLabel({})", words(label)));
-                }
-                None => code.line(".accessibilityElement(children: .combine)"),
+            // Tappable as a whole, with a pressed state (decision D9i); a Button is one element
+            // for VoiceOver, its label's words read as the button's.
+            code.line(format!(".twinTappable(in: {outline}) {{ {} }}", action(on_tap)));
+            if let Some(label) = &style.label {
+                code.line(format!(".accessibilityLabel({})", words(label)));
             }
-            code.line(".accessibilityAddTraits(.isButton)");
         } else if let Some(label) = &style.label {
             code.line(".accessibilityElement(children: .ignore)");
             code.line(format!(".accessibilityLabel({})", words(label)));
@@ -1076,9 +1071,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                         insets(code, "4".to_string(), "4".to_string());
                         if let Some(action) = on_select {
                             // The whole row; its own buttons (borderless) still get their taps.
-                            code.line(".contentShape(Rectangle())");
-                            code.line(format!(".onTapGesture {{ store.model.{}(index: UInt32({index})) }}", camel(&action.to_string())));
-                            code.line(".accessibilityAddTraits(.isButton)");
+                            code.line(format!(".twinTappable(in: Rectangle()) {{ store.model.{}(index: UInt32({index})) }}", camel(&action.to_string())));
                         }
                     });
                 });

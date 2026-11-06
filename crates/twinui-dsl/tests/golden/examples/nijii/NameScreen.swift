@@ -70,10 +70,7 @@ struct NameScreen: View {
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                         .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .onTapGesture { store.model.back() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: Rectangle()) { store.model.back() }
                     HStack(spacing: 8) {
                         ZStack(alignment: .center) {
                         }
@@ -112,10 +109,7 @@ struct NameScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .opacity(store.exprNotNameTrimIsEmpty ? 1 : 0.5)
                     .allowsHitTesting(store.exprNotNameTrimIsEmpty)
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.save() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.save() }
                     .accessibilityIdentifier("onboarding-name-continue")
             },
             content: {
