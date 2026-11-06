@@ -51,6 +51,10 @@ pub struct Pins {
 /// The app's pins from its twinui.toml `[http]` section: errors for anything Android or iOS would
 /// refuse or misread, and warnings (printed) for expiries that are missing or past.
 pub fn load(sections: &std::collections::BTreeMap<String, toml::Table>) -> Result<Vec<Pins>, String> {
+    // A misspelling would be an app that thinks it's pinned and isn't.
+    if let Some(key) = sections.get("http").and_then(|http| http.keys().find(|key| *key != "pins")) {
+        return Err(format!("twinui.toml: [http] has no `{key}`: certificate pins are `[[http.pins]]`, and there's nothing else in it"));
+    }
     let Some(value) = sections.get("http").and_then(|http| http.get("pins")) else { return Ok(Vec::new()) };
     let (pins, warnings) = check(value.clone(), today())?;
     for warning in warnings {
@@ -125,9 +129,9 @@ fn check(value: toml::Value, today: i64) -> Result<(Vec<Pins>, Vec<String>), Str
 pub const ANDROID_CONFIG: &str = "twinui_network_security";
 
 /// `res/xml/twinui_network_security.xml`: one `<domain-config>` per domain, then what the
-/// capabilities add (`extra`: twinui-http's for the platform verifier's revocation checks, whose
-/// library declared a config this one replaces). Everything else (cleartext, trust anchors) is
-/// inherited from the platform's defaults.
+/// capabilities add (`extra`: twinui-http's for the platform verifier's revocation checks, when
+/// that feature is on, whose library declared a config this one replaces). Everything else
+/// (cleartext, trust anchors) is inherited from the platform's defaults.
 pub fn android_config(pins: &[Pins], extra: &[(String, String)]) -> Result<String, String> {
     for (source, fragment) in extra {
         // Android refuses a config that names a domain twice.
@@ -260,6 +264,22 @@ mod tests {
     fn pins(toml: &str) -> Result<(Vec<Pins>, Vec<String>), String> {
         let table: toml::Table = toml::from_str(toml).unwrap();
         check(table["http"]["pins"].clone(), TODAY)
+    }
+
+    fn sections(toml: &str) -> std::collections::BTreeMap<String, toml::Table> {
+        let table: toml::Table = toml::from_str(toml).unwrap();
+        table.into_iter().map(|(name, value)| (name, value.as_table().unwrap().clone())).collect()
+    }
+
+    /// An app that thinks it's pinned and isn't is worse than one that knows it isn't.
+    #[test]
+    fn a_misspelled_http_key_is_an_error_not_zero_pins() {
+        let error = load(&sections(&format!("[[http.pin]]\ndomain = \"example.com\"\nca = [\"{A}\", \"{B}\"]\n"))).unwrap_err();
+        assert!(error.contains("`pin`") && error.contains("[[http.pins]]"), "{error}");
+        assert!(load(&sections("[http]\npinned = true\n")).unwrap_err().contains("`pinned`"));
+        assert_eq!(load(&sections("[notifications]\nongoing-reason = \"x\"\n")), Ok(Vec::new()));
+        let (right, _) = pins(&format!("[[http.pins]]\ndomain = \"example.com\"\nexpires = 2999-01-01\nca = [\"{A}\", \"{B}\"]\n")).unwrap();
+        assert_eq!(load(&sections(&format!("[[http.pins]]\ndomain = \"example.com\"\nexpires = 2999-01-01\nca = [\"{A}\", \"{B}\"]\n"))), Ok(right));
     }
 
     #[test]

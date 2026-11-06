@@ -26,7 +26,7 @@ pub enum PinScope {
 /// One domain's pins.
 #[derive(uniffi::Record, Clone, Debug, PartialEq)]
 pub struct PinSet {
-    /// A host name, lowercase ("api.example.com").
+    /// A host name, lowercase ("api.example.com"), or an address.
     pub domain: String,
     /// Its subdomains too ("eu.api.example.com").
     pub include_subdomains: bool,
@@ -90,10 +90,13 @@ pub fn install_http_pins(pins: Vec<PinSet>) {
     GENERATION.fetch_add(1, Ordering::SeqCst);
 }
 
-/// The pin set that applies to `host` now: the most specific domain that covers it, unless its
-/// pins have expired (then nothing is pinned, as on Android).
+/// The pin set that applies to `host` (a name, or an address, bracketed or not) now: the most
+/// specific domain that covers it, unless its pins have expired (then nothing is pinned, as on
+/// Android).
 pub(crate) fn for_host(host: &str) -> Option<PinSet> {
-    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    let host = host.trim_start_matches('[').trim_end_matches(']').trim_end_matches('.').to_ascii_lowercase();
+    // An address has more than one spelling, a name one.
+    let host = host.parse::<std::net::IpAddr>().map_or(host, |address| address.to_string());
     let pins = PINS.read().unwrap_or_else(PoisonError::into_inner);
     let best = pins.iter().filter(|set| set.covers(&host)).max_by_key(|set| set.domain.len())?;
     (!best.expired(today())).then(|| best.clone())

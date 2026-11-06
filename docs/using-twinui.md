@@ -70,6 +70,7 @@ root = "Counter"             # the screen! the app opens on
 # links = ["myapp"]          # URL schemes; each link reaches twinui::platform::on_link
 # min-sdk = 26               # Android's minimum API level (default 26: adaptive icons)
 # icon-background = "#FFFFFF"  # behind assets/icon.png (1024 px, opaque) on Android
+# backup = true              # let Android back the app's data up, and move it to a new phone (off by default)
 ```
 
 `src/lib.rs`:
@@ -174,12 +175,12 @@ twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = 
 
 | Crate | What | twinui.toml |
 |---|---|---|
-| `twinui-links` | open URLs, dial, texts (one or several people) | — |
-| `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open | `[notifications] ongoing-reason` (Android shows it to reviewers for the foreground service) |
+| `twinui-links` | open URLs, dial, texts (one or several people); each answers whether the phone took it | — |
+| `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open. For an alert that must be on time with the phone locked, keep the ongoing notification up until it's over: from Android 14 exact alarms start off | `[notifications] ongoing-reason` (Android shows it to reviewers for the foreground service) |
 | `twinui-contacts` | pick contacts from the phone's book | — |
 | `twinui-photos` | a photo from the camera or the library (and the `Photo` element shows it) | `[photos] camera-reason`, `library-reason` (iOS's permission prompts) |
 | `twinui-haptics` | warning, error and alarm haptics | — |
-| `twinui-http` | HTTP through the platform's client (or ureq + rustls with `rust`) | — |
+| `twinui-http` | HTTP through the platform's client (or ureq + rustls with `rust`) | `[[http.pins]]` |
 | `twinui-posthog` | PostHog analytics | — |
 
 A setting a capability needs that `twinui.toml` doesn't have is a build error naming the key.
