@@ -51,15 +51,27 @@ the app changes, and links the commit.
 | **Test IDs** (`id:` on an element: Android's resource-id through `testTagsAsResourceId`, iOS's `accessibilityIdentifier`) and accessibility (`label:`, `value:`, the roles each element reports) | an ID that moves to another node or stops showing in the tree; a label or role an element reported before that changes; UI tests (Maestro, Espresso, XCUITest) find elements through these | — |
 | **Capabilities** (each capability crate's Rust API, its `…Platform` foreign trait, which app tests implement as fakes, and its `[package.metadata.twinui]`) | removing or changing a function or type; a new trait method without a default (every fake must add it); a new permission or entitlement the app must declare or explain | a new function; a trait method with a default |
 | **The runtime's Rust API** (`twinui::navigation`, `twinui::task`, `Loadable`, `twinui::platform`, the canvas) | what [cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks) calls major (scripts/semver-check) | what it calls minor |
+| **The native runtime a capability builds on** (Android's `dev.twinui.runtime`: `TwinResult` and its `launch`; `TwinRuntime.application`, `TwinRuntime.activity`, `TwinRuntime.onIntent`) | removing or changing any of them; one that behaves differently for an adapter that uses it | a new member; a new optional parameter |
 | **The CLI** (`generate`, `build`, `run`, `doctor`, their `--flags`, the environment it reads: `TWINUI_KEYSTORE*`, `TWINUI_KEY_ALIAS*`, `TWINUI_ALLOW_MISMATCH`; where it writes: `target/twinui/<app>/<platform>`, the APK and AAB paths) | removing or renaming a command, flag or variable; another output location | a new command or optional flag |
 | **Native escape hatch** (`Native("Name", …)`: the Kotlin and Swift signature it calls, the app's `android/kotlin/` and `ios/` directories) | another signature for the same view | — |
 | **Minimum platforms** (Android `min-sdk`'s default 26, iOS deployment target 17.0, the Rust toolchain, UniFFI's minor version, which an app's own UniFFI core must match) | raising any of them; a UniFFI minor (0.32 → 0.33) | — |
 | **Target platforms** (targetSdk, compileSdk, AGP, Gradle, Kotlin, Compose BOM, AndroidX, JNA, the Swift language mode) | a change that needs the app to change (a new permission prompt, a manifest key) | a bump the app doesn't see, noted in the changelog's **Platforms** group (Google Play's targetSdk deadline lands every August 31: docs/upgrading.md) |
 
+The native runtime's row is what a capability needs from twinui to share the app's process: the
+application, the activity in front, the intents the app is opened with, and an activity result
+that survives the activity. A capability outside this repository compiles its adapter against
+these, so they're a contract, whatever they look like from inside a release that moves as one
+(`crates/twinui/tests/native_runtime.rs` fails when an adapter here uses something else). The rest
+of `dev.twinui.runtime` is public to Kotlin only because the generated screens are in another
+module: it's what generated code calls, and changes with it. iOS has no such row: no adapter uses
+a runtime type, and it shares the app's Swift module, so one can see them all without any being
+promised.
+
 Not public, and free to change in any release: the generated Kotlin and Swift text itself
 (formatting, private names, how a body is split), as long as nothing above changes; files under
-`target/twinui/`; twinui-dsl's Rust API (only the macro and the CLI call it, and they're the same
-release); anything under `examples/`, `scripts/` and `docs/spikes/`. Changes to generated code
+`target/twinui/`; the rest of the Kotlin and Swift runtime; twinui-dsl's Rust API (only the macro
+and the CLI call it, and they're the same release); anything under `examples/`, `scripts/` and
+`docs/spikes/`. Changes to generated code
 still go in the changelog's **Generated code** group, because the goldens
 (`crates/twinui-dsl/tests/golden/examples/`) show an app what it gets.
 
