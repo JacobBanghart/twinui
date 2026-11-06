@@ -63,9 +63,12 @@ it here first.
 - **Text follows the user's text size**, on both platforms; a style may cap it (`max_scale`),
   for display text that has to fit, never turn it off: `max_scale` is more than 1. (D11a, D11i)
 - **The app holds only Rust, unless it opts in.** `Native("Name", …)` is the one sanctioned exit:
-  the app writes that piece once per platform in its own `android/` and `ios/`, and its state
-  stays in Rust. A screen says so where it's used, nothing else adds Kotlin or Swift to an app, and
-  a Native that's missing on a platform is an error. (C2)
+  the app writes that piece once per platform in its own `android/kotlin/` and `ios/`, and its
+  state stays in Rust. A screen says so where it's used, and nothing but a `Native` reaches what's
+  there: the entry points and the manifest are generated, so a file a view doesn't lead to is
+  never run. Those directories are that piece's code, so a helper beside a view ships with it. A
+  Native that's missing on a platform is an error. A capability brings its own Kotlin and Swift,
+  which the app asks for by depending on it (docs/versioning.md). (C2)
 - **A view holds one expression.** Any single Rust expression goes in a view, compiled into a
   hidden method so rustc checks it; a closure, block or statement is an error that says to move it
   into a `fn`, `t()` arguments included, and inside a macro's arguments too (a `matches!` guard, a
