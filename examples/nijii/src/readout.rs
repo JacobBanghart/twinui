@@ -229,76 +229,63 @@ twinui::screen! {
     }
 
     component InfoLine(heading, value) {
-        Column {
-            Divider(look: rule)
-            Spacer(size: sm)
-            Text(heading, style: info_label, color: text_secondary, upper: true)
-            Spacer(size: 2)
+        Column(padding_bottom: sm) {
+            Divider(look: rule, margin_bottom: sm)
+            Text(heading, style: info_label, color: text_secondary, upper: true, margin_bottom: xxs)
             Text(value, style: modal_text, color: text, lines: 4)
-            Spacer(size: sm)
         }
     }
 
     component Warn(words, symbol_size) {
-        Card(look: warning_note) {
-            Row(gap: sm) {
-                Icon("exclamationmark.triangle.fill", size: symbol_size, color: warning, decorative: true)
-                Text(words, style: field, color: warning_text)
-            }
+        Row(look: [card, warning_note], gap: sm) {
+            Icon("exclamationmark.triangle.fill", size: symbol_size, color: warning, decorative: true)
+            Text(words, style: field, color: warning_text)
         }
     }
 
     view(on_enter: appeared, every_second: tick) {
         Column(background: background) {
             ScreenHeader(heading: t("readout:screenTitle"), tag: "readout-title", back_tag: "readout-back")
-            Scroll(gap: md, padding: lg, background: background) {
-                Card(action: call_911, id: "readout-call-911", background: error, shadow: 2,
-                     padding_x: 0, padding_y: lg, align: center) {
-                    Text(t("readout:callButton"), style: body_large, weight: bold, color: on_primary)
-                }
+            Scroll(gap: md, padding: lg, background: background, padding_bottom: 28) {
+                Text(t("readout:callButton"), look: card, style: body_large, weight: bold, color: on_primary,
+                     action: call_911, id: "readout-call-911", background: error, shadow: 2, padding_x: 0,
+                     padding_y: lg, align: center)
                 Card(border_width: 0.5, padding: lg, gap: xs) {
-                    Card(action: toggle_script, id: "readout-script-toggle", background: clear, radius: 0,
-                         padding: 0) {
-                        Row(gap: 0) {
-                            SectionTitle(symbol: "phone.connection.fill", heading: t("readout:sections.script.label"),
-                                                 tint_color: success)
-                            Icon(if expanded { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
-                        }
+                    Row(gap: 0, action: toggle_script, id: "readout-script-toggle", fill: true) {
+                        SectionTitle(symbol: "phone.connection.fill", heading: t("readout:sections.script.label"),
+                                             tint_color: success)
+                        Icon(if expanded { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
                     }
                     if expanded {
                         Text(t("readout:sections.script.hint"), style: caption, color: text_secondary)
                         Text(script, style: modal_text, color: text, id: "readout-script-text")
                         if has_missing {
-                            Spacer(size: sm)
-                            Text(missing, style: caption, color: warning, id: "readout-script-missing")
+                            Text(missing, style: caption, color: warning, id: "readout-script-missing", margin_top: md)
                         }
                     } else {
                         Text(t("readout:sections.script.collapsed"), style: caption, color: text_secondary)
                     }
                 }
                 // Who they are.
-                Card(border_width: 0.5, padding: lg, gap: xs) {
-                    Row(gap: md) {
-                        if !self.photo().is_empty() {
-                            Card(frame: 80, radius: radius_md, background: clear, padding: 0) {
-                                Photo(photo, size: 80, id: "readout-photo", decorative: true)
-                            }
+                Row(look: card, gap: md, border_width: 0.5, padding: lg) {
+                    if !self.photo().is_empty() {
+                        Column(frame: 80, radius: radius_md) {
+                            Photo(photo, size: 80, id: "readout-photo", decorative: true)
                         }
-                        if self.photo().is_empty() {
-                            Card(frame: 80, radius: radius_md, background: primary_light, padding: 0) {
-                                Icon("person.fill", size: 36, color: primary, decorative: true)
-                            }
+                    }
+                    if self.photo().is_empty() {
+                        Icon("person.fill", size: 36, color: primary, decorative: true, frame: 80, radius: radius_md,
+                             background: primary_light)
+                    }
+                    Column(gap: xs, fill: true) {
+                        Text(name, style: headline, color: text, lines: 1)
+                        if has_nickname {
+                            Text(goes_by, italic: true, color: text_secondary, lines: 1)
                         }
-                        Column(gap: xs, fill: true) {
-                            Text(name, style: headline, color: text, lines: 1)
-                            if has_nickname {
-                                Text(goes_by, italic: true, color: text_secondary, lines: 1)
-                            }
-                            if has_dob {
-                                Row(gap: xs) {
-                                    Icon("calendar", size: 12, color: text_secondary, decorative: true)
-                                    Text(dob, style: caption, color: text_secondary)
-                                }
+                        if has_dob {
+                            Row(gap: xs) {
+                                Icon("calendar", size: 12, color: text_secondary, decorative: true)
+                                Text(dob, style: caption, color: text_secondary)
                             }
                         }
                     }
@@ -322,8 +309,7 @@ twinui::screen! {
                             }
                         }
                         if needs_vehicle {
-                            Spacer(size: sm)
-                            Warn(words: vehicle_note, symbol_size: 14)
+                            Warn(words: vehicle_note, symbol_size: 14, margin_top: md)
                         }
                         for row in marks {
                             InfoLine(heading: row.label, value: row.value)
@@ -351,8 +337,7 @@ twinui::screen! {
                             InfoLine(heading: row.label, value: row.value)
                         }
                         if has_hotline {
-                            Card(action: call_hotline, id: "readout-medicalert-hotline", background: clear,
-                                 radius: 0, padding: 0) {
+                            Column(action: call_hotline, id: "readout-medicalert-hotline", fill: true) {
                                 InfoLine(heading: t("readout:sections.devices.medicAlertHotline"), value: hotline)
                             }
                         }
@@ -361,45 +346,40 @@ twinui::screen! {
                 if !contacts.is_empty() {
                     Section(symbol: "phone.fill", heading: t("readout:contacts.title"), tint_color: success) {
                         for contact, index in contacts {
-                            Divider(color: border)
-                            Spacer(size: sm)
+                            Divider(color: border, margin_bottom: md)
                             Row(gap: md) {
                                 Column(gap: 2, fill: true) {
                                     Text(contact.name, style: body_bold, color: text, lines: 1)
                                     Text(contact.detail, style: caption, color: text_secondary, lines: 1)
                                 }
-                                Card(action: call_contact(index), id: contact.tag, radius: radius_md, background: success, padding_x: md, padding_y: sm, fill: false) {
-                                    Row(gap: xs) {
-                                        Icon("phone.fill", size: 14, color: on_primary, decorative: true)
-                                        Text(contact.phone, style: body_bold, color: on_primary)
-                                    }
+                                Row(gap: xs, action: call_contact(index), id: contact.tag, radius: radius_md,
+                                    background: success, padding_x: md, padding_y: sm) {
+                                    Icon("phone.fill", size: 14, color: on_primary, decorative: true)
+                                    Text(contact.phone, style: body_bold, color: on_primary)
                                 }
                             }
                         }
                     }
                 }
                 Column(gap: sm) {
-                    Card(action: copy_script, id: "readout-copy-script", radius: radius_md, background: primary,
-                         padding_x: 0, padding_y: md) {
-                        Row(gap: sm, justify: center) {
-                            if copied == "script" {
-                                Icon("checkmark.circle.fill", size: 18, color: on_primary, decorative: true)
-                                Text(t("readout:copiedScriptButton"), color: on_primary)
-                            } else {
-                                Icon("doc.on.clipboard.fill", size: 18, color: on_primary, decorative: true)
-                                Text(t("readout:copyScriptButton"), color: on_primary)
-                            }
+                    Row(gap: sm, justify: center, action: copy_script, id: "readout-copy-script", radius: radius_md,
+                        background: primary, padding_y: md) {
+                        if copied == "script" {
+                            Icon("checkmark.circle.fill", size: 18, color: on_primary, decorative: true)
+                            Text(t("readout:copiedScriptButton"), color: on_primary)
+                        } else {
+                            Icon("doc.on.clipboard.fill", size: 18, color: on_primary, decorative: true)
+                            Text(t("readout:copyScriptButton"), color: on_primary)
                         }
                     }
-                    Card(action: copy_all, id: "readout-copy-all", radius: radius_md, padding_x: 0, padding_y: md) {
-                        Row(gap: sm, justify: center) {
-                            if copied == "all" {
-                                Icon("checkmark.circle.fill", size: 18, color: success, decorative: true)
-                                Text(t("readout:copiedFullButton"), color: text)
-                            } else {
-                                Icon("square.and.arrow.up", size: 18, color: text, decorative: true)
-                                Text(t("readout:copyFullButton"), color: text)
-                            }
+                    Row(look: card, gap: sm, justify: center, action: copy_all, id: "readout-copy-all",
+                        radius: radius_md, padding_x: 0, padding_y: md) {
+                        if copied == "all" {
+                            Icon("checkmark.circle.fill", size: 18, color: success, decorative: true)
+                            Text(t("readout:copiedFullButton"), color: text)
+                        } else {
+                            Icon("square.and.arrow.up", size: 18, color: text, decorative: true)
+                            Text(t("readout:copyFullButton"), color: text)
                         }
                     }
                 }
@@ -407,7 +387,6 @@ twinui::screen! {
                     Text(t("readout:silverAlert.title"), style: body_bold, color: silver_title)
                     Text(t("readout:silverAlert.body"), style: modal_text, color: silver_text)
                 }
-                Spacer(size: md)
             }
         }
     }

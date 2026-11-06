@@ -173,47 +173,58 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
         modifier = modifier,
         heading = translated("onboarding:photo.title"),
         dots = {
-            Column(
-                modifier = Modifier,
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            Row(
+                modifier = Modifier.padding(bottom = 32.dp).padding(end = 44.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                PhotoPart2(store)
-                Spacer(Modifier.height(32.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = translated("common:back"),
+                    tint = Tokens.tint,
+                    modifier = Modifier.size(44.dp).clickable(role = Role.Button) { store.model.back() }.wrapContentSize().size(20.dp),
+                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary), contentAlignment = Alignment.Center) {
+                    }
+                    Box(modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary), contentAlignment = Alignment.Center) {
+                    }
+                    Box(modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border), contentAlignment = Alignment.Center) {
+                    }
+                    Box(modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border), contentAlignment = Alignment.Center) {
+                    }
+                }
             }
         },
         footer = {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("onboarding:photo.skip"),
-                    style = Tokens.body,
-                    color = Tokens.textDisabled,
-                )
-            }
-            Column(
+            Text(
+                text = translated("onboarding:photo.skip"),
+                style = Tokens.body,
+                color = Tokens.textDisabled,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-skip").clickable(role = Role.Button) { store.model.skip() }.padding(vertical = 8.dp),
+            )
+            Text(
+                text = store.continueWords,
+                style = Tokens.button,
+                color = Tokens.onPrimary,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-continue").alpha(if (store.exprNotPhotoIsEmptyAndNotSaving) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(enabled = store.exprNotPhotoIsEmptyAndNotSaving, role = Role.Button) { store.model.keep() }.padding(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = store.continueWords,
-                    style = Tokens.button,
-                    color = Tokens.onPrimary,
-                )
-            }
+            )
         },
         content = {
             Text(
                 text = translated("onboarding:photo.subtitle"),
                 style = Tokens.body,
                 color = Tokens.textSecondary,
+                modifier = Modifier.padding(bottom = 24.dp),
             )
-            Spacer(Modifier.height(24.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -227,7 +238,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                 if (store.exprPhotoIsEmpty) {
                     Column(
                         modifier = Modifier.size(200.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.surfaceVariant).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))),
-                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -235,7 +246,6 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                             style = Tokens.iconLarge,
                             color = Tokens.text,
                         )
-                        Spacer(Modifier.height(8.dp))
                         Text(
                             text = translated("onboarding:photo.noPhoto"),
                             style = Tokens.body,
@@ -244,35 +254,25 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
             Column(
-                modifier = Modifier,
+                modifier = Modifier.padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(
+                Text(
+                    text = translated("onboarding:photo.takePhoto"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.primary,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-take").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.take() }.padding(vertical = 15.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = translated("onboarding:photo.takePhoto"),
-                        style = Tokens.bodyBold,
-                        color = Tokens.primary,
-                    )
-                }
-                Column(
+                )
+                Text(
+                    text = translated("onboarding:photo.chooseLibrary"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.primary,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-library").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.choose() }.padding(vertical = 15.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = translated("onboarding:photo.chooseLibrary"),
-                        style = Tokens.bodyBold,
-                        color = Tokens.primary,
-                    )
-                }
+                )
             }
-            Spacer(Modifier.height(24.dp))
             Text(
                 text = translated("onboarding:photo.tip"),
                 style = Tokens.note,
@@ -301,17 +301,16 @@ private fun PhotoOnboardingStep(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 20.dp, end = 24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Spacer(Modifier.height(20.dp))
             dots()
             Text(
                 text = heading,
                 style = Tokens.title,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-            Spacer(Modifier.height(8.dp))
             content()
         }
         Column(
@@ -320,60 +319,5 @@ private fun PhotoOnboardingStep(
         ) {
             footer()
         }
-    }
-}
-
-/** PhotoScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.PhotoPart2(store: PhotoStore) {
-    Row(
-        modifier = Modifier,
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
-            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = translated("common:back"),
-                tint = Tokens.tint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-            Column(
-                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-            Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-            Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-        }
-        Spacer(Modifier.width(44.dp))
     }
 }

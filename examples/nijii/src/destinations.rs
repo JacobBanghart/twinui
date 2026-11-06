@@ -299,30 +299,25 @@ twinui::screen! {
     }
 
     component Field(heading, value, hint, tag) {
-        Column {
-            Text(heading, style: body_bold, color: text)
-            Spacer(size: xs)
+        Column(padding_bottom: md) {
+            Text(heading, style: body_bold, color: text, margin_bottom: xs)
             TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
                       height: 44, capitalize: sentences)
-            Spacer(size: md)
         }
     }
 
     component Area(heading, value, hint, tag) {
-        Column {
-            Text(heading, style: body_bold, color: text)
-            Spacer(size: xs)
+        Column(padding_bottom: md) {
+            Text(heading, style: body_bold, color: text, margin_bottom: xs)
             TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
                       lines: 4, capitalize: sentences)
-            Spacer(size: md)
         }
     }
 
     component RiskChoice(words, tag, chosen, tap, tone) {
-        Card(action: tap, id: tag, radius: radius_md, background: if chosen { tone } else { clear }, border: tone, border_width: 2,
-             padding_x: 0, padding_y: md, gap: 0, align: center) {
-            Text(words, weight: semibold, color: if chosen { on_primary } else { tone })
-        }
+        Text(words, look: card, weight: semibold, color: if chosen { on_primary } else { tone }, action: tap, id: tag,
+             radius: radius_md, background: if chosen { tone } else { clear }, border: tone, border_width: 2,
+             padding_x: 0, padding_y: md, align: center)
     }
 
     component Detail(symbol, heading, value) {
@@ -338,47 +333,38 @@ twinui::screen! {
             if show_form {
                 SaveHeader(heading: heading, tag: "destinations-title", back_tag: "destinations-back", save_words: save_words,
                            save_tag: "destinations-save", save: save)
-                Scroll(gap: 0, padding: lg, background: background) {
-                    Text(form_title, style: headline, color: text)
-                    Spacer(size: sm)
-                    Text(t("destinations:form.hint"), color: text_secondary)
-                    Spacer(size: xl)
+                Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
+                    Text(form_title, style: headline, color: text, margin_bottom: sm)
+                    Text(t("destinations:form.hint"), color: text_secondary, margin_bottom: xl)
                     Field(heading: t("destinations:form.nameLabel"), value: form.name, hint: t("destinations:form.namePlaceholder"),
                           tag: "destinations-form-name")
-                    Text(t("destinations:form.categoryLabel"), style: body_bold, color: text)
-                    Spacer(size: xs)
+                    Text(t("destinations:form.categoryLabel"), style: body_bold, color: text, margin_bottom: xs)
                     Flow(gap: sm) {
                         for category, index in categories {
                             // Chosen: filled (water in the warning color); otherwise outlined.
-                            Card(action: choose_category(index), id: category.tag, radius: radius_md,
-                                 background: if !category.chosen { input_background } else if category.water { warning } else { accent },
-                                 border: if !category.chosen { input_border } else if category.water { warning } else { accent },
-                                 padding_x: md, padding_y: sm, fill: false) {
-                                Row(gap: 6) {
-                                    Icon(category.icon, size: 14, color: if category.chosen { on_primary } else { icon }, decorative: true)
-                                    Text(category.words, style: caption, weight: medium, color: if category.chosen { on_primary } else { text })
-                                }
+                            Row(gap: 6, action: choose_category(index), id: category.tag, radius: radius_md,
+                                background: if !category.chosen { input_background } else if category.water { warning } else { accent },
+                                border: if !category.chosen { input_border } else if category.water { warning } else { accent },
+                                padding_x: md, padding_y: sm) {
+                                Icon(category.icon, size: 14, color: if category.chosen { on_primary } else { icon }, decorative: true)
+                                Text(category.words, style: caption, weight: medium, color: if category.chosen { on_primary } else { text })
                             }
                         }
                     }
                     if form.category == "water" {
-                        Spacer(size: sm)
-                        Card(look: warning_banner) {
-                            Row(gap: sm) {
-                                Icon("exclamationmark.triangle.fill", size: 16, color: warning, decorative: true)
-                                Text(t("destinations:waterWarning"), style: caption, color: warning)
-                            }
+                        Row(look: [card, warning_banner], gap: sm, margin_top: sm) {
+                            Icon("exclamationmark.triangle.fill", size: 16, color: warning, decorative: true)
+                            Text(t("destinations:waterWarning"), style: caption, color: warning)
                         }
                     }
                     if form.category == "other" {
-                        Spacer(size: sm)
                         Field(heading: t("destinations:form.otherCategoryLabel"), value: form.other_label,
-                              hint: t("destinations:form.otherCategoryPlaceholder"), tag: "destinations-form-other-category")
+                              hint: t("destinations:form.otherCategoryPlaceholder"),
+                              tag: "destinations-form-other-category", margin_top: sm)
                     }
-                    Spacer(size: lg)
-                    Text(t("destinations:form.riskLabel"), style: body_bold, color: text)
-                    Spacer(size: xs)
-                    Row(gap: md) {
+                    Text(t("destinations:form.riskLabel"), style: body_bold, color: text, margin_top: lg,
+                         margin_bottom: xs)
+                    Row(gap: md, margin_bottom: lg) {
                         RiskChoice(words: t("destinations:riskLevels.high"), tag: "destinations-form-risk-high",
                                    chosen: form.risk == "high", tap: set(form.risk, "high"), tone: error)
                         RiskChoice(words: t("destinations:riskLevels.medium"), tag: "destinations-form-risk-medium",
@@ -386,7 +372,6 @@ twinui::screen! {
                         RiskChoice(words: t("destinations:riskLevels.low"), tag: "destinations-form-risk-low",
                                    chosen: form.risk == "low", tap: set(form.risk, "low"), tone: success)
                     }
-                    Spacer(size: lg)
                     Area(heading: t("destinations:form.addressLabel"), value: form.address, hint: t("destinations:form.addressPlaceholder"),
                          tag: "destinations-form-address")
                     Field(heading: t("destinations:form.distanceLabel"), value: form.distance,
@@ -398,108 +383,85 @@ twinui::screen! {
                     if editing.is_some() {
                         DeleteButton(words: t("destinations:deleteModal.title"), tag: "destinations-form-delete", tap: delete)
                     }
-                    Spacer(size: 40)
                 }
             } else {
                 ScreenHeader(heading: heading, tag: "destinations-title", back_tag: "destinations-back")
-                Scroll(gap: 0, padding: lg, background: background) {
-                    Card(background: primary_light, padding: md) {
-                        Row(gap: md) {
-                            Icon("info.circle.fill", size: 18, color: accent, decorative: true)
-                            Text(t("destinations:searchTip"), style: caption, color: text)
-                        }
+                Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
+                    Row(look: card, gap: md, background: primary_light, padding: md, margin_bottom: lg) {
+                        Icon("info.circle.fill", size: 18, color: accent, decorative: true)
+                        Text(t("destinations:searchTip"), style: caption, color: text)
                     }
-                    Spacer(size: lg)
                     if places.is_empty() {
                         Column(gap: md, padding: xxl, align: center, fill: true) {
-                            Card(frame: 88, radius: round, background: primary_light, padding: 0) {
-                                Icon("mappin.and.ellipse", size: 40, color: primary, decorative: true)
-                            }
+                            Icon("mappin.and.ellipse", size: 40, color: primary, decorative: true, frame: 88,
+                                 radius: round, background: primary_light)
                             Text(t("destinations:noDestinations.title"), style: title, color: text, align: center)
                             Text(empty_body, color: text_secondary, align: center)
-                            Card(action: add, id: "destinations-empty-add", background: primary,
-                                 padding_x: lg, padding_y: md, fill: false) {
-                                Row(gap: sm) {
-                                    Icon("plus", size: 18, color: on_primary, decorative: true)
-                                    Text(t("destinations:noDestinations.button"), style: body_bold, color: on_primary)
-                                }
+                            Row(look: card, gap: sm, action: add, id: "destinations-empty-add", background: primary,
+                                padding_x: lg, padding_y: md, fill: false) {
+                                Icon("plus", size: 18, color: on_primary, decorative: true)
+                                Text(t("destinations:noDestinations.button"), style: body_bold, color: on_primary)
                             }
                         }
                     } else {
-                        Text(t("common:nLocations", count: places.len()), color: text_secondary)
-                        Spacer(size: xxs)
-                        Text(t("destinations:reorderHint"), style: caption, color: text_secondary)
-                        Spacer(size: md)
+                        Text(t("common:nLocations", count: places.len()), color: text_secondary, margin_bottom: xxs)
+                        Text(t("destinations:reorderHint"), style: caption, color: text_secondary, margin_bottom: md)
                         for place, index in places, reorder: move_place {
-                            Card(action: view(index), id: format!("destinations-item-{index}"), padding: lg, gap: sm) {
+                            Card(action: view(index), id: format!("destinations-item-{index}"), padding: lg, gap: sm,
+                                 margin_bottom: md) {
                                 Row(gap: sm) {
-                                    Card(look: category_tile) {
-                                        Icon(place.icon, size: 16, color: accent, decorative: true)
-                                    }
+                                    Icon(place.icon, look: [card, category_tile], size: 16, color: accent,
+                                         decorative: true)
                                     Text(place.name, style: body_large, weight: semibold, color: text, lines: 1, id: format!("destinations-item-{index}-name"), fill: true)
-                                    Card(action: edit(index), id: format!("destinations-item-{index}-edit"), frame: 40, radius: radius_md, background: clear, padding: 0) {
-                                        Icon("pencil", size: 18, color: accent, label: t("common:edit"))
-                                    }
+                                    Icon("pencil", size: 18, color: accent, label: t("common:edit"),
+                                         action: edit(index), id: format!("destinations-item-{index}-edit"), frame: 40,
+                                         radius: radius_md)
                                 }
                                 Row(gap: xs) {
                                     if place.high {
-                                        Card(look: risk_high, padding_x: sm,
-                                             padding_y: xxs, fill: false) {
-                                            Text(place.risk, style: small, weight: semibold, color: error)
-                                        }
+                                        Text(place.risk, look: [card, risk_high], style: small, weight: semibold,
+                                             color: error, padding_x: sm, padding_y: xxs, fill: false)
                                     }
                                     if place.medium {
-                                        Card(look: risk_medium, padding_x: sm,
-                                             padding_y: xxs, fill: false) {
-                                            Text(place.risk, style: small, weight: semibold, color: warning)
-                                        }
+                                        Text(place.risk, look: [card, risk_medium], style: small, weight: semibold,
+                                             color: warning, padding_x: sm, padding_y: xxs, fill: false)
                                     }
                                     if place.low {
-                                        Card(look: risk_low, padding_x: sm,
-                                             padding_y: xxs, fill: false) {
-                                            Text(place.risk, style: small, weight: semibold, color: success)
-                                        }
+                                        Text(place.risk, look: [card, risk_low], style: small, weight: semibold,
+                                             color: success, padding_x: sm, padding_y: xxs, fill: false)
                                     }
-                                    Card(radius: radius_sm, background: surface_variant, border: border, padding_x: sm, padding_y: xxs, fill: false) {
-                                        Text(place.category, style: small, weight: medium, color: text_secondary)
-                                    }
+                                    Text(place.category, style: small, weight: medium, color: text_secondary,
+                                         radius: radius_sm, background: surface_variant, border: border, padding_x: sm,
+                                         padding_y: xxs)
                                 }
                                 if !place.address.is_empty() {
-                                    Card(action: maps(index), id: format!("destinations-item-{index}-maps"), background: clear, radius: 0,
-                                         padding: 0) {
-                                        Row(gap: sm) {
-                                            Icon("location", size: 14, color: accent, decorative: true)
-                                            Text(place.address, look: address)
-                                        }
+                                    Row(gap: sm, action: maps(index), id: format!("destinations-item-{index}-maps"),
+                                        fill: true) {
+                                        Icon("location", size: 14, color: accent, decorative: true)
+                                        Text(place.address, look: address)
                                     }
                                 }
                             }
-                            Spacer(size: md)
                         }
-                        Card(action: add, id: "destinations-add", background: primary, padding: lg) {
-                            Row(gap: sm, justify: center) {
-                                Icon("plus", size: 20, color: on_primary, decorative: true)
-                                Text(t("destinations:addDestination"), style: body_bold, color: on_primary)
-                            }
+                        Row(look: card, gap: sm, justify: center, action: add, id: "destinations-add",
+                            background: primary, padding: lg) {
+                            Icon("plus", size: 20, color: on_primary, decorative: true)
+                            Text(t("destinations:addDestination"), style: body_bold, color: on_primary)
                         }
                     }
-                    Spacer(size: 40)
                 }
             }
             Modal(shown: viewing.is_some(), on_dismiss: close_detail) {
                 Card(radius: radius_xl, padding: lg, gap: md) {
                     Row(gap: md) {
-                        Card(look: category_tile) {
-                            Icon(detail_icon, size: 18, color: accent, decorative: true)
-                        }
+                        Icon(detail_icon, look: [card, category_tile], size: 18, color: accent, decorative: true)
                         Column(gap: xs, fill: true) {
                             Text(detail_name, style: headline, color: text)
                             Text(detail_category, style: small, weight: medium, color: text_secondary)
                         }
                     }
                     if has_detail_address {
-                        Card(action: maps_viewed, id: "destinations-detail-maps", background: clear, radius: 0,
-                             padding: 0) {
+                        Column(action: maps_viewed, id: "destinations-detail-maps", fill: true) {
                             Detail(symbol: "location", heading: t("destinations:detail.address"), value: detail_address)
                         }
                     }
@@ -513,16 +475,13 @@ twinui::screen! {
                         Detail(symbol: "note.text", heading: t("destinations:detail.notes"), value: detail_notes)
                     }
                     Row(gap: md) {
-                        Card(action: close_detail, id: "destinations-detail-close", radius: radius_md,
-                             background: clear, border: border, padding_x: 0, padding_y: 10, align: center) {
-                            Text(t("common:close"), style: body_bold, color: text_secondary)
-                        }
-                        Card(action: edit_viewed, id: "destinations-detail-edit", radius: radius_md, background: tint,
-                             padding_x: 0, padding_y: 10) {
-                            Row(gap: xs, justify: center) {
-                                Icon("pencil", size: 14, color: on_primary, decorative: true)
-                                Text(t("common:edit"), style: body_bold, color: on_primary)
-                            }
+                        Text(t("common:close"), look: card, style: body_bold, color: text_secondary,
+                             action: close_detail, id: "destinations-detail-close", radius: radius_md,
+                             background: clear, border: border, padding_x: 0, padding_y: 10, align: center)
+                        Row(gap: xs, justify: center, action: edit_viewed, id: "destinations-detail-edit",
+                            radius: radius_md, background: tint, padding_y: 10) {
+                            Icon("pencil", size: 14, color: on_primary, decorative: true)
+                            Text(t("common:edit"), style: body_bold, color: on_primary)
                         }
                     }
                 }

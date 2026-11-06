@@ -263,23 +263,19 @@ twinui::screen! {
     }
 
     component HandChoice(words, tag, chosen, tap) {
-        Card(action: tap, id: tag, radius: radius_md, background: if chosen { tint } else { clear }, border: if chosen { tint } else { border },
-             padding_x: 0, padding_y: sm, gap: 0, align: center) {
-            Text(words, weight: medium, color: if chosen { on_primary } else { text })
-        }
+        Text(words, look: card, weight: medium, color: if chosen { on_primary } else { text }, action: tap, id: tag,
+             radius: radius_md, background: if chosen { tint } else { clear },
+             border: if chosen { tint } else { border }, padding_x: 0, padding_y: sm, align: center)
     }
 
     // A collapsible section (nijii's Section): its header toggles it; open, its fields lg inside.
     component Section(symbol, heading, tag, tap, open) {
         Card(padding: 0) {
-            Card(action: tap, id: tag, background: clear, radius: 0, padding: lg) {
-                Row(gap: md) {
-                    Card(frame: 36, radius: round, background: primary_light, padding: 0) {
-                        Icon(symbol, size: 16, color: primary, decorative: true)
-                    }
-                    Text(heading, style: body_bold, color: text, fill: true)
-                    Icon(if open { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
-                }
+            Row(gap: md, action: tap, id: tag, padding: lg, fill: true) {
+                Icon(symbol, size: 16, color: primary, decorative: true, frame: 36, radius: round,
+                     background: primary_light)
+                Text(heading, style: body_bold, color: text, fill: true)
+                Icon(if open { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
             }
             if open {
                 Column(padding: lg) { children }
@@ -289,23 +285,18 @@ twinui::screen! {
 
     // A field under its label, lg below (nijii's ProfileField); with a hint under the label too.
     component ProfileField(heading, value, hint, tag, field_height?, lines?, capitalize?, keyboard?, on_change?) {
-        Column(fill: true) {
-            Text(heading, style: body_bold, color: text)
-            Spacer(size: xs)
+        Column(fill: true, padding_bottom: lg) {
+            Text(heading, style: body_bold, color: text, margin_bottom: xs)
             TextField(value, placeholder: hint, id: tag, height: field_height, lines: lines, capitalize: capitalize,
                       keyboard: keyboard, on_change: on_change)
-            Spacer(size: lg)
         }
     }
     component ProfileNoteField(heading, aside, value, hint, tag, field_height?, lines?, capitalize?, keyboard?, on_change?) {
-        Column {
-            Text(heading, style: body_bold, color: text)
-            Spacer(size: xs)
-            Text(aside, style: caption, color: text_secondary)
-            Spacer(size: xs)
+        Column(padding_bottom: lg) {
+            Text(heading, style: body_bold, color: text, margin_bottom: xs)
+            Text(aside, style: caption, color: text_secondary, margin_bottom: xs)
             TextField(value, placeholder: hint, id: tag, height: field_height, lines: lines, capitalize: capitalize,
                       keyboard: keyboard, on_change: on_change)
-            Spacer(size: lg)
         }
     }
 
@@ -313,57 +304,43 @@ twinui::screen! {
         Column(background: background) {
             SaveHeader(heading: t("profile:screenTitle"), tag: "profile-title", back_tag: "profile-back",
                        save_words: t("profile:save"), save_tag: "profile-save", save: save)
-            Scroll(gap: 0, padding: lg, background: background) {
+            Scroll(gap: 0, padding: lg, padding_bottom: 68, background: background) {
             // The photo.
-            Column(align: center, fill: true) {
+            Column(align: center, fill: true, padding_bottom: xl) {
                 if has_photo {
                     Photo(form.photo_uri.clone().unwrap_or_default(), size: 120, shape: circle, id: "profile-photo", decorative: true)
                 }
                 if !has_photo {
-                    Card(frame: 120, radius: round, border_width: 2, border_style: dashed, padding: 0) {
-                        Icon("camera.fill", size: 38, color: text_secondary, decorative: true)
-                    }
+                    Icon("camera.fill", look: card, size: 38, color: text_secondary, decorative: true, frame: 120,
+                         radius: round, border_width: 2, border_style: dashed, padding: 0)
                 }
-                Spacer(size: md)
-                Row(gap: md, justify: center) {
-                    Card(action: take_photo, id: "profile-photo-take", radius: radius_md, background: tint,
-                         padding_x: lg, padding_y: sm, fill: false) {
-                        Text(t("profile:takePhoto"), style: body_bold, color: on_primary)
-                    }
-                    Card(action: choose_photo, id: "profile-photo-library", radius: radius_md, background: primary, padding_x: lg, padding_y: sm, fill: false) {
-                        Text(t("profile:choosePhoto"), style: body_bold, color: on_primary)
-                    }
+                Row(gap: md, justify: center, margin_top: md) {
+                    Text(t("profile:takePhoto"), style: body_bold, color: on_primary, action: take_photo,
+                         id: "profile-photo-take", radius: radius_md, background: tint, padding_x: lg, padding_y: sm)
+                    Text(t("profile:choosePhoto"), style: body_bold, color: on_primary, action: choose_photo,
+                         id: "profile-photo-library", radius: radius_md, background: primary, padding_x: lg,
+                         padding_y: sm)
                 }
-                Spacer(size: xl)
             }
             Section(symbol: "person.fill", heading: t("profile:sections.personal"), tag: "profile-section-personal",
-                    tap: toggle_personal, open: expanded == "personal") {
+                    tap: toggle_personal, open: expanded == "personal", margin_bottom: md) {
                 ProfileField(heading: t("profile:fields.name"), value: form.name,
                              hint: t("profile:fields.namePlaceholder"), tag: "profile-field-name", field_height: 44,
                              capitalize: words)
                 ProfileField(heading: t("profile:fields.nickname"), value: form.nickname,
                              hint: t("profile:fields.nicknamePlaceholder"), tag: "profile-field-nickname",
                              field_height: 44, capitalize: words)
-                Column {
-                    Text(t("profile:fields.dateOfBirth"), style: body_bold, color: text)
-                    Spacer(size: xs)
+                Column(padding_bottom: lg) {
+                    Text(t("profile:fields.dateOfBirth"), style: body_bold, color: text, margin_bottom: xs)
                     // The field and the calendar button share one border, as nijii's.
-                    Card(radius: radius_md, padding_x: md, padding_y: 0) {
-                        Row(gap: 0) {
-                            TextField(form.date_of_birth, placeholder: "MM/DD/YYYY", id: "profile-field-dateOfBirth",
-                                      background: clear, radius: 0, height: 42, padding_x: 0,
-                                      keyboard: number, on_change: format_dob)
-                            Card(action: pick_dob, id: "profile-dob-calendar", background: clear, padding: 0,
-                                 radius: 0, fill: false) {
-                                Row(gap: 0, justify: center, fill: false) {
-                                    Spacer(size: sm)
-                                    Icon("calendar", size: 18, color: text_secondary, label: t("profile:dateModal.title"))
-                                    Spacer(size: sm)
-                                }
-                            }
+                    Row(look: card, gap: 0, radius: radius_md, padding_x: md, padding_y: 0) {
+                        TextField(form.date_of_birth, placeholder: "MM/DD/YYYY", id: "profile-field-dateOfBirth",
+                                  background: clear, radius: 0, height: 42, keyboard: number, on_change: format_dob)
+                        Row(gap: 0, justify: center, padding_x: sm, action: pick_dob, id: "profile-dob-calendar",
+                            fill: false) {
+                            Icon("calendar", size: 18, color: text_secondary, label: t("profile:dateModal.title"))
                         }
                     }
-                    Spacer(size: lg)
                 }
                 Row(gap: md) {
                     ProfileField(heading: t("profile:fields.height"), value: form.height,
@@ -386,9 +363,8 @@ twinui::screen! {
                                  hint: t("profile:fields.identifyingMarksPlaceholder"),
                                  tag: "profile-field-identifyingMarks", lines: 4, capitalize: sentences)
             }
-            Spacer(size: md)
             Section(symbol: "cross.fill", heading: t("profile:sections.medical"), tag: "profile-section-medical",
-                    tap: toggle_medical, open: expanded == "medical") {
+                    tap: toggle_medical, open: expanded == "medical", margin_bottom: md) {
                 ProfileField(heading: t("profile:fields.medicalConditions"), value: form.medical_conditions,
                              hint: t("profile:fields.medicalConditionsPlaceholder"),
                              tag: "profile-field-medicalConditions", lines: 4, capitalize: sentences)
@@ -402,11 +378,10 @@ twinui::screen! {
                                  aside: t("profile:fields.cognitiveStatusHint"), value: form.cognitive_status,
                                  hint: t("profile:fields.cognitiveStatusPlaceholder"),
                                  tag: "profile-field-cognitiveStatus", lines: 4, capitalize: sentences)
-                Column {
-                    Text(t("profile:fields.dominantHand"), style: body_bold, color: text)
-                    Spacer(size: xs)
-                    Text(t("profile:fields.dominantHandHint"), style: caption, color: text_secondary)
-                    Spacer(size: xs)
+                Column(padding_bottom: lg) {
+                    Text(t("profile:fields.dominantHand"), style: body_bold, color: text, margin_bottom: xs)
+                    Text(t("profile:fields.dominantHandHint"), style: caption, color: text_secondary,
+                         margin_bottom: xs)
                     Row(gap: sm) {
                         HandChoice(words: t("profile:fields.dominantHandLeft"), tag: "profile-hand-left",
                                    chosen: form.dominant_hand == "left", tap: set(form.dominant_hand, "left"))
@@ -415,30 +390,26 @@ twinui::screen! {
                         HandChoice(words: t("profile:fields.dominantHandUnknown"), tag: "profile-hand-unknown",
                                    chosen: form.dominant_hand == "unknown", tap: set(form.dominant_hand, "unknown"))
                     }
-                    Spacer(size: lg)
                 }
-                Column {
-                    Text(t("profile:fields.mobilityLevel"), style: body_bold, color: text)
-                    Spacer(size: xs)
+                Column(padding_bottom: lg) {
+                    Text(t("profile:fields.mobilityLevel"), style: body_bold, color: text, margin_bottom: xs)
                     Flow(gap: sm) {
                         for option, index in mobility_options {
-                            Card(action: toggle_mobility(index), id: option.tag, radius: round, background: if option.chosen { tint } else { clear },
-                                 border: if option.chosen { tint } else { border }, padding_x: md, padding_y: xs, fill: false) {
-                                Text(option.words, weight: medium, color: if option.chosen { on_primary } else { text })
-                            }
+                            Text(option.words, weight: medium, color: if option.chosen { on_primary } else { text },
+                                 action: toggle_mobility(index), id: option.tag, radius: round,
+                                 background: if option.chosen { tint } else { clear },
+                                 border: if option.chosen { tint } else { border }, padding_x: md, padding_y: xs)
                         }
                     }
                     if mobility.contains(&"Other".to_string()) {
-                        Spacer(size: sm)
                         TextField(mobility_other, placeholder: t("profile:fields.mobilityOtherPlaceholder"),
-                                  id: "profile-mobility-other-text", height: 44, capitalize: sentences)
+                                  id: "profile-mobility-other-text", height: 44, capitalize: sentences, margin_top: sm)
                     }
-                    Spacer(size: lg)
                 }
             }
-            Spacer(size: md)
-            Section(symbol: "bubble.left.fill", heading: t("profile:sections.communication"), tag: "profile-section-communication",
-                    tap: toggle_communication, open: expanded == "communication") {
+            Section(symbol: "bubble.left.fill", heading: t("profile:sections.communication"),
+                    tag: "profile-section-communication", tap: toggle_communication, open: expanded == "communication",
+                    margin_bottom: md) {
                 ProfileField(heading: t("profile:fields.communicationPreference"), value: form.communication_preference,
                              hint: t("profile:fields.communicationPreferencePlaceholder"),
                              tag: "profile-field-communicationPreference", lines: 4, capitalize: sentences)
@@ -465,7 +436,6 @@ twinui::screen! {
                                  value: form.safe_word, hint: t("profile:fields.safeWordPlaceholder"),
                                  tag: "profile-field-safeWord", field_height: 44, capitalize: sentences)
             }
-            Spacer(size: md)
             Section(symbol: "location.fill", heading: t("profile:sections.devices"), tag: "profile-section-devices",
                     tap: toggle_devices, open: expanded == "devices") {
                 ProfileNoteField(heading: t("profile:fields.locativeDeviceInfo"),
@@ -486,8 +456,6 @@ twinui::screen! {
                                  tag: "profile-field-medicAlertHotline", field_height: 44, keyboard: phone,
                                  on_change: format_hotline)
             }
-            Spacer(size: md)
-            Spacer(size: 40)
             }
         }
     }

@@ -3292,8 +3292,11 @@ impl<'a> Checker<'a> {
                     self.error(name.span(), format!("no look `{name}` in theme.toml{}{}", guess(&looks, &name.to_string()), hint(&looks)));
                 }
             }
+            // What a leaf has no use for (a gap) stays out, so a Text can wear the look.
             if *name == "card" {
-                sources.push((name.span(), crate::theme::card_look()));
+                let mut own = crate::theme::card_look();
+                own.retain(|attribute, _| crate::attributes::of(&kind).any(|a| a.name == attribute));
+                sources.push((name.span(), own));
             }
         }
         if let Some(defaults) = self.theme.defaults.get(&kind) {

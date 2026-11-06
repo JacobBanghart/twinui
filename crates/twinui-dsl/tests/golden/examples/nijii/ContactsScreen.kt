@@ -253,24 +253,7 @@ fun ContactsScreen(modifier: Modifier = Modifier, store: ContactsStore = Contact
         modifier = modifier.fillMaxSize().background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        if (store.showForm) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                ContactsPart1(store)
-            }
-            ContactsPart4(store)
-        } else {
-            ContactsPart5(store)
-            Column(
-                modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                ContactsPart9(store)
-                Spacer(Modifier.height(40.dp))
-            }
-        }
+        ContactsPart8(store)
     }
 }
 
@@ -278,7 +261,7 @@ fun ContactsScreen(modifier: Modifier = Modifier, store: ContactsStore = Contact
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.ContactsPart1(store: ContactsStore) {
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
@@ -298,38 +281,27 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier.testTag("contacts-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            Row(
+                modifier = Modifier.testTag("contacts-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translated("common:back"),
-                        tint = Tokens.tint,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(Modifier.width(22.dp))
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            Column(
-                modifier = Modifier.widthIn(min = 72.dp).testTag("contacts-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = store.saveWords,
-                    style = Tokens.bodyBold,
-                    color = Tokens.onPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = translated("common:back"),
+                    tint = Tokens.tint,
+                    modifier = Modifier.size(22.dp),
                 )
             }
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = store.saveWords,
+                style = Tokens.bodyBold,
+                color = Tokens.onPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(min = 72.dp).testTag("contacts-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
         }
     }
 }
@@ -339,194 +311,117 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
 @Composable
 private fun ColumnScope.ContactsPart2(store: ContactsStore) {
     FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(
+        Row(
             modifier = Modifier.testTag("contacts-form-role-primary_caregiver").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsPrimaryCaregiver) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsPrimaryCaregiver) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToPrimaryCaregiver() }.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Star,
-                    contentDescription = null,
-                    tint = (if (store.formRoleIsPrimaryCaregiver) Tokens.onPrimary else Tokens.icon),
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = translated("contacts:roles.primary_caregiver"),
-                    style = Tokens.caption,
-                    color = (if (store.formRoleIsPrimaryCaregiver) Tokens.onPrimary else Tokens.text),
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.testTag("contacts-form-role-caregiver").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsCaregiver) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsCaregiver) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToCaregiver() }.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Favorite,
-                    contentDescription = null,
-                    tint = (if (store.formRoleIsCaregiver) Tokens.onPrimary else Tokens.icon),
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = translated("contacts:roles.caregiver"),
-                    style = Tokens.caption,
-                    color = (if (store.formRoleIsCaregiver) Tokens.onPrimary else Tokens.text),
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.testTag("contacts-form-role-family").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsFamily) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsFamily) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToFamily() }.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.People,
-                    contentDescription = null,
-                    tint = (if (store.formRoleIsFamily) Tokens.onPrimary else Tokens.icon),
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = translated("contacts:roles.family"),
-                    style = Tokens.caption,
-                    color = (if (store.formRoleIsFamily) Tokens.onPrimary else Tokens.text),
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.testTag("contacts-form-role-neighbor").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsNeighbor) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsNeighbor) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToNeighbor() }.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Home,
-                    contentDescription = null,
-                    tint = (if (store.formRoleIsNeighbor) Tokens.onPrimary else Tokens.icon),
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = translated("contacts:roles.neighbor"),
-                    style = Tokens.caption,
-                    color = (if (store.formRoleIsNeighbor) Tokens.onPrimary else Tokens.text),
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.testTag("contacts-form-role-friend").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsFriend) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsFriend) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToFriend() }.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Person,
-                    contentDescription = null,
-                    tint = (if (store.formRoleIsFriend) Tokens.onPrimary else Tokens.icon),
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = translated("contacts:roles.friend"),
-                    style = Tokens.caption,
-                    color = (if (store.formRoleIsFriend) Tokens.onPrimary else Tokens.text),
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.testTag("contacts-form-role-other").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsOther) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsOther) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToOther() }.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = null,
-                    tint = (if (store.formRoleIsOther) Tokens.onPrimary else Tokens.icon),
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = translated("contacts:roles.other"),
-                    style = Tokens.caption,
-                    color = (if (store.formRoleIsOther) Tokens.onPrimary else Tokens.text),
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-    }
-}
-
-/** ContactsScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ContactsPart3(store: ContactsStore) {
-    Row(
-        modifier = Modifier,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
+            Icon(
+                imageVector = Icons.Filled.Star,
+                contentDescription = null,
+                tint = (if (store.formRoleIsPrimaryCaregiver) Tokens.onPrimary else Tokens.icon),
+                modifier = Modifier.size(14.dp),
+            )
             Text(
-                text = translated("contacts:notifyInEmergency"),
-                style = Tokens.bodyLarge,
-                color = Tokens.text,
+                text = translated("contacts:roles.primary_caregiver"),
+                style = Tokens.caption,
+                color = (if (store.formRoleIsPrimaryCaregiver) Tokens.onPrimary else Tokens.text),
                 fontWeight = FontWeight.Medium,
             )
+        }
+        Row(
+            modifier = Modifier.testTag("contacts-form-role-caregiver").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsCaregiver) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsCaregiver) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToCaregiver() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Favorite,
+                contentDescription = null,
+                tint = (if (store.formRoleIsCaregiver) Tokens.onPrimary else Tokens.icon),
+                modifier = Modifier.size(14.dp),
+            )
             Text(
-                text = translated("contacts:notifyHint"),
+                text = translated("contacts:roles.caregiver"),
                 style = Tokens.caption,
-                color = Tokens.textSecondary,
+                color = (if (store.formRoleIsCaregiver) Tokens.onPrimary else Tokens.text),
+                fontWeight = FontWeight.Medium,
             )
         }
-        Column(
-            modifier = Modifier.width(50.dp).height(30.dp).clip(RoundedCornerShape(15.dp)).background((if (store.formNotify) Tokens.success else Tokens.border)).padding(3.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+        Row(
+            modifier = Modifier.testTag("contacts-form-role-family").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsFamily) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsFamily) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToFamily() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.width((if (store.formNotify) 20.dp else 0.dp)))
-                Column(
-                    modifier = Modifier.size(24.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhite),
-                    verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Spacer(Modifier.height(0.dp))
-                }
-            }
+            Icon(
+                imageVector = Icons.Filled.People,
+                contentDescription = null,
+                tint = (if (store.formRoleIsFamily) Tokens.onPrimary else Tokens.icon),
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = translated("contacts:roles.family"),
+                style = Tokens.caption,
+                color = (if (store.formRoleIsFamily) Tokens.onPrimary else Tokens.text),
+                fontWeight = FontWeight.Medium,
+            )
+        }
+        Row(
+            modifier = Modifier.testTag("contacts-form-role-neighbor").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsNeighbor) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsNeighbor) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToNeighbor() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Home,
+                contentDescription = null,
+                tint = (if (store.formRoleIsNeighbor) Tokens.onPrimary else Tokens.icon),
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = translated("contacts:roles.neighbor"),
+                style = Tokens.caption,
+                color = (if (store.formRoleIsNeighbor) Tokens.onPrimary else Tokens.text),
+                fontWeight = FontWeight.Medium,
+            )
+        }
+        Row(
+            modifier = Modifier.testTag("contacts-form-role-friend").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsFriend) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsFriend) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToFriend() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Person,
+                contentDescription = null,
+                tint = (if (store.formRoleIsFriend) Tokens.onPrimary else Tokens.icon),
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = translated("contacts:roles.friend"),
+                style = Tokens.caption,
+                color = (if (store.formRoleIsFriend) Tokens.onPrimary else Tokens.text),
+                fontWeight = FontWeight.Medium,
+            )
+        }
+        Row(
+            modifier = Modifier.testTag("contacts-form-role-other").clip(RoundedCornerShape(8.dp)).background((if (store.formRoleIsOther) Tokens.primary else Tokens.inputBackground)).border(1.dp, (if (store.formRoleIsOther) Tokens.primary else Tokens.inputBorder), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRoleToOther() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = null,
+                tint = (if (store.formRoleIsOther) Tokens.onPrimary else Tokens.icon),
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = translated("contacts:roles.other"),
+                style = Tokens.caption,
+                color = (if (store.formRoleIsOther) Tokens.onPrimary else Tokens.text),
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
@@ -534,27 +429,27 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
 /** ContactsScreen's piece with `contacts-form-name`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactsPart4(store: ContactsStore) {
+private fun ColumnScope.ContactsPart3(store: ContactsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
             text = store.formTitle,
             style = Tokens.headline,
             color = Tokens.text,
+            modifier = Modifier.padding(bottom = 24.dp),
         )
-        Spacer(Modifier.height(24.dp))
         Column(
-            modifier = Modifier,
+            modifier = Modifier.padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
                 text = translated("contacts:form.nameLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 4.dp),
             )
-            Spacer(Modifier.height(4.dp))
             BasicTextField(
                 value = store.formName,
                 onValueChange = { store.model.setFormName(it) },
@@ -570,18 +465,17 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
                     }
                 }
             )
-            Spacer(Modifier.height(12.dp))
         }
         Column(
-            modifier = Modifier,
+            modifier = Modifier.padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
                 text = translated("contacts:form.phoneLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 4.dp),
             )
-            Spacer(Modifier.height(4.dp))
             var formPhoneField by remember { mutableStateOf(TextFieldValue(store.formPhone, TextRange(store.formPhone.length))) }
             if (formPhoneField.text != store.formPhone) formPhoneField = TextFieldValue(store.formPhone, TextRange(store.formPhone.length))
             BasicTextField(
@@ -599,18 +493,17 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
                     }
                 }
             )
-            Spacer(Modifier.height(12.dp))
         }
         Column(
-            modifier = Modifier,
+            modifier = Modifier.padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
                 text = translated("contacts:form.relationshipLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 4.dp),
             )
-            Spacer(Modifier.height(4.dp))
             BasicTextField(
                 value = store.formRelationship,
                 onValueChange = { store.model.setFormRelationship(it) },
@@ -626,18 +519,17 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
                     }
                 }
             )
-            Spacer(Modifier.height(12.dp))
         }
         Column(
-            modifier = Modifier,
+            modifier = Modifier.padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
                 text = translated("contacts:form.addressLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 4.dp),
             )
-            Spacer(Modifier.height(4.dp))
             BasicTextField(
                 value = store.formAddress,
                 onValueChange = { store.model.setFormAddress(it) },
@@ -653,33 +545,54 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
                     }
                 }
             )
-            Spacer(Modifier.height(12.dp))
         }
         Text(
             text = translated("contacts:form.roleLabel"),
             style = Tokens.bodyBold,
             color = Tokens.text,
+            modifier = Modifier.padding(bottom = 4.dp),
         )
-        Spacer(Modifier.height(4.dp))
         ContactsPart2(store)
-        Spacer(Modifier.height(16.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth().testTag("contacts-form-notify").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggleNotify() }.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("contacts-form-notify").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggleNotify() }.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ContactsPart3(store)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = translated("contacts:notifyInEmergency"),
+                    style = Tokens.bodyLarge,
+                    color = Tokens.text,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = translated("contacts:notifyHint"),
+                    style = Tokens.caption,
+                    color = Tokens.textSecondary,
+                )
+            }
+            Row(
+                modifier = Modifier.width(50.dp).height(30.dp).clip(RoundedCornerShape(15.dp)).background((if (store.formNotify) Tokens.success else Tokens.border)).padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.padding(start = (if (store.formNotify) 20.dp else 0.dp)).size(24.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhite), contentAlignment = Alignment.Center) {
+                }
+            }
         }
-        Spacer(Modifier.height(16.dp))
         Column(
-            modifier = Modifier,
+            modifier = Modifier.padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
                 text = translated("contacts:form.notesLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 4.dp),
             )
-            Spacer(Modifier.height(4.dp))
             BasicTextField(
                 value = store.formNotes,
                 onValueChange = { store.model.setFormNotes(it) },
@@ -695,72 +608,279 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
                     }
                 }
             )
-            Spacer(Modifier.height(12.dp))
         }
         if (store.exprEditingIsSome) {
-            Column(
-                modifier = Modifier,
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("contacts-form-delete").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Spacer(Modifier.height(12.dp))
-                Column(
-                    modifier = Modifier.fillMaxWidth().testTag("contacts-form-delete").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = null,
+                    tint = Tokens.error,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = translated("contacts:deleteModal.title"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.error,
+                )
+            }
+        }
+    }
+}
+
+/** ContactsScreen's piece with `contacts-empty-add`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ContactsPart4(store: ContactsStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f).testTag("contacts-empty-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = null,
+                tint = Tokens.onPrimary,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = translated("contacts:addContact"),
+                style = Tokens.bodyBold,
+                color = Tokens.onPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(
+            modifier = Modifier.weight(1f).testTag("contacts-empty-import").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.import() }.padding(17.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Download,
+                contentDescription = null,
+                tint = Tokens.tint,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = translated("contacts:importContact"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** ContactsScreen's piece. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ContactsPart5(store: ContactsStore) {
+    TwinReorderable(store.contacts, onMove = { from, to -> store.model.moveContact(from.toUInt(), to.toUInt()) }) { index, contact ->
+        Column(Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.padding(bottom = 2.dp), contentAlignment = Alignment.TopEnd) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(start = 17.dp, top = 17.dp, end = 17.dp, bottom = 25.dp),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        modifier = Modifier.weight(1f).padding(end = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = null,
-                            tint = Tokens.error,
-                            modifier = Modifier.size(14.dp),
+                        Text(
+                            text = contact.name,
+                            style = Tokens.bodyLarge,
+                            color = Tokens.text,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag(contact.exprFormatContactsItemIndexName),
                         )
                         Text(
-                            text = translated("contacts:deleteModal.title"),
-                            style = Tokens.bodyBold,
-                            color = Tokens.error,
+                            text = contact.detail,
+                            style = Tokens.caption,
+                            color = Tokens.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                    Icon(
+                        imageVector = Icons.Filled.Phone,
+                        contentDescription = translated("contacts:actions.call"),
+                        tint = Tokens.onPrimary,
+                        modifier = Modifier.padding(end = 8.dp).size(44.dp).testTag(contact.exprFormatContactsItemIndexCall).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.call(index.toUInt()) }.wrapContentSize().size(16.dp),
+                    )
+                    Icon(
+                        imageVector = Icons.Filled.Edit,
+                        contentDescription = translated("common:edit"),
+                        tint = Tokens.onPrimary,
+                        modifier = Modifier.size(44.dp).testTag(contact.exprFormatContactsItemIndexEdit).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.wrapContentSize().size(16.dp),
+                    )
+                }
+                if (contact.alert) {
+                    Row(
+                        modifier = Modifier.padding(end = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(0.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = Tokens.primary,
+                                modifier = Modifier.size(11.dp),
+                            )
+                            Text(
+                                text = translated("contacts:alertCircleBadge"),
+                                style = Tokens.badge,
+                                color = Tokens.primary,
+                            )
+                        }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(40.dp))
     }
 }
 
-/** ContactsScreen's piece with `contacts-back`. */
+/** ContactsScreen's piece with `contacts-add`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactsPart5(store: ContactsStore) {
-    Column(
-        modifier = Modifier.padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+private fun ColumnScope.ContactsPart6(store: ContactsStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier,
+            modifier = Modifier.weight(1f).testTag("contacts-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = null,
+                tint = Tokens.onPrimary,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = translated("contacts:addContact"),
+                style = Tokens.bodyBold,
+                color = Tokens.onPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(
+            modifier = Modifier.weight(1f).testTag("contacts-import").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.import() }.padding(17.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Download,
+                contentDescription = null,
+                tint = Tokens.tint,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = translated("contacts:importContact"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** ContactsScreen's piece with `contacts-empty-add`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ContactsPart7(store: ContactsStore) {
+    if (store.exprContactsIsEmpty) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(start = 32.dp, top = 60.dp, end = 32.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.People,
+                contentDescription = null,
+                tint = Tokens.primary,
+                modifier = Modifier.padding(bottom = 20.dp).size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).wrapContentSize().size(40.dp),
+            )
+            Text(
+                text = translated("contacts:noContacts.title"),
+                style = Tokens.title,
+                color = Tokens.text,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            )
+            Text(
+                text = translated("contacts:noContacts.body"),
+                style = Tokens.body,
+                color = Tokens.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
+            )
+            ContactsPart4(store)
+        }
+    } else {
+        Text(
+            text = store.tCommonNContacts,
+            style = Tokens.body,
+            color = Tokens.textSecondary,
+            modifier = Modifier.padding(bottom = 2.dp),
+        )
+        Text(
+            text = translated("contacts:reorderHint"),
+            style = Tokens.caption,
+            color = Tokens.textSecondary,
+            modifier = Modifier.padding(bottom = 2.dp),
+        )
+        ContactsPart5(store)
+        ContactsPart6(store)
+    }
+}
+
+/** ContactsScreen's piece with `contacts-title`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ContactsPart8(store: ContactsStore) {
+    if (store.showForm) {
+        ContactsPart1(store)
+        ContactsPart3(store)
+    } else {
+        Row(
+            modifier = Modifier.padding(12.dp).padding(end = 44.dp),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier.testTag("contacts-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            Row(
+                modifier = Modifier.testTag("contacts-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translated("common:back"),
-                        tint = Tokens.tint,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(Modifier.width(22.dp))
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = translated("common:back"),
+                    tint = Tokens.tint,
+                    modifier = Modifier.size(22.dp),
+                )
             }
             Row(
                 modifier = Modifier.weight(1f),
@@ -776,298 +896,12 @@ private fun ColumnScope.ContactsPart5(store: ContactsStore) {
                     modifier = Modifier.testTag("contacts-title"),
                 )
             }
-            Spacer(Modifier.width(44.dp))
-        }
-    }
-}
-
-/** ContactsScreen's piece with `contacts-empty-add`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ContactsPart6(store: ContactsStore) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.weight(1f).testTag("contacts-empty-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    tint = Tokens.onPrimary,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = translated("contacts:addContact"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.onPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
         Column(
-            modifier = Modifier.weight(1f).testTag("contacts-empty-import").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.import() }.padding(17.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Download,
-                    contentDescription = null,
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = translated("contacts:importContact"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            ContactsPart7(store)
         }
-    }
-}
-
-/** ContactsScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ContactsPart7(store: ContactsStore) {
-    TwinReorderable(store.contacts, onMove = { from, to -> store.model.moveContact(from.toUInt(), to.toUInt()) }) { index, contact ->
-        Column(Modifier.fillMaxWidth()) {
-            Box(modifier = Modifier, contentAlignment = Alignment.TopEnd) {
-                Column(
-                    modifier = Modifier,
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Spacer(Modifier.height(10.dp))
-                    Column(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier,
-                            horizontalArrangement = Arrangement.spacedBy(0.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(0.dp),
-                            ) {
-                                Text(
-                                    text = contact.name,
-                                    style = Tokens.bodyLarge,
-                                    color = Tokens.text,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.testTag(contact.exprFormatContactsItemIndexName),
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = contact.detail,
-                                    style = Tokens.caption,
-                                    color = Tokens.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(
-                                modifier = Modifier.size(44.dp).testTag(contact.exprFormatContactsItemIndexCall).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.call(index.toUInt()) },
-                                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Phone,
-                                    contentDescription = translated("contacts:actions.call"),
-                                    tint = Tokens.onPrimary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Column(
-                                modifier = Modifier.size(44.dp).testTag(contact.exprFormatContactsItemIndexEdit).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.edit(index.toUInt()) },
-                                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Edit,
-                                    contentDescription = translated("common:edit"),
-                                    tint = Tokens.onPrimary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    }
-                }
-                if (contact.alert) {
-                    Row(
-                        modifier = Modifier,
-                        horizontalArrangement = Arrangement.spacedBy(0.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.CheckCircle,
-                                    contentDescription = null,
-                                    tint = Tokens.primary,
-                                    modifier = Modifier.size(11.dp),
-                                )
-                                Text(
-                                    text = translated("contacts:alertCircleBadge"),
-                                    style = Tokens.badge,
-                                    color = Tokens.primary,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                    }
-                }
-            }
-            Spacer(Modifier.height(2.dp))
-        }
-    }
-}
-
-/** ContactsScreen's piece with `contacts-add`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ContactsPart8(store: ContactsStore) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.weight(1f).testTag("contacts-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    tint = Tokens.onPrimary,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = translated("contacts:addContact"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.onPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.weight(1f).testTag("contacts-import").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.import() }.padding(17.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Download,
-                    contentDescription = null,
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = translated("contacts:importContact"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-/** ContactsScreen's piece with `contacts-empty-add`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ContactsPart9(store: ContactsStore) {
-    if (store.exprContactsIsEmpty) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(32.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(28.dp))
-            Column(
-                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
-                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.People,
-                    contentDescription = null,
-                    tint = Tokens.primary,
-                    modifier = Modifier.size(40.dp),
-                )
-            }
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = translated("contacts:noContacts.title"),
-                style = Tokens.title,
-                color = Tokens.text,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = translated("contacts:noContacts.body"),
-                style = Tokens.body,
-                color = Tokens.textSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(20.dp))
-            ContactsPart6(store)
-        }
-    } else {
-        Text(
-            text = store.tCommonNContacts,
-            style = Tokens.body,
-            color = Tokens.textSecondary,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = translated("contacts:reorderHint"),
-            style = Tokens.caption,
-            color = Tokens.textSecondary,
-        )
-        Spacer(Modifier.height(2.dp))
-        ContactsPart7(store)
-        Spacer(Modifier.height(18.dp))
-        ContactsPart8(store)
     }
 }

@@ -297,35 +297,29 @@ struct ReadoutScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 0) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 22))
-                                .foregroundStyle(Tokens.tint)
-                                .accessibilityLabel(translated("common:back"))
-                            Color.clear.frame(width: 22)
-                        }
-                    }
-                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                        .clipShape(RoundedRectangle(cornerRadius: 0))
-                        .contentShape(RoundedRectangle(cornerRadius: 0))
-                        .onTapGesture { store.model.back() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("readout-back")
-                    HStack(spacing: 0) {
-                        Text(translated("readout:screenTitle"))
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.title)
-                            .lineLimit(1)
-                            .accessibilityIdentifier("readout-title")
-                    }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                    Color.clear.frame(width: 44)
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 22))
+                        .foregroundStyle(Tokens.tint)
+                        .accessibilityLabel(translated("common:back"))
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                    .contentShape(Rectangle())
+                    .onTapGesture { store.model.back() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("readout-back")
+                HStack(spacing: 0) {
+                    Text(translated("readout:screenTitle"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.title)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("readout-title")
+                }
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
                 .padding(12)
             ReadoutPart10(store: store)
         }
@@ -345,29 +339,25 @@ private struct ReadoutPart1: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "phone.connection.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(Tokens.success)
-                            .accessibilityHidden(true)
-                        Text(translated("readout:sections.script.label"))
-                            .foregroundStyle(Tokens.success)
-                            .twinFont(Tokens.section)
-                            .textCase(.uppercase)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: (store.expanded ? "chevron.up" : "chevron.down"))
-                        .font(.system(size: 16))
-                        .foregroundStyle(Tokens.textSecondary)
+            HStack(spacing: 0) {
+                HStack(spacing: 4) {
+                    Image(systemName: "phone.connection.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Tokens.success)
                         .accessibilityHidden(true)
+                    Text(translated("readout:sections.script.label"))
+                        .foregroundStyle(Tokens.success)
+                        .twinFont(Tokens.section)
+                        .textCase(.uppercase)
                 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: (store.expanded ? "chevron.up" : "chevron.down"))
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .accessibilityHidden(true)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .clipShape(RoundedRectangle(cornerRadius: 0))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .contentShape(Rectangle())
                 .onTapGesture { store.model.toggleScript() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
@@ -381,11 +371,11 @@ private struct ReadoutPart1: View {
                     .twinFont(Tokens.modalText)
                     .accessibilityIdentifier("readout-script-text")
                 if store.hasMissing {
-                    Color.clear.frame(height: 8)
                     Text(store.missing)
                         .foregroundStyle(Tokens.warning)
                         .twinFont(Tokens.caption)
                         .accessibilityIdentifier("readout-script-missing")
+                        .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
                 }
             } else {
                 Text(translated("readout:sections.script.collapsed"))
@@ -413,16 +403,13 @@ private struct ReadoutPart2: View {
                         .accessibilityIdentifier("readout-photo")
                 }
                     .frame(width: 80, height: 80)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             if store.exprSelfPhotoIsEmpty {
-                VStack(alignment: .center, spacing: 0) {
-                    Image(systemName: "person.fill")
-                        .font(.system(size: 36))
-                        .foregroundStyle(Tokens.primary)
-                        .accessibilityHidden(true)
-                }
+                Image(systemName: "person.fill")
+                    .font(.system(size: 36))
+                    .foregroundStyle(Tokens.primary)
+                    .accessibilityHidden(true)
                     .frame(width: 80, height: 80)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -453,6 +440,11 @@ private struct ReadoutPart2: View {
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -523,39 +515,37 @@ private struct ReadoutPart4: View {
                     }
                 }
                 if store.needsVehicle {
-                    Color.clear.frame(height: 8)
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.system(size: 14))
-                                .foregroundStyle(Tokens.warning)
-                                .accessibilityHidden(true)
-                            Text(store.vehicleNote)
-                                .foregroundStyle(Tokens.warningText)
-                                .twinFont(Tokens.field)
-                        }
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Tokens.warning)
+                            .accessibilityHidden(true)
+                        Text(store.vehicleNote)
+                            .foregroundStyle(Tokens.warningText)
+                            .twinFont(Tokens.field)
                     }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.paletteAmber500A82))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.paletteAmber500A25, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
                 }
                 ForEach(Array(store.marks.enumerated()), id: \.offset) { _, row in
                     VStack(alignment: .leading, spacing: 0) {
                         Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                        Color.clear.frame(height: 8)
+                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                         Text(row.label)
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.infoLabel)
                             .textCase(.uppercase)
-                        Color.clear.frame(height: 2)
+                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                         Text(row.value)
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.modalText)
                             .lineLimit(4)
-                        Color.clear.frame(height: 8)
                     }
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 }
             }
         )
@@ -612,40 +602,38 @@ private struct ReadoutPart6: View {
                 ForEach(Array(store.devices.enumerated()), id: \.offset) { _, row in
                     VStack(alignment: .leading, spacing: 0) {
                         Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                        Color.clear.frame(height: 8)
+                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                         Text(row.label)
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.infoLabel)
                             .textCase(.uppercase)
-                        Color.clear.frame(height: 2)
+                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                         Text(row.value)
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.modalText)
                             .lineLimit(4)
-                        Color.clear.frame(height: 8)
                     }
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 }
                 if store.hasHotline {
                     VStack(alignment: .leading, spacing: 0) {
                         VStack(alignment: .leading, spacing: 0) {
                             Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                            Color.clear.frame(height: 8)
+                                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                             Text(translated("readout:sections.devices.medicAlertHotline"))
                                 .foregroundStyle(Tokens.textSecondary)
                                 .twinFont(Tokens.infoLabel)
                                 .textCase(.uppercase)
-                            Color.clear.frame(height: 2)
+                                .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                             Text(store.hotline)
                                 .foregroundStyle(Tokens.text)
                                 .twinFont(Tokens.modalText)
                                 .lineLimit(4)
-                            Color.clear.frame(height: 8)
                         }
+                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                        .clipShape(RoundedRectangle(cornerRadius: 0))
-                        .contentShape(RoundedRectangle(cornerRadius: 0))
+                        .contentShape(Rectangle())
                         .onTapGesture { store.model.callHotline() }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
@@ -705,7 +693,7 @@ private struct ReadoutPart8: View {
             content: {
                 ForEach(Array(store.contacts.enumerated()), id: \.offset) { index, contact in
                     Rectangle().fill(Tokens.border).frame(height: 1)
-                    Color.clear.frame(height: 8)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(contact.name)
@@ -718,16 +706,14 @@ private struct ReadoutPart8: View {
                                 .lineLimit(1)
                         }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "phone.fill")
-                                    .font(.system(size: 14))
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .accessibilityHidden(true)
-                                Text(contact.phone)
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .twinFont(Tokens.bodyBold)
-                            }
+                        HStack(spacing: 4) {
+                            Image(systemName: "phone.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Tokens.onPrimary)
+                                .accessibilityHidden(true)
+                            Text(contact.phone)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .twinFont(Tokens.bodyBold)
                         }
                             .padding(.horizontal, 12).padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
@@ -750,30 +736,27 @@ private struct ReadoutPart9: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    if store.copiedIsScript {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .accessibilityHidden(true)
-                        Text(translated("readout:copiedScriptButton"))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.body)
-                    } else {
-                        Image(systemName: "doc.on.clipboard.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .accessibilityHidden(true)
-                        Text(translated("readout:copyScriptButton"))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.body)
-                    }
+            HStack(spacing: 8) {
+                if store.copiedIsScript {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .accessibilityHidden(true)
+                    Text(translated("readout:copiedScriptButton"))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.body)
+                } else {
+                    Image(systemName: "doc.on.clipboard.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .accessibilityHidden(true)
+                    Text(translated("readout:copyScriptButton"))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.body)
                 }
-                    .frame(maxWidth: .infinity, alignment: .center)
             }
                 .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
@@ -781,30 +764,27 @@ private struct ReadoutPart9: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("readout-copy-script")
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    if store.copiedIsAll {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Tokens.success)
-                            .accessibilityHidden(true)
-                        Text(translated("readout:copiedFullButton"))
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.body)
-                    } else {
-                        Image(systemName: "square.and.arrow.up")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Tokens.text)
-                            .accessibilityHidden(true)
-                        Text(translated("readout:copyFullButton"))
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.body)
-                    }
+            HStack(spacing: 8) {
+                if store.copiedIsAll {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Tokens.success)
+                        .accessibilityHidden(true)
+                    Text(translated("readout:copiedFullButton"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.body)
+                } else {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Tokens.text)
+                        .accessibilityHidden(true)
+                    Text(translated("readout:copyFullButton"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.body)
                 }
-                    .frame(maxWidth: .infinity, alignment: .center)
             }
                 .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -824,11 +804,10 @@ private struct ReadoutPart10: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("readout:callButton"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyLarge, weight: .bold)
-                }
+                Text(translated("readout:callButton"))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.bodyLarge, weight: .bold)
+                    .multilineTextAlignment(.center)
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.error))
@@ -840,14 +819,7 @@ private struct ReadoutPart10: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("readout-call-911")
                 ReadoutPart1(store: store)
-                VStack(alignment: .leading, spacing: 4) {
-                    ReadoutPart2(store: store)
-                }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                ReadoutPart2(store: store)
                 if store.exprLastSeenIsSome {
                     ReadoutSection(
                         store: store,
@@ -856,34 +828,32 @@ private struct ReadoutPart10: View {
                         content: {
                             VStack(alignment: .leading, spacing: 0) {
                                 Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                                Color.clear.frame(height: 8)
+                                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                                 Text(translated("readout:sections.location.time"))
                                     .foregroundStyle(Tokens.textSecondary)
                                     .twinFont(Tokens.infoLabel)
                                     .textCase(.uppercase)
-                                Color.clear.frame(height: 2)
+                                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                                 Text(store.lastSeen ?? "")
                                     .foregroundStyle(Tokens.text)
                                     .twinFont(Tokens.modalText)
                                     .lineLimit(4)
-                                Color.clear.frame(height: 8)
                             }
+                                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                         }
                     )
                 }
                 if store.exprNotChipsIsEmptyOrNotMarksIsEmpty {
                     ReadoutPart4(store: store)
                 }
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.warning)
-                            .accessibilityHidden(true)
-                        Text(translated("readout:wearingCard"))
-                            .foregroundStyle(Tokens.warningText)
-                            .twinFont(Tokens.field)
-                    }
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Tokens.warning)
+                        .accessibilityHidden(true)
+                    Text(translated("readout:wearingCard"))
+                        .foregroundStyle(Tokens.warningText)
+                        .twinFont(Tokens.field)
                 }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -899,18 +869,18 @@ private struct ReadoutPart10: View {
                             ForEach(Array(store.medical.enumerated()), id: \.offset) { _, row in
                                 VStack(alignment: .leading, spacing: 0) {
                                     Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                                    Color.clear.frame(height: 8)
+                                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                                     Text(row.label)
                                         .foregroundStyle(Tokens.textSecondary)
                                         .twinFont(Tokens.infoLabel)
                                         .textCase(.uppercase)
-                                    Color.clear.frame(height: 2)
+                                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                                     Text(row.value)
                                         .foregroundStyle(Tokens.text)
                                         .twinFont(Tokens.modalText)
                                         .lineLimit(4)
-                                    Color.clear.frame(height: 8)
                                 }
+                                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                             }
                         }
                     )
@@ -924,18 +894,18 @@ private struct ReadoutPart10: View {
                             ForEach(Array(store.communication.enumerated()), id: \.offset) { _, row in
                                 VStack(alignment: .leading, spacing: 0) {
                                     Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                                    Color.clear.frame(height: 8)
+                                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                                     Text(row.label)
                                         .foregroundStyle(Tokens.textSecondary)
                                         .twinFont(Tokens.infoLabel)
                                         .textCase(.uppercase)
-                                    Color.clear.frame(height: 2)
+                                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                                     Text(row.value)
                                         .foregroundStyle(Tokens.text)
                                         .twinFont(Tokens.modalText)
                                         .lineLimit(4)
-                                    Color.clear.frame(height: 8)
                                 }
+                                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                             }
                         }
                     )
@@ -960,9 +930,8 @@ private struct ReadoutPart10: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.silverBg))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.silverBorder, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                Color.clear.frame(height: 12)
             }
-                .padding(16)
+                .padding(EdgeInsets(top: 16, leading: 16, bottom: 28, trailing: 16))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
             .background(Tokens.background)

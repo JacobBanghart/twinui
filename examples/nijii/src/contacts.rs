@@ -271,17 +271,13 @@ twinui::screen! {
 
     component AddButtons(add_tag, import_tag) {
         Row(gap: sm, fill: true) {
-            Card(action: add, id: add_tag, background: primary, padding: lg) {
-                Row(gap: sm, justify: center) {
-                    Icon("plus", size: 20, color: on_primary, decorative: true)
-                    Text(t("contacts:addContact"), style: body_bold, color: on_primary, lines: 1)
-                }
+            Row(look: card, gap: sm, justify: center, action: add, id: add_tag, background: primary, padding: lg) {
+                Icon("plus", size: 20, color: on_primary, decorative: true)
+                Text(t("contacts:addContact"), style: body_bold, color: on_primary, lines: 1)
             }
-            Card(action: import, id: import_tag, padding: 17) {
-                Row(gap: sm, justify: center) {
-                    Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
-                    Text(t("contacts:importContact"), style: body_bold, color: text, lines: 1)
-                }
+            Row(look: card, gap: sm, justify: center, action: import, id: import_tag, padding: 17) {
+                Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
+                Text(t("contacts:importContact"), style: body_bold, color: text, lines: 1)
             }
         }
     }
@@ -291,26 +287,22 @@ twinui::screen! {
             if show_form {
                 SaveHeader(heading: heading, tag: "contacts-title", back_tag: "contacts-back", save_words: save_words,
                            save_tag: "contacts-save", save: save)
-                Scroll(gap: 0, padding: lg, background: background) {
-                    Text(form_title, style: headline, color: text)
-                    Spacer(size: xl)
+                Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
+                    Text(form_title, style: headline, color: text, margin_bottom: xl)
                     FormField(heading: t("contacts:form.nameLabel"), value: form.name, hint: t("contacts:form.namePlaceholder"),
                               tag: "contacts-form-name")
-                    Column {
-                        Text(t("contacts:form.phoneLabel"), style: body_bold, color: text)
-                        Spacer(size: xs)
+                    Column(padding_bottom: md) {
+                        Text(t("contacts:form.phoneLabel"), style: body_bold, color: text, margin_bottom: xs)
                         TextField(form.phone, placeholder: t("contacts:form.phonePlaceholder"), id: "contacts-form-phone",
                                   background: input_background, border: input_border, height: 44, keyboard: phone,
                                   on_change: format_phone)
-                        Spacer(size: md)
                     }
                     FormField(heading: t("contacts:form.relationshipLabel"), value: form.relationship,
                               hint: t("contacts:form.relationshipPlaceholder"), tag: "contacts-form-relationship")
                     FormArea(heading: t("contacts:form.addressLabel"), value: form.address, hint: t("contacts:form.addressPlaceholder"),
                              tag: "contacts-form-address")
-                    Text(t("contacts:form.roleLabel"), style: body_bold, color: text)
-                    Spacer(size: xs)
-                    Flow(gap: sm) {
+                    Text(t("contacts:form.roleLabel"), style: body_bold, color: text, margin_bottom: xs)
+                    Flow(gap: sm, margin_bottom: lg) {
                         Chip(symbol: "star.fill", words: t("contacts:roles.primary_caregiver"),
                              tag: "contacts-form-role-primary_caregiver", chosen: form.role == "primary_caregiver",
                              tap: set(form.role, "primary_caregiver"))
@@ -325,91 +317,67 @@ twinui::screen! {
                         Chip(symbol: "ellipsis", words: t("contacts:roles.other"), tag: "contacts-form-role-other",
                              chosen: form.role == "other", tap: set(form.role, "other"))
                     }
-                    Spacer(size: lg)
-                    Card(action: toggle_notify, id: "contacts-form-notify", background: input_background,
-                         border: input_border, padding: md) {
-                        Row(gap: md) {
-                            Column(gap: xxs, fill: true) {
-                                Text(t("contacts:notifyInEmergency"), style: body_large, weight: medium, color: text)
-                                Text(t("contacts:notifyHint"), style: caption, color: text_secondary)
-                            }
-                            Switch(on: form.notify)
+                    Row(look: card, gap: md, action: toggle_notify, id: "contacts-form-notify",
+                        background: input_background, border: input_border, padding: md, margin_bottom: lg) {
+                        Column(gap: xxs, fill: true) {
+                            Text(t("contacts:notifyInEmergency"), style: body_large, weight: medium, color: text)
+                            Text(t("contacts:notifyHint"), style: caption, color: text_secondary)
                         }
+                        Switch(on: form.notify)
                     }
-                    Spacer(size: lg)
                     FormArea(heading: t("contacts:form.notesLabel"), value: form.notes, hint: t("contacts:form.notesPlaceholder"),
                              tag: "contacts-form-notes")
                     if editing.is_some() {
                         DeleteButton(words: t("contacts:deleteModal.title"), tag: "contacts-form-delete", tap: delete)
                     }
-                    Spacer(size: 40)
                 }
             } else {
                 ScreenHeader(heading: heading, tag: "contacts-title", back_tag: "contacts-back")
-                Scroll(gap: 0, padding: lg, background: background) {
+                Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
                     if contacts.is_empty() {
                         // 60 above and below (xxl here + 28), md between, sm more under the circle
                         // and above the buttons.
-                        Column(padding: xxl, align: center, fill: true) {
-                            Spacer(size: 28)
-                            Card(frame: 88, radius: round, background: primary_light, padding: 0) {
-                                Icon("person.2.fill", size: 40, color: primary, decorative: true)
-                            }
-                            Spacer(size: 20)
-                            Text(t("contacts:noContacts.title"), style: title, color: text, align: center)
-                            Spacer(size: md)
-                            Text(t("contacts:noContacts.body"), color: text_secondary, align: center)
-                            Spacer(size: 20)
+                        Column(padding: xxl, align: center, fill: true, padding_top: 60) {
+                            Icon("person.2.fill", size: 40, color: primary, decorative: true, frame: 88, radius: round,
+                                 background: primary_light, margin_bottom: 20)
+                            Text(t("contacts:noContacts.title"), style: title, color: text, align: center,
+                                 margin_bottom: md)
+                            Text(t("contacts:noContacts.body"), color: text_secondary, align: center,
+                                 margin_bottom: 20)
                             AddButtons(add_tag: "contacts-empty-add", import_tag: "contacts-empty-import")
                         }
                     } else {
-                        Text(t("common:nContacts", count: contacts.len()), color: text_secondary)
-                        Spacer(size: xxs)
-                        Text(t("contacts:reorderHint"), style: caption, color: text_secondary)
+                        Text(t("common:nContacts", count: contacts.len()), color: text_secondary, margin_bottom: xxs)
+                        Text(t("contacts:reorderHint"), style: caption, color: text_secondary, margin_bottom: xxs)
                         // md to the first card, less the 10 its badge rises above it.
-                        Spacer(size: xxs)
                         for contact, index in contacts, reorder: move_contact {
-                            Box(align: top_end) {
-                                Column {
-                                    Spacer(size: 10)
-                                    Card(padding: 17) {
-                                        Row(gap: 0) {
-                                            Column(fill: true) {
-                                                Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
-                                                     id: format!("contacts-item-{index}-name"))
-                                                Spacer(size: xs)
-                                                Text(contact.detail, style: caption, color: text_secondary, lines: 1)
-                                            }
-                                            Spacer(size: md)
-                                            CircleAction(symbol: "phone.fill", tone: success, tap: call(index),
-                                                         tag: format!("contacts-item-{index}-call"), heading: t("contacts:actions.call"))
-                                            Spacer(size: sm)
-                                            CircleAction(symbol: "pencil", tone: primary, tap: edit(index),
-                                                         tag: format!("contacts-item-{index}-edit"), heading: t("common:edit"))
-                                        }
-                                        Spacer(size: sm)
+                            Box(align: top_end, margin_bottom: xxs) {
+                                Row(look: card, gap: 0, padding: 17, padding_bottom: 25, margin_top: 10) {
+                                    Column(fill: true, margin_end: md, gap: xs) {
+                                        Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
+                                             id: format!("contacts-item-{index}-name"))
+                                        Text(contact.detail, style: caption, color: text_secondary, lines: 1)
                                     }
+                                    CircleAction(symbol: "phone.fill", tone: success, tap: call(index),
+                                                 tag: format!("contacts-item-{index}-call"),
+                                                 heading: t("contacts:actions.call"), margin_end: sm)
+                                    CircleAction(symbol: "pencil", tone: primary, tap: edit(index),
+                                                 tag: format!("contacts-item-{index}-edit"), heading: t("common:edit"))
                                 }
                                 if contact.alert {
-                                    Row(gap: 0) {
-                                        Card(radius: radius_md, background: primary_light, border: primary, padding_x: sm,
-                                             padding_y: 3, fill: false) {
-                                            Row(gap: xs) {
-                                                Icon("checkmark.circle.fill", size: 11, color: primary, decorative: true)
-                                                Text(t("contacts:alertCircleBadge"), style: badge, color: primary)
-                                            }
+                                    Row(gap: 0, padding_end: md) {
+                                        Row(gap: xs, radius: radius_md, background: primary_light, border: primary,
+                                            padding_x: sm, padding_y: 3) {
+                                            Icon("checkmark.circle.fill", size: 11, color: primary, decorative: true)
+                                            Text(t("contacts:alertCircleBadge"), style: badge, color: primary)
                                         }
-                                        Spacer(size: md)
                                     }
                                 }
                             }
-                            Spacer(size: 2)
                         }
                         // The last card's md, then sm above the buttons (less the 2 already below it).
-                        Spacer(size: 18)
-                        AddButtons(add_tag: "contacts-add", import_tag: "contacts-import")
+                        AddButtons(add_tag: "contacts-add", import_tag: "contacts-import", margin_top: 18)
                     }
-                    Spacer(size: 40)
                 }
             }
         }
