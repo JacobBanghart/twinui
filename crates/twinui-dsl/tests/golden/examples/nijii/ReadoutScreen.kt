@@ -823,50 +823,47 @@ private fun ColumnScope.ReadoutSection3(
 /** ReadoutScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
-    store.contacts.forEachIndexed { index, contact ->
-        HorizontalDivider(Modifier.padding(bottom = 12.dp), thickness = 1.dp, color = Tokens.border)
+private fun ColumnScope.ReadoutPart8(store: ReadoutStore, contact: ContactRow, index: Int) {
+    Row(
+        modifier = Modifier,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = contact.name,
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = contact.detail,
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Row(
-            modifier = Modifier,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.testTag(contact.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.callContact(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = contact.name,
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = contact.detail,
-                    style = Tokens.caption,
-                    color = Tokens.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(
-                modifier = Modifier.testTag(contact.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.callContact(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Phone,
-                    contentDescription = null,
-                    tint = Tokens.onPrimary,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = contact.phone,
-                    style = Tokens.bodyBold,
-                    color = Tokens.onPrimary,
-                )
-            }
+            Icon(
+                imageVector = Icons.Filled.Phone,
+                contentDescription = null,
+                tint = Tokens.onPrimary,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = contact.phone,
+                style = Tokens.bodyBold,
+                color = Tokens.onPrimary,
+            )
         }
     }
 }
@@ -1106,7 +1103,10 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
                 symbol = Icons.Filled.Phone,
                 heading = translated("readout:contacts.title"),
                 content = {
-                    ReadoutPart8(store)
+                    store.contacts.forEachIndexed { index, contact ->
+                        HorizontalDivider(Modifier.padding(bottom = 12.dp), thickness = 1.dp, color = Tokens.border)
+                        ReadoutPart8(store, contact, index)
+                    }
                 },
             )
         }

@@ -416,12 +416,12 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
                     )
                 }
             }
-            PlacesPart5(store)
+            PlacesPart6(store)
         }
         if (store.exprViewingIsSome) {
             Dialog(onDismissRequest = { store.model.closeDetail() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
-                    PlacesPart6(store)
+                    PlacesPart7(store)
                 }
             }
         }
@@ -821,101 +821,104 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
 /** PlacesScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart4(store: PlacesStore) {
-    TwinReorderable(store.places, onMove = { from, to -> store.model.movePlace(from.toUInt(), to.toUInt()) }) { index, place ->
-        Column(Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag(place.exprFormatDestinationsItemIndex).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+private fun ColumnScope.PlacesPart4(store: PlacesStore, place: PlacesPlacesRow) {
+    Row(
+        modifier = Modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (place.high) {
+            Text(
+                text = place.risk,
+                style = Tokens.small,
+                color = Tokens.error,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteRed500A10).border(1.dp, Tokens.paletteRed500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+        if (place.medium) {
+            Text(
+                text = place.risk,
+                style = Tokens.small,
+                color = Tokens.warning,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteAmber500A10).border(1.dp, Tokens.paletteAmber500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+        if (place.low) {
+            Text(
+                text = place.risk,
+                style = Tokens.small,
+                color = Tokens.success,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteGreen500A10).border(1.dp, Tokens.paletteGreen500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+        Text(
+            text = place.category,
+            style = Tokens.small,
+            color = Tokens.textSecondary,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.surfaceVariant).border(1.dp, Tokens.border, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/** PlacesScreen's piece. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow, index: Int) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag(place.exprFormatDestinationsItemIndex).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = twinIcon(place.icon),
+                contentDescription = null,
+                tint = Tokens.accent,
+                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple600A82).wrapContentSize().size(16.dp),
+            )
+            Text(
+                text = place.name,
+                style = Tokens.bodyLarge,
+                color = Tokens.text,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).testTag(place.exprFormatDestinationsItemIndexName),
+            )
+            Icon(
+                imageVector = Icons.Filled.Edit,
+                contentDescription = translated("common:edit"),
+                tint = Tokens.accent,
+                modifier = Modifier.size(40.dp).testTag(place.exprFormatDestinationsItemIndexEdit).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.wrapContentSize().size(18.dp),
+            )
+        }
+        PlacesPart4(store, place)
+        if (!place.exprPlaceAddressIsEmpty) {
+            Row(
+                modifier = Modifier.fillMaxWidth().testTag(place.exprFormatDestinationsItemIndexMaps).clickable(role = Role.Button) { store.model.maps(index.toUInt()) },
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = twinIcon(place.icon),
-                        contentDescription = null,
-                        tint = Tokens.accent,
-                        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple600A82).wrapContentSize().size(16.dp),
-                    )
-                    Text(
-                        text = place.name,
-                        style = Tokens.bodyLarge,
-                        color = Tokens.text,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).testTag(place.exprFormatDestinationsItemIndexName),
-                    )
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = translated("common:edit"),
-                        tint = Tokens.accent,
-                        modifier = Modifier.size(40.dp).testTag(place.exprFormatDestinationsItemIndexEdit).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.wrapContentSize().size(18.dp),
-                    )
-                }
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (place.high) {
-                        Text(
-                            text = place.risk,
-                            style = Tokens.small,
-                            color = Tokens.error,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteRed500A10).border(1.dp, Tokens.paletteRed500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
-                    if (place.medium) {
-                        Text(
-                            text = place.risk,
-                            style = Tokens.small,
-                            color = Tokens.warning,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteAmber500A10).border(1.dp, Tokens.paletteAmber500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
-                    if (place.low) {
-                        Text(
-                            text = place.risk,
-                            style = Tokens.small,
-                            color = Tokens.success,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteGreen500A10).border(1.dp, Tokens.paletteGreen500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
-                    Text(
-                        text = place.category,
-                        style = Tokens.small,
-                        color = Tokens.textSecondary,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.surfaceVariant).border(1.dp, Tokens.border, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
-                if (!place.exprPlaceAddressIsEmpty) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().testTag(place.exprFormatDestinationsItemIndexMaps).clickable(role = Role.Button) { store.model.maps(index.toUInt()) },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.LocationOn,
-                            contentDescription = null,
-                            tint = Tokens.accent,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = place.address,
-                            style = Tokens.caption,
-                            color = Tokens.palettePurple700,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Filled.LocationOn,
+                    contentDescription = null,
+                    tint = Tokens.accent,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = place.address,
+                    style = Tokens.caption,
+                    color = Tokens.palettePurple700,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -924,7 +927,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
 /** PlacesScreen's piece with `destinations-empty-add`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart5(store: PlacesStore) {
+private fun ColumnScope.PlacesPart6(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -961,7 +964,11 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore) {
                 color = Tokens.textSecondary,
                 modifier = Modifier.padding(bottom = 12.dp),
             )
-            PlacesPart4(store)
+            TwinReorderable(store.places, onMove = { from, to -> store.model.movePlace(from.toUInt(), to.toUInt()) }) { index, place ->
+                Column(Modifier.fillMaxWidth()) {
+                    PlacesPart5(store, place, index)
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().testTag("destinations-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -986,7 +993,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore) {
 /** PlacesScreen's piece with `destinations-detail-maps`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart6(store: PlacesStore) {
+private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
