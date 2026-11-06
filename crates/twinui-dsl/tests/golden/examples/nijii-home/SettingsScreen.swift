@@ -117,7 +117,6 @@ struct SettingsScreen: View {
                 }
             }
                 .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
             SettingsPart6(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -291,18 +290,15 @@ private struct SettingsPart4: View {
                     Text("Delete Account")
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.subtitle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Color.clear.frame(height: 8)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
                 Color.clear.frame(height: 16)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Image(systemName: "trash.fill")
@@ -355,7 +351,6 @@ private struct SettingsPart5: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
                 Text("Version")
@@ -390,7 +385,6 @@ private struct SettingsPart5: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
                 Text("Theme")
@@ -403,7 +397,6 @@ private struct SettingsPart5: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
                 Text("Device ID")
@@ -452,18 +445,15 @@ private struct SettingsPart6: View {
                             Text("Appearance")
                                 .foregroundStyle(Tokens.text)
                                 .twinFont(Tokens.subtitle)
-                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         Color.clear.frame(height: 8)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Choose your preferred color theme.")
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.body)
                         Color.clear.frame(height: 16)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 12) {
                         SettingsPart1(store: store)
                         SettingsPart2(store: store)

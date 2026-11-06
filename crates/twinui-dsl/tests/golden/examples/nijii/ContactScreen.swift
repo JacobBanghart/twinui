@@ -83,7 +83,6 @@ struct ContactScreen: View {
                     ContactPart2(store: store)
                     Color.clear.frame(height: 32)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             },
             footer: {
                 VStack(alignment: .center, spacing: 0) {
@@ -178,7 +177,6 @@ private struct ContactOnboardingStep<DotsContent: View, FooterContent: View, Con
                 footer
             }
                 .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -258,7 +256,6 @@ private struct ContactPart3: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-contact-name")
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 8) {
                 Text(translated("onboarding:contact.phoneLabel"))
                     .foregroundStyle(Tokens.text)
@@ -276,7 +273,6 @@ private struct ContactPart3: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-contact-phone")
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 8) {
                 Text(translated("onboarding:contact.relationshipLabel"))
                     .foregroundStyle(Tokens.text)
@@ -293,13 +289,11 @@ private struct ContactPart3: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-contact-relationship")
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             if !store.exprErrorIsEmpty {
                 Text(store.error)
                     .foregroundStyle(Tokens.error)
                     .twinFont(Tokens.note)
             }
         }
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -327,7 +327,6 @@ struct ReadoutScreen: View {
                 }
             }
                 .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
             ReadoutPart10(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -357,8 +356,8 @@ private struct ReadoutPart1: View {
                             .foregroundStyle(Tokens.success)
                             .twinFont(Tokens.section)
                             .textCase(.uppercase)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: (store.expanded ? "chevron.up" : "chevron.down"))
                         .font(.system(size: 16))
                         .foregroundStyle(Tokens.textSecondary)
@@ -449,7 +448,6 @@ private struct ReadoutPart2: View {
                         Text(store.dob)
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.caption)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -483,8 +481,8 @@ private struct ReadoutSection<Content: View>: View {
                     .foregroundStyle(Tokens.primary)
                     .twinFont(Tokens.section)
                     .textCase(.uppercase)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+                .frame(maxWidth: .infinity, alignment: .leading)
             content
         }
             .padding(16)
@@ -535,7 +533,6 @@ private struct ReadoutPart4: View {
                             Text(store.vehicleNote)
                                 .foregroundStyle(Tokens.warningText)
                                 .twinFont(Tokens.field)
-                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                         .padding(12)
@@ -559,7 +556,6 @@ private struct ReadoutPart4: View {
                             .lineLimit(4)
                         Color.clear.frame(height: 8)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         )
@@ -591,8 +587,8 @@ private struct ReadoutSection2<Content: View>: View {
                     .foregroundStyle(Tokens.error)
                     .twinFont(Tokens.section)
                     .textCase(.uppercase)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+                .frame(maxWidth: .infinity, alignment: .leading)
             content
         }
             .padding(16)
@@ -628,7 +624,6 @@ private struct ReadoutPart6: View {
                             .lineLimit(4)
                         Color.clear.frame(height: 8)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if store.hasHotline {
                     VStack(alignment: .leading, spacing: 0) {
@@ -646,7 +641,6 @@ private struct ReadoutPart6: View {
                                 .lineLimit(4)
                             Color.clear.frame(height: 8)
                         }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
@@ -687,8 +681,8 @@ private struct ReadoutSection3<Content: View>: View {
                     .foregroundStyle(Tokens.success)
                     .twinFont(Tokens.section)
                     .textCase(.uppercase)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+                .frame(maxWidth: .infinity, alignment: .leading)
             content
         }
             .padding(16)
@@ -820,7 +814,6 @@ private struct ReadoutPart9: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("readout-copy-all")
         }
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -875,7 +868,6 @@ private struct ReadoutPart10: View {
                                     .lineLimit(4)
                                 Color.clear.frame(height: 8)
                             }
-                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     )
                 }
@@ -891,7 +883,6 @@ private struct ReadoutPart10: View {
                         Text(translated("readout:wearingCard"))
                             .foregroundStyle(Tokens.warningText)
                             .twinFont(Tokens.field)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                     .padding(12)
@@ -920,7 +911,6 @@ private struct ReadoutPart10: View {
                                         .lineLimit(4)
                                     Color.clear.frame(height: 8)
                                 }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
                     )
@@ -946,7 +936,6 @@ private struct ReadoutPart10: View {
                                         .lineLimit(4)
                                     Color.clear.frame(height: 8)
                                 }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
                     )

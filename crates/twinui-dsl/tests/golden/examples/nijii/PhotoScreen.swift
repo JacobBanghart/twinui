@@ -73,7 +73,6 @@ struct PhotoScreen: View {
                     PhotoPart2(store: store)
                     Color.clear.frame(height: 32)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             },
             footer: {
                 VStack(alignment: .center, spacing: 0) {
@@ -167,7 +166,6 @@ struct PhotoScreen: View {
                         .accessibilityAddTraits(.isButton)
                         .accessibilityIdentifier("onboarding-photo-library")
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear.frame(height: 24)
                 Text(translated("onboarding:photo.tip"))
                     .foregroundStyle(Tokens.textDisabled)
@@ -216,7 +214,6 @@ private struct PhotoOnboardingStep<DotsContent: View, FooterContent: View, Conte
                 footer
             }
                 .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)

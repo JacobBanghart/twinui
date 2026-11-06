@@ -141,7 +141,6 @@ struct SettingsScreen: View {
                 }
             }
                 .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
             SettingsPart6(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -180,11 +179,9 @@ private struct SettingsSettingsCard<Content: View>: View {
                     Text(heading)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.subtitle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Color.clear.frame(height: 8)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             Text(words)
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
@@ -293,11 +290,9 @@ private struct SettingsSettingsCard2<Content: View>: View {
                     Text(heading)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.subtitle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Color.clear.frame(height: 8)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             Text(words)
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
@@ -332,11 +327,9 @@ private struct SettingsPart4: View {
                         Text(translated("settings:languageSection.title"))
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.subtitle)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Color.clear.frame(height: 8)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(translated("settings:languageSection.description"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
@@ -399,7 +392,6 @@ private struct SettingsPart5: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
                 Text(translated("settings:sections.about.version"))
@@ -433,7 +425,6 @@ private struct SettingsPart5: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)
                 Text(translated("settings:sections.about.theme"))
@@ -446,7 +437,6 @@ private struct SettingsPart5: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
             if store.devMode {
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 8)
@@ -460,7 +450,6 @@ private struct SettingsPart5: View {
                     Color.clear.frame(height: 8)
                     Rectangle().fill(Tokens.border).frame(height: 1)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: 8)

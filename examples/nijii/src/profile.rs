@@ -274,10 +274,10 @@ twinui::screen! {
         Card(padding: 0) {
             Card(action: tap, id: tag, background: clear, radius: 0, padding: lg) {
                 Row(gap: md) {
-                    Card(size: 36, radius: round, background: primary_light, padding: 0) {
+                    Card(frame: 36, radius: round, background: primary_light, padding: 0) {
                         Icon(symbol, size: 16, color: primary, decorative: true)
                     }
-                    Text(heading, style: body_bold, color: text)
+                    Text(heading, style: body_bold, color: text, fill: true)
                     Icon(if open { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
                 }
             }
@@ -288,22 +288,22 @@ twinui::screen! {
     }
 
     // A field under its label, lg below (nijii's ProfileField); with a hint under the label too.
-    component ProfileField(label, value, hint, tag, height?, lines?, capitalize?, keyboard?, on_change?) {
-        Column {
-            Text(label, style: body_bold, color: text)
+    component ProfileField(heading, value, hint, tag, field_height?, lines?, capitalize?, keyboard?, on_change?) {
+        Column(fill: true) {
+            Text(heading, style: body_bold, color: text)
             Spacer(size: xs)
-            TextField(value, placeholder: hint, id: tag, height: height, lines: lines, capitalize: capitalize,
+            TextField(value, placeholder: hint, id: tag, height: field_height, lines: lines, capitalize: capitalize,
                       keyboard: keyboard, on_change: on_change)
             Spacer(size: lg)
         }
     }
-    component ProfileNoteField(label, aside, value, hint, tag, height?, lines?, capitalize?, keyboard?, on_change?) {
+    component ProfileNoteField(heading, aside, value, hint, tag, field_height?, lines?, capitalize?, keyboard?, on_change?) {
         Column {
-            Text(label, style: body_bold, color: text)
+            Text(heading, style: body_bold, color: text)
             Spacer(size: xs)
             Text(aside, style: caption, color: text_secondary)
             Spacer(size: xs)
-            TextField(value, placeholder: hint, id: tag, height: height, lines: lines, capitalize: capitalize,
+            TextField(value, placeholder: hint, id: tag, height: field_height, lines: lines, capitalize: capitalize,
                       keyboard: keyboard, on_change: on_change)
             Spacer(size: lg)
         }
@@ -315,22 +315,22 @@ twinui::screen! {
                        save_words: t("profile:save"), save_tag: "profile-save", save: save)
             Scroll(gap: 0, padding: lg, background: background) {
             // The photo.
-            Column(align: center) {
+            Column(align: center, fill: true) {
                 if has_photo {
                     Photo(form.photo_uri.clone().unwrap_or_default(), size: 120, shape: circle, id: "profile-photo", decorative: true)
                 }
                 if !has_photo {
-                    Card(size: 120, radius: round, border_width: 2, border_style: dashed, padding: 0) {
+                    Card(frame: 120, radius: round, border_width: 2, border_style: dashed, padding: 0) {
                         Icon("camera.fill", size: 38, color: text_secondary, decorative: true)
                     }
                 }
                 Spacer(size: md)
                 Row(gap: md, justify: center) {
                     Card(action: take_photo, id: "profile-photo-take", radius: radius_md, background: tint,
-                         padding_x: lg, padding_y: sm, rigid: true) {
+                         padding_x: lg, padding_y: sm, fill: false) {
                         Text(t("profile:takePhoto"), style: body_bold, color: on_primary)
                     }
-                    Card(action: choose_photo, id: "profile-photo-library", radius: radius_md, background: primary, padding_x: lg, padding_y: sm, rigid: true) {
+                    Card(action: choose_photo, id: "profile-photo-library", radius: radius_md, background: primary, padding_x: lg, padding_y: sm, fill: false) {
                         Text(t("profile:choosePhoto"), style: body_bold, color: on_primary)
                     }
                 }
@@ -338,12 +338,12 @@ twinui::screen! {
             }
             Section(symbol: "person.fill", heading: t("profile:sections.personal"), tag: "profile-section-personal",
                     tap: toggle_personal, open: expanded == "personal") {
-                ProfileField(label: t("profile:fields.name"), value: form.name,
-                             hint: t("profile:fields.namePlaceholder"), tag: "profile-field-name", height: 44,
+                ProfileField(heading: t("profile:fields.name"), value: form.name,
+                             hint: t("profile:fields.namePlaceholder"), tag: "profile-field-name", field_height: 44,
                              capitalize: words)
-                ProfileField(label: t("profile:fields.nickname"), value: form.nickname,
+                ProfileField(heading: t("profile:fields.nickname"), value: form.nickname,
                              hint: t("profile:fields.nicknamePlaceholder"), tag: "profile-field-nickname",
-                             height: 44, capitalize: words)
+                             field_height: 44, capitalize: words)
                 Column {
                     Text(t("profile:fields.dateOfBirth"), style: body_bold, color: text)
                     Spacer(size: xs)
@@ -354,8 +354,8 @@ twinui::screen! {
                                       background: clear, radius: 0, height: 42, padding_x: 0,
                                       keyboard: number, on_change: format_dob)
                             Card(action: pick_dob, id: "profile-dob-calendar", background: clear, padding: 0,
-                                 radius: 0, rigid: true) {
-                                Row(gap: 0, justify: center) {
+                                 radius: 0, fill: false) {
+                                Row(gap: 0, justify: center, fill: false) {
                                     Spacer(size: sm)
                                     Icon("calendar", size: 18, color: text_secondary, label: t("profile:dateModal.title"))
                                     Spacer(size: sm)
@@ -366,22 +366,22 @@ twinui::screen! {
                     Spacer(size: lg)
                 }
                 Row(gap: md) {
-                    ProfileField(label: t("profile:fields.height"), value: form.height,
+                    ProfileField(heading: t("profile:fields.height"), value: form.height,
                                  hint: t("profile:fields.heightPlaceholder"), tag: "profile-field-height",
-                                 height: 44, keyboard: number, on_change: format_height)
-                    ProfileField(label: t("profile:fields.weight"), value: form.weight,
+                                 field_height: 44, keyboard: number, on_change: format_height)
+                    ProfileField(heading: t("profile:fields.weight"), value: form.weight,
                                  hint: t("profile:fields.weightPlaceholder"), tag: "profile-field-weight",
-                                 height: 44, keyboard: number, on_change: format_weight)
+                                 field_height: 44, keyboard: number, on_change: format_weight)
                 }
                 Row(gap: md) {
-                    ProfileField(label: t("profile:fields.hairColor"), value: form.hair_color,
+                    ProfileField(heading: t("profile:fields.hairColor"), value: form.hair_color,
                                  hint: t("profile:fields.hairColorPlaceholder"), tag: "profile-field-hairColor",
-                                 height: 44, capitalize: sentences)
-                    ProfileField(label: t("profile:fields.eyeColor"), value: form.eye_color,
+                                 field_height: 44, capitalize: sentences)
+                    ProfileField(heading: t("profile:fields.eyeColor"), value: form.eye_color,
                                  hint: t("profile:fields.eyeColorPlaceholder"), tag: "profile-field-eyeColor",
-                                 height: 44, capitalize: sentences)
+                                 field_height: 44, capitalize: sentences)
                 }
-                ProfileNoteField(label: t("profile:fields.identifyingMarks"),
+                ProfileNoteField(heading: t("profile:fields.identifyingMarks"),
                                  aside: t("profile:fields.identifyingMarksHint"), value: form.identifying_marks,
                                  hint: t("profile:fields.identifyingMarksPlaceholder"),
                                  tag: "profile-field-identifyingMarks", lines: 4, capitalize: sentences)
@@ -389,16 +389,16 @@ twinui::screen! {
             Spacer(size: md)
             Section(symbol: "cross.fill", heading: t("profile:sections.medical"), tag: "profile-section-medical",
                     tap: toggle_medical, open: expanded == "medical") {
-                ProfileField(label: t("profile:fields.medicalConditions"), value: form.medical_conditions,
+                ProfileField(heading: t("profile:fields.medicalConditions"), value: form.medical_conditions,
                              hint: t("profile:fields.medicalConditionsPlaceholder"),
                              tag: "profile-field-medicalConditions", lines: 4, capitalize: sentences)
-                ProfileField(label: t("profile:fields.medications"), value: form.medications,
+                ProfileField(heading: t("profile:fields.medications"), value: form.medications,
                              hint: t("profile:fields.medicationsPlaceholder"), tag: "profile-field-medications",
                              lines: 4, capitalize: sentences)
-                ProfileField(label: t("profile:fields.allergies"), value: form.allergies,
+                ProfileField(heading: t("profile:fields.allergies"), value: form.allergies,
                              hint: t("profile:fields.allergiesPlaceholder"), tag: "profile-field-allergies",
                              lines: 4, capitalize: sentences)
-                ProfileNoteField(label: t("profile:fields.cognitiveStatus"),
+                ProfileNoteField(heading: t("profile:fields.cognitiveStatus"),
                                  aside: t("profile:fields.cognitiveStatusHint"), value: form.cognitive_status,
                                  hint: t("profile:fields.cognitiveStatusPlaceholder"),
                                  tag: "profile-field-cognitiveStatus", lines: 4, capitalize: sentences)
@@ -423,7 +423,7 @@ twinui::screen! {
                     Flow(gap: sm) {
                         for option, index in mobility_options {
                             Card(action: toggle_mobility(index), id: option.tag, radius: round, background: if option.chosen { tint } else { clear },
-                                 border: if option.chosen { tint } else { border }, padding_x: md, padding_y: xs, rigid: true) {
+                                 border: if option.chosen { tint } else { border }, padding_x: md, padding_y: xs, fill: false) {
                                 Text(option.words, weight: medium, color: if option.chosen { on_primary } else { text })
                             }
                         }
@@ -439,51 +439,51 @@ twinui::screen! {
             Spacer(size: md)
             Section(symbol: "bubble.left.fill", heading: t("profile:sections.communication"), tag: "profile-section-communication",
                     tap: toggle_communication, open: expanded == "communication") {
-                ProfileField(label: t("profile:fields.communicationPreference"), value: form.communication_preference,
+                ProfileField(heading: t("profile:fields.communicationPreference"), value: form.communication_preference,
                              hint: t("profile:fields.communicationPreferencePlaceholder"),
                              tag: "profile-field-communicationPreference", lines: 4, capitalize: sentences)
-                ProfileNoteField(label: t("profile:fields.escalationSigns"),
+                ProfileNoteField(heading: t("profile:fields.escalationSigns"),
                                  aside: t("profile:fields.escalationSignsHint"), value: form.escalation_signs,
                                  hint: t("profile:fields.escalationSignsPlaceholder"),
                                  tag: "profile-field-escalationSigns", lines: 4, capitalize: sentences)
-                ProfileNoteField(label: t("profile:fields.deescalationTechniques"),
+                ProfileNoteField(heading: t("profile:fields.deescalationTechniques"),
                                  aside: t("profile:fields.deescalationTechniquesHint"),
                                  value: form.deescalation_techniques,
                                  hint: t("profile:fields.deescalationTechniquesPlaceholder"),
                                  tag: "profile-field-deescalationTechniques", lines: 4, capitalize: sentences)
-                ProfileField(label: t("profile:fields.approachGuidance"), value: form.approach_guidance,
+                ProfileField(heading: t("profile:fields.approachGuidance"), value: form.approach_guidance,
                              hint: t("profile:fields.approachGuidancePlaceholder"),
                              tag: "profile-field-approachGuidance", lines: 4, capitalize: sentences)
-                ProfileNoteField(label: t("profile:fields.likes"), aside: t("profile:fields.likesHint"),
+                ProfileNoteField(heading: t("profile:fields.likes"), aside: t("profile:fields.likesHint"),
                                  value: form.likes, hint: t("profile:fields.likesPlaceholder"),
                                  tag: "profile-field-likes", lines: 4, capitalize: sentences)
-                ProfileNoteField(label: t("profile:fields.dislikesTriggers"),
+                ProfileNoteField(heading: t("profile:fields.dislikesTriggers"),
                                  aside: t("profile:fields.dislikesTriggersHint"), value: form.dislikes_triggers,
                                  hint: t("profile:fields.dislikesTriggersPlaceholder"),
                                  tag: "profile-field-dislikesTriggers", lines: 4, capitalize: sentences)
-                ProfileNoteField(label: t("profile:fields.safeWord"), aside: t("profile:fields.safeWordHint"),
+                ProfileNoteField(heading: t("profile:fields.safeWord"), aside: t("profile:fields.safeWordHint"),
                                  value: form.safe_word, hint: t("profile:fields.safeWordPlaceholder"),
-                                 tag: "profile-field-safeWord", height: 44, capitalize: sentences)
+                                 tag: "profile-field-safeWord", field_height: 44, capitalize: sentences)
             }
             Spacer(size: md)
             Section(symbol: "location.fill", heading: t("profile:sections.devices"), tag: "profile-section-devices",
                     tap: toggle_devices, open: expanded == "devices") {
-                ProfileNoteField(label: t("profile:fields.locativeDeviceInfo"),
+                ProfileNoteField(heading: t("profile:fields.locativeDeviceInfo"),
                                  aside: t("profile:fields.locativeDeviceInfoHint"), value: form.locative_device_info,
                                  hint: t("profile:fields.locativeDeviceInfoPlaceholder"),
                                  tag: "profile-field-locativeDeviceInfo", lines: 4, capitalize: sentences)
-                ProfileNoteField(label: t("profile:fields.idBracelets"),
+                ProfileNoteField(heading: t("profile:fields.idBracelets"),
                                  aside: t("profile:fields.idBraceletsHint"), value: form.id_bracelets,
                                  hint: t("profile:fields.idBraceletsPlaceholder"),
                                  tag: "profile-field-idBracelets", lines: 4, capitalize: sentences)
-                ProfileField(label: t("profile:fields.medicAlertId"), value: form.medic_alert_id,
+                ProfileField(heading: t("profile:fields.medicAlertId"), value: form.medic_alert_id,
                              hint: t("profile:fields.medicAlertIdPlaceholder"),
-                             tag: "profile-field-medicAlertId", height: 44, capitalize: sentences,
+                             tag: "profile-field-medicAlertId", field_height: 44, capitalize: sentences,
                              on_change: format_medic_alert_id)
-                ProfileNoteField(label: t("profile:fields.medicAlertHotline"),
+                ProfileNoteField(heading: t("profile:fields.medicAlertHotline"),
                                  aside: t("profile:fields.medicAlertHotlineHint"), value: form.medic_alert_hotline,
                                  hint: t("profile:fields.medicAlertHotlinePlaceholder"),
-                                 tag: "profile-field-medicAlertHotline", height: 44, keyboard: phone,
+                                 tag: "profile-field-medicAlertHotline", field_height: 44, keyboard: phone,
                                  on_change: format_hotline)
             }
             Spacer(size: md)

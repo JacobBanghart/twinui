@@ -68,7 +68,6 @@ struct NameScreen: View {
                     NamePart2(store: store)
                     Color.clear.frame(height: 32)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             },
             footer: {
                 VStack(alignment: .center, spacing: 0) {
@@ -169,7 +168,6 @@ private struct NameOnboardingStep<DotsContent: View, FooterContent: View, Conten
                 footer
             }
                 .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)

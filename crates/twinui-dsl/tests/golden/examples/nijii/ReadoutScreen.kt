@@ -437,11 +437,11 @@ fun ReadoutScreen(modifier: Modifier = Modifier, store: ReadoutStore = ReadoutSt
 @Composable
 private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -495,7 +495,7 @@ private fun ColumnScope.ReadoutPart2(store: ReadoutStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -514,7 +514,6 @@ private fun ColumnScope.ReadoutPart2(store: ReadoutStore) {
                         text = translated("readout:sections.script.label").uppercase(),
                         style = Tokens.section,
                         color = Tokens.success,
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 Icon(
@@ -583,7 +582,7 @@ private fun RowScope.ReadoutPart3(store: ReadoutStore) {
         }
         if (store.hasDob) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -597,7 +596,6 @@ private fun RowScope.ReadoutPart3(store: ReadoutStore) {
                     text = store.dob,
                     style = Tokens.caption,
                     color = Tokens.textSecondary,
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -632,7 +630,6 @@ private fun ColumnScope.ReadoutSection(
                 text = heading.uppercase(),
                 style = Tokens.section,
                 color = Tokens.primary,
-                modifier = Modifier.weight(1f),
             )
         }
         content()
@@ -683,7 +680,7 @@ private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -697,14 +694,13 @@ private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
                             text = store.vehicleNote,
                             style = Tokens.field,
                             color = Tokens.warningText,
-                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
             store.marks.forEach { row ->
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
@@ -757,7 +753,6 @@ private fun ColumnScope.ReadoutSection2(
                 text = heading.uppercase(),
                 style = Tokens.section,
                 color = Tokens.error,
-                modifier = Modifier.weight(1f),
             )
         }
         content()
@@ -775,7 +770,7 @@ private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
         content = {
             store.devices.forEach { row ->
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
@@ -802,7 +797,7 @@ private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier,
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
@@ -856,7 +851,6 @@ private fun ColumnScope.ReadoutSection3(
                 text = heading.uppercase(),
                 style = Tokens.section,
                 color = Tokens.success,
-                modifier = Modifier.weight(1f),
             )
         }
         content()
@@ -871,7 +865,7 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
         HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         Spacer(Modifier.height(8.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -925,7 +919,7 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
 @Composable
 private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(
@@ -1029,14 +1023,14 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!store.exprSelfPhotoIsEmpty) {
                     Column(
                         modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.clear),
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         TwinPhoto(
@@ -1049,7 +1043,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 if (store.exprSelfPhotoIsEmpty) {
                     Column(
                         modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight),
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
@@ -1070,7 +1064,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 heading = translated("readout:sections.location.title"),
                 content = {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier,
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
@@ -1101,7 +1095,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1115,7 +1109,6 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                     text = translated("readout:wearingCard"),
                     style = Tokens.field,
                     color = Tokens.warningText,
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -1127,7 +1120,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 content = {
                     store.medical.forEach { row ->
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier,
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
                             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)
@@ -1159,7 +1152,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
                 content = {
                     store.communication.forEach { row ->
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier,
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
                             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.paletteGrayA15)

@@ -135,31 +135,31 @@ twinui::screen! {
         }
     }
 
-    component QuickAction(symbol, label, detail, tap, tag) {
+    component QuickAction(symbol, heading, detail, tap, tag) {
         // A 44 circle, 8 to the title, 4 to the subtitle, padding lg; 17 = lg + nijii's 1 dp
         // border, which takes space there and is drawn inside here.
         Card(action: tap, id: tag, padding: 17, align: center) {
-            Card(size: 44, radius: round, background: primary_light, padding: 0) {
+            Card(frame: 44, radius: round, background: primary_light, padding: 0) {
                 Text(symbol, style: emoji)
             }
             Spacer(size: sm)
-            Text(label, style: body_bold, color: text)
+            Text(heading, style: body_bold, color: text)
             Spacer(size: xs)
             Text(detail, style: caption, color: text_secondary)
         }
     }
 
-    component EmergencyButton(fill) {
+    component EmergencyButton(tone) {
         // The idle red sweeps across the active one as the search window runs out. Read as one
         // ("title, subtitle"), as nijii's.
         Card(action: open_emergency, id: "home-start-emergency", label: format!("{}, {}", self.button_title(), self.button_subtitle()),
-             radius: radius_xl, background: fill, progress: sweep, progress_color: emergency_idle, shadow: 4,
+             radius: radius_xl, background: tone, progress: sweep, progress_color: emergency_idle, shadow: 4,
              padding_x: xl, padding_y: lg) {
             Row(gap: md) {
                 Card(look: on_primary_circle) {
                     Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
                 }
-                Column(gap: 2) {
+                Column(gap: 2, fill: true) {
                     Text(button_title, style: body_bold, color: on_primary)
                     Text(button_subtitle, style: caption, color: on_primary_soft)
                 }
@@ -173,46 +173,46 @@ twinui::screen! {
         Scroll(gap: 0, padding: lg, background: background) {
             Spacer(size: xs)
             Row(gap: md) {
-                Column(gap: xxs) {
+                Column(gap: xxs, fill: true) {
                     if has_profile {
                         Text(t("home:caringFor"), style: caption, color: text_secondary, weight: semibold, upper: true,
                              tracking: 0.8)
                     }
                     Text(title, style: headline, color: text, lines: 1)
                 }
-                Stack(id: "home-profile", align: bottom_end) {
+                Box(id: "home-profile", align: bottom_end) {
                     if !photo.is_empty() {
-                        Card(action: open_profile, size: 56, radius: round, background: clear,
+                        Card(action: open_profile, frame: 56, radius: round, background: clear,
                              padding: 0) {
                             Photo(photo, size: 56, shape: circle, id: "home-photo", decorative: true)
                         }
                     }
                     if photo.is_empty() {
-                        Card(action: open_profile, size: 56, radius: round, background: primary_light, border: border, padding: 0) {
+                        Card(action: open_profile, frame: 56, radius: round, background: primary_light, border: border, padding: 0) {
                             Icon("person.fill", size: 28, color: text_secondary, decorative: true)
                         }
                     }
-                    Card(size: 20, radius: round, background: tint, border: on_primary, border_width: 2, padding: 0) {
+                    Card(frame: 20, radius: round, background: tint, border: on_primary, border_width: 2, padding: 0) {
                         Icon("pencil", size: 10, color: on_primary, decorative: true)
                     }
                 }
             }
             Spacer(size: xl)
-            EmergencyButton(fill: if emergency { emergency_active } else { emergency_idle })
+            EmergencyButton(tone: if emergency { emergency_active } else { emergency_idle })
             Spacer(size: lg)
             Row(gap: md) {
-                QuickAction(symbol: "📞", label: t("home:quickActions.contacts"), detail: contacts_subtitle,
+                QuickAction(symbol: "📞", heading: t("home:quickActions.contacts"), detail: contacts_subtitle,
                             tap: open_contacts, tag: "home-contacts")
-                QuickAction(symbol: "📍", label: t("home:quickActions.places"), detail: t("home:quickActions.placesSubtitle"),
+                QuickAction(symbol: "📍", heading: t("home:quickActions.places"), detail: t("home:quickActions.placesSubtitle"),
                             tap: open_places, tag: "home-places")
             }
             Spacer(size: lg)
             if has_profile {
                 Card(action: open_readout, id: "home-readout", padding: 17, gap: md) {
                     Row(gap: xxs) {
-                        Text(t("home:emergencyInfo.title"), style: body_bold, color: text)
+                        Text(t("home:emergencyInfo.title"), style: body_bold, color: text, fill: true)
                         Card(radius: radius_md, background: primary_light, padding_x: sm,
-                             padding_y: xs, rigid: true) {
+                             padding_y: xs, fill: false) {
                             Row(gap: xxs) {
                                 Text(t("home:emergencyInfo.script911"), style: caption, color: tint, weight: semibold)
                                 Icon("chevron.right", size: 14, color: tint, decorative: true)
@@ -235,7 +235,7 @@ twinui::screen! {
             Card(action: open_settings, id: "home-settings", padding: lg) {
                 Row(gap: sm) {
                     Icon("gearshape", size: 18, color: text_secondary, decorative: true)
-                    Text(t("home:settingsLink"), color: text)
+                    Text(t("home:settingsLink"), color: text, fill: true)
                     Icon("chevron.right", size: 16, color: text_secondary, decorative: true)
                 }
             }

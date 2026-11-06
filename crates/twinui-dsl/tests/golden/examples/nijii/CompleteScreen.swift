@@ -91,7 +91,6 @@ struct CompleteScreen: View {
                 Color.clear.frame(height: 8)
             }
                 .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -159,6 +158,5 @@ private struct CompletePart1: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -177,20 +177,20 @@ twinui::screen! {
                     Button("Call", action: call, style: plain)
                 }
                 Row(gap: 8) {
-                    Text(status_line, style: caption, upper: true, id: "notes-status")
+                    Text(status_line, style: caption, upper: true, id: "notes-status", fill: true)
                     Button("Clear", action: clear, style: destructive, id: "notes-clear")
                 }
                 if has_notes {
                     Card(action: open_latest, id: "notes-latest", radius: card, gap: sm, shadow: 4) {
                         Row(gap: sm) {
-                            Text("Newest note", style: overline, color: primary, upper: true)
+                            Text("Newest note", style: overline, color: primary, upper: true, fill: true)
                             Icon("chevron.right", size: 16, color: primary, decorative: true)
                         }
                         Text(latest, style: headline, lines: 1)
                     }
                 }
             }
-            Text(note.text)
+            Text(note.text, fill: true)
             Text(note.added, style: caption)
             Button("✕", action: remove(index), style: plain, label: "Delete note")
         }

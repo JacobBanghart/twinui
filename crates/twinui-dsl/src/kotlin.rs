@@ -1,7 +1,7 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, StackAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
 use crate::text::{Code, camel, kotlin_str, num, reindent};
 
 /// Where the generated Kotlin lives and what it links to.
@@ -237,16 +237,13 @@ fn piece(code: &mut Code, parent: Parent, what: &str, emit: impl FnOnce(&mut Cod
 enum Parent {
     Root,
     Column,
-    /// In a row, filling what's left: the row's first Text or TextField.
     Row,
-    /// In a row, at its natural width: every other Text and TextField.
-    RowRigid,
-    /// Inside a container at its natural size (a rigid Card): nothing fills.
-    Wrap,
+    /// In a Box: what fills takes its width, and nothing takes a share of it.
+    Box,
+    /// In a Flow: each child at its natural size.
+    Flow,
 }
 
-/// Each child's parent in a row: the first Text or TextField fills it, the rest keep their
-/// natural width (a caption next to a title shouldn't take half the row).
 /// Whether an element ends at the bottom with a scroll (or list): itself, or every branch of an
 /// `if` (a screen that swaps a form for a list).
 fn ends_in_scroll(element: &Element) -> bool {
@@ -257,21 +254,6 @@ fn ends_in_scroll(element: &Element) -> bool {
         }
         _ => false,
     }
-}
-
-fn row_parents(children: &[Element]) -> Vec<Parent> {
-    let mut filled = false;
-    children
-        .iter()
-        .map(|child| match child.untagged() {
-            Element::Text { .. } | Element::TextField { .. } if filled => Parent::RowRigid,
-            Element::Text { .. } | Element::TextField { .. } => {
-                filled = true;
-                Parent::Row
-            }
-            _ => Parent::Row,
-        })
-        .collect()
 }
 
 const IMPORTS: &[&str] = &[
@@ -831,14 +813,25 @@ fn leaf(style: &Modifiers) -> String {
     format!("{}{wrap}", boxed(style))
 }
 
-/// The modifier an element starts from: the screen's own at the root, and a share of the
-/// space inside a Row.
-fn base(parent: Parent, fill: &str) -> String {
+/// The modifier an element starts from: the screen's own at the root (`root`: how it fills that),
+/// and where it says `fill`, a share of a Row or all of a Column's width.
+fn base(parent: Parent, style: &Modifiers, root: &str) -> String {
     match parent {
-        Parent::Root => format!("modifier.{fill}"),
+        Parent::Root => format!("modifier{root}"),
+        Parent::Row if style.fill => "Modifier.weight(1f)".to_string(),
+        Parent::Column | Parent::Box if style.fill => "Modifier.fillMaxWidth()".to_string(),
+        _ => "Modifier".to_string(),
+    }
+}
+
+/// [`base`] for what scrolls: it takes what's left of a Column's height too.
+fn scrolling(parent: Parent) -> String {
+    match parent {
+        Parent::Root => "modifier.fillMaxSize()".to_string(),
+        Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
         Parent::Row => "Modifier.weight(1f)".to_string(),
-        Parent::RowRigid | Parent::Wrap => "Modifier".to_string(),
-        Parent::Column => format!("Modifier.{fill}"),
+        Parent::Box => "Modifier.fillMaxSize()".to_string(),
+        Parent::Flow => "Modifier".to_string(),
     }
 }
 
@@ -895,7 +888,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 if let Some(color) = color {
                     code.line(format!("tint = {},", paint(color)));
                 }
-                code.line(format!("modifier = Modifier{}.size({}),", leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}),", base(parent, style, ""), leaf(style), dp(size)));
             });
             code.line(")");
         }
@@ -914,37 +907,15 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             }
             code.line("}");
         }
-        Element::Card { gap, rigid, center, children } => {
-            let start = if *rigid { "Modifier".to_string() } else { base(parent, "fillMaxWidth()") };
+        Element::Column { gap, center, children } => {
             code.line("Column(");
             code.indent(|code| {
-                code.line(format!("modifier = {start}{},", boxed(style)));
+                code.line(format!("modifier = {}{},", base(parent, style, ".fillMaxSize()"), boxed(style)));
                 if style.frame.is_some() {
-                    code.line("verticalArrangement = Arrangement.Center,");
+                    code.line(format!("verticalArrangement = Arrangement.spacedBy({}, Alignment.CenterVertically),", dp(gap)));
                 } else {
                     code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
                 }
-                if *center {
-                    code.line("horizontalAlignment = Alignment.CenterHorizontally,");
-                }
-            });
-            let inside = if *rigid { Parent::Wrap } else { Parent::Column };
-            code.block(")", "", |code| {
-                within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, inside)));
-            });
-        }
-        Element::Column { gap, center, children } => {
-            let mut modifier = base(parent, "fillMaxSize()");
-            if parent == Parent::Column {
-                modifier = "Modifier.fillMaxWidth()".to_string();
-            }
-            if parent == Parent::Wrap {
-                modifier = "Modifier".to_string();
-            }
-            code.line("Column(");
-            code.indent(|code| {
-                code.line(format!("modifier = {modifier}{},", boxed(style)));
-                code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
                 if *center {
                     code.line("horizontalAlignment = Alignment.CenterHorizontally,");
                 }
@@ -959,7 +930,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 // A rule down the row stretches to the row's height (its tallest neighbour).
                 let rule = children.iter().any(|c| matches!(c.untagged(), Element::Divider { .. }));
                 let intrinsic = if rule { ".height(IntrinsicSize.Min)" } else { "" };
-                code.line(format!("modifier = {}{intrinsic}{},", base(parent, "fillMaxWidth()"), boxed(style)));
+                code.line(format!("modifier = {}{intrinsic}{},", base(parent, style, ".fillMaxWidth()"), boxed(style)));
                 if *center {
                     code.line(format!("horizontalArrangement = Arrangement.spacedBy({}, Alignment.CenterHorizontally),", dp(gap)));
                 } else {
@@ -968,13 +939,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 code.line(if *top { "verticalAlignment = Alignment.Top," } else { "verticalAlignment = Alignment.CenterVertically," });
             });
             code.block(")", "", |code| {
-                // Inside a container at its natural size, or centered, nothing in the row fills.
-                let rigid = parent == Parent::Wrap || *center;
-                within("RowScope", || {
-                    for (child, child_parent) in children.iter().zip(row_parents(children)) {
-                        self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
-                    }
-                });
+                within("RowScope", || children.iter().for_each(|child| self::element(code, child, Parent::Row)));
             });
         }
         Element::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, margin, dismiss_outside, children } => {
@@ -1028,30 +993,29 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             let color = color.as_ref().map_or("MaterialTheme.colorScheme.primary".into(), paint);
             let track = track.as_ref().map_or("MaterialTheme.colorScheme.surfaceVariant".into(), paint);
             let fraction = format!("store.{}.toFloat().coerceIn(0f, 1f)", camel(&value.to_string()));
-            code.block(format!("Box({}{}.background({track}))", base(parent, "fillMaxWidth()"), boxed(style)), "", |code| {
+            code.block(format!("Box({}{}.background({track}))", base(parent, style, ".fillMaxWidth()"), boxed(style)), "", |code| {
                 code.line(format!("Box(Modifier.fillMaxWidth({fraction}).fillMaxHeight().clip({shape}).background({color}))"));
             });
         }
         Element::Flow { gap, children } => {
             code.line("FlowRow(");
             code.indent(|code| {
-                code.line(format!("modifier = {}{},", base(parent, "fillMaxWidth()"), boxed(style)));
+                code.line(format!("modifier = {}{},", base(parent, style, ".fillMaxWidth()"), boxed(style)));
                 code.line(format!("horizontalArrangement = Arrangement.spacedBy({}),", dp(gap)));
                 code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
             });
-            code.block(")", "", |code| within("FlowRowScope", || children.iter().for_each(|c| self::element(code, c, Parent::RowRigid))));
+            code.block(")", "", |code| within("FlowRowScope", || children.iter().for_each(|c| self::element(code, c, Parent::Flow))));
         }
-        Element::Stack { align, fill, children } => {
+        Element::Box { align, children } => {
             let align = match align {
-                StackAlign::Center => "Center",
-                StackAlign::TopStart => "TopStart",
-                StackAlign::TopEnd => "TopEnd",
-                StackAlign::BottomStart => "BottomStart",
-                StackAlign::BottomEnd => "BottomEnd",
+                BoxAlign::Center => "Center",
+                BoxAlign::TopStart => "TopStart",
+                BoxAlign::TopEnd => "TopEnd",
+                BoxAlign::BottomStart => "BottomStart",
+                BoxAlign::BottomEnd => "BottomEnd",
             };
-            let (modifier, inside) = if *fill { (base(parent, "fillMaxWidth()"), Parent::Column) } else { ("Modifier".to_string(), Parent::Wrap) };
-            code.line(format!("Box(modifier = {modifier}{}, contentAlignment = Alignment.{align}) {{", boxed(style)));
-            code.indent(|code| within("BoxScope", || children.iter().for_each(|c| self::element(code, c, inside))));
+            code.line(format!("Box(modifier = {}{}, contentAlignment = Alignment.{align}) {{", base(parent, style, ""), boxed(style)));
+            code.indent(|code| within("BoxScope", || children.iter().for_each(|c| self::element(code, c, Parent::Box))));
             code.line("}");
         }
         Element::Text { source, style: text_style, options } => {
@@ -1106,14 +1070,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 if options.strike {
                     code.line("textDecoration = TextDecoration.LineThrough,");
                 }
-                let start = if parent == Parent::Row {
-                    "Modifier.weight(1f)"
-                } else if options.center {
-                    "Modifier.fillMaxWidth()"
-                } else {
-                    "Modifier"
-                };
-                let modifier = format!("{start}{}", leaf(style));
+                let modifier = format!("{}{}", base(parent, style, ""), leaf(style));
                 if modifier != "Modifier" {
                     code.line(format!("modifier = {modifier},"));
                 }
@@ -1126,7 +1083,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             let color = look.color.as_ref().map_or("MaterialTheme.colorScheme.onSurface".into(), paint);
             let multiline = look.lines.fixed().is_none_or(|n| *n > 1.0);
             // Its padding is inside the decoration box: all of it takes a tap, and clips nothing.
-            let modifier = format!("{}{}", base(parent, "fillMaxWidth()"), around(style));
+            let modifier = format!("{}{}", base(parent, style, ".fillMaxWidth()"), around(style));
             let mut keyboard = Vec::new();
             match look.capitalize.as_deref() {
                 Some("words") => keyboard.push("capitalization = KeyboardCapitalization.Words"),
@@ -1193,7 +1150,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),");
                     code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
                 }
-                code.line(format!("modifier = {}{},", base(parent, "fillMaxWidth()"), around(style)));
+                code.line(format!("modifier = {}{},", base(parent, style, ".fillMaxWidth()"), around(style)));
             });
             code.line(")");
         }
@@ -1211,9 +1168,9 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 if let Some(colors) = colors {
                     code.line(format!("colors = {colors},"));
                 }
-                let modifier = around(style);
-                if !modifier.is_empty() {
-                    code.line(format!("modifier = Modifier{modifier},"));
+                let modifier = format!("{}{}", base(parent, style, ""), around(style));
+                if modifier != "Modifier" {
+                    code.line(format!("modifier = {modifier},"));
                 }
             });
             code.block(")", "", |code| {
@@ -1238,7 +1195,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             code.indent(|code| {
                 code.line(format!(
                     "modifier = {}{}.toggleable(value = {value}, role = Role.Switch, onValueChange = {{ store.model.{}(it) }}),",
-                    base(parent, "fillMaxWidth()"),
+                    base(parent, style, ".fillMaxWidth()"),
                     around(style),
                     setter(field)
                 ));
@@ -1250,10 +1207,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             });
         }
         Element::Scroll { gap, center, scrolled, children } => {
-            let mut modifier = match parent {
-                Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
-                _ => base(parent, "fillMaxSize()"),
-            };
+            let mut modifier = scrolling(parent);
             modifier.push_str(&around(style));
             // At the bottom of the screen: the keyboard shrinks the scroll (so a focused field
             // scrolls into view above it), and inside, the end of the content clears the
@@ -1294,11 +1248,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             });
         }
         Element::List { field, item, index, header, header_gap, on_select, key, children } => {
-            let modifier = match parent {
-                Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
-                _ => base(parent, "fillMaxSize()"),
-            };
-            let modifier = format!("{modifier}{}", around(style));
+            let modifier = format!("{}{}", scrolling(parent), around(style));
             let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), |i| i.to_string());
             let select = on_select.as_ref().map(|action| {
                 format!(".clickable {{ store.model.{}({index}.toUInt()) }}", camel(&action.to_string()))
@@ -1338,7 +1288,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                         code.line("verticalAlignment = Alignment.CenterVertically,");
                     });
                     code.block(")", "", |code| {
-                        in_row(|| children.iter().zip(row_parents(children)).for_each(|(child, parent)| self::element(code, child, parent)));
+                        in_row(|| children.iter().for_each(|child| self::element(code, child, Parent::Row)));
                     });
                 });
             });
@@ -1363,7 +1313,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                         NativeArg::Number(n) => code.line(format!("{param} = {}{},", num(*n), if n.fract() == 0.0 { ".0" } else { "" })),
                     }
                 }
-                code.line(format!("modifier = {}{},", base(parent, "fillMaxWidth()"), around(style)));
+                code.line(format!("modifier = {}{},", base(parent, style, ".fillMaxWidth()"), around(style)));
             });
             code.line(")");
         }
@@ -1374,7 +1324,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 code.line(format!("gate = store.canvas{index}Gate,"));
                 code.line(format!(
                     "modifier = {}{}.semantics {{",
-                    base(parent, "fillMaxWidth()"),
+                    base(parent, style, ".fillMaxWidth()"),
                     boxed(style)
                 ));
                 code.indent(|code| {
@@ -1398,7 +1348,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 // The app's R: the screens are in the app's package.
                 code.line(format!("painter = painterResource(R.drawable.{}),", asset.resource));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = Modifier{}.size({}){clip},", leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}){clip},", base(parent, style, ""), leaf(style), dp(size)));
                 code.line("contentScale = ContentScale.Crop,");
             });
             code.line(")");
@@ -1413,14 +1363,14 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             code.indent(|code| {
                 code.line(format!("path = {},", binding(source)));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = Modifier{}.size({}){clip},", leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}){clip},", base(parent, style, ""), leaf(style), dp(size)));
             });
             code.line(")");
         }
         Element::Gap(size) => {
             let tag = around(style);
             match parent {
-                Parent::Row | Parent::RowRigid => code.line(format!("Spacer(Modifier.width({}){tag})", dp(size))),
+                Parent::Row | Parent::Flow => code.line(format!("Spacer(Modifier.width({}){tag})", dp(size))),
                 _ => code.line(format!("Spacer(Modifier.height({}){tag})", dp(size))),
             }
         }
@@ -1428,7 +1378,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             let color = color.as_ref().map_or("DividerDefaults.color".into(), paint);
             let (t, tag) = (dp(thickness), around(style));
             match parent {
-                Parent::Row | Parent::RowRigid => code.line(format!("VerticalDivider(Modifier{tag}, thickness = {t}, color = {color})")),
+                Parent::Row | Parent::Flow => code.line(format!("VerticalDivider(Modifier{tag}, thickness = {t}, color = {color})")),
                 _ => code.line(format!("HorizontalDivider(Modifier{tag}, thickness = {t}, color = {color})")),
             }
         }

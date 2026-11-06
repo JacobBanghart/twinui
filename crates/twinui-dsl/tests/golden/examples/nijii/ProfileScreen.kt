@@ -298,7 +298,7 @@ fun ProfileScreen(modifier: Modifier = Modifier, store: ProfileStore = ProfileSt
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             ProfilePart1(store)
@@ -400,7 +400,7 @@ private fun ColumnScope.ProfilePart2(store: ProfileStore) {
         if (!store.hasPhoto) {
             Column(
                 modifier = Modifier.size(120.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.surface).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
@@ -462,13 +462,13 @@ private fun ColumnScope.ProfileSection(
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
                     modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(
@@ -494,7 +494,7 @@ private fun ColumnScope.ProfileSection(
         }
         if (store.expandedIsPersonal) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 content()
@@ -508,7 +508,7 @@ private fun ColumnScope.ProfileSection(
 @Composable
 private fun ColumnScope.ProfilePart4(store: ProfileStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -556,7 +556,7 @@ private fun ColumnScope.ProfilePart4(store: ProfileStore) {
 @Composable
 private fun ColumnScope.ProfilePart5(store: ProfileStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -626,7 +626,7 @@ private fun ColumnScope.ProfilePart5(store: ProfileStore) {
 @Composable
 private fun ColumnScope.ProfilePart6(store: ProfileStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -753,7 +753,7 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -773,7 +773,7 @@ private fun ColumnScope.ProfilePart7(store: ProfileStore) {
             ProfilePart5(store)
             ProfilePart6(store)
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -829,13 +829,13 @@ private fun ColumnScope.ProfileSection2(
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
                     modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(
@@ -861,7 +861,7 @@ private fun ColumnScope.ProfileSection2(
         }
         if (store.expandedIsMedical) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 content()
@@ -875,7 +875,7 @@ private fun ColumnScope.ProfileSection2(
 @Composable
 private fun ColumnScope.ProfilePart9(store: ProfileStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -923,7 +923,7 @@ private fun ColumnScope.ProfilePart9(store: ProfileStore) {
 @Composable
 private fun ColumnScope.ProfilePart10(store: ProfileStore) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
@@ -1066,7 +1066,7 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -1099,7 +1099,7 @@ private fun ColumnScope.ProfilePart11(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -1142,13 +1142,13 @@ private fun ColumnScope.ProfileSection3(
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
                     modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(
@@ -1174,7 +1174,7 @@ private fun ColumnScope.ProfileSection3(
         }
         if (store.expandedIsCommunication) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 content()
@@ -1222,7 +1222,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -1255,7 +1255,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -1315,7 +1315,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -1348,7 +1348,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -1381,7 +1381,7 @@ private fun ColumnScope.ProfilePart13(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -1437,13 +1437,13 @@ private fun ColumnScope.ProfileSection4(
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
                     modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(
@@ -1469,7 +1469,7 @@ private fun ColumnScope.ProfileSection4(
         }
         if (store.expandedIsDevices) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 content()
@@ -1490,7 +1490,7 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
         tap = { store.model.toggleDevices() },
         content = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -1523,7 +1523,7 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -1585,7 +1585,7 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(

@@ -28,8 +28,8 @@
 //! countdown = { size = 60, line = 72, weight = "bold", max_scale = 1.3 }
 //!
 //! # What an element gets when the view doesn't say (any element):
-//! [defaults.Card]
-//! radius = "card"
+//! [defaults.Text]
+//! color = "text"
 //!
 //! # A named look, given with `look: dialog_card` (what the view writes wins). Looks and defaults
 //! # may name the palette as well as roles:
@@ -238,6 +238,12 @@ impl Theme {
                     },
                     "defaults" | "look" => {
                         let table = value.as_table().ok_or_else(|| format!("{file}: [{section}.{key}] is a table of attributes"))?;
+                        if section == "defaults" && key == "Card" {
+                            return Err(format!("{file}: [defaults.Card] is [look.card] now: a Card is a Column with that look"));
+                        }
+                        if section == "defaults" && key == "Stack" {
+                            return Err(format!("{file}: [defaults.Stack] is [defaults.Box] now"));
+                        }
                         if section == "defaults" && !crate::check::ELEMENTS.contains(&key.as_str()) {
                             return Err(format!("{file}: [defaults.{key}]: no element `{key}` (elements: {})", crate::check::ELEMENTS.join(", ")));
                         }
@@ -589,4 +595,11 @@ pub fn emit_swift(theme: &Theme) -> String {
 fn ui_color(argb: u32) -> String {
     let channel = |shift: u32| format!("{:.3}", ((argb >> shift) & 0xFF) as f64 / 255.0);
     format!("UIColor(red: {}, green: {}, blue: {}, alpha: {})", channel(16), channel(8), channel(0), channel(24))
+}
+
+/// twinui's own `card` look, under the theme's `[look.card]`: flush children, 16 inside, radius 12,
+/// filling across. (Its fill and edge are the theme's roles: `Checker::with_theme`.)
+pub fn card_look() -> Attributes {
+    let number = |n: i64| toml::Value::Integer(n);
+    [("gap", number(0)), ("padding", number(16)), ("radius", number(12)), ("fill", toml::Value::Boolean(true))].into_iter().map(|(name, value)| (name.to_string(), value)).collect()
 }

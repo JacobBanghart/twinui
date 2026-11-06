@@ -158,7 +158,7 @@ fun CompleteScreen(modifier: Modifier = Modifier, store: CompleteStore = Complet
     ) {
         CompletePart2(store)
         Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Column(
@@ -182,7 +182,7 @@ fun CompleteScreen(modifier: Modifier = Modifier, store: CompleteStore = Complet
 @Composable
 private fun ColumnScope.CompletePart1(store: CompleteStore) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
@@ -192,7 +192,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
         )
         Spacer(Modifier.height(0.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -209,7 +209,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -226,7 +226,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -243,7 +243,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -260,7 +260,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -295,7 +295,7 @@ private fun ColumnScope.CompletePart2(store: CompleteStore) {
         ) {
             Column(
                 modifier = Modifier.size(100.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.success),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(

@@ -255,7 +255,7 @@ fun ContactsScreen(modifier: Modifier = Modifier, store: ContactsStore = Contact
     ) {
         if (store.showForm) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 ContactsPart1(store)
@@ -489,7 +489,7 @@ private fun ColumnScope.ContactsPart2(store: ContactsStore) {
 @Composable
 private fun ColumnScope.ContactsPart3(store: ContactsStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -521,7 +521,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
                 Spacer(Modifier.width((if (store.formNotify) 20.dp else 0.dp)))
                 Column(
                     modifier = Modifier.size(24.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhite),
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(0.dp))
@@ -546,7 +546,7 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
         )
         Spacer(Modifier.height(24.dp))
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -573,7 +573,7 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
             Spacer(Modifier.height(12.dp))
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -602,7 +602,7 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
             Spacer(Modifier.height(12.dp))
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -629,7 +629,7 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
             Spacer(Modifier.height(12.dp))
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -671,7 +671,7 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
         }
         Spacer(Modifier.height(16.dp))
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -699,7 +699,7 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
         }
         if (store.exprEditingIsSome) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(12.dp))
@@ -736,11 +736,11 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
 @Composable
 private fun ColumnScope.ContactsPart5(store: ContactsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -858,7 +858,7 @@ private fun ColumnScope.ContactsPart7(store: ContactsStore) {
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier,
                             horizontalArrangement = Arrangement.spacedBy(0.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -887,7 +887,7 @@ private fun ColumnScope.ContactsPart7(store: ContactsStore) {
                             Spacer(Modifier.width(12.dp))
                             Column(
                                 modifier = Modifier.size(44.dp).testTag(contact.exprFormatContactsItemIndexCall).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.call(index.toUInt()) },
-                                verticalArrangement = Arrangement.Center,
+                                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Icon(
@@ -900,7 +900,7 @@ private fun ColumnScope.ContactsPart7(store: ContactsStore) {
                             Spacer(Modifier.width(8.dp))
                             Column(
                                 modifier = Modifier.size(44.dp).testTag(contact.exprFormatContactsItemIndexEdit).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.edit(index.toUInt()) },
-                                verticalArrangement = Arrangement.Center,
+                                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Icon(
@@ -1024,7 +1024,7 @@ private fun ColumnScope.ContactsPart9(store: ContactsStore) {
             Spacer(Modifier.height(28.dp))
             Column(
                 modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
