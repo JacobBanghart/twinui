@@ -15,6 +15,8 @@ final class GalleryStore {
     let canvas1Gate = TwinFrameGate()
     let canvas2: GalleryCanvas2
     let canvas2Gate = TwinFrameGate()
+    let canvas3: GalleryCanvas3
+    let canvas3Gate = TwinFrameGate()
     private(set) var name: String
     private(set) var nickname: String?
     private(set) var ratio: Double
@@ -71,6 +73,7 @@ final class GalleryStore {
         canvas0 = model.canvas0()
         canvas1 = model.canvas1()
         canvas2 = model.canvas2()
+        canvas3 = model.canvas3()
         name = model.name()
         nickname = model.nickname()
         ratio = model.ratio()
@@ -125,6 +128,7 @@ final class GalleryStore {
         canvas0Gate.open()
         canvas1Gate.open()
         canvas2Gate.open()
+        canvas3Gate.open()
         for name in names {
             switch name {
             case "name":
@@ -341,6 +345,8 @@ extension GalleryCanvas0: TwinSurfaceTarget {}
 extension GalleryCanvas1: TwinSurfaceTarget {}
 
 extension GalleryCanvas2: TwinSurfaceTarget {}
+
+extension GalleryCanvas3: TwinSurfaceTarget {}
 
 struct GalleryScreen: View {
     var store: GalleryStore = .shared
@@ -897,6 +903,149 @@ struct GalleryScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: (store.on ? 8 : 12)).strokeBorder(Color(.separator), lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: (store.on ? 8 : 12)))
                     .padding(2)
+                Text("What fills, and what's in a fixed box")
+                    .foregroundStyle(Tokens.muted)
+                    .twinFont(Tokens.label)
+                    .textCase(.uppercase)
+                GalleryPart1(store: store)
+                HStack(spacing: 8) {
+                    Text("Centered in what it holds")
+                }
+                Text("Centered text, natural width")
+                    .multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("As wide as its Column")
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("gallery-fills")
+                ZStack(alignment: .center) {
+                    Text("As wide")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(Tokens.card)
+                ZStack(alignment: .center) {
+                }
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.accent))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .accessibilityIdentifier("gallery-dot")
+                VStack(alignment: .center, spacing: 2) {
+                    Text("A")
+                    Text("B")
+                }
+                    .frame(width: 56, height: 56)
+                    .background(Tokens.card)
+                HStack(spacing: 2) {
+                    Text("A")
+                    Text("B")
+                }
+                    .frame(width: 56, height: 56)
+                    .background(Tokens.card)
+                Text("Square")
+                    .frame(width: 56, height: 56)
+                    .background(Tokens.card)
+                Image(systemName: "star.fill")
+                    .font(.system(size: 18))
+                    .accessibilityLabel("A star")
+                    .frame(width: 44, height: 44)
+                    .twinTappable(in: Rectangle()) { store.model.show() }
+                Image("twin_asset_swatch")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 24, height: 24)
+                    .clipped()
+                    .accessibilityHidden(true)
+                    .frame(width: 44, height: 44)
+                TwinPhoto(path: store.photo, size: 24, shape: Rectangle(), label: nil)
+                    .frame(width: 44, height: 44)
+                Button("Natural") {
+                    store.model.show()
+                }
+                    .buttonStyle(.borderedProminent)
+                Text("The card look: what a Card is, on anything")
+                    .foregroundStyle(Tokens.muted)
+                    .twinFont(Tokens.label)
+                    .textCase(.uppercase)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("A Column in the look")
+                }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                HStack(spacing: 4) {
+                    Text("A Row in it")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 20))
+                        .accessibilityHidden(true)
+                }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.show() }
+                Text("A Text in it")
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.show() }
+                Image(systemName: "star.fill")
+                    .font(.system(size: 20))
+                    .accessibilityHidden(true)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                ZStack(alignment: .center) {
+                }
+                    .padding(16)
+                    .frame(height: 8, alignment: .center)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                TwinFlow(spacing: 0) {
+                    Text("A Flow in it")
+                }
+                    .padding(16)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Names a fill: no edge, its `on` color")
+                }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.accent))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Names a fill and an edge")
+                }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.accent))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Keeps its natural size")
+                }
+                    .padding(16)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                Text("Shared attributes at a component's use")
+                    .foregroundStyle(Tokens.muted)
+                    .twinFont(Tokens.label)
+                    .textCase(.uppercase)
+                    .accessibilityIdentifier("gallery-caption")
+                    .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
                 Text("Components with children")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
@@ -1087,6 +1236,58 @@ struct GalleryScreen: View {
                 onTick: { store.model.tick() }
             )
             .navigationBarBackButtonHidden(true) // back: store.model.back()
+    }
+}
+
+/// GalleryScreen's piece.
+private struct GalleryPart1: View {
+    var store: GalleryStore
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("Natural")
+            Text("Takes what's free")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("A share too")
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ZStack(alignment: .topTrailing) {
+                Text("A share")
+            }
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
+            Image(systemName: "star.fill")
+                .font(.system(size: 20))
+                .accessibilityHidden(true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image("twin_asset_swatch")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 24, height: 24)
+                .clipped()
+                .accessibilityHidden(true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            TwinPhoto(path: store.photo, size: 24, shape: Rectangle(), label: nil)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Share") {
+                store.model.show()
+            }
+                .buttonStyle(.borderless)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            TextField("Natural width", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }))
+                .textFieldStyle(.roundedBorder)
+            Toggle("Natural", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
+            TwinCanvas(target: store.canvas3, gate: store.canvas3Gate)
+                .accessibilityElement()
+                .accessibilityLabel("Natural")
+                .accessibilityAddTraits(.updatesFrequently)
+                .frame(width: 40, height: 200)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
+                .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.primary).frame(width: g.size.width * min(max(store.ratio, 0), 1)) } }
+                .frame(width: 40, height: 6)
+                .clipShape(RoundedRectangle(cornerRadius: 3))
+        }
     }
 }
 

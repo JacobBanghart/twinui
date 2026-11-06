@@ -300,6 +300,46 @@ twinui::screen! {
             Card(gap: ratio * 4.0, radius: if on { 8 } else { 12 }, margin: 2, padding: 4) { Text("Numbers from the state") }
             Modal(shown: strict && count > 3, max_width: self.progress() * 400.0, margin_x: 4) { Text("A narrow modal") }
 
+            Caption(words: "What fills, and what's in a fixed box")
+            Row {
+                Text("Natural")
+                Text("Takes what's free", fill: true)
+                Column(fill: true) { Text("A share too") }
+                Box(fill: true, align: top_end) { Text("A share") }
+                Icon("star.fill", decorative: true, fill: true)
+                Image(asset: "swatch.png", decorative: true, size: 24, fill: true)
+                Photo(photo, decorative: true, size: 24, fill: true)
+                Button("Share", action: show, style: plain, fill: true)
+                TextField(name, placeholder: "Natural width", fill: false)
+                Toggle("Natural", bind: on, fill: false)
+                Canvas(shader: "shaders/flat.wgsl", uniforms: uniforms, label: "Natural", fill: false, width: 40)
+                Progress(ratio, fill: false, width: 40)
+            }
+            Row(justify: center, fill: false) { Text("Centered in what it holds") }
+            Text("Centered text, natural width", align: center, fill: false)
+            Column(fill: true, id: "gallery-fills") { Text("As wide as its Column") }
+            Box(fill: true, background: card) { Text("As wide", fill: true) }
+            Box(frame: 8, radius: 4, background: accent, id: "gallery-dot")
+            Column(frame: 56, gap: 2, background: card) { Text("A") Text("B") }
+            Row(frame: 56, gap: 2, background: card) { Text("A") Text("B") }
+            Text("Square", frame: 56, background: card)
+            Icon("star.fill", size: 18, frame: 44, decorative: true, action: show, label: "A star")
+            Image(asset: "swatch.png", decorative: true, size: 24, frame: 44)
+            Photo(photo, decorative: true, size: 24, frame: 44)
+            Button("Natural", action: show, style: prominent, fill: false)
+
+            Caption(words: "The card look: what a Card is, on anything")
+            Column(look: card, gap: 4) { Text("A Column in the look") }
+            Row(look: card, gap: 4, action: show) { Text("A Row in it", fill: true) Icon("chevron.right", decorative: true) }
+            Text("A Text in it", look: card, action: show)
+            Icon("star.fill", look: card, decorative: true)
+            Box(look: card, height: 8)
+            Flow(look: card) { Text("A Flow in it") }
+            Card(background: accent) { Text("Names a fill: no edge, its `on` color") }
+            Card(background: accent, border: card_border) { Text("Names a fill and an edge") }
+            Card(fill: false) { Text("Keeps its natural size") }
+            Caption(words: "Shared attributes at a component's use", margin_top: 8, id: "gallery-caption")
+
             Caption(words: "Components with children")
             Panel(heading: t("gallery:panel"), symbol: "star.fill", tag: "gallery-panel", tap: show, open: on, tint: accent) {
                 aside { Text(summary, style: label) }
