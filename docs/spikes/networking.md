@@ -244,7 +244,8 @@ and `generate ios` before anything is built):
 
 - Android: `res/xml/twinui_network_security.xml`, one `<domain-config>` per entry, with
   `<pin-set expiration="…">` and `<pin digest="SHA-256">`, wired in the manifest as
-  `android:networkSecurityConfig`. Cleartext and trust anchors are left to their defaults.
+  `android:networkSecurityConfig`. Cleartext and trust anchors are left to their defaults, but
+  for the CRL hosts the `platform-verifier` feature needs, which come with that feature alone.
 - iOS: a partial Info.plist (`App-Info.plist`, which used to be `Links-Info.plist` and still
   carries the URL schemes) with `NSAppTransportSecurity › NSPinnedDomains › <domain>`:
   `NSIncludesSubdomains`, and `NSPinnedCAIdentities` or `NSPinnedLeafIdentities` as a list of
