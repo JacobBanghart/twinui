@@ -419,3 +419,120 @@ fn the_models_own_helpers_cant_clash() {
     assert!(rust.contains("pub fn read (& self)") && !rust.contains("fn read < R >"), "{rust}");
     assert!(!rust.contains("fn lock (& self) -> :: std :: sync"), "{rust}");
 }
+
+#[test]
+fn a_natives_arguments_all_arrive_or_say_why() {
+    let kotlin = kotlin(quote! {
+        struct S { form: F }
+        struct F { a: String }
+        view { Native("Foo", value: form.a) }
+    });
+    assert!(kotlin.contains("value = store.formA,"), "{kotlin}");
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Native("Foo", typo: nothing.a) }
+    });
+    assert!(message.contains("`nothing`"), "{message}");
+    let message = errors(quote! {
+        struct S { xs: Vec<String> }
+        view { Column { for x in xs { Native("Foo", value: x.a) } } }
+    });
+    assert!(message.contains("`x` is a String"), "{message}");
+}
+
+#[test]
+fn a_natives_argument_has_a_name_kotlin_and_swift_can_say() {
+    for (tokens, what) in [
+        (quote! { struct S { a: String } view { Native("F", __: bind(a)) } }, "`__`"),
+        (quote! { struct S { a: String } view { Native("F", _1: a) } }, "`_1`"),
+        (quote! { struct S { a: String } view { Native("F", object: a) } }, "`object`"),
+        (quote! { struct S { a: String } view { Native("F", modifier: a) } }, "`modifier`"),
+        (quote! { struct S { a: String } view { Native("F", a_b: a, aB: a) } }, "twice"),
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains(what), "{what}: {message}");
+    }
+}
+
+#[test]
+fn a_loops_id_reaches_its_rows_on_both_platforms() {
+    let tokens = quote! {
+        struct S { xs: Vec<String>, on: bool }
+        view { Column { for x in xs, id: "row" { Text(x) if on { Text("y", id: "own") Text("z") } else { Column { Text("w") } } } } }
+    };
+    let (kotlin, swift) = (kotlin(tokens.clone()), swift(tokens));
+    assert_eq!(kotlin.matches(".testTag(\"row\")").count(), 3, "{kotlin}");
+    assert!(kotlin.contains(".testTag(\"own\")"), "{kotlin}");
+    assert_eq!(swift.matches(".accessibilityIdentifier(\"row\")").count(), 3, "{swift}");
+}
+
+#[test]
+fn a_field_the_platform_draws_takes_only_what_it_honours() {
+    for (tokens, name) in [
+        (quote! { struct S { a: String } view { TextField(a, color: primary) } }, "`color:`"),
+        (quote! { struct S { a: String } view { TextField(a, placeholder_color: primary) } }, "`placeholder_color:`"),
+        (quote! { struct S { a: String } view { TextField(a, padding: 4) } }, "`padding"),
+        (quote! { struct S { a: String } view { TextField(a, padding_x: 4) } }, "`padding"),
+    ] {
+        let dir = crate_with_theme("plain-field", "[colors]\nprimary = \"#112233\"\n");
+        let message = match twinui_dsl::parse_screen(tokens, Some(&dir)) {
+            Ok(_) => panic!("expected an error"),
+            Err(error) => error.to_string(),
+        };
+        assert!(message.contains(name) && message.contains("styled field"), "{message}");
+    }
+}
+
+#[test]
+fn natural_size_means_it_on_ios() {
+    let swift = swift(quote! {
+        struct S { a: String, b: bool }
+        view { Row { TextField(a, fill: false) Toggle("x", bind: b, fill: false) } }
+    });
+    assert_eq!(swift.matches(".fixedSize(horizontal: true, vertical: false)").count(), 2, "{swift}");
+    let swift = self::swift(quote! {
+        struct S { a: String, b: bool }
+        view { Column { TextField(a) Toggle("x", bind: b) TextField(a, width: 100) } }
+    });
+    assert!(!swift.contains(".fixedSize"), "{swift}");
+}
+
+#[test]
+fn a_flow_with_a_width_has_that_width() {
+    let kotlin = kotlin(quote! {
+        struct S { a: String }
+        view { Column { Flow(width: 100) { Text(a) } } }
+    });
+    assert!(kotlin.contains(".width(100.dp)") && !kotlin.contains("fillMaxWidth().width(100.dp)"), "{kotlin}");
+}
+
+#[test]
+fn fill_in_a_flow_is_an_error_however_it_gets_there() {
+    for (tokens, what) in [
+        (quote! { struct S { a: bool } view { Flow { if a { Text("x", fill: true) } } } }, "in an if"),
+        (quote! { struct S { xs: Vec<String> } view { Flow { for x in xs { Text(x, fill: true) } } } }, "in a for"),
+        (quote! { struct S { a: bool } view { Flow { Text("x", fill: true) } } }, "written on it"),
+        (quote! { struct S { a: bool } component C() { Text("x", fill: true) } view { Flow { C() } } }, "a component's root"),
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains("a Flow's children keep their natural size"), "{what}: {message}");
+    }
+    let message = themed_errors("flow-look", "[look.wide]\nfill = true\n", quote! {
+        struct S { a: bool }
+        view { Flow { Text("x", look: wide) } }
+    });
+    assert!(message.contains("a Flow's children keep their natural size"), "{message}");
+    // What's inside a child isn't its child; the `card` look's own fill isn't said by the view.
+    screen(quote! { struct S { a: bool } view { Flow { Column { Text("x", fill: true) } Card { Text("y") } } } });
+}
+
+#[test]
+fn fill_beside_a_fixed_width_is_an_error_however_it_gets_there() {
+    let message = themed_errors("fixed-look", "[look.wide]\nfill = true\n", quote! {
+        struct S { a: bool }
+        view { Text("x", look: wide, width: 10) }
+    });
+    assert!(message.contains("say opposite things"), "{message}");
+    // A Card's own look fills; its width says otherwise, and that's what a Card with one means.
+    screen(quote! { struct S { a: bool } view { Column { Card(width: 10) { Text("x") } Column(look: card, frame: 10) { Text("y") } } } });
+}
