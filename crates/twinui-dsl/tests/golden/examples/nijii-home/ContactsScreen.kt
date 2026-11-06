@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -224,7 +225,7 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("contacts-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                modifier = Modifier.testTag("contacts-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() },
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -364,7 +365,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(
-                            modifier = Modifier.size(44.dp).testTag(contact.callId).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() }.padding(0.dp),
+                            modifier = Modifier.size(44.dp).testTag(contact.callId).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() },
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -377,7 +378,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
                         }
                         Spacer(Modifier.width(8.dp))
                         Column(
-                            modifier = Modifier.size(44.dp).testTag(contact.editId).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() }.padding(0.dp),
+                            modifier = Modifier.size(44.dp).testTag(contact.editId).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() },
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -500,7 +501,7 @@ private fun ColumnScope.ContactsPart5(store: ContactsStore) {
         ) {
             Spacer(Modifier.height(28.dp))
             Column(
-                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)).padding(0.dp),
+                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

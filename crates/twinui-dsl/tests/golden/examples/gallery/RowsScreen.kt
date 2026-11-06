@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -129,6 +130,8 @@ class RowsStore(val model: RowsModel) : RowsObserver {
     var items: List<RowsItemsRow> by mutableStateOf(emptyList())
         private set
     private var itemsVersion: ULong = 0uL
+    var exprPickedGt0: Boolean by mutableStateOf(model.exprPickedGt0())
+        private set
     var exprPicked: String by mutableStateOf(model.exprPicked())
         private set
 
@@ -174,6 +177,7 @@ class RowsStore(val model: RowsModel) : RowsObserver {
         for (name in names) {
             when (name) {
                 "items" -> applyItems()
+                "expr_picked_gt_0" -> this.exprPickedGt0 = model.exprPickedGt0()
                 "expr_picked" -> this.exprPicked = model.exprPicked()
             }
         }
@@ -192,11 +196,11 @@ fun RowsScreen(modifier: Modifier = Modifier, store: RowsStore = RowsStore.share
         route = "Rows",
         onEnter = { store.model.appeared() },
     )
-    LazyColumn(modifier = modifier.fillMaxSize().testTag("rows-list").imePadding(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())) {
+    LazyColumn(modifier = modifier.fillMaxSize().padding(top = 2.dp).testTag("rows-list").clip(RoundedCornerShape(8.dp)).background(Tokens.card).imePadding(), contentPadding = PaddingValues(start = 16.dp, top = 2.dp, end = 16.dp, bottom = 16.dp + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())) {
         item {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy((if (store.exprPickedGt0) 8.dp else 12.dp)),
             ) {
                 TextButton(
                     onClick = { store.model.back() },

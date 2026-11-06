@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -192,7 +193,7 @@ fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeSt
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-get-started").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.getStarted() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-get-started").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.getStarted() }.padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -232,7 +233,7 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).padding(0.dp),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -269,7 +270,7 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).padding(0.dp),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -306,7 +307,7 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).padding(0.dp),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

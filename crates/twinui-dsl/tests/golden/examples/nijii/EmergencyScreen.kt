@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -275,7 +276,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
             message = translated("emergency:modal.found.message"),
             top = {
                 Column(
-                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteGreen500A125).padding(0.dp),
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteGreen500A125),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -374,7 +375,7 @@ private fun ColumnScope.EmergencyPart1(store: EmergencyStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("emergency-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.askToLeave() }.padding(0.dp),
+                modifier = Modifier.testTag("emergency-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.askToLeave() },
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -438,7 +439,7 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
         ) {
             Spacer(Modifier.weight(1f))
             Column(
-                modifier = Modifier.testTag("emergency-wearing-dismiss").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.dismissWearing() }.padding(horizontal = 0.dp, vertical = 4.dp),
+                modifier = Modifier.testTag("emergency-wearing-dismiss").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.dismissWearing() }.padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -539,7 +540,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                     verticalAlignment = Alignment.Top,
                 ) {
                     Column(
-                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.accent).padding(0.dp),
+                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.accent),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -579,7 +580,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                     verticalAlignment = Alignment.Top,
                 ) {
                     Column(
-                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background((if (step.urgent) Tokens.urgentWash else Tokens.stepNumberBg)).border((if (step.urgent) 1.5.dp else 1.dp), (if (step.urgent) Tokens.error else Tokens.stepNumberBg), RoundedCornerShape(9999.dp)).padding(0.dp),
+                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background((if (step.urgent) Tokens.urgentWash else Tokens.stepNumberBg)).border((if (step.urgent) 1.5.dp else 1.dp), (if (step.urgent) Tokens.error else Tokens.stepNumberBg), RoundedCornerShape(9999.dp)),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -897,7 +898,7 @@ private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
                 }
             }
             Column(
-                modifier = Modifier.testTag("emergency-modal-leave-end").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.end() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.testTag("emergency-modal-leave-end").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.end() }.padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(

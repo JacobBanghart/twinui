@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -445,7 +446,7 @@ private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("readout-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                modifier = Modifier.testTag("readout-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -490,7 +491,7 @@ private fun ColumnScope.ReadoutPart2(store: ReadoutStore) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("readout-script-toggle").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.toggleScript() }.padding(0.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-script-toggle").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.toggleScript() },
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -797,7 +798,7 @@ private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
             }
             if (store.hasHotline) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().testTag("readout-medicalert-hotline").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.callHotline() }.padding(0.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("readout-medicalert-hotline").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.callHotline() },
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Column(
@@ -928,7 +929,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("readout-copy-script").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.copyScript() }.padding(horizontal = 0.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-copy-script").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.copyScript() }.padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -964,7 +965,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("readout-copy-all").clip(RoundedCornerShape(8.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.copyAll() }.padding(horizontal = 0.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-copy-all").clip(RoundedCornerShape(8.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.copyAll() }.padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
@@ -1011,7 +1012,7 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("readout-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.call911() }.padding(horizontal = 0.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.call911() }.padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -1034,20 +1035,20 @@ private fun ColumnScope.ReadoutPart11(store: ReadoutStore) {
             ) {
                 if (!store.exprSelfPhotoIsEmpty) {
                     Column(
-                        modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).padding(0.dp),
+                        modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.clear),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         TwinPhoto(
                             path = store.photo,
                             contentDescription = null,
-                            modifier = Modifier.size(80.dp).testTag("readout-photo").clipToBounds(),
+                            modifier = Modifier.testTag("readout-photo").size(80.dp).clipToBounds(),
                         )
                     }
                 }
                 if (store.exprSelfPhotoIsEmpty) {
                     Column(
-                        modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).padding(0.dp),
+                        modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {

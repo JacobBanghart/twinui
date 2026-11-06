@@ -270,15 +270,15 @@ twinui::screen! {
     }
 
     component AddButtons(add_tag, import_tag) {
-        Row(spacing: sm) {
+        Row(gap: sm) {
             Card(action: add, id: add_tag, background: primary, padding: lg) {
-                Row(spacing: sm, justify: center) {
+                Row(gap: sm, justify: center) {
                     Icon("plus", size: 20, color: on_primary, decorative: true)
                     Text(t("contacts:addContact"), style: body_bold, color: on_primary, lines: 1)
                 }
             }
             Card(action: import, id: import_tag, padding: 17) {
-                Row(spacing: sm, justify: center) {
+                Row(gap: sm, justify: center) {
                     Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
                     Text(t("contacts:importContact"), style: body_bold, color: text, lines: 1)
                 }
@@ -291,7 +291,7 @@ twinui::screen! {
             if show_form {
                 SaveHeader(heading: heading, tag: "contacts-title", back_tag: "contacts-back", save_words: save_words,
                            save_tag: "contacts-save", save: save)
-                Scroll(spacing: 0, padding: lg, background: background) {
+                Scroll(gap: 0, padding: lg, background: background) {
                     Text(form_title, style: headline, color: text)
                     Spacer(size: xl)
                     FormField(label: t("contacts:form.nameLabel"), value: form.name, hint: t("contacts:form.namePlaceholder"),
@@ -310,7 +310,7 @@ twinui::screen! {
                              tag: "contacts-form-address")
                     Text(t("contacts:form.roleLabel"), style: body_bold, color: text)
                     Spacer(size: xs)
-                    Flow(spacing: sm) {
+                    Flow(gap: sm) {
                         Chip(symbol: "star.fill", words: t("contacts:roles.primary_caregiver"),
                              tag: "contacts-form-role-primary_caregiver", chosen: form.role == "primary_caregiver",
                              tap: set(form.role, "primary_caregiver"))
@@ -328,8 +328,8 @@ twinui::screen! {
                     Spacer(size: lg)
                     Card(action: toggle_notify, id: "contacts-form-notify", background: input_background,
                          border: input_border, padding: md) {
-                        Row(spacing: md) {
-                            Column(spacing: xxs) {
+                        Row(gap: md) {
+                            Column(gap: xxs) {
                                 Text(t("contacts:notifyInEmergency"), style: body_large, weight: medium, color: text)
                                 Text(t("contacts:notifyHint"), style: caption, color: text_secondary)
                             }
@@ -346,7 +346,7 @@ twinui::screen! {
                 }
             } else {
                 ScreenHeader(heading: heading, tag: "contacts-title", back_tag: "contacts-back")
-                Scroll(spacing: 0, padding: lg, background: background) {
+                Scroll(gap: 0, padding: lg, background: background) {
                     if contacts.is_empty() {
                         // 60 above and below (xxl here + 28), md between, sm more under the circle
                         // and above the buttons.
@@ -373,7 +373,7 @@ twinui::screen! {
                                 Column {
                                     Spacer(size: 10)
                                     Card(padding: 17) {
-                                        Row(spacing: 0) {
+                                        Row(gap: 0) {
                                             Column {
                                                 Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
                                                      id: format!("contacts-item-{index}-name"))
@@ -391,10 +391,10 @@ twinui::screen! {
                                     }
                                 }
                                 if contact.alert {
-                                    Row(spacing: 0) {
+                                    Row(gap: 0) {
                                         Card(radius: radius_md, background: primary_light, border: primary, padding_x: sm,
                                              padding_y: 3, rigid: true) {
-                                            Row(spacing: xs) {
+                                            Row(gap: xs) {
                                                 Icon("checkmark.circle.fill", size: 11, color: primary, decorative: true)
                                                 Text(t("contacts:alertCircleBadge"), style: badge, color: primary)
                                             }

@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -188,7 +189,7 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
         },
         footer = {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -199,7 +200,7 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-continue").alpha(if (store.exprNotSelfComplete) 0.5f else 1f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-continue").alpha(if (store.exprNotSelfComplete) 0.5f else 1f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.save() }.padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -256,7 +257,7 @@ private fun ContactOnboardingStep(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(20.dp))
@@ -288,7 +289,7 @@ private fun ColumnScope.ContactPart2(store: ContactStore) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -305,25 +306,25 @@ private fun ColumnScope.ContactPart2(store: ContactStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
@@ -359,7 +360,7 @@ private fun ColumnScope.ContactPart3(store: ContactStore) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-name").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.name.isEmpty()) Text(translated("onboarding:contact.namePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
@@ -386,7 +387,7 @@ private fun ColumnScope.ContactPart3(store: ContactStore) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-phone").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.phone.isEmpty()) Text(translated("onboarding:contact.phonePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }
@@ -411,7 +412,7 @@ private fun ColumnScope.ContactPart3(store: ContactStore) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-relationship").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.relationship.isEmpty()) Text(translated("onboarding:contact.relationshipPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
                         inner()
                     }

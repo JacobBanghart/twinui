@@ -97,9 +97,9 @@ struct SettingsScreen: View {
                             Color.clear.frame(width: 22)
                         }
                     }
-                        .padding(0)
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
                         .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 0))
                         .contentShape(RoundedRectangle(cornerRadius: 0))
                         .onTapGesture { store.model.back() }
                         .accessibilityElement(children: .combine)
@@ -112,13 +112,13 @@ struct SettingsScreen: View {
                             .lineLimit(1)
                             .accessibilityIdentifier("settings-title")
                     }
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, alignment: .center)
                     Color.clear.frame(width: 44)
                 }
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            SettingsPart4(store: store)
+            SettingsPart6(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -134,130 +134,150 @@ private struct SettingsPart1: View {
     var store: SettingsStore
 
     var body: some View {
-        HStack(spacing: 12) {
-            if store.themeSystem {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("📱")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emojiLarge)
-                    Color.clear.frame(height: 4)
-                    Text("System")
-                        .foregroundStyle(Tokens.tint)
-                        .twinFont(Tokens.option, weight: .semibold)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseSystem() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-theme-system")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("📱")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emojiLarge)
-                    Color.clear.frame(height: 4)
-                    Text("System")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.option)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseSystem() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-theme-system")
+        if store.themeSystem {
+            VStack(alignment: .center, spacing: 0) {
+                Text("📱")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.emojiLarge)
+                Color.clear.frame(height: 4)
+                Text("System")
+                    .foregroundStyle(Tokens.tint)
+                    .twinFont(Tokens.option, weight: .semibold)
             }
-            if store.themeLight {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("☀️")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emojiLarge)
-                    Color.clear.frame(height: 4)
-                    Text("Light")
-                        .foregroundStyle(Tokens.tint)
-                        .twinFont(Tokens.option, weight: .semibold)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseLight() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-theme-light")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("☀️")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emojiLarge)
-                    Color.clear.frame(height: 4)
-                    Text("Light")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.option)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseLight() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-theme-light")
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseSystem() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-system")
+        } else {
+            VStack(alignment: .center, spacing: 0) {
+                Text("📱")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.emojiLarge)
+                Color.clear.frame(height: 4)
+                Text("System")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.option)
             }
-            if store.themeDark {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("🌙")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emojiLarge)
-                    Color.clear.frame(height: 4)
-                    Text("Dark")
-                        .foregroundStyle(Tokens.tint)
-                        .twinFont(Tokens.option, weight: .semibold)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseDark() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-theme-dark")
-            } else {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("🌙")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emojiLarge)
-                    Color.clear.frame(height: 4)
-                    Text("Dark")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.option)
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseDark() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-theme-dark")
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseSystem() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-system")
+        }
+    }
+}
+
+/// SettingsScreen's piece with `settings-theme-light`.
+private struct SettingsPart2: View {
+    var store: SettingsStore
+
+    var body: some View {
+        if store.themeLight {
+            VStack(alignment: .center, spacing: 0) {
+                Text("☀️")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.emojiLarge)
+                Color.clear.frame(height: 4)
+                Text("Light")
+                    .foregroundStyle(Tokens.tint)
+                    .twinFont(Tokens.option, weight: .semibold)
             }
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseLight() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-light")
+        } else {
+            VStack(alignment: .center, spacing: 0) {
+                Text("☀️")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.emojiLarge)
+                Color.clear.frame(height: 4)
+                Text("Light")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.option)
+            }
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseLight() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-light")
+        }
+    }
+}
+
+/// SettingsScreen's piece with `settings-theme-dark`.
+private struct SettingsPart3: View {
+    var store: SettingsStore
+
+    var body: some View {
+        if store.themeDark {
+            VStack(alignment: .center, spacing: 0) {
+                Text("🌙")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.emojiLarge)
+                Color.clear.frame(height: 4)
+                Text("Dark")
+                    .foregroundStyle(Tokens.tint)
+                    .twinFont(Tokens.option, weight: .semibold)
+            }
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseDark() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-dark")
+        } else {
+            VStack(alignment: .center, spacing: 0) {
+                Text("🌙")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.emojiLarge)
+                Color.clear.frame(height: 4)
+                Text("Dark")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.option)
+            }
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.chooseDark() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("settings-theme-dark")
         }
     }
 }
 
 /// SettingsScreen's piece with `settings-delete-account`.
-private struct SettingsPart2: View {
+private struct SettingsPart4: View {
     var store: SettingsStore
 
     var body: some View {
@@ -293,12 +313,13 @@ private struct SettingsPart2: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .twinFont(Tokens.bodyBold)
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
                 .padding(.horizontal, 20).padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.deleteAccount() }
                 .accessibilityElement(children: .combine)
@@ -309,11 +330,12 @@ private struct SettingsPart2: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
 /// SettingsScreen's piece with `settings-version`.
-private struct SettingsPart3: View {
+private struct SettingsPart5: View {
     var store: SettingsStore
 
     var body: some View {
@@ -347,10 +369,10 @@ private struct SettingsPart3: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .padding(0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
                 .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 0))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.versionTapped() }
                 .accessibilityElement(children: .combine)
@@ -395,10 +417,10 @@ private struct SettingsPart3: View {
                 Color.clear.frame(height: 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .padding(0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
                 .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 0))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.copyDeviceId() }
                 .accessibilityElement(children: .combine)
@@ -409,11 +431,12 @@ private struct SettingsPart3: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
 /// SettingsScreen's piece with `settings-theme-system`.
-private struct SettingsPart4: View {
+private struct SettingsPart6: View {
     var store: SettingsStore
 
     var body: some View {
@@ -441,16 +464,21 @@ private struct SettingsPart4: View {
                         Color.clear.frame(height: 16)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    SettingsPart1(store: store)
+                    HStack(spacing: 12) {
+                        SettingsPart1(store: store)
+                        SettingsPart2(store: store)
+                        SettingsPart3(store: store)
+                    }
                 }
                     .padding(17)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 Color.clear.frame(height: 28)
-                SettingsPart2(store: store)
+                SettingsPart4(store: store)
                 Color.clear.frame(height: 28)
-                SettingsPart3(store: store)
+                SettingsPart5(store: store)
                 Color.clear.frame(height: 12)
             }
                 .padding(24)

@@ -13,6 +13,8 @@ final class GalleryStore {
     let canvas0Gate = TwinFrameGate()
     let canvas1: GalleryCanvas1
     let canvas1Gate = TwinFrameGate()
+    let canvas2: GalleryCanvas2
+    let canvas2Gate = TwinFrameGate()
     private(set) var name: String
     private(set) var nickname: String?
     private(set) var ratio: Double
@@ -53,6 +55,12 @@ final class GalleryStore {
     private(set) var exprSelfProgressTimes200: Double
     private(set) var expr4PlusRatio: Double
     private(set) var exprRatioTimes0p5: Double
+    private(set) var exprSelfProgressTimes8: Double
+    private(set) var expr60PlusRatio: Double
+    private(set) var exprRatioTimes8: Double
+    private(set) var exprRatioTimes4: Double
+    private(set) var exprSelfProgressTimes400: Double
+    private(set) var exprStrictAndCountGt3: Bool
     private(set) var exprNotOn: Bool
     private(set) var exprTicks: String
     private(set) var exprStrictAndOn: Bool
@@ -62,6 +70,7 @@ final class GalleryStore {
         self.model = model
         canvas0 = model.canvas0()
         canvas1 = model.canvas1()
+        canvas2 = model.canvas2()
         name = model.name()
         nickname = model.nickname()
         ratio = model.ratio()
@@ -96,6 +105,12 @@ final class GalleryStore {
         exprSelfProgressTimes200 = model.exprSelfProgressTimes200()
         expr4PlusRatio = model.expr4PlusRatio()
         exprRatioTimes0p5 = model.exprRatioTimes0p5()
+        exprSelfProgressTimes8 = model.exprSelfProgressTimes8()
+        expr60PlusRatio = model.expr60PlusRatio()
+        exprRatioTimes8 = model.exprRatioTimes8()
+        exprRatioTimes4 = model.exprRatioTimes4()
+        exprSelfProgressTimes400 = model.exprSelfProgressTimes400()
+        exprStrictAndCountGt3 = model.exprStrictAndCountGt3()
         exprNotOn = model.exprNotOn()
         exprTicks = model.exprTicks()
         exprStrictAndOn = model.exprStrictAndOn()
@@ -109,6 +124,7 @@ final class GalleryStore {
     func refresh(_ names: [String]) {
         canvas0Gate.open()
         canvas1Gate.open()
+        canvas2Gate.open()
         for name in names {
             switch name {
             case "name":
@@ -219,6 +235,24 @@ final class GalleryStore {
             case "expr_ratio_times_0p5":
                 let exprRatioTimes0p5 = model.exprRatioTimes0p5()
                 if exprRatioTimes0p5 != self.exprRatioTimes0p5 { self.exprRatioTimes0p5 = exprRatioTimes0p5 }
+            case "expr_self_progress_times_8":
+                let exprSelfProgressTimes8 = model.exprSelfProgressTimes8()
+                if exprSelfProgressTimes8 != self.exprSelfProgressTimes8 { self.exprSelfProgressTimes8 = exprSelfProgressTimes8 }
+            case "expr_60_plus_ratio":
+                let expr60PlusRatio = model.expr60PlusRatio()
+                if expr60PlusRatio != self.expr60PlusRatio { self.expr60PlusRatio = expr60PlusRatio }
+            case "expr_ratio_times_8":
+                let exprRatioTimes8 = model.exprRatioTimes8()
+                if exprRatioTimes8 != self.exprRatioTimes8 { self.exprRatioTimes8 = exprRatioTimes8 }
+            case "expr_ratio_times_4":
+                let exprRatioTimes4 = model.exprRatioTimes4()
+                if exprRatioTimes4 != self.exprRatioTimes4 { self.exprRatioTimes4 = exprRatioTimes4 }
+            case "expr_self_progress_times_400":
+                let exprSelfProgressTimes400 = model.exprSelfProgressTimes400()
+                if exprSelfProgressTimes400 != self.exprSelfProgressTimes400 { self.exprSelfProgressTimes400 = exprSelfProgressTimes400 }
+            case "expr_strict_and_count_gt_3":
+                let exprStrictAndCountGt3 = model.exprStrictAndCountGt3()
+                if exprStrictAndCountGt3 != self.exprStrictAndCountGt3 { self.exprStrictAndCountGt3 = exprStrictAndCountGt3 }
             case "expr_not_on":
                 let exprNotOn = model.exprNotOn()
                 if exprNotOn != self.exprNotOn { self.exprNotOn = exprNotOn }
@@ -306,6 +340,8 @@ extension GalleryCanvas0: TwinSurfaceTarget {}
 
 extension GalleryCanvas1: TwinSurfaceTarget {}
 
+extension GalleryCanvas2: TwinSurfaceTarget {}
+
 struct GalleryScreen: View {
     var store: GalleryStore = .shared
 
@@ -330,7 +366,7 @@ struct GalleryScreen: View {
                     .textCase(.uppercase)
                     .lineLimit(1)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 Text(store.nickname ?? "")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -368,7 +404,7 @@ struct GalleryScreen: View {
                 HStack(spacing: 0) {
                     Text("Centered")
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 HStack(alignment: .top, spacing: 8) {
                     Text("Top")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -421,7 +457,6 @@ struct GalleryScreen: View {
                             }
                                 .buttonStyle(.borderless)
                         }
-                            .accessibilityIdentifier("gallery-chip")
                         Text(word.value)
                     }
                 }
@@ -434,7 +469,8 @@ struct GalleryScreen: View {
                     Text("Card")
                 }
                     .padding(.horizontal, 16).padding(.vertical, 8)
-                    .frame(minWidth: 120)
+                    .frame(height: 80, alignment: .topLeading)
+                    .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
                     .background {
                         ZStack(alignment: .leading) {
                             RoundedRectangle(cornerRadius: 16).fill(Tokens.card)
@@ -443,6 +479,7 @@ struct GalleryScreen: View {
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, lineWidth: 2))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
                     .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
                     .opacity(store.strict ? 0.5 : 1)
                     .opacity(0.9)
@@ -461,7 +498,6 @@ struct GalleryScreen: View {
                             .foregroundStyle(Tokens.muted)
                             .accessibilityHidden(true)
                     }
-                        .padding(0)
                         .frame(width: 64, height: 64)
                         .background {
                             ZStack(alignment: .leading) {
@@ -471,19 +507,26 @@ struct GalleryScreen: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 32))
                         }
                         .overlay(RoundedRectangle(cornerRadius: 32).strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 1, dash: [6, 6])))
+                        .clipShape(RoundedRectangle(cornerRadius: 32))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Dashed")
                     VStack(alignment: .center, spacing: 0) {
                         Text("Fixed width")
                     }
                         .padding(16)
-                        .frame(width: 100, height: nil)
+                        .frame(width: 100, alignment: .topLeading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Rigid")
                     }
                         .padding(16)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(translated("gallery:card"))
                 }
                 Text("Inputs")
                     .foregroundStyle(Tokens.muted)
@@ -501,12 +544,13 @@ struct GalleryScreen: View {
                     .textInputAutocapitalization(.words)
                     .keyboardType(.emailAddress)
                     .onChange(of: store.formEmail) { store.model.reformat() }
+                    .submitLabel(.done)
+                    .onSubmit { store.model.submit() }
                     .padding(.horizontal, 12)
                     .frame(height: 48)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, lineWidth: 1))
-                    .submitLabel(.done)
-                    .onSubmit { store.model.submit() }
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
                     .accessibilityIdentifier("gallery-styled-field")
                 TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text("Number"))
                     .textFieldStyle(.plain)
@@ -515,18 +559,20 @@ struct GalleryScreen: View {
                     .padding(.horizontal, 16)
                     .frame(height: 48)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text("Phone"))
                     .textFieldStyle(.plain)
                     .keyboardType(.phonePad)
                     .padding(.horizontal, 16)
                     .frame(height: 48)
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text("Area"), axis: .vertical)
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.field)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
                     .frame(minHeight: 120, alignment: .topLeading)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 Toggle("Plain toggle", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
                     .accessibilityIdentifier("gallery-toggle")
                 Toggle(translated("gallery:agree"), isOn: Binding(get: { store.formAgree }, set: { store.model.setFormAgree(value: $0) }))
@@ -616,26 +662,30 @@ struct GalleryScreen: View {
                     TwinPhoto(path: store.photo, size: 48, shape: Rectangle(), label: nil)
                 }
                 TwinCanvas(target: store.canvas0, gate: store.canvas0Gate)
-                    .frame(height: 120)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement()
                     .accessibilityLabel("Pulse")
                     .accessibilityValue(store.label)
                     .accessibilityAddTraits(.updatesFrequently)
+                    .frame(height: 120)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("gallery-canvas")
                 TwinCanvas(target: store.canvas1, gate: store.canvas1Gate)
-                    .frame(height: 200)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement()
                     .accessibilityLabel("Pulse, on")
                     .accessibilityAddTraits(.updatesFrequently)
+                    .frame(height: 200)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 RoundedRectangle(cornerRadius: 4).fill(Tokens.cardBorder)
-                    .frame(maxWidth: .infinity).frame(height: 8)
                     .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 4).fill(Tokens.accent).frame(width: g.size.width * min(max(store.ratio, 0), 1)) } }
+                    .frame(height: 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                     .accessibilityIdentifier("gallery-progress")
                 RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
-                    .frame(maxWidth: .infinity).frame(height: 6)
                     .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.primary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
+                    .frame(height: 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
                 GalleryBadge(value: store.ratio, caption: store.summary, on: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }), tap: { store.model.show() }, words: "Badge", size: 24)
                     .accessibilityIdentifier("gallery-native")
                 Rectangle().fill(Color(.separator)).frame(height: 1)
@@ -659,6 +709,7 @@ struct GalleryScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.paletteViolet300A20))
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
                     .opacity(store.exprRatioGt0p5 ? 0.5 : 1)
                     .opacity(store.exprNotStrict ? 1 : 0.5)
                     .allowsHitTesting(store.exprNotStrict)
@@ -684,6 +735,7 @@ struct GalleryScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill((store.on ? Tokens.accent : Tokens.card)))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.roleIsAdmin ? Tokens.accent : (store.strict ? Tokens.muted : Tokens.cardBorder)), lineWidth: (store.open ? 2 : 1)))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .shadow(color: .black.opacity((store.on ? 2 : 0) > 0 ? 0.12 : 0), radius: (store.on ? 2 : 0), y: (store.on ? 2 : 0) / 2)
                     .opacity((store.exprCountGt3 ? 0.5 : 1))
                     .accessibilityIdentifier("gallery-chosen")
@@ -691,12 +743,184 @@ struct GalleryScreen: View {
                     Color.clear.frame(height: 0)
                 }
                     .padding(16)
-                    .frame(width: store.exprSelfProgressTimes200, height: store.expr4PlusRatio)
+                    .frame(width: store.exprSelfProgressTimes200, height: store.expr4PlusRatio, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
-                    .frame(maxWidth: .infinity).frame(height: 6)
                     .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.primary).frame(width: g.size.width * min(max(store.exprRatioTimes0p5, 0), 1)) } }
+                    .frame(height: 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                Text("The box model: one set of attributes, on every element")
+                    .foregroundStyle(Tokens.muted)
+                    .twinFont(Tokens.label)
+                    .textCase(.uppercase)
+                Text("Chrome on a leaf")
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.accent))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+                    .opacity(0.9)
+                    .accessibilityIdentifier("gallery-boxed-text")
+                    .padding(.horizontal, 4).padding(.vertical, 6)
+                Text("Each side")
+                    .padding(EdgeInsets(top: 1, leading: 3, bottom: 2, trailing: 4))
+                    .frame(height: 40, alignment: .topLeading)
+                    .frame(minWidth: 80)
+                    .background(Tokens.card)
+                    .padding(EdgeInsets(top: 1, leading: 3, bottom: 2, trailing: 4))
+                Text("A tappable leaf")
+                    .padding(8)
+                    .overlay(Rectangle().strokeBorder(Tokens.accent, lineWidth: 1))
+                    .opacity(store.strict ? 0.5 : 1)
+                    .opacity(store.on ? 1 : 0.5)
+                    .allowsHitTesting(store.on)
+                    .contentShape(Rectangle())
+                    .onTapGesture { store.model.show() }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(store.summary)
+                    .accessibilityAddTraits(.isButton)
+                Text("Words of a label")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Grouped")
+                Image(systemName: "star.fill")
+                    .font(.system(size: 20))
+                    .accessibilityLabel("Star")
+                    .padding(2)
+                    .frame(width: 48, height: 40, alignment: .topLeading)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.show() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("gallery-boxed-icon")
+                    .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 0))
+                Image("twin_asset_swatch")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 48, height: 48)
+                    .clipped()
+                    .accessibilityHidden(true)
+                    .padding(2)
+                    .overlay(Rectangle().strokeBorder(Tokens.accent, lineWidth: 1))
+                    .contentShape(Rectangle())
+                    .onTapGesture { store.model.show() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("gallery-boxed-image")
+                    .padding(2)
+                TwinPhoto(path: store.photo, size: 48, shape: Rectangle(), label: nil)
+                    .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
+                    .opacity(0.5)
+                    .contentShape(Rectangle())
+                    .onTapGesture { store.model.show() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .padding(.vertical, 2)
+                HStack(spacing: (store.open ? 16 : 8)) {
+                    Text("On its fill's color")
+                        .tracking((store.strict ? 1.5 : 0))
+                        .lineLimit((store.open ? 1 : 2))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 20))
+                        .accessibilityHidden(true)
+                }
+                    .padding(8)
+                    .background(RoundedRectangle(cornerRadius: (store.strict ? 16 : 8)).fill(Tokens.accent))
+                    .clipShape(RoundedRectangle(cornerRadius: (store.strict ? 16 : 8)))
+                    .contentShape(RoundedRectangle(cornerRadius: (store.strict ? 16 : 8)))
+                    .onTapGesture { store.model.show() }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("A tappable row")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("gallery-boxed-row")
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                VStack(alignment: .leading, spacing: store.exprSelfProgressTimes8) {
+                    Text("A")
+                    Text("B")
+                }
+                    .padding(2)
+                    .frame(height: store.expr60PlusRatio, alignment: .topLeading)
+                    .frame(minWidth: 50, maxWidth: .infinity, alignment: .leading)
+                    .overlay(RoundedRectangle(cornerRadius: store.exprRatioTimes8).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: store.exprRatioTimes8))
+                    .opacity(0.9)
+                ZStack(alignment: .bottomTrailing) {
+                    Text("Boxed")
+                }
+                    .padding(2)
+                    .frame(width: 120, height: 48, alignment: .bottomTrailing)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.show() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .padding(.horizontal, 8)
+                TwinFlow(spacing: (store.open ? 2 : 4)) {
+                    Text("Flow")
+                }
+                    .padding(8)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.model.show() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .padding(.vertical, 2)
+                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text("Boxed"))
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .frame(height: 40)
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 2))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
+                    .opacity(0.9)
+                    .accessibilityIdentifier("gallery-boxed-field")
+                    .padding(.vertical, 4)
+                Toggle("Boxed toggle", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
+                    .frame(minWidth: 120)
+                    .opacity(0.9)
+                    .padding(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
+                Button("Boxed button") {
+                    store.model.show()
+                }
+                    .buttonStyle(.borderless)
+                    .frame(width: 160, height: 44)
+                    .frame(minWidth: 120)
+                    .opacity(0.9)
+                    .padding(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
+                TwinCanvas(target: store.canvas2, gate: store.canvas2Gate)
+                    .accessibilityElement()
+                    .accessibilityLabel("Boxed canvas")
+                    .accessibilityAddTraits(.updatesFrequently)
+                    .frame(width: 200, height: 200)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.card))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.accent, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .padding(.vertical, 4)
+                RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
+                    .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.primary).frame(width: g.size.width * min(max(store.ratio, 0), 1)) } }
+                    .frame(width: 120, height: 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                    .opacity(0.9)
+                    .padding(.vertical, 4)
+                Rectangle().fill(Tokens.muted).frame(height: (store.open ? 2 : 1))
+                    .padding(.vertical, 4)
+                VStack(alignment: .leading, spacing: store.exprRatioTimes4) {
+                    Text("Numbers from the state")
+                }
+                    .padding(4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: (store.on ? 8 : 12)).fill(Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: (store.on ? 8 : 12)).strokeBorder(Color(.separator), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: (store.on ? 8 : 12)))
+                    .padding(2)
                 Text("Components with children")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
@@ -814,7 +1038,6 @@ struct GalleryScreen: View {
                 }
                 Text(store.exprTicks)
                     .accessibilityIdentifier(store.tag)
-                    .accessibilityIdentifier("gallery-modal")
             }
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -824,6 +1047,16 @@ struct GalleryScreen: View {
             .background(Tokens.card)
             .accessibilityIdentifier("gallery-scroll")
             .overlay {
+                if store.exprStrictAndCountGt3 {
+                    ZStack {
+                        Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
+                        VStack(spacing: 0) {
+                            Text("A narrow modal")
+                        }
+                            .frame(maxWidth: store.exprSelfProgressTimes400)
+                            .padding(.horizontal, 4)
+                    }
+                }
                 if store.open {
                     ZStack {
                         Tokens.scrim.ignoresSafeArea().onTapGesture {  }
@@ -836,7 +1069,7 @@ struct GalleryScreen: View {
                                 .buttonStyle(.borderedProminent)
                         }
                             .frame(maxWidth: 340)
-                            .padding(.horizontal, 16)
+                            .padding(16)
                     }
                 }
                 GallerySheet(
@@ -916,10 +1149,10 @@ private struct GalleryPanel<AsideContent: View, Content: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-                .padding(0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { tap() }
                 .accessibilityElement(children: .combine)
@@ -937,6 +1170,7 @@ private struct GalleryPanel<AsideContent: View, Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -974,10 +1208,10 @@ private struct GalleryPanel2<Content: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-                .padding(0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { tap() }
                 .accessibilityElement(children: .combine)
@@ -994,6 +1228,7 @@ private struct GalleryPanel2<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -1031,10 +1266,10 @@ private struct GalleryPanel3<Content: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-                .padding(0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { tap() }
                 .accessibilityElement(children: .combine)
@@ -1051,6 +1286,7 @@ private struct GalleryPanel3<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -1081,6 +1317,7 @@ private struct GallerySheet<Content: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                     .padding(.horizontal, 20)
             }

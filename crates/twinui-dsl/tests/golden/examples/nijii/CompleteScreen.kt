@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -161,7 +162,7 @@ fun CompleteScreen(modifier: Modifier = Modifier, store: CompleteStore = Complet
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-complete-home").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.goHome() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-complete-home").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.goHome() }.padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -283,7 +284,7 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
 @Composable
 private fun ColumnScope.CompletePart2(store: CompleteStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
+        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Spacer(Modifier.height(60.dp))
@@ -293,7 +294,7 @@ private fun ColumnScope.CompletePart2(store: CompleteStore) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
-                modifier = Modifier.size(100.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).padding(0.dp),
+                modifier = Modifier.size(100.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.success),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

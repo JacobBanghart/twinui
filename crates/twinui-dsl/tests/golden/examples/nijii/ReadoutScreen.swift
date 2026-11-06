@@ -308,8 +308,8 @@ struct ReadoutScreen: View {
                             Color.clear.frame(width: 22)
                         }
                     }
-                        .padding(0)
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .clipShape(RoundedRectangle(cornerRadius: 0))
                         .contentShape(RoundedRectangle(cornerRadius: 0))
                         .onTapGesture { store.model.back() }
                         .accessibilityElement(children: .combine)
@@ -322,7 +322,7 @@ struct ReadoutScreen: View {
                             .lineLimit(1)
                             .accessibilityIdentifier("readout-title")
                     }
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, alignment: .center)
                     Color.clear.frame(width: 44)
                 }
             }
@@ -365,9 +365,9 @@ private struct ReadoutPart1: View {
                         .accessibilityHidden(true)
                 }
             }
-                .padding(0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .clipShape(RoundedRectangle(cornerRadius: 0))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.toggleScript() }
                 .accessibilityElement(children: .combine)
@@ -398,6 +398,7 @@ private struct ReadoutPart1: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -412,9 +413,9 @@ private struct ReadoutPart2: View {
                     TwinPhoto(path: store.photo, size: 80, shape: Rectangle(), label: nil)
                         .accessibilityIdentifier("readout-photo")
                 }
-                    .padding(0)
                     .frame(width: 80, height: 80)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             if store.exprSelfPhotoIsEmpty {
                 VStack(alignment: .center, spacing: 0) {
@@ -423,9 +424,9 @@ private struct ReadoutPart2: View {
                         .foregroundStyle(Tokens.primary)
                         .accessibilityHidden(true)
                 }
-                    .padding(0)
                     .frame(width: 80, height: 80)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(store.name)
@@ -490,6 +491,7 @@ private struct ReadoutSection<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -518,6 +520,7 @@ private struct ReadoutPart4: View {
                                 .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surfaceVariant))
                                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 0.5))
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
                 }
@@ -539,6 +542,7 @@ private struct ReadoutPart4: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.paletteAmber500A82))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.paletteAmber500A25, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                 ForEach(Array(store.marks.enumerated()), id: \.offset) { _, row in
                     VStack(alignment: .leading, spacing: 0) {
@@ -595,6 +599,7 @@ private struct ReadoutSection2<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -643,9 +648,9 @@ private struct ReadoutPart6: View {
                         }
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                        .padding(0)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .clipShape(RoundedRectangle(cornerRadius: 0))
                         .contentShape(RoundedRectangle(cornerRadius: 0))
                         .onTapGesture { store.model.callHotline() }
                         .accessibilityElement(children: .combine)
@@ -690,6 +695,7 @@ private struct ReadoutSection3<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -731,6 +737,7 @@ private struct ReadoutPart8: View {
                         }
                             .padding(.horizontal, 12).padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
                             .contentShape(RoundedRectangle(cornerRadius: 8))
                             .onTapGesture { store.model.callContact(index: UInt32(index)) }
                             .accessibilityElement(children: .combine)
@@ -769,11 +776,12 @@ private struct ReadoutPart9: View {
                             .twinFont(Tokens.body)
                     }
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
-                .padding(.horizontal, 0).padding(.vertical, 12)
+                .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.copyScript() }
                 .accessibilityElement(children: .combine)
@@ -799,12 +807,13 @@ private struct ReadoutPart9: View {
                             .twinFont(Tokens.body)
                     }
                 }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
-                .padding(.horizontal, 0).padding(.vertical, 12)
+                .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
                 .contentShape(RoundedRectangle(cornerRadius: 8))
                 .onTapGesture { store.model.copyAll() }
                 .accessibilityElement(children: .combine)
@@ -827,9 +836,10 @@ private struct ReadoutPart10: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .twinFont(Tokens.bodyLarge, weight: .bold)
                 }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
+                    .padding(.vertical, 16)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.error))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.call911() }
@@ -844,6 +854,7 @@ private struct ReadoutPart10: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 if store.exprLastSeenIsSome {
                     ReadoutSection(
                         store: store,
@@ -887,6 +898,7 @@ private struct ReadoutPart10: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.paletteAmber500A82))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.paletteAmber500A25, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 if !store.exprMedicalIsEmpty {
                     ReadoutSection2(
                         store: store,
@@ -958,6 +970,7 @@ private struct ReadoutPart10: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.silverBg))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.silverBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 Color.clear.frame(height: 12)
             }
                 .padding(16)

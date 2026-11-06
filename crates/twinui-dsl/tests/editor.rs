@@ -12,10 +12,10 @@ fn the_views_names_are_used_for_the_editor() {
     let out = expanded(quote! {
         struct S { draft: String }
         impl S { fn add(&mut self) {} }
-        view { Column(spacing: 4) { TextField(draft) Button("Add", action: add) } }
+        view { Column(gap: 4) { TextField(draft) Button("Add", action: add) } }
     });
     assert!(out.starts_with("# [cfg (rust_analyzer)]"), "the editor's part comes first: {out}");
-    for used in ["let _ = & state . draft ;", "let _ = S :: add ;", "let _ = :: twinui :: view :: Column ;", "let _ = :: twinui :: view :: Column :: spacing ;"] {
+    for used in ["let _ = & state . draft ;", "let _ = S :: add ;", "let _ = :: twinui :: view :: Column ;", "let _ = :: twinui :: view :: Column :: gap ;"] {
         assert!(out.contains(used), "{used} in {out}");
     }
 }

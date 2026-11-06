@@ -63,18 +63,18 @@ twinui::screen! {
 
     view {
         List(posts, padding: 16) |post, index| {
-            header(spacing: 12) {
+            header(gap: 12) {
                 Button("‹ Feed", action: back, style: plain, id: "posts-back")
                 Text("Posts", style: title)
                 TextField(url, placeholder: "https://jsonplaceholder.typicode.com/posts", on_submit: load, id: "feed-url")
                 Toggle("Platform client", bind: platform)
-                Row(spacing: 8) {
+                Row(gap: 8) {
                     Button("Load", action: load, id: "feed-load")
                     Button("Measure 1 MB", action: measure, style: plain, id: "feed-measure")
                 }
                 Text(status, style: caption, id: "feed-status")
             }
-            Column(spacing: 4) {
+            Column(gap: 4) {
                 Text(post.title, style: headline)
                 Text(post.body, style: caption, lines: 3)
             }

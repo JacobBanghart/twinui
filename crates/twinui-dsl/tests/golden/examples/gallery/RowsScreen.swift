@@ -11,10 +11,12 @@ final class RowsStore {
     let model: RowsModel
     private(set) var items: [RowsItemsRow] = []
     private var itemsVersion: UInt64 = 0
+    private(set) var exprPickedGt0: Bool
     private(set) var exprPicked: String
 
     init(model: RowsModel = RowsModel.shared()) {
         self.model = model
+        exprPickedGt0 = model.exprPickedGt0()
         exprPicked = model.exprPicked()
         applyItems()
         model.observe(observer: RowsObserverRelay { [weak self] names in self?.refresh(names) })
@@ -25,6 +27,9 @@ final class RowsStore {
             switch name {
             case "items":
                 applyItems()
+            case "expr_picked_gt_0":
+                let exprPickedGt0 = model.exprPickedGt0()
+                if exprPickedGt0 != self.exprPickedGt0 { self.exprPickedGt0 = exprPickedGt0 }
             case "expr_picked":
                 let exprPicked = model.exprPicked()
                 if exprPicked != self.exprPicked { self.exprPicked = exprPicked }
@@ -72,7 +77,7 @@ struct RowsScreen: View {
 
     var body: some View {
         List {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: (store.exprPickedGt0 ? 8 : 12)) {
                 Button("‹ Back") {
                     store.model.back()
                 }
@@ -85,7 +90,7 @@ struct RowsScreen: View {
                     .accessibilityIdentifier("rows-keyed")
             }
                 .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 8, trailing: 16))
             ForEach(Array(store.items.enumerated()), id: \.offset) { index, item in
                 HStack(spacing: 8) {
                     Text(item.value)
@@ -109,7 +114,10 @@ struct RowsScreen: View {
             }
         }
             .listStyle(.plain)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
             .accessibilityIdentifier("rows-list")
+            .padding(EdgeInsets(top: 2, leading: 0, bottom: 0, trailing: 0))
             .twinLifecycle(
                 route: "Rows",
                 onEnter: { store.model.appeared() }

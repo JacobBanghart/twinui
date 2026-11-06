@@ -98,9 +98,9 @@ twinui::screen! {
     }
 
     view {
-        Column(spacing: 12, padding: 16) {
+        Column(gap: 12, padding: 16) {
             Text(label, style: title, id: "label")
-            Row(spacing: 8) {
+            Row(gap: 8) {
                 Button("Tap", action: add, id: "tap")
                 Button("Reset", action: reset, style: plain)
             }

@@ -76,9 +76,10 @@ struct NameScreen: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .twinFont(Tokens.bodyLarge, weight: .semibold)
                 }
-                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .opacity(store.exprNotNameTrimIsEmpty ? 1 : 0.5)
                     .allowsHitTesting(store.exprNotNameTrimIsEmpty)
                     .contentShape(RoundedRectangle(cornerRadius: 12))
@@ -105,6 +106,7 @@ struct NameScreen: View {
                     .frame(height: 48)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-name-input")
                 Color.clear.frame(height: 24)
                 Text(translated("onboarding:name.nicknameLabel"))
@@ -120,6 +122,7 @@ struct NameScreen: View {
                     .frame(height: 48)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-name-nickname")
                 Color.clear.frame(height: 8)
                 Text(translated("onboarding:name.nicknameHint"))
@@ -158,7 +161,7 @@ private struct NameOnboardingStep<DotsContent: View, FooterContent: View, Conten
                     Color.clear.frame(height: 8)
                     content
                 }
-                    .padding(.horizontal, 24).padding(.vertical, 0)
+                    .padding(.horizontal, 24)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
                 .background(Tokens.background)
@@ -185,9 +188,9 @@ private struct NamePart2: View {
                     .foregroundStyle(Tokens.tint)
                     .accessibilityLabel(translated("common:back"))
             }
-                .padding(0)
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .clipShape(RoundedRectangle(cornerRadius: 0))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.back() }
                 .accessibilityElement(children: .combine)
@@ -196,29 +199,29 @@ private struct NamePart2: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 24, height: 8)
+                    .frame(width: 24, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 8, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 8, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 8, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
             }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .center)
             Color.clear.frame(width: 44)
         }
     }

@@ -42,11 +42,11 @@ twinui::screen! {
 
     component Feature(symbol, heading, words) {
         Card(background: feature_bg, padding: lg) {
-            Row(spacing: lg) {
+            Row(gap: lg) {
                 Card(size: 44, radius: round, background: primary_light, padding: 0) {
                     Text(symbol, style: emoji)
                 }
-                Column(spacing: xs) {
+                Column(gap: xs) {
                     Text(heading, style: body_bold, color: text)
                     Text(words, color: text_secondary)
                 }
@@ -57,7 +57,7 @@ twinui::screen! {
     component ThemeChoice(symbol, name, tag, chosen, tap) {
         Card(action: tap, id: tag, background: if chosen { primary_light } else { option_bg }, border: if chosen { tint } else { clear },
              border_width: 2, padding: md) {
-            Row(spacing: sm, justify: center) {
+            Row(gap: sm, justify: center) {
                 Text(symbol, style: emoji_small)
                 Text(name, style: body_large, weight: if chosen { semibold } else { medium }, color: if chosen { tint } else { text_secondary })
             }
@@ -67,7 +67,7 @@ twinui::screen! {
     view(on_enter: appeared) {
         Column(background: background) {
             // xl around, xxxl on top (xl + 24).
-            Scroll(spacing: 0, padding: xl, background: background, scrolled: scrolled) {
+            Scroll(gap: 0, padding: xl, background: background, scrolled: scrolled) {
                 Spacer(size: xl)
                 Column(align: center) {
                     Image(asset: "logo_full.png", decorative: true, size: 180)
@@ -77,7 +77,7 @@ twinui::screen! {
                     Text(t("onboarding:welcome.description"), style: body_large, color: text_secondary, align: center)
                 }
                 Spacer(size: xxl)
-                Column(spacing: lg) {
+                Column(gap: lg) {
                     Feature(symbol: "⏱️", heading: t("onboarding:welcome.features.timer.title"),
                             words: t("onboarding:welcome.features.timer.description"))
                     Feature(symbol: "📋", heading: t("onboarding:welcome.features.readout.title"),
@@ -89,7 +89,7 @@ twinui::screen! {
                 Text(t("onboarding:welcome.themeLabel"), style: caption, color: text_disabled, weight: semibold,
                      upper: true, tracking: 1)
                 Spacer(size: md)
-                Row(spacing: md) {
+                Row(gap: md) {
                     ThemeChoice(symbol: "☀️", name: t("onboarding:welcome.themeOptions.light"),
                                 tag: "onboarding-welcome-theme-light", chosen: theme == "light", tap: choose_light)
                     ThemeChoice(symbol: "🌙", name: t("onboarding:welcome.themeOptions.dark"),
@@ -99,7 +99,7 @@ twinui::screen! {
                 }
             }
             // The footer stays put under the scrolling content.
-            Column(spacing: lg, padding: lg) {
+            Column(gap: lg, padding: lg) {
                 if !scrolled {
                     Text(t("onboarding:welcome.scrollHint"), style: caption, color: text_disabled, weight: semibold,
                          upper: true, tracking: 1, align: center)
@@ -230,7 +230,7 @@ twinui::screen! {
             dots { StepHeader(w1: 8, c1: primary, w2: 24, c2: primary, w3: 8, c3: border, w4: 8, c4: border) }
             Text(t("onboarding:photo.subtitle"), color: text_secondary)
             Spacer(size: xl)
-            Row(spacing: 0, justify: center) {
+            Row(gap: 0, justify: center) {
                 if !photo.is_empty() {
                     Photo(photo, size: 200, shape: circle, id: "onboarding-photo-preview", decorative: true)
                 }
@@ -244,7 +244,7 @@ twinui::screen! {
                 }
             }
             Spacer(size: xl)
-            Column(spacing: md) {
+            Column(gap: md) {
                 OutlineButton(words: t("onboarding:photo.takePhoto"), tag: "onboarding-photo-take", tap: take)
                 OutlineButton(words: t("onboarding:photo.chooseLibrary"), tag: "onboarding-photo-library", tap: choose)
             }
@@ -311,7 +311,7 @@ twinui::screen! {
     }
 
     component Labeled(label, value, hint, tag) {
-        Column(spacing: sm) {
+        Column(gap: sm) {
             Text(label, style: body_bold, color: text)
             SmallInput(value: value, hint: hint, tag: tag)
         }
@@ -322,16 +322,16 @@ twinui::screen! {
             dots { StepHeader(w1: 8, c1: primary, w2: 8, c2: primary, w3: 24, c3: primary, w4: 8, c4: border) }
             Text(t("onboarding:appearance.subtitle"), color: text_secondary_dim)
             Spacer(size: xxl)
-            Column(spacing: 20) {
-                Row(spacing: md) {
-                    Column(spacing: sm) {
+            Column(gap: 20) {
+                Row(gap: md) {
+                    Column(gap: sm) {
                         Text(t("onboarding:appearance.heightLabel"), style: body_bold, color: text)
                         TextField(height, placeholder: t("onboarding:appearance.heightPlaceholder"),
                                   id: "onboarding-appearance-height", style: input_small,
                                   background: input_background, border: input_border, radius: radius_lg,
                                   height: 48, padding_x: lg, keyboard: number, on_change: format_height)
                     }
-                    Column(spacing: sm) {
+                    Column(gap: sm) {
                         Text(t("onboarding:appearance.weightLabel"), style: body_bold, color: text)
                         TextField(weight, placeholder: t("onboarding:appearance.weightPlaceholder"),
                                   id: "onboarding-appearance-weight", style: input_small,
@@ -339,13 +339,13 @@ twinui::screen! {
                                   height: 48, padding_x: lg, keyboard: number, on_change: format_weight)
                     }
                 }
-                Row(spacing: md) {
+                Row(gap: md) {
                     Labeled(label: t("onboarding:appearance.hairLabel"), value: hair,
                             hint: t("onboarding:appearance.hairPlaceholder"), tag: "onboarding-appearance-hair")
                     Labeled(label: t("onboarding:appearance.eyeLabel"), value: eyes,
                             hint: t("onboarding:appearance.eyePlaceholder"), tag: "onboarding-appearance-eyes")
                 }
-                Column(spacing: sm) {
+                Column(gap: sm) {
                     Text(t("onboarding:appearance.marksLabel"), style: body_bold, color: text)
                     TextField(marks, placeholder: t("onboarding:appearance.marksPlaceholder"),
                               id: "onboarding-appearance-marks", style: input_small,
@@ -426,22 +426,22 @@ twinui::screen! {
             dots { StepHeader(w1: 8, c1: primary, w2: 8, c2: primary, w3: 8, c3: primary, w4: 24, c4: primary) }
             Text(t("onboarding:contact.subtitle"), color: text_secondary)
             Spacer(size: xxl)
-            Column(spacing: 20) {
-                Column(spacing: sm) {
+            Column(gap: 20) {
+                Column(gap: sm) {
                     Text(t("onboarding:contact.nameLabel"), style: body_bold, color: text)
                     TextField(name, placeholder: t("onboarding:contact.namePlaceholder"),
                               id: "onboarding-contact-name", style: input_small, background: input_background,
                               border: input_border, radius: radius_lg, height: 48, padding_x: lg,
                               capitalize: words)
                 }
-                Column(spacing: sm) {
+                Column(gap: sm) {
                     Text(t("onboarding:contact.phoneLabel"), style: body_bold, color: text)
                     TextField(phone, placeholder: t("onboarding:contact.phonePlaceholder"),
                               id: "onboarding-contact-phone", style: input_small, background: input_background,
                               border: input_border, radius: radius_lg, height: 48, padding_x: lg,
                               keyboard: phone, on_change: format_phone)
                 }
-                Column(spacing: sm) {
+                Column(gap: sm) {
                     Text(t("onboarding:contact.relationshipLabel"), style: body_bold, color: text)
                     TextField(relationship, placeholder: t("onboarding:contact.relationshipPlaceholder"),
                               id: "onboarding-contact-relationship", style: input_small,
@@ -486,7 +486,7 @@ twinui::screen! {
     }
 
     component NextStep(words) {
-        Row(spacing: 0) {
+        Row(gap: 0) {
             Divider(color: border, thickness: 3)
             Column(padding: sm) {
                 Text(words, style: body_bold, color: text_secondary)
@@ -496,7 +496,7 @@ twinui::screen! {
 
     view {
         Column(background: background) {
-            Scroll(spacing: 0, padding_x: xl, padding_y: 0, background: background) {
+            Scroll(gap: 0, padding_x: xl, padding_y: 0, background: background) {
                 Spacer(size: 60)
                 Column(align: center) {
                     Card(size: 100, radius: round, background: success, padding: 0) {
@@ -508,7 +508,7 @@ twinui::screen! {
                     Text(t("onboarding:complete.description"), color: text_secondary, align: center)
                     Spacer(size: xxl)
                 }
-                Column(spacing: sm) {
+                Column(gap: sm) {
                     Text(t("onboarding:complete.addMoreLater"), style: title, color: text)
                     Spacer(size: 0)
                     NextStep(words: t("onboarding:complete.nextSteps.details"))

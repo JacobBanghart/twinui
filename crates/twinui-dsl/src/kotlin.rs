@@ -1,7 +1,7 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Element, NativeArg, ParamKind, Screen, StackAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, StackAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
 use crate::text::{Code, camel, kotlin_str, num, reindent};
 
 /// Where the generated Kotlin lives and what it links to.
@@ -192,8 +192,10 @@ fn landmark(elements: &[Element]) -> String {
     let mut id = None;
     for element in elements {
         element.visit(&mut |e| {
-            if let (None, Element::Tagged { id: TextSource::Literal(tag), .. }) = (&id, e) {
-                id = Some(tag.clone());
+            if let (None, Element::Styled { style, .. }) = (&id, e) {
+                if let Some(TextSource::Literal(tag)) = &style.id {
+                    id = Some(tag.clone());
+                }
             }
         });
     }
@@ -287,6 +289,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.foundation.clickable",
     "androidx.compose.foundation.layout.size",
     "androidx.compose.foundation.layout.width",
+    "androidx.compose.foundation.layout.wrapContentSize",
     "androidx.compose.foundation.shape.CircleShape",
     "androidx.compose.ui.layout.ContentScale",
     "androidx.compose.ui.res.painterResource",
@@ -695,9 +698,15 @@ fn chosen<T>(value: &Chosen<T>, fixed: &dyn Fn(&T) -> String, bound: &dyn Fn(Str
     }
 }
 
-/// A theme color.
+/// A theme color, or the platform's where the app has none.
 fn paint(color: &Color) -> String {
-    chosen(color, &|token| format!("Tokens.{}", camel(token)), &|s| s)
+    let token = |token: &String| match token.as_str() {
+        PLATFORM_SURFACE => "MaterialTheme.colorScheme.surfaceContainerLow".to_string(),
+        PLATFORM_EDGE => "MaterialTheme.colorScheme.outlineVariant".to_string(),
+        PLATFORM_ACCENT => "MaterialTheme.colorScheme.primary".to_string(),
+        token => format!("Tokens.{}", camel(token)),
+    };
+    chosen(color, &token, &|s| s)
 }
 
 /// A length (a number, or one chosen by the state).
@@ -708,6 +717,118 @@ fn dp(length: &impl AsNum) -> String {
 /// A Float (an alpha).
 fn float(n: &impl AsNum) -> String {
     chosen(&n.as_num(), &|n| format!("{}f", num(*n)), &|s| format!("{s}.toFloat()"))
+}
+
+/// A whole number (lines).
+fn whole(n: &Num) -> String {
+    chosen(n, &|n| num(n.trunc()), &|s| format!("{s}.toInt()"))
+}
+
+/// `.padding(…)` for `edges`, or nothing for none.
+fn padding(edges: &Edges) -> String {
+    let [top, bottom, start, end] = edges.sides();
+    if top == bottom && start == end {
+        return match (start, top) {
+            (Some(x), Some(y)) if x == y => format!(".padding({})", dp(x)),
+            (Some(x), Some(y)) => format!(".padding(horizontal = {}, vertical = {})", dp(x), dp(y)),
+            (Some(x), None) => format!(".padding(horizontal = {})", dp(x)),
+            (None, Some(y)) => format!(".padding(vertical = {})", dp(y)),
+            (None, None) => String::new(),
+        };
+    }
+    let sides = [("start", start), ("top", top), ("end", end), ("bottom", bottom)];
+    let sides: Vec<String> = sides.iter().filter_map(|(name, side)| side.map(|side| format!("{name} = {}", dp(side)))).collect();
+    format!(".padding({})", sides.join(", "))
+}
+
+/// The box model, outside its padding, as a modifier chain (Compose's first modifier is the
+/// outermost, so outside in): margin, size, test ID, opacity, shadow, clip, background, border,
+/// and the tap, which takes the whole box. The ID is inside the margin, so a test's bounds are the
+/// box's. The one place the shared attributes turn into Compose (decision D9a).
+fn around(style: &Modifiers) -> String {
+    let mut out = padding(&style.margin);
+    let shape = style.radius.as_ref().map(|radius| format!("RoundedCornerShape({})", dp(radius)));
+    if let Some(frame) = &style.frame {
+        out.push_str(&format!(".size({})", dp(frame)));
+    }
+    if let Some(width) = &style.width {
+        out.push_str(&format!(".width({})", dp(width)));
+    }
+    if let Some(height) = &style.height {
+        out.push_str(&format!(".height({})", dp(height)));
+    }
+    if let Some(min) = &style.min_width {
+        out.push_str(&format!(".widthIn(min = {})", dp(min)));
+    }
+    if let Some(min) = &style.min_height {
+        out.push_str(&format!(".heightIn(min = {})", dp(min)));
+    }
+    if let Some(id) = &style.id {
+        out.push_str(&format!(".testTag({})", words(id)));
+    }
+    if let Some(enabled) = &style.enabled {
+        out.push_str(&format!(".alpha(if ({}) 1f else 0.5f)", state(enabled)));
+    }
+    if let Some(dimmed) = &style.dimmed {
+        out.push_str(&format!(".alpha(if ({}) 0.5f else 1f)", state(dimmed)));
+    }
+    if let Some(opacity) = &style.opacity {
+        out.push_str(&format!(".alpha({})", float(opacity)));
+    }
+    if let Some(shadow) = &style.shadow {
+        match &shape {
+            Some(shape) => out.push_str(&format!(".shadow({}, {shape})", dp(shadow))),
+            None => out.push_str(&format!(".shadow({})", dp(shadow))),
+        }
+    }
+    if let Some(shape) = &shape {
+        out.push_str(&format!(".clip({shape})"));
+    }
+    if let Some(background) = &style.background {
+        out.push_str(&format!(".background({})", paint(background)));
+    }
+    if let Some((progress, color)) = &style.progress {
+        out.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.sweep({}.toFloat(), {}))", state(progress), paint(color)));
+    }
+    if let Some(border) = &style.border {
+        let width = style.border_width.as_ref().cloned().unwrap_or(Chosen::Fixed(1.0));
+        let edge = shape.clone().unwrap_or("androidx.compose.ui.graphics.RectangleShape".into());
+        if style.dashed {
+            out.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.dashedBorder({}, {}, {edge}))", dp(&width), paint(border)));
+        } else if width.fixed().is_none_or(|w| *w > 0.0) {
+            out.push_str(&format!(".border({}, {}, {edge})", dp(&width), paint(border)));
+        }
+    }
+    match (&style.action, &style.label) {
+        (Some(on_tap), label) => {
+            // Clickable merges the content: TalkBack reads it as one button.
+            if let Some(label) = label {
+                // One description for the whole of it (and UI tests find it there).
+                out.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {}; role = Role.Button }}", words(label)));
+            }
+            let enabled = style.enabled.as_ref().map_or(String::new(), |e| format!("enabled = {}, ", state(e)));
+            out.push_str(&format!(".clickable({enabled}role = Role.Button) {{ {} }}", action(on_tap)));
+        }
+        (None, Some(label)) => out.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {} }}", words(label))),
+        (None, None) => {}
+    }
+    out
+}
+
+/// The whole box model: [`around`] and the padding.
+fn boxed(style: &Modifiers) -> String {
+    format!("{}{}", around(style), padding(&style.padding))
+}
+
+/// [`boxed`] for a leaf with a size of its own (an Icon, a picture) or of no fixed size (Text):
+/// in a fixed box it's centered, or at the start of a fixed width or height.
+fn leaf(style: &Modifiers) -> String {
+    let wrap = match (&style.frame, &style.width, &style.height) {
+        (Some(_), _, _) => ".wrapContentSize()",
+        (None, None, None) => "",
+        _ => ".wrapContentSize(Alignment.TopStart)",
+    };
+    format!("{}{wrap}", boxed(style))
 }
 
 /// The modifier an element starts from: the screen's own at the root, and a share of the
@@ -723,19 +844,16 @@ fn base(parent: Parent, fill: &str) -> String {
 
 fn element(code: &mut Code, element: &Element, parent: Parent) {
     piece(code, parent, &landmark(std::slice::from_ref(element)), |code| match element {
-        // The test ID goes into the element's own modifier chain (a wrapping Box would change
+        // The box model goes into the element's own modifier chain (a wrapping Box would change
         // its layout in a Row).
-        Element::Tagged { id, inner } => {
-            let id = words(id);
-            tagged(code, inner, parent, &format!(".testTag({id})"))
-        }
-        other => tagged(code, other, parent, ""),
+        Element::Styled { style, inner } => styled(code, inner, parent, style),
+        other => styled(code, other, parent, &Modifiers::default()),
     })
 }
 
-fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
+fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers) {
     match element {
-        Element::Tagged { inner, .. } => tagged(code, inner, parent, tag),
+        Element::Styled { inner, .. } => styled(code, inner, parent, style),
         Element::Use(used) => component(code, used, parent),
         Element::Slot(index) => {
             let scope = scope();
@@ -777,7 +895,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 if let Some(color) = color {
                     code.line(format!("tint = {},", paint(color)));
                 }
-                code.line(format!("modifier = Modifier.size({}){tag},", dp(size)));
+                code.line(format!("modifier = Modifier{}.size({}),", leaf(style), dp(size)));
             });
             code.line(")");
         }
@@ -796,67 +914,15 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             }
             code.line("}");
         }
-        Element::Card { spacing, radius, action: on_tap, background, border, border_width, dashed, progress, progress_color, shadow, rigid, center, padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children, .. } => {
-            let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
-            let fill = background.as_ref().map_or("MaterialTheme.colorScheme.surfaceContainerLow".into(), paint);
-            let line = border.as_ref().map_or("MaterialTheme.colorScheme.outlineVariant".into(), paint);
-            let mut modifier = if *rigid { "Modifier".to_string() } else { base(parent, "fillMaxWidth()") };
-            if let Some(size) = size {
-                modifier.push_str(&format!(".size({})", dp(size)));
-            }
-            if let Some(width) = width {
-                modifier.push_str(&format!(".width({})", dp(width)));
-            }
-            if let Some(height) = height {
-                modifier.push_str(&format!(".height({})", dp(height)));
-            }
-            if let Some(min) = min_width {
-                modifier.push_str(&format!(".widthIn(min = {})", dp(min)));
-            }
-            modifier.push_str(tag);
-            if let Some(enabled) = enabled {
-                modifier.push_str(&format!(".alpha(if (store.{}) 1f else 0.5f)", camel(&enabled.to_string())));
-            }
-            if let Some(dimmed) = dimmed {
-                modifier.push_str(&format!(".alpha(if (store.{}) 0.5f else 1f)", camel(&dimmed.to_string())));
-            }
-            if let Some(opacity) = opacity {
-                modifier.push_str(&format!(".alpha({})", float(opacity)));
-            }
-            if let Some(shadow) = shadow {
-                modifier.push_str(&format!(".shadow({}, {shape})", dp(shadow)));
-            }
-            modifier.push_str(&format!(".clip({shape}).background({fill})"));
-            if let Some(progress) = progress {
-                let color = progress_color.as_ref().map_or("MaterialTheme.colorScheme.primary".into(), paint);
-                modifier.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.sweep(store.{}.toFloat(), {color}))", camel(&progress.to_string())));
-            }
-            if *dashed {
-                modifier.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.dashedBorder({}, {line}, {shape}))", dp(border_width)));
-            } else if border_width.fixed().is_none_or(|w| *w > 0.0) {
-                modifier.push_str(&format!(".border({}, {line}, {shape})", dp(border_width)));
-            }
-            if let Some(on_tap) = on_tap {
-                // Clickable merges the card's content: TalkBack reads it as one button.
-                let enabled = enabled.as_ref().map_or(String::new(), |e| format!("enabled = store.{}, ", camel(&e.to_string())));
-                if let Some(label) = label {
-                    // One description for the whole card (and UI tests find it on the card).
-                    modifier.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {}; role = Role.Button }}", words(label)));
-                }
-                modifier.push_str(&format!(".clickable({enabled}role = Role.Button) {{ {} }}", action(on_tap)));
-            }
-            if padding_x == padding_y {
-                modifier.push_str(&format!(".padding({})", dp(padding_x)));
-            } else {
-                modifier.push_str(&format!(".padding(horizontal = {}, vertical = {})", dp(padding_x), dp(padding_y)));
-            }
+        Element::Card { gap, rigid, center, children } => {
+            let start = if *rigid { "Modifier".to_string() } else { base(parent, "fillMaxWidth()") };
             code.line("Column(");
             code.indent(|code| {
-                code.line(format!("modifier = {modifier},"));
-                if size.is_some() {
+                code.line(format!("modifier = {start}{},", boxed(style)));
+                if style.frame.is_some() {
                     code.line("verticalArrangement = Arrangement.Center,");
                 } else {
-                    code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                    code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
                 }
                 if *center {
                     code.line("horizontalAlignment = Alignment.CenterHorizontally,");
@@ -867,7 +933,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, inside)));
             });
         }
-        Element::Column { spacing, padding, look, children } => {
+        Element::Column { gap, center, children } => {
             let mut modifier = base(parent, "fillMaxSize()");
             if parent == Parent::Column {
                 modifier = "Modifier.fillMaxWidth()".to_string();
@@ -875,18 +941,11 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if parent == Parent::Wrap {
                 modifier = "Modifier".to_string();
             }
-            modifier.push_str(tag);
-            if let Some(color) = &look.background {
-                modifier.push_str(&format!(".background({})", paint(color)));
-            }
-            if *padding > 0.0 {
-                modifier.push_str(&format!(".padding({}.dp)", num(*padding)));
-            }
             code.line("Column(");
             code.indent(|code| {
-                code.line(format!("modifier = {modifier},"));
-                code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
-                if look.center {
+                code.line(format!("modifier = {modifier}{},", boxed(style)));
+                code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
+                if *center {
                     code.line("horizontalAlignment = Alignment.CenterHorizontally,");
                 }
             });
@@ -894,17 +953,17 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, Parent::Column)));
             });
         }
-        Element::Row { spacing, center, top, children } => {
+        Element::Row { gap, center, top, children } => {
             code.line("Row(");
             code.indent(|code| {
                 // A rule down the row stretches to the row's height (its tallest neighbour).
                 let rule = children.iter().any(|c| matches!(c.untagged(), Element::Divider { .. }));
                 let intrinsic = if rule { ".height(IntrinsicSize.Min)" } else { "" };
-                code.line(format!("modifier = {}{intrinsic}{tag},", base(parent, "fillMaxWidth()")));
+                code.line(format!("modifier = {}{intrinsic}{},", base(parent, "fillMaxWidth()"), boxed(style)));
                 if *center {
-                    code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp, Alignment.CenterHorizontally),", num(*spacing)));
+                    code.line(format!("horizontalArrangement = Arrangement.spacedBy({}, Alignment.CenterHorizontally),", dp(gap)));
                 } else {
-                    code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
+                    code.line(format!("horizontalArrangement = Arrangement.spacedBy({}),", dp(gap)));
                 }
                 code.line(if *top { "verticalAlignment = Alignment.Top," } else { "verticalAlignment = Alignment.CenterVertically," });
             });
@@ -918,7 +977,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 });
             });
         }
-        Element::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, padding, dismiss_outside, children } => {
+        Element::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, margin, dismiss_outside, children } => {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
             // A tap on the scrim dismisses, or (dismiss_outside: false) stops there.
             let outside = if *dismiss_outside {
@@ -933,50 +992,52 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     code.line("val window = (LocalView.current.parent as? DialogWindowProvider)?.window");
                     code.line("SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }");
                     code.block(format!(
-                        "Box(Modifier.fillMaxSize().background({}).{outside}.padding(horizontal = {}.dp), contentAlignment = Alignment.Center)",
-                        paint(scrim), num(*padding)
+                        "Box(Modifier.fillMaxSize().background({}).{outside}{}, contentAlignment = Alignment.Center)",
+                        paint(scrim), padding(margin)
                     ), "", |code| {
-                        let width = max_width.map_or(String::new(), |w| format!(".widthIn(max = {}.dp)", num(w)));
+                        let width = max_width.as_ref().map_or(String::new(), |w| format!(".widthIn(max = {})", dp(w)));
+                        let tag = around(style);
                         // A dialog is a window of its own: its test tags need exposing as
                         // resource ids again (the activity's root does it for the screen).
                         // Taps on the content stay there; only the scrim around it dismisses.
-                        code.block(format!("Column(Modifier{width}.fillMaxWidth().pointerInput(Unit) {{ detectTapGestures {{ }} }}.semantics {{ testTagsAsResourceId = true }})"), "", |code| {
+                        code.block(format!("Column(Modifier{width}.fillMaxWidth(){tag}.pointerInput(Unit) {{ detectTapGestures {{ }} }}.semantics {{ testTagsAsResourceId = true }})"), "", |code| {
                             within("ColumnScope", || children.iter().for_each(|c| self::element(code, c, Parent::Column)));
                         });
                     });
                 });
             });
         }
-        Element::Modal { shown, on_dismiss, padding, max_width, dismiss_outside, children, .. } => {
+        Element::Modal { shown, on_dismiss, margin, max_width, dismiss_outside, children, .. } => {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
-            let width = max_width.map_or(String::new(), |w| format!(".widthIn(max = {}.dp)", num(w)));
+            let width = max_width.as_ref().map_or(String::new(), |w| format!(".widthIn(max = {})", dp(w)));
+            let tag = around(style);
             let outside = if *dismiss_outside { "" } else { ", dismissOnClickOutside = false" };
             code.block(format!("if ({})", state(shown)), "", |code| {
                 // A window of its own (as RN's Modal), so TalkBack and UI tests see only it.
                 code.lambda(format!("Dialog(onDismissRequest = {{ {dismiss} }}, properties = DialogProperties(usePlatformDefaultWidth = false{outside})) {{"), "", |code| {
                     // A dialog is a window of its own: its test tags need exposing as resource ids
                     // again (the activity's root does it for the screen).
-                    code.block(format!("Column(Modifier{width}.fillMaxWidth().padding(horizontal = {}.dp).semantics {{ testTagsAsResourceId = true }})", num(*padding)), "", |code| {
+                    code.block(format!("Column(Modifier{width}.fillMaxWidth(){}{tag}.semantics {{ testTagsAsResourceId = true }})", padding(margin)), "", |code| {
                         within("ColumnScope", || children.iter().for_each(|c| self::element(code, c, Parent::Column)));
                     });
                 });
             });
         }
-        Element::Progress { value, height, radius, color, track } => {
-            let shape = format!("RoundedCornerShape({}.dp)", num(*radius));
+        Element::Progress { value, color, track } => {
+            let shape = style.radius.as_ref().map_or("RoundedCornerShape(0.dp)".to_string(), |r| format!("RoundedCornerShape({})", dp(r)));
             let color = color.as_ref().map_or("MaterialTheme.colorScheme.primary".into(), paint);
             let track = track.as_ref().map_or("MaterialTheme.colorScheme.surfaceVariant".into(), paint);
             let fraction = format!("store.{}.toFloat().coerceIn(0f, 1f)", camel(&value.to_string()));
-            code.block(format!("Box({}.height({}.dp){tag}.clip({shape}).background({track}))", base(parent, "fillMaxWidth()"), num(*height)), "", |code| {
+            code.block(format!("Box({}{}.background({track}))", base(parent, "fillMaxWidth()"), boxed(style)), "", |code| {
                 code.line(format!("Box(Modifier.fillMaxWidth({fraction}).fillMaxHeight().clip({shape}).background({color}))"));
             });
         }
-        Element::Flow { spacing, children } => {
+        Element::Flow { gap, children } => {
             code.line("FlowRow(");
             code.indent(|code| {
-                code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
-                code.line(format!("horizontalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
-                code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(spacing)));
+                code.line(format!("modifier = {}{},", base(parent, "fillMaxWidth()"), boxed(style)));
+                code.line(format!("horizontalArrangement = Arrangement.spacedBy({}),", dp(gap)));
+                code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
             });
             code.block(")", "", |code| within("FlowRowScope", || children.iter().for_each(|c| self::element(code, c, Parent::RowRigid))));
         }
@@ -989,11 +1050,11 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 StackAlign::BottomEnd => "BottomEnd",
             };
             let (modifier, inside) = if *fill { (base(parent, "fillMaxWidth()"), Parent::Column) } else { ("Modifier".to_string(), Parent::Wrap) };
-            code.line(format!("Box(modifier = {modifier}{tag}, contentAlignment = Alignment.{align}) {{"));
+            code.line(format!("Box(modifier = {modifier}{}, contentAlignment = Alignment.{align}) {{", boxed(style)));
             code.indent(|code| within("BoxScope", || children.iter().for_each(|c| self::element(code, c, inside))));
             code.line("}");
         }
-        Element::Text { source, style, options } => {
+        Element::Text { source, style: text_style, options } => {
             let text = match (source, options.upper) {
                 (TextSource::Literal(text), true) => kotlin_str(&text.to_uppercase()),
                 (source, true) => format!("{}.uppercase()", words(source)),
@@ -1002,7 +1063,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.line("Text(");
             code.indent(|code| {
                 code.line(format!("text = {text},"));
-                match style {
+                match text_style {
                     TextStyle::Title => code.line("style = MaterialTheme.typography.headlineMedium,"),
                     TextStyle::Headline => code.line("style = MaterialTheme.typography.titleMedium,"),
                     TextStyle::Body => code.line("style = MaterialTheme.typography.bodyLarge,"),
@@ -1029,11 +1090,11 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     }, &|s| s);
                     code.line(format!("fontWeight = {weight},"));
                 }
-                if let Some(tracking) = options.tracking {
-                    code.line(format!("letterSpacing = {}.sp,", num(tracking)));
+                if let Some(tracking) = &options.tracking {
+                    code.line(format!("letterSpacing = {},", chosen(tracking, &|n| format!("{}.sp", num(*n)), &|s| format!("{s}.sp"))));
                 }
-                if let Some(lines) = options.lines {
-                    code.line(format!("maxLines = {lines},"));
+                if let Some(lines) = &options.lines {
+                    code.line(format!("maxLines = {},", whole(lines)));
                     code.line("overflow = TextOverflow.Ellipsis,");
                 }
                 if options.center {
@@ -1045,35 +1106,27 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 if options.strike {
                     code.line("textDecoration = TextDecoration.LineThrough,");
                 }
-                if parent == Parent::Row {
-                    code.line(format!("modifier = Modifier.weight(1f){tag},"));
+                let start = if parent == Parent::Row {
+                    "Modifier.weight(1f)"
                 } else if options.center {
-                    code.line(format!("modifier = Modifier.fillMaxWidth(){tag},"));
-                } else if !tag.is_empty() {
-                    code.line(format!("modifier = Modifier{tag},"));
+                    "Modifier.fillMaxWidth()"
+                } else {
+                    "Modifier"
+                };
+                let modifier = format!("{start}{}", leaf(style));
+                if modifier != "Modifier" {
+                    code.line(format!("modifier = {modifier},"));
                 }
             });
             code.line(")");
         }
         Element::TextField { field, placeholder, on_submit, look: Some(look) } => {
             let value = format!("store.{}", camel(&field.to_string()));
-            let shape = format!("RoundedCornerShape({}.dp)", num(look.radius));
-            let style = look.style.as_ref().map_or("LocalTextStyle.current".into(), |s| format!("Tokens.{}", camel(s)));
+            let text_style = look.style.as_ref().map_or("LocalTextStyle.current".into(), |s| format!("Tokens.{}", camel(s)));
             let color = look.color.as_ref().map_or("MaterialTheme.colorScheme.onSurface".into(), paint);
-            let multiline = look.lines > 1;
-            let mut modifier = if multiline {
-                format!("{}.heightIn(min = {}.dp)", base(parent, "fillMaxWidth()"), num(look.area_height))
-            } else {
-                format!("{}.height({}.dp)", base(parent, "fillMaxWidth()"), num(look.height))
-            };
-            modifier.push_str(tag);
-            modifier.push_str(&format!(".clip({shape})"));
-            if let Some(background) = &look.background {
-                modifier.push_str(&format!(".background({})", paint(background)));
-            }
-            if let Some(border) = &look.border {
-                modifier.push_str(&format!(".border(1.dp, {}, {shape})", paint(border)));
-            }
+            let multiline = look.lines.fixed().is_none_or(|n| *n > 1.0);
+            // Its padding is inside the decoration box: all of it takes a tap, and clips nothing.
+            let modifier = format!("{}{}", base(parent, "fillMaxWidth()"), around(style));
             let mut keyboard = Vec::new();
             match look.capitalize.as_deref() {
                 Some("words") => keyboard.push("capitalization = KeyboardCapitalization.Words"),
@@ -1108,7 +1161,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     code.line(format!("onValueChange = {{ store.model.{}(it) }},", setter(field)));
                 }
                 code.line(format!("singleLine = {},", !multiline));
-                code.line(format!("textStyle = {style}.copy(color = {color}),"));
+                code.line(format!("textStyle = {text_style}.copy(color = {color}),"));
                 code.line(format!("cursorBrush = SolidColor({color}),"));
                 if !keyboard.is_empty() {
                     code.line(format!("keyboardOptions = KeyboardOptions({}),", keyboard.join(", ")));
@@ -1120,9 +1173,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 // The placeholder shows inside the field until something's typed.
                 let placeholder_color = look.placeholder_color.as_ref().map_or("MaterialTheme.colorScheme.onSurfaceVariant".into(), paint);
                 code.lambda("decorationBox = { inner ->", "", |code| {
-                    let (vertical, align) = if multiline { ("8", "TopStart") } else { ("0", "CenterStart") };
-                    code.block(format!("Box(Modifier.padding(horizontal = {}.dp, vertical = {vertical}.dp), contentAlignment = Alignment.{align})", num(look.padding_x)), "", |code| {
-                        code.line(format!("if ({value}.isEmpty()) Text({}, style = {style}, color = {placeholder_color})", words(placeholder)));
+                    let align = if multiline { "TopStart" } else { "CenterStart" };
+                    code.block(format!("Box(Modifier{}, contentAlignment = Alignment.{align})", padding(&style.padding)), "", |code| {
+                        code.line(format!("if ({value}.isEmpty()) Text({}, style = {text_style}, color = {placeholder_color})", words(placeholder)));
                         code.line("inner()");
                     });
                 });
@@ -1140,12 +1193,12 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                     code.line("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),");
                     code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
                 }
-                code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
+                code.line(format!("modifier = {}{},", base(parent, "fillMaxWidth()"), around(style)));
             });
             code.line(")");
         }
-        Element::Button { title, action: on_tap, style, label } => {
-            let (button, colors) = match style {
+        Element::Button { title, action: on_tap, style: button_style, label } => {
+            let (button, colors) = match button_style {
                 ButtonStyle::Prominent => ("Button", None),
                 ButtonStyle::Plain => ("TextButton", None),
                 ButtonStyle::Destructive => {
@@ -1158,8 +1211,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 if let Some(colors) = colors {
                     code.line(format!("colors = {colors},"));
                 }
-                if !tag.is_empty() {
-                    code.line(format!("modifier = Modifier{tag},"));
+                let modifier = around(style);
+                if !modifier.is_empty() {
+                    code.line(format!("modifier = Modifier{modifier},"));
                 }
             });
             code.block(")", "", |code| {
@@ -1183,8 +1237,9 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.line("Row(");
             code.indent(|code| {
                 code.line(format!(
-                    "modifier = {}{tag}.toggleable(value = {value}, role = Role.Switch, onValueChange = {{ store.model.{}(it) }}),",
+                    "modifier = {}{}.toggleable(value = {value}, role = Role.Switch, onValueChange = {{ store.model.{}(it) }}),",
                     base(parent, "fillMaxWidth()"),
+                    around(style),
                     setter(field)
                 ));
                 code.line("verticalAlignment = Alignment.CenterVertically,");
@@ -1194,15 +1249,12 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 code.line(format!("Switch(checked = {value}, onCheckedChange = null)"));
             });
         }
-        Element::Scroll { spacing, padding_x, padding_y, look, scrolled, children, .. } => {
+        Element::Scroll { gap, center, scrolled, children } => {
             let mut modifier = match parent {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
                 _ => base(parent, "fillMaxSize()"),
             };
-            modifier.push_str(tag);
-            if let Some(color) = &look.background {
-                modifier.push_str(&format!(".background({})", paint(color)));
-            }
+            modifier.push_str(&around(style));
             // At the bottom of the screen: the keyboard shrinks the scroll (so a focused field
             // scrolls into view above it), and inside, the end of the content clears the
             // navigation bar (the content runs on under it). Compose doesn't clip a node's
@@ -1228,18 +1280,12 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             if clears {
                 modifier.push_str(".windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))");
             }
-            if padding_x == padding_y {
-                if *padding_x > 0.0 {
-                    modifier.push_str(&format!(".padding({}.dp)", num(*padding_x)));
-                }
-            } else {
-                modifier.push_str(&format!(".padding(horizontal = {}.dp, vertical = {}.dp)", num(*padding_x), num(*padding_y)));
-            }
+            modifier.push_str(&padding(&style.padding));
             code.line("Column(");
             code.indent(|code| {
                 code.line(format!("modifier = {modifier},"));
-                code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*spacing)));
-                if look.center {
+                code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
+                if *center {
                     code.line("horizontalAlignment = Alignment.CenterHorizontally,");
                 }
             });
@@ -1247,35 +1293,36 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, Parent::Column)));
             });
         }
-        Element::List { field, item, index, padding, header, header_spacing, on_select, key, children } => {
+        Element::List { field, item, index, header, header_gap, on_select, key, children } => {
             let modifier = match parent {
                 Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
                 _ => base(parent, "fillMaxSize()"),
             };
-            let modifier = format!("{modifier}{tag}");
+            let modifier = format!("{modifier}{}", around(style));
             let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), |i| i.to_string());
             let select = on_select.as_ref().map(|action| {
                 format!(".clickable {{ store.model.{}({index}.toUInt()) }}", camel(&action.to_string()))
             });
             // The last row clears the navigation bar (when nothing's below the list).
-            let p = num(*padding);
+            let side = |side: &Option<Num>| side.as_ref().map_or("0.dp".to_string(), dp);
+            let (start, top, end, bottom) = (side(&style.padding.start), side(&style.padding.top), side(&style.padding.end), side(&style.padding.bottom));
             let clears = SCROLL_CLEARS_BAR.with(|c| c.get());
             let modifier = if clears { format!("{modifier}.imePadding()") } else { modifier };
-            let padding = if clears {
+            let content = if clears {
                 format!(
-                    ", contentPadding = PaddingValues(start = {p}.dp, top = {p}.dp, end = {p}.dp, bottom = {p}.dp + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())"
+                    ", contentPadding = PaddingValues(start = {start}, top = {top}, end = {end}, bottom = {bottom} + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())"
                 )
             } else {
-                format!(", contentPadding = PaddingValues({p}.dp)")
+                format!(", contentPadding = PaddingValues(start = {start}, top = {top}, end = {end}, bottom = {bottom})")
             };
-            code.block(format!("LazyColumn(modifier = {modifier}{padding})"), "", |code| {
+            code.block(format!("LazyColumn(modifier = {modifier}{content})"), "", |code| {
                 if !header.is_empty() {
                     // The header is the list's first item, so it scrolls with the rows.
                     code.block("item", "", |code| {
                         code.line("Column(");
                         code.indent(|code| {
                             code.line("modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),");
-                            code.line(format!("verticalArrangement = Arrangement.spacedBy({}.dp),", num(*header_spacing)));
+                            code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(header_gap)));
                         });
                         code.block(")", "", |code| {
                             within("ColumnScope", || header.iter().for_each(|child| self::element(code, child, Parent::Column)));
@@ -1316,19 +1363,19 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                         NativeArg::Number(n) => code.line(format!("{param} = {}{},", num(*n), if n.fract() == 0.0 { ".0" } else { "" })),
                     }
                 }
-                code.line(format!("modifier = {}{tag},", base(parent, "fillMaxWidth()")));
+                code.line(format!("modifier = {}{},", base(parent, "fillMaxWidth()"), around(style)));
             });
             code.line(")");
         }
-        Element::Canvas { index, height, label, value } => {
+        Element::Canvas { index, label, value } => {
             code.line("TwinCanvas(");
             code.indent(|code| {
                 code.line(format!("target = store.canvas{index},"));
                 code.line(format!("gate = store.canvas{index}Gate,"));
                 code.line(format!(
-                    "modifier = {}{tag}.height({}.dp).clip(RoundedCornerShape(12.dp)).semantics {{",
+                    "modifier = {}{}.semantics {{",
                     base(parent, "fillMaxWidth()"),
-                    num(*height)
+                    boxed(style)
                 ));
                 code.indent(|code| {
                     code.line(format!("contentDescription = {}", kotlin_str(label)));
@@ -1351,7 +1398,7 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
                 // The app's R: the screens are in the app's package.
                 code.line(format!("painter = painterResource(R.drawable.{}),", asset.resource));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = Modifier.size({}){tag}{clip},", dp(size)));
+                code.line(format!("modifier = Modifier{}.size({}){clip},", leaf(style), dp(size)));
                 code.line("contentScale = ContentScale.Crop,");
             });
             code.line(")");
@@ -1366,25 +1413,31 @@ fn tagged(code: &mut Code, element: &Element, parent: Parent, tag: &str) {
             code.indent(|code| {
                 code.line(format!("path = {},", binding(source)));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = Modifier.size({}){tag}{clip},", dp(size)));
+                code.line(format!("modifier = Modifier{}.size({}){clip},", leaf(style), dp(size)));
             });
             code.line(")");
         }
-        Element::Gap(size) => match parent {
-            Parent::Row | Parent::RowRigid => code.line(format!("Spacer(Modifier.width({}){tag})", dp(size))),
-            _ => code.line(format!("Spacer(Modifier.height({}){tag})", dp(size))),
-        },
-        Element::Divider { color, thickness } => {
-            let color = color.as_ref().map_or("DividerDefaults.color".into(), paint);
-            let t = num(*thickness);
+        Element::Gap(size) => {
+            let tag = around(style);
             match parent {
-                Parent::Row | Parent::RowRigid => code.line(format!("VerticalDivider(Modifier{tag}, thickness = {t}.dp, color = {color})")),
-                _ => code.line(format!("HorizontalDivider(Modifier{tag}, thickness = {t}.dp, color = {color})")),
+                Parent::Row | Parent::RowRigid => code.line(format!("Spacer(Modifier.width({}){tag})", dp(size))),
+                _ => code.line(format!("Spacer(Modifier.height({}){tag})", dp(size))),
             }
         }
-        Element::Spacer => match parent {
-            Parent::Root => code.line(format!("Spacer(modifier{tag})")),
-            _ => code.line(format!("Spacer(Modifier.weight(1f){tag})")),
-        },
+        Element::Divider { color, thickness } => {
+            let color = color.as_ref().map_or("DividerDefaults.color".into(), paint);
+            let (t, tag) = (dp(thickness), around(style));
+            match parent {
+                Parent::Row | Parent::RowRigid => code.line(format!("VerticalDivider(Modifier{tag}, thickness = {t}, color = {color})")),
+                _ => code.line(format!("HorizontalDivider(Modifier{tag}, thickness = {t}, color = {color})")),
+            }
+        }
+        Element::Spacer => {
+            let tag = around(style);
+            match parent {
+                Parent::Root => code.line(format!("Spacer(modifier{tag})")),
+                _ => code.line(format!("Spacer(Modifier.weight(1f){tag})")),
+            }
+        }
     }
 }

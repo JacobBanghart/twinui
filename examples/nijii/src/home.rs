@@ -155,11 +155,11 @@ twinui::screen! {
         Card(action: open_emergency, id: "home-start-emergency", label: format!("{}, {}", self.button_title(), self.button_subtitle()),
              radius: radius_xl, background: fill, progress: sweep, progress_color: emergency_idle, shadow: 4,
              padding_x: xl, padding_y: lg) {
-            Row(spacing: md) {
+            Row(gap: md) {
                 Card(look: on_primary_circle) {
                     Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
                 }
-                Column(spacing: 2) {
+                Column(gap: 2) {
                     Text(button_title, style: body_bold, color: on_primary)
                     Text(button_subtitle, style: caption, color: on_primary_soft)
                 }
@@ -170,10 +170,10 @@ twinui::screen! {
 
     view(on_enter: appeared, every_second: tick) {
         // Sections spaced by explicit gaps (xl under the header, lg under the rest), as nijii.
-        Scroll(spacing: 0, padding: lg, background: background) {
+        Scroll(gap: 0, padding: lg, background: background) {
             Spacer(size: xs)
-            Row(spacing: md) {
-                Column(spacing: xxs) {
+            Row(gap: md) {
+                Column(gap: xxs) {
                     if has_profile {
                         Text(t("home:caringFor"), style: caption, color: text_secondary, weight: semibold, upper: true,
                              tracking: 0.8)
@@ -200,7 +200,7 @@ twinui::screen! {
             Spacer(size: xl)
             EmergencyButton(fill: if emergency { emergency_active } else { emergency_idle })
             Spacer(size: lg)
-            Row(spacing: md) {
+            Row(gap: md) {
                 QuickAction(symbol: "📞", label: t("home:quickActions.contacts"), detail: contacts_subtitle,
                             tap: open_contacts, tag: "home-contacts")
                 QuickAction(symbol: "📍", label: t("home:quickActions.places"), detail: t("home:quickActions.placesSubtitle"),
@@ -208,12 +208,12 @@ twinui::screen! {
             }
             Spacer(size: lg)
             if has_profile {
-                Card(action: open_readout, id: "home-readout", padding: 17, spacing: md) {
-                    Row(spacing: xxs) {
+                Card(action: open_readout, id: "home-readout", padding: 17, gap: md) {
+                    Row(gap: xxs) {
                         Text(t("home:emergencyInfo.title"), style: body_bold, color: text)
                         Card(radius: radius_md, background: primary_light, padding_x: sm,
                              padding_y: xs, rigid: true) {
-                            Row(spacing: xxs) {
+                            Row(gap: xxs) {
                                 Text(t("home:emergencyInfo.script911"), style: caption, color: tint, weight: semibold)
                                 Icon("chevron.right", size: 14, color: tint, decorative: true)
                             }
@@ -222,7 +222,7 @@ twinui::screen! {
                     if !info.is_empty() {
                         Divider(color: border)
                         for item in info {
-                            Column(spacing: xxs) {
+                            Column(gap: xxs) {
                                 Text(item.label, style: small, color: text_secondary, weight: bold, upper: true,
                                      tracking: 0.6)
                                 Text(item.value, color: text, lines: 2)
@@ -233,7 +233,7 @@ twinui::screen! {
                 Spacer(size: lg)
             }
             Card(action: open_settings, id: "home-settings", padding: lg) {
-                Row(spacing: sm) {
+                Row(gap: sm) {
                     Icon("gearshape", size: 18, color: text_secondary, decorative: true)
                     Text(t("home:settingsLink"), color: text)
                     Icon("chevron.right", size: 16, color: text_secondary, decorative: true)

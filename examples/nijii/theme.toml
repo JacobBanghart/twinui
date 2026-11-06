@@ -147,7 +147,7 @@ padding_x = "md"
 radius = "radius_lg"
 
 [defaults.Column]
-spacing = 0
+gap = 0
 
 # Looks: what an element written `look: name` gets, unless it says otherwise; with several
 # (`look: [panel, tips]`), the later wins.
@@ -163,14 +163,14 @@ rigid = true
 [look.dialog]
 scrim = "overlay"
 max_width = 340
-padding = "xl"
+margin_x = "xl"
 dismiss_outside = false
 
 [look.dialog_card]
 radius = "radius_xl"
 background = "surface"
 padding = "xl"
-spacing = "md"
+gap = "md"
 align = "center"
 
 [look.dialog_title]
@@ -194,7 +194,7 @@ align = "center"
 radius = "radius_xl"
 shadow = 4
 padding = "xl"
-spacing = "xs"
+gap = "xs"
 align = "center"
 
 # Found and Call 911.
@@ -221,7 +221,7 @@ padding = 0
 # A bordered panel: 16 inside the 1 point border.
 [look.panel]
 padding = 17
-spacing = "sm"
+gap = "sm"
 
 # The emergency's tips and the readout's Silver Alert card: panels in their own colors.
 [look.tips]

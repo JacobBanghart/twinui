@@ -214,7 +214,7 @@ twinui::screen! {
 
     // A readout card's title: its symbol and words in the section's tint.
     component SectionTitle(symbol, heading, tint_color) {
-        Row(spacing: xs) {
+        Row(gap: xs) {
             Icon(symbol, size: 14, color: tint_color, decorative: true)
             Text(heading, style: section, color: tint_color, upper: true)
         }
@@ -222,7 +222,7 @@ twinui::screen! {
 
     // A readout card: a hairline border, radius lg, lg inside, xs between; its title first.
     component Section(symbol, heading, tint_color) {
-        Card(border_width: 0.5, padding: lg, spacing: xs) {
+        Card(border_width: 0.5, padding: lg, gap: xs) {
             SectionTitle(symbol: symbol, heading: heading, tint_color: tint_color)
             children
         }
@@ -241,7 +241,7 @@ twinui::screen! {
 
     component Warn(words, symbol_size) {
         Card(look: warning_note) {
-            Row(spacing: sm) {
+            Row(gap: sm) {
                 Icon("exclamationmark.triangle.fill", size: symbol_size, color: warning, decorative: true)
                 Text(words, style: field, color: warning_text)
             }
@@ -251,15 +251,15 @@ twinui::screen! {
     view(on_enter: appeared, every_second: tick) {
         Column(background: background) {
             ScreenHeader(heading: t("readout:screenTitle"), tag: "readout-title", back_tag: "readout-back")
-            Scroll(spacing: md, padding: lg, background: background) {
+            Scroll(gap: md, padding: lg, background: background) {
                 Card(action: call_911, id: "readout-call-911", background: error, shadow: 2,
                      padding_x: 0, padding_y: lg, align: center) {
                     Text(t("readout:callButton"), style: body_large, weight: bold, color: on_primary)
                 }
-                Card(border_width: 0.5, padding: lg, spacing: xs) {
+                Card(border_width: 0.5, padding: lg, gap: xs) {
                     Card(action: toggle_script, id: "readout-script-toggle", background: clear, radius: 0,
                          padding: 0) {
-                        Row(spacing: 0) {
+                        Row(gap: 0) {
                             SectionTitle(symbol: "phone.connection.fill", heading: t("readout:sections.script.label"),
                                                  tint_color: success)
                             Icon(if expanded { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
@@ -277,8 +277,8 @@ twinui::screen! {
                     }
                 }
                 // Who they are.
-                Card(border_width: 0.5, padding: lg, spacing: xs) {
-                    Row(spacing: md) {
+                Card(border_width: 0.5, padding: lg, gap: xs) {
+                    Row(gap: md) {
                         if !self.photo().is_empty() {
                             Card(size: 80, radius: radius_md, background: clear, padding: 0) {
                                 Photo(photo, size: 80, id: "readout-photo", decorative: true)
@@ -289,13 +289,13 @@ twinui::screen! {
                                 Icon("person.fill", size: 36, color: primary, decorative: true)
                             }
                         }
-                        Column(spacing: xs) {
+                        Column(gap: xs) {
                             Text(name, style: headline, color: text, lines: 1)
                             if has_nickname {
                                 Text(goes_by, italic: true, color: text_secondary, lines: 1)
                             }
                             if has_dob {
-                                Row(spacing: xs) {
+                                Row(gap: xs) {
                                     Icon("calendar", size: 12, color: text_secondary, decorative: true)
                                     Text(dob, style: caption, color: text_secondary)
                                 }
@@ -311,7 +311,7 @@ twinui::screen! {
                 if !chips.is_empty() || !marks.is_empty() {
                     Section(symbol: "eye.fill", heading: t("readout:sections.appearance.title"), tint_color: primary) {
                         if !chips.is_empty() {
-                            Flow(spacing: sm) {
+                            Flow(gap: sm) {
                                 for chip in chips {
                                     Card(radius: radius_md, background: surface_variant, border_width: 0.5, padding_x: md,
                                          padding_y: sm, rigid: true, align: center) {
@@ -363,13 +363,13 @@ twinui::screen! {
                         for contact, index in contacts {
                             Divider(color: border)
                             Spacer(size: sm)
-                            Row(spacing: md) {
-                                Column(spacing: 2) {
+                            Row(gap: md) {
+                                Column(gap: 2) {
                                     Text(contact.name, style: body_bold, color: text, lines: 1)
                                     Text(contact.detail, style: caption, color: text_secondary, lines: 1)
                                 }
                                 Card(action: call_contact(index), id: contact.tag, radius: radius_md, background: success, padding_x: md, padding_y: sm, rigid: true) {
-                                    Row(spacing: xs) {
+                                    Row(gap: xs) {
                                         Icon("phone.fill", size: 14, color: on_primary, decorative: true)
                                         Text(contact.phone, style: body_bold, color: on_primary)
                                     }
@@ -378,10 +378,10 @@ twinui::screen! {
                         }
                     }
                 }
-                Column(spacing: sm) {
+                Column(gap: sm) {
                     Card(action: copy_script, id: "readout-copy-script", radius: radius_md, background: primary,
                          padding_x: 0, padding_y: md) {
-                        Row(spacing: sm, justify: center) {
+                        Row(gap: sm, justify: center) {
                             if copied == "script" {
                                 Icon("checkmark.circle.fill", size: 18, color: on_primary, decorative: true)
                                 Text(t("readout:copiedScriptButton"), color: on_primary)
@@ -392,7 +392,7 @@ twinui::screen! {
                         }
                     }
                     Card(action: copy_all, id: "readout-copy-all", radius: radius_md, padding_x: 0, padding_y: md) {
-                        Row(spacing: sm, justify: center) {
+                        Row(gap: sm, justify: center) {
                             if copied == "all" {
                                 Icon("checkmark.circle.fill", size: 18, color: success, decorative: true)
                                 Text(t("readout:copiedFullButton"), color: text)

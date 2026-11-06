@@ -10,20 +10,38 @@ use std::path::Path;
 
 use twinui_dsl::attributes::Takes;
 
-/// Element → (attributes, keyword attribute → its values), from the attribute table.
-fn accepted() -> BTreeMap<String, (BTreeSet<String>, BTreeMap<String, Vec<String>>)> {
-    let mut out = BTreeMap::new();
+/// What the table says the gallery has to show: each element's own attributes, each with its
+/// keywords, and the rows several elements share. The emitters write a shared attribute once (the
+/// box model), so the gallery has it on one element of its row, and each element with some shared
+/// attribute beside `id`, which is what compiles that element's place for the chain.
+struct Accepted {
+    /// Element → its own attributes, and keyword attribute → its values.
+    own: BTreeMap<String, (BTreeSet<String>, BTreeMap<String, Vec<String>>)>,
+    /// (name, its elements, its keywords).
+    shared: Vec<(&'static str, Vec<&'static str>, Vec<&'static str>)>,
+}
+
+fn accepted() -> Accepted {
+    let mut own = BTreeMap::new();
+    let mut shared = Vec::new();
     for element in twinui_dsl::ELEMENTS {
         let (mut attributes, mut keywords) = (BTreeSet::new(), BTreeMap::new());
-        for attribute in twinui_dsl::attributes::of(element) {
+        for attribute in twinui_dsl::attributes::of(element).filter(|a| a.elements.len() == 1 && a.elements != twinui_dsl::attributes::EVERY) {
             attributes.insert(attribute.name.to_string());
             if let Takes::Keyword(values) | Takes::ChosenKeyword(values) = attribute.takes {
                 keywords.insert(attribute.name.to_string(), values.iter().map(|v| v.to_string()).collect());
             }
         }
-        out.insert(element.to_string(), (attributes, keywords));
+        own.insert(element.to_string(), (attributes, keywords));
     }
-    out
+    for attribute in twinui_dsl::attributes::ATTRIBUTES.iter().filter(|a| a.elements.len() > 1) {
+        let values = match attribute.takes {
+            Takes::Keyword(values) | Takes::ChosenKeyword(values) => values.to_vec(),
+            _ => Vec::new(),
+        };
+        shared.push((attribute.name, attribute.elements.to_vec(), values));
+    }
+    Accepted { own, shared }
 }
 
 /// Every `Element(name: value, …)` in the gallery's sources: element → name → the values given.
@@ -83,9 +101,10 @@ fn used() -> BTreeMap<String, BTreeMap<String, BTreeSet<String>>> {
 #[test]
 fn the_gallery_uses_every_element_attribute_and_keyword() {
     let accepted = accepted();
-        let used = used();
+    assert!(accepted.own.len() >= 19 && accepted.own["Card"].0.contains("progress"), "the table wasn't read right");
+    let used = used();
     let mut missing = Vec::new();
-    for (element, (attributes, keywords)) in &accepted {
+    for (element, (attributes, keywords)) in &accepted.own {
         let Some(uses) = used.get(element) else {
             missing.push(format!("{element} (not used at all)"));
             continue;
@@ -101,6 +120,23 @@ fn the_gallery_uses_every_element_attribute_and_keyword() {
                     missing.push(format!("{element}({attribute}: {value})"));
                 }
             }
+        }
+    }
+    let given = |element: &str, attribute: &str| used.get(element).and_then(|uses| uses.get(attribute));
+    for (attribute, elements, values) in &accepted.shared {
+        if !elements.iter().any(|e| given(e, attribute).is_some()) {
+            missing.push(format!("{attribute}: … on one of {}", elements.join(", ")));
+        }
+        for value in values {
+            if !elements.iter().any(|e| given(e, attribute).is_some_and(|v| v.contains(*value))) {
+                missing.push(format!("{attribute}: {value} on one of {}", elements.join(", ")));
+            }
+        }
+    }
+    for element in accepted.own.keys() {
+        let chain = accepted.shared.iter().any(|(attribute, elements, _)| elements.contains(&element.as_str()) && given(element, attribute).is_some());
+        if !chain && accepted.shared.iter().any(|(_, elements, _)| elements.contains(&element.as_str())) {
+            missing.push(format!("{element} with a shared attribute (margin…)"));
         }
     }
     assert!(
