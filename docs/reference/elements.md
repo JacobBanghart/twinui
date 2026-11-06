@@ -135,7 +135,7 @@ Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 |---|---|---|
 | `gap` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The gap between children. Default 8; the `card` look's is 0. |
 | `align` | top | Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.) |
-| `justify` | start \| center | Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills). |
+| `justify` | start \| center | Along the row: `center`: the children centered in its width. Default start. |
 | `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
 | `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
 | `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |

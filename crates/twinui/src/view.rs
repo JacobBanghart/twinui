@@ -174,7 +174,7 @@ impl Row {
     ///
     /// Takes top.
     pub const align: Attribute = Attribute;
-    /// Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills).
+    /// Along the row: `center`: the children centered in its width. Default start.
     ///
     /// Takes start | center.
     pub const justify: Attribute = Attribute;
