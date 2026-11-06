@@ -193,6 +193,8 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var tag: String by mutableStateOf(model.tag())
         private set
+    var type: String by mutableStateOf(model.type())
+        private set
     var tiles: List<GalleryTilesRow> by mutableStateOf(emptyList())
         private set
     private var tilesVersion: ULong = 0uL
@@ -202,6 +204,8 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
     var formEmail: String by mutableStateOf(model.formEmail())
         private set
     var formAgree: Boolean by mutableStateOf(model.formAgree())
+        private set
+    var formType: String by mutableStateOf(model.formType())
         private set
     var loaded: List<String> by mutableStateOf(emptyList())
         private set
@@ -265,6 +269,8 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
     var exprNotOn: Boolean by mutableStateOf(model.exprNotOn())
         private set
     var exprTicks: String by mutableStateOf(model.exprTicks())
+        private set
+    var exprSelfProgressPlus1: Double by mutableStateOf(model.exprSelfProgressPlus1())
         private set
     var exprStrictAndOn: Boolean by mutableStateOf(model.exprStrictAndOn())
         private set
@@ -376,10 +382,12 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "photo" -> this.photo = model.photo()
                 "symbol" -> this.symbol = model.symbol()
                 "tag" -> this.tag = model.tag()
+                "r#type" -> this.type = model.type()
                 "tiles" -> applyTiles()
                 "words" -> applyWords()
                 "form_email" -> this.formEmail = model.formEmail()
                 "form_agree" -> this.formAgree = model.formAgree()
+                "form_type" -> this.formType = model.formType()
                 "loaded" -> applyLoaded()
                 "loaded_loading" -> this.loadedLoading = model.loadedLoading()
                 "loaded_error" -> this.loadedError = model.loadedError()
@@ -411,6 +419,7 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "expr_strict_and_count_gt_3" -> this.exprStrictAndCountGt3 = model.exprStrictAndCountGt3()
                 "expr_not_on" -> this.exprNotOn = model.exprNotOn()
                 "expr_ticks" -> this.exprTicks = model.exprTicks()
+                "expr_self_progress_plus_1" -> this.exprSelfProgressPlus1 = model.exprSelfProgressPlus1()
                 "expr_strict_and_on" -> this.exprStrictAndOn = model.exprStrictAndOn()
                 "expr_strict_and_not_open" -> this.exprStrictAndNotOpen = model.exprStrictAndNotOpen()
             }
@@ -601,6 +610,20 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 text = "Centered",
                 style = MaterialTheme.typography.bodyLarge,
             )
+        }
+        Box(modifier = Modifier, contentAlignment = Alignment.Center) {
+            Spacer(Modifier)
+        }
+        FlowRow(
+            modifier = Modifier.width(120.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "A fixed width",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Spacer(Modifier)
         }
         Row(
             modifier = Modifier,
@@ -826,6 +849,36 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 }
             }
         )
+        var formEmailField2 by remember { mutableStateOf(TextFieldValue(store.formEmail, TextRange(store.formEmail.length))) }
+        if (formEmailField2.text != store.formEmail) formEmailField2 = TextFieldValue(store.formEmail, TextRange(store.formEmail.length))
+        BasicTextField(
+            value = formEmailField2,
+            onValueChange = { formEmailField2 = it; store.model.setFormEmail(it.text); store.model.reformat() },
+            singleLine = true,
+            textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                    if (store.formEmail.isEmpty()) Text("The same field", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    inner()
+                }
+            }
+        )
+        BasicTextField(
+            value = store.formType,
+            onValueChange = { store.model.setFormType(it) },
+            singleLine = true,
+            textStyle = Tokens.field.copy(color = MaterialTheme.colorScheme.onSurface),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                    if (store.formType.isEmpty()) Text("A raw identifier", style = Tokens.field, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    inner()
+                }
+            }
+        )
         Row(
             modifier = Modifier.fillMaxWidth().testTag("gallery-toggle").toggleable(value = store.on, role = Role.Switch, onValueChange = { store.model.setOn(it) }),
             verticalAlignment = Alignment.CenterVertically,
@@ -1019,6 +1072,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         Text(
             text = "Chrome on a leaf",
             style = MaterialTheme.typography.bodyLarge,
+            color = Tokens.onAccent,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp).testTag("gallery-boxed-text").alpha(0.9f).shadow(2.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.accent).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp))).padding(horizontal = 8.dp, vertical = 4.dp),
         )
         Text(
@@ -1060,6 +1114,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             Text(
                 text = "On its fill's color",
                 style = MaterialTheme.typography.bodyLarge,
+                color = Tokens.onAccent,
                 letterSpacing = (if (store.strict) 1.5.sp else 0.sp),
                 maxLines = (if (store.open) 1 else 2),
                 overflow = TextOverflow.Ellipsis,
@@ -1068,6 +1123,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
+                tint = Tokens.onAccent,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -1309,6 +1365,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             Text(
                 text = "Names a fill: no edge, its `on` color",
                 style = MaterialTheme.typography.bodyLarge,
+                color = Tokens.onAccent,
             )
         }
         Column(
@@ -1318,6 +1375,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             Text(
                 text = "Names a fill and an edge",
                 style = MaterialTheme.typography.bodyLarge,
+                color = Tokens.onAccent,
             )
         }
         Column(
@@ -1457,6 +1515,122 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.testTag(store.tag),
         )
+        Text(
+            text = store.type,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "NAMES AND LITERALS THE EMITTERS WRITE AROUND",
+            style = Tokens.label,
+            color = Tokens.muted,
+        )
+        store.words.forEach { store_ ->
+            Text(
+                text = store_.value,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.testTag("gallery-store-row"),
+            )
+        }
+        store.tiles.forEachIndexed { when_, object_ ->
+            if (object_.done) {
+                TextButton(
+                    onClick = { store.model.remove(when_.toUInt()) },
+                    modifier = Modifier.testTag(object_.title),
+                ) {
+                    Text("Remove")
+                }
+            }
+        }
+        store.words.forEach { word ->
+            Text(
+                text = word.value,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.testTag("gallery-word"),
+            )
+            if (store.on) {
+                Text(
+                    text = "Beside it",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("gallery-word"),
+                )
+            }
+        }
+        Text(
+            text = "A\u000dcarriage return and a \u0007 bell",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "Tighter",
+            style = MaterialTheme.typography.bodyLarge,
+            letterSpacing = -0.5.sp,
+        )
+        Text(
+            text = "Computed",
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = store.exprSelfProgressPlus1.toInt().coerceAtLeast(1),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = store.exprRatioTimes4.coerceAtLeast(0.0).dp, bottom = 2.dp),
+        )
+        GalleryRowMark(
+            text = store.formEmail,
+            tap = { store.model.show() },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        GalleryPart7(store)
+        Text(
+            text = "FILLS, AROUND A SLOT AND UNDER A USE",
+            style = Tokens.label,
+            color = Tokens.muted,
+        )
+        GalleryFilled(
+            store = store,
+            content = {
+                Text(
+                    text = "On its fill",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Tokens.onAccent,
+                )
+            },
+        )
+        Column(
+            modifier = Modifier.background(Tokens.accent),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GalleryFilled2(
+                store = store,
+                content = {
+                    Text(
+                        text = "Twice over",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Tokens.onAccent,
+                    )
+                },
+            )
+        }
+        GalleryPlain(
+            store = store,
+            content = {
+                Text(
+                    text = "Takes the fill it's under",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+        )
+        Column(
+            modifier = Modifier.background(Tokens.accent),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GalleryPlain2(
+                store = store,
+                content = {
+                    Text(
+                        text = "So does this",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Tokens.onAccent,
+                    )
+                },
+            )
+        }
         if (store.open) {
             Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -1493,13 +1667,48 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         if (store.exprStrictAndNotOpen) {
             Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
+                    val scrolledScroll2 = rememberScrollState()
+                    LaunchedEffect(scrolledScroll2) { androidx.compose.runtime.snapshotFlow { scrolledScroll2.value > 10 }.collect { store.model.setScrolled(it) } }
                     Column(
-                        modifier = Modifier.fillMaxWidth().weight(1f).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
+                        modifier = Modifier.fillMaxWidth().weight(1f).imePadding().verticalScroll(scrolledScroll2).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
                             text = "A plain modal",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+            }
+        }
+        if (store.on) {
+            if (store.open) {
+                Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("gallery-modal-in-if").semantics { testTagsAsResourceId = true }) {
+                        Text(
+                            text = "Shown under an if",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        if (store.strict) {
+                            Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
+                                    Text(
+                                        text = "In a modal",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            if (store.open) {
+                Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
+                        Text(
+                            text = "Shown under its else",
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
@@ -1854,6 +2063,156 @@ private fun ColumnScope.GalleryPart6(store: GalleryStore) {
                 )
             }
         }
+    }
+}
+
+/** GalleryScreen's piece with `gallery/ *a* /comment`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart7(store: GalleryStore) {
+    Column(
+        modifier = Modifier.testTag("gallery/*a*/comment"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "1",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "2",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "3",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "4",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "5",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "6",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "7",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "8",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "9",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "10",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "11",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "12",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "13",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "14",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "15",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+/** The `Filled` component, as GalleryScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryFilled(
+    store: GalleryStore,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.background(Tokens.accent),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Its own words",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Tokens.onAccent,
+        )
+        content()
+    }
+}
+
+/** The `Filled` component, as GalleryScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryFilled2(
+    store: GalleryStore,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.background(Tokens.accent),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Its own words",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Tokens.onAccent,
+        )
+        content()
+    }
+}
+
+/** The `Plain` component, as GalleryScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPlain(
+    store: GalleryStore,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Its own words",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        content()
+    }
+}
+
+/** The `Plain` component, as GalleryScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPlain2(
+    store: GalleryStore,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Its own words",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Tokens.onAccent,
+        )
+        content()
     }
 }
 
