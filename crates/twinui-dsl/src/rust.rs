@@ -158,7 +158,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         let set = field.writable.then(|| {
             quote! {
                 pub fn #setter(&self, value: #ty) {
-                    self.write(|state| state.#(#path).* = value);
+                    self.__twinui_write(|state| state.#(#path).* = value);
                 }
             }
         });
@@ -168,7 +168,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         };
         quote! {
             pub fn #field_name(&self) -> #ty {
-                self.read(|state| #value)
+                self.__twinui_read(|state| #value)
             }
             #set
         }
@@ -181,7 +181,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         quote! {
             pub fn #getter_name(&self) -> #ty {
                 #site
-                self.read(|state| #value)
+                self.__twinui_read(|state| #value)
             }
         }
     });
@@ -208,25 +208,25 @@ pub fn emit(screen: &Screen) -> TokenStream {
         if let Some((path, value)) = &action.assigns {
             quote! {
                 pub fn #action_name(&self) {
-                    self.write(|state| state.#(#path).* = ::std::string::String::from(#value));
+                    self.__twinui_write(|state| state.#(#path).* = ::std::string::String::from(#value));
                 }
             }
         } else if action.moves {
             quote! {
                 pub fn #action_name(&self, from: u32, to: u32) {
-                    self.write(|state| state.#action_name(from, to));
+                    self.__twinui_write(|state| state.#action_name(from, to));
                 }
             }
         } else if action.with_index {
             quote! {
                 pub fn #action_name(&self, index: u32) {
-                    self.write(|state| state.#action_name(index));
+                    self.__twinui_write(|state| state.#action_name(index));
                 }
             }
         } else {
             quote! {
                 pub fn #action_name(&self) {
-                    self.write(|state| state.#action_name());
+                    self.__twinui_write(|state| state.#action_name());
                 }
             }
         }
@@ -402,21 +402,22 @@ pub fn emit(screen: &Screen) -> TokenStream {
             #(#canvas_fields)*
         }
 
+        // Named so they can't clash with what the view exports (a field `read`, an action `write`).
         impl #model {
             /// The state; a panic that left it half-changed stops here, with that panic's line,
             /// rather than every later read and action panicking again.
-            fn lock(&self) -> ::std::sync::MutexGuard<'_, #name> {
+            fn __twinui_lock(&self) -> ::std::sync::MutexGuard<'_, #name> {
                 self.state.lock().unwrap_or_else(|_| #private::poisoned(#route_name))
             }
 
-            fn read<R>(&self, f: impl FnOnce(&#name) -> R) -> R {
-                f(&self.lock())
+            fn __twinui_read<R>(&self, f: impl FnOnce(&#name) -> R) -> R {
+                f(&self.__twinui_lock())
             }
 
-            fn write(&self, f: impl FnOnce(&mut #name)) {
+            fn __twinui_write(&self, f: impl FnOnce(&mut #name)) {
                 let changed = {
                     let _writing = #private::writing(self as *const Self as usize);
-                    let mut state = self.lock();
+                    let mut state = self.__twinui_lock();
                     let before = #snapshot::take(&state);
                     f(&mut state);
                     let mut lists = self.lists.lock().unwrap_or_else(#private::PoisonError::into_inner);
@@ -431,7 +432,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
 
             /// The state, for Rust callers (tests, other Rust code).
             pub fn with_state<R>(&self, f: impl FnOnce(&#name) -> R) -> R {
-                self.read(f)
+                self.__twinui_read(f)
             }
 
             /// Changes the state from outside the screen's own actions (another screen's
@@ -443,7 +444,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
                 if #private::is_writing(self as *const Self as usize) {
                     panic!(#reentry);
                 }
-                self.write(f);
+                self.__twinui_write(f);
             }
         }
 

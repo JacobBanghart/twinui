@@ -248,8 +248,8 @@ fn comparisons_and_assignments_become_model_methods() {
     // Rust compares and assigns; the platforms only call.
     let rust = twinui_dsl::rust::emit(&screen).to_string();
     for expected in [
-        "self . read (| state | state . role == \"family\") }",
-        "self . write (| state | state . role = :: std :: string :: String :: from (\"family\")) ; }",
+        "self . __twinui_read (| state | state . role == \"family\") }",
+        "self . __twinui_write (| state | state . role = :: std :: string :: String :: from (\"family\")) ; }",
         "state . role == \"family\" } ,",
     ] {
         assert!(rust.contains(expected), "Rust lacks {expected}:\n{rust}");
@@ -297,8 +297,8 @@ fn a_held_record_is_bound_field_by_field() {
         // The form stays in Rust, comparable with `==`; a listed record is still a UniFFI one.
         "# [derive (Clone , PartialEq , Debug , Default)] struct Form",
         "# [derive (:: uniffi :: Record , Clone , PartialEq , Debug)] struct Row",
-        "pub fn form_name (& self) -> :: std :: string :: String { self . read (| state | :: std :: clone :: Clone :: clone (& state . form . name)) }",
-        "pub fn set_form_name (& self , value : :: std :: string :: String) { self . write (| state | state . form . name = value) ; }",
+        "pub fn form_name (& self) -> :: std :: string :: String { self . __twinui_read (| state | :: std :: clone :: Clone :: clone (& state . form . name)) }",
+        "pub fn set_form_name (& self , value : :: std :: string :: String) { self . __twinui_write (| state | state . form . name = value) ; }",
         "state . form . role == \"family\" } ,",
         "state . form . role = :: std :: string :: String :: from (\"family\")",
     ] {
