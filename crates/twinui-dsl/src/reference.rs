@@ -1,6 +1,5 @@
-//! The view language's reference: what each element is and what each attribute does. The
-//! names and what they take come from the checker itself ([`crate::vocabulary`]); this adds the
-//! words. Two files are generated from it (tests/reference.rs keeps them current):
+//! The view language's reference: what each element is. Its attributes, what they take and what
+//! they do come from the attribute table ([`crate::attributes`]). Two files are generated from it (tests/reference.rs keeps them current):
 //! docs/reference/elements.md, and `twinui::view`, the rustdoc items the editor shows when
 //! hovering an element or attribute in a `view { … }`.
 
@@ -31,132 +30,17 @@ pub const ELEMENTS: &[(&str, &str, &str)] = &[
     ("header", "A List's header: `header(spacing: …) { … }` before its row, scrolling with the rows, laid out as a column.", ""),
 ];
 
-/// (element, or "*" for every element; attribute; what it takes where the checker doesn't say;
-/// what it does)
-pub const ATTRIBUTES: &[(&str, &str, &str, &str)] = &[
-    ("*", "id", "\"literal\", a String binding, or a Rust expression", "A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier."),
-    ("Column", "spacing", "", "The gap between children. Default 8."),
-    ("Column", "padding", "", "Space inside, all round. Default 0."),
-    ("Column", "align", "", "`center`: children centered across (horizontally). Default start."),
-    ("Column", "background", "", "A color behind it and its padding; Text and Icons inside that name no color get its `on` role."),
-    ("Row", "spacing", "", "The gap between children. Default 8."),
-    ("Row", "align", "", "Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.)"),
-    ("Row", "justify", "", "Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills)."),
-    ("Stack", "align", "", "Where the children sit. Default center."),
-    ("Stack", "fill", "", "As wide as its parent, and so are its children."),
-    ("Flow", "spacing", "", "The gap between chips, both ways. Default 8."),
-    ("Scroll", "spacing", "", "The gap between children. Default 8."),
-    ("Scroll", "padding", "", "Space inside the scrolled content, all round. Default 0."),
-    ("Scroll", "padding_x", "", "Horizontal padding, where it differs from `padding`."),
-    ("Scroll", "padding_y", "", "Vertical padding, where it differs from `padding`."),
-    ("Scroll", "align", "", "`center`: children centered across. Default start."),
-    ("Scroll", "background", "", "A color behind it; Text and Icons inside that name no color get its `on` role."),
-    ("Scroll", "scrolled", "a bool field", "Set true while the content is scrolled past its top (by more than 10 points)."),
-    ("Card", "spacing", "", "The gap between children. Default 0."),
-    ("Card", "padding", "", "Space inside, all round. Default 16."),
-    ("Card", "radius", "", "Corner radius. Default 12; `round` (9999) for a circle or pill."),
-    ("Card", "action", "an action", "Tapping calls it; the card is read as one element."),
-    ("Card", "background", "", "Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one), edged."),
-    ("Card", "border", "", "Edge color. Without it, the theme's `border` (the platform's outline) on a Card that names no fill, and no edge on one that does."),
-    ("Card", "border_width", "", "Edge width in points. Default 1 where there's an edge; giving it gives one."),
-    ("Card", "border_style", "", "`dashed`: 6-point dashes, 6 apart."),
-    ("Card", "progress", "an f64 field or method, or an expression", "That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content."),
-    ("Card", "progress_color", "", "The `progress:` fill. Default the theme's `primary`."),
-    ("Card", "shadow", "", "Elevation in points."),
-    ("Card", "rigid", "", "Its natural size in a Row, instead of a share of the width."),
-    ("Card", "align", "", "`center`: children centered across. Default start."),
-    ("Card", "padding_x", "", "Horizontal padding, where it differs from `padding`."),
-    ("Card", "padding_y", "", "Vertical padding, where it differs from `padding`."),
-    ("Card", "size", "", "A fixed square, its content centered (a circle with `radius: round`)."),
-    ("Card", "width", "", "A fixed width."),
-    ("Card", "min_width", "", "At least this wide."),
-    ("Card", "height", "", "A fixed height."),
-    ("Card", "opacity", "", "Drawn at this opacity (0 to 1)."),
-    ("Card", "label", "words or a String binding", "What screen readers and UI tests read for the whole card, instead of its children's words."),
-    ("Card", "dimmed", "a bool field or method", "Dimmed to half while true, but still tappable."),
-    ("Card", "enabled", "a bool field or method", "Tappable only while true; dimmed to half otherwise."),
-    ("Modal", "shown", "a bool field or method, or `field == \"value\"`", "Shown while true. Required."),
-    ("Modal", "on_dismiss", "an action", "Back, or a tap outside, calls it."),
-    ("Modal", "scrim", "", "A color dimming the screen (the platform's dimming without it)."),
-    ("Modal", "max_width", "", "The most the content takes."),
-    ("Modal", "padding", "", "At least this much space on each side. Default 20."),
-    ("Modal", "dismiss_outside", "true or false", "`false`: a tap outside does nothing. Default true."),
-    ("Text", "style", "title | headline | body | caption, or a theme.toml [text] style", "The type style: the app's own of that name first. Default body (the theme's `body` when it has one)."),
-    ("Text", "color", "", "Its color. Without it, the `on` role of the fill it sits on, else the theme's `text` (a `caption` on no fill: `text_secondary`), else the platform's."),
-    ("Text", "weight", "", "Overrides the style's weight."),
-    ("Text", "upper", "", "Upper-cased."),
-    ("Text", "lines", "", "At most this many lines, ending in an ellipsis."),
-    ("Text", "tracking", "", "Extra space between letters, in points."),
-    ("Text", "align", "", "`center`: centered across the available width (the text's own alignment)."),
-    ("Text", "italic", "", "Italic."),
-    ("Text", "strike", "", "Struck through."),
-    ("TextField", "placeholder", "", "Shown while empty."),
-    ("TextField", "on_submit", "an action", "The keyboard's return calls it."),
-    ("TextField", "style", "a theme.toml [text] style", "The text's style; makes it a styled field (the app's look, not the platform's)."),
-    ("TextField", "color", "", "The text's color (styled fields). Default as a Text's."),
-    ("TextField", "placeholder_color", "", "The placeholder's color (styled fields)."),
-    ("TextField", "background", "", "Fill color; makes it a styled field."),
-    ("TextField", "border", "", "Border color; makes it a styled field."),
-    ("TextField", "radius", "", "Corner radius (styled fields). Default 12."),
-    ("TextField", "height", "", "Its height; makes it a styled field. Default 48 (80 for a text area)."),
-    ("TextField", "padding_x", "", "Space before and after the text (styled fields). Default 16."),
-    ("TextField", "capitalize", "", "The keyboard's capitalization (styled fields)."),
-    ("TextField", "keyboard", "", "Which keyboard (styled fields)."),
-    ("TextField", "on_change", "an action", "Called after every change, to reformat what was typed (styled fields)."),
-    ("TextField", "lines", "", "More than one: a text area that grows (styled fields)."),
-    ("Button", "action", "an action", "Tapping calls it. Required."),
-    ("Button", "style", "", "The platform's button style. Default prominent."),
-    ("Button", "label", "", "What screen readers read, instead of the title."),
-    ("Toggle", "bind", "a bool field", "The bool it shows and sets. Required."),
-    ("header", "spacing", "", "The gap between the header's children. Default 12."),
-    ("List", "padding", "", "Space around the rows. Default 0."),
-    ("List", "on_select", "an indexed action", "Tapping a row calls it with the row's index."),
-    ("List", "key", "a String or i32 field of the row's record", "Each row's identity (Compose `key`, SwiftUI `ForEach(id:)`): rows keep their state and scroll position across inserts above them. Must be unique; opt-in."),
-    ("Canvas", "shader", "a path to a .wgsl file", "The fragment shader, validated at compile time. Required."),
-    ("Canvas", "uniforms", "`fn …(&self) -> [f32; 4]`", "Read every frame, passed as `twin.user`. Required."),
-    ("Canvas", "animate", "a bool field or method", "Draw every frame only while true; otherwise once per change."),
-    ("Canvas", "height", "", "Its height. Default 200."),
-    ("Canvas", "label", "", "What screen readers read. Required."),
-    ("Canvas", "value", "a binding", "What changes, read after the label."),
-    ("Image", "asset", "\"file.png\" in assets/", "The picture. Required."),
-    ("Image", "decorative", "true or false", "Hidden from screen readers (instead of a `label:`)."),
-    ("Image", "label", "", "What screen readers read."),
-    ("Image", "size", "", "Width and height. Default 48."),
-    ("Image", "shape", "", "Its clip. Default square."),
-    ("Photo", "decorative", "true or false", "Hidden from screen readers (instead of a `label:`)."),
-    ("Photo", "label", "", "What screen readers read."),
-    ("Photo", "size", "", "Width and height. Default 48."),
-    ("Photo", "shape", "", "Its clip. Default square."),
-    ("Icon", "size", "", "Its size in points. Default 20."),
-    ("Icon", "color", "", "Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's."),
-    ("Icon", "decorative", "", "Hidden from screen readers (instead of a `label:`)."),
-    ("Icon", "label", "", "What screen readers read."),
-    ("Progress", "height", "", "The bar's height. Default 6."),
-    ("Progress", "radius", "", "Corner radius. Default half the height."),
-    ("Progress", "color", "", "The filled part. Default the theme's `primary`."),
-    ("Progress", "track", "", "The unfilled part."),
-    ("Spacer", "size", "", "A fixed gap; without it, the free space."),
-    ("Divider", "color", "", "The rule's color. The platform's without it."),
-    ("Divider", "thickness", "", "In points. Default 1."),
-];
-
-/// What an attribute takes: the checker's word for it, or the table's.
-fn takes(element: &str, attribute: &str, checker: &Option<String>) -> String {
-    let doc = ATTRIBUTES.iter().find(|(e, a, _, _)| (*e == element || *e == "*") && *a == attribute);
-    match (doc, checker) {
-        (Some((_, _, written, _)), _) if !written.is_empty() => written.to_string(),
-        (_, Some(kind)) => kind.clone(),
-        _ => "a value".to_string(),
-    }
+/// What an attribute takes, for the reference.
+fn takes(checker: &Option<String>) -> String {
+    checker.clone().unwrap_or_else(|| "a value".to_string())
 }
 
 fn doc(element: &str, attribute: &str) -> &'static str {
-    ATTRIBUTES.iter().find(|(e, a, _, _)| *e == element && *a == attribute).or_else(|| ATTRIBUTES.iter().find(|(e, a, _, _)| *e == "*" && *a == attribute)).map_or("", |d| d.3)
+    crate::attributes::of(element).find(|a| a.name == attribute).map_or("", |a| a.doc)
 }
 
-/// Attributes the checker asks for that have no words here, and words for attributes it
-/// doesn't ask for: both should be empty.
-pub fn gaps(vocabulary: &[Vocabulary]) -> (Vec<String>, Vec<String>) {
+/// Attributes with no words: should be empty.
+pub fn undocumented(vocabulary: &[Vocabulary]) -> Vec<String> {
     let mut undocumented = Vec::new();
     for (element, attributes) in vocabulary {
         for (attribute, _) in attributes {
@@ -165,12 +49,7 @@ pub fn gaps(vocabulary: &[Vocabulary]) -> (Vec<String>, Vec<String>) {
             }
         }
     }
-    let stale = ATTRIBUTES
-        .iter()
-        .filter(|(e, a, _, _)| *e != "*" && !vocabulary.iter().any(|(ve, va)| ve == e && va.iter().any(|(n, _)| n == a)))
-        .map(|(e, a, _, _)| format!("{e}.{a}"))
-        .collect();
-    (undocumented, stale)
+    undocumented
 }
 
 /// The reference's words on Rust expressions in a view.
@@ -231,12 +110,12 @@ pub fn markdown(vocabulary: &[Vocabulary]) -> String {
         }
         out.push_str("| attribute | takes | |\n|---|---|---|\n");
         for (attribute, kind) in attributes.iter().filter(|(a, _)| a != "id") {
-            out.push_str(&format!("| `{attribute}` | {} | {} |\n", takes(element, attribute, kind).replace('|', "\\|"), doc(element, attribute)));
+            out.push_str(&format!("| `{attribute}` | {} | {} |\n", takes(kind).replace('|', "\\|"), doc(element, attribute)));
         }
         if *element == "List" {
             if let Some((_, header)) = vocabulary.iter().find(|(e, _)| e == "header") {
                 for (attribute, kind) in header {
-                    out.push_str(&format!("| `header({attribute})` | {} | {} |\n", takes("header", attribute, kind).replace('|', "\\|"), doc("header", attribute)));
+                    out.push_str(&format!("| `header({attribute})` | {} | {} |\n", takes(kind).replace('|', "\\|"), doc("header", attribute)));
                 }
             }
         }
@@ -260,7 +139,7 @@ pub fn rust(vocabulary: &[Vocabulary]) -> String {
         }
         out.push_str(&format!("///\n/// Attributes: {}.\npub struct {element};\n\nimpl {element} {{\n", attributes.iter().map(|(a, _)| format!("`{a}`")).collect::<Vec<_>>().join(", ")));
         for (attribute, kind) in attributes {
-            out.push_str(&format!("    /// {}\n    ///\n    /// Takes {}.\n    pub const {attribute}: Attribute = Attribute;\n", doc(element, attribute), takes(element, attribute, kind)));
+            out.push_str(&format!("    /// {}\n    ///\n    /// Takes {}.\n    pub const {attribute}: Attribute = Attribute;\n", doc(element, attribute), takes(kind)));
         }
         out.push_str("}\n");
     }

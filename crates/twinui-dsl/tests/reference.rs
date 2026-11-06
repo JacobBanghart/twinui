@@ -1,5 +1,5 @@
-//! The reference docs and `twinui::view` come from the checker's own vocabulary: every
-//! attribute it asks for has words, and the generated files are current.
+//! The reference docs and `twinui::view` come from the attribute table: every attribute has
+//! words, and the generated files are current.
 
 use std::path::Path;
 
@@ -15,9 +15,8 @@ fn current(path: &Path, generated: &str) {
 
 #[test]
 fn every_attribute_has_words() {
-    let (undocumented, stale) = twinui_dsl::reference::gaps(&twinui_dsl::vocabulary());
-    assert!(undocumented.is_empty(), "attributes the checker takes with no words in reference.rs: {undocumented:?}");
-    assert!(stale.is_empty(), "reference.rs documents attributes the checker doesn't take: {stale:?}");
+    let undocumented = twinui_dsl::reference::undocumented(&twinui_dsl::vocabulary());
+    assert!(undocumented.is_empty(), "attributes with no words in attributes.rs: {undocumented:?}");
 }
 
 #[test]
