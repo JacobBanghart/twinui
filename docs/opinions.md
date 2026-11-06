@@ -49,6 +49,19 @@ it here first.
   theme sets colors, unless it opts in with `[platform] dynamic_color = true`. (D11b, D11d–f)
 - **Text follows the user's text size**, on both platforms; a style may cap it (`max_scale`),
   for display text that has to fit, never turn it off. (D11a, D11i)
+- **The app holds only Rust, unless it opts in.** `Native("Name", …)` is the one sanctioned exit:
+  the app writes that piece once per platform in its own `android/` and `ios/`, and its state
+  stays in Rust. A screen says so where it's used, nothing else adds Kotlin or Swift to an app, and
+  a Native that's missing on a platform is an error. (C2)
+- **A view holds one expression.** Any single Rust expression goes in a view, compiled into a
+  hidden method so rustc checks it; a closure, block or statement is an error that says to move it
+  into a `fn`, `t()` arguments included. (D10a)
+- **A panic is a crash, with its line.** A view expression that panics logs the screen, the
+  expression and its view line, then the app crashes, in debug and release alike; no fallback
+  value hides it. (D10b)
+- **A translation is checked when the crate builds.** A key that isn't in the catalog, a
+  misspelled placeholder, a plural without `count` are compile errors, not missing words at run
+  time. (D13)
 - **Looks live in the theme.** Per-element defaults and named looks come from theme.toml, and a
   view may leave them out. With several looks, later ones win, and an attribute written on the
   element beats every look. (D3, D4)

@@ -122,3 +122,15 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 | # | Decision | Status | Answer |
 |---|---|---|---|
 | X1 | Land editor support, lifecycle and splitting as a second PR after #1 | decided | Fold into PR #1 (push to nijii-port). |
+
+## What's built
+
+As of 2026-11-05 every decision above is built on the `nijii-port` branch, and proven on Android
+only: iOS has been parsed and typechecked, never compiled (M2). What differs from the table:
+
+- **D12:** seven of nijii's centered buttons stay `Row(justify: center) { Text }` rather than a
+  flattened leaf. `Text(align: center)` rounds differently, 1 px off, and pixel parity (D11c)
+  outranked flatter code.
+- **D13g, D13h:** `_zero` plurals and translated iOS permission prompts wait for keys in
+  nijii-rust's catalog, read-only here (D13b). The app's name is in the catalog.
+- **L2, L3, C3, M6, M7:** later or not now, as decided.
