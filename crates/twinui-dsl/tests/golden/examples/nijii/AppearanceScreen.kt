@@ -170,15 +170,20 @@ class AppearanceStore(val model: AppearanceModel) : AppearanceObserver {
 fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = AppearanceStore.shared) {
     @Suppress("NAME_SHADOWING")
     val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-    Column(
-        modifier = modifier.fillMaxSize().background(Tokens.background),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        AppearancePart4(store)
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    AppearanceOnboardingStep(
+        store = store,
+        modifier = modifier,
+        heading = translated("onboarding:appearance.title"),
+        dots = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                AppearancePart2(store)
+                Spacer(Modifier.height(32.dp))
+            }
+        },
+        footer = {
             Column(
                 modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(horizontal = 0.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -201,6 +206,84 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
                     color = Tokens.onPrimary,
                 )
             }
+        },
+        content = {
+            Text(
+                text = translated("onboarding:appearance.subtitle"),
+                style = Tokens.body,
+                color = Tokens.textSecondaryDim,
+            )
+            Spacer(Modifier.height(32.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                AppearancePart3(store)
+                AppearancePart4(store)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = translated("onboarding:appearance.marksLabel"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.text,
+                    )
+                    BasicTextField(
+                        value = store.marks,
+                        onValueChange = { store.model.setMarks(it) },
+                        singleLine = false,
+                        textStyle = Tokens.inputSmall.copy(color = Tokens.text),
+                        cursorBrush = SolidColor(Tokens.text),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("onboarding-appearance-marks").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                        decorationBox = { inner ->
+                            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                                if (store.marks.isEmpty()) Text(translated("onboarding:appearance.marksPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                                inner()
+                            }
+                        }
+                    )
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+        },
+    )
+}
+
+/** The `OnboardingStep` component, as AppearanceScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun AppearanceOnboardingStep(
+    store: AppearanceStore,
+    modifier: Modifier,
+    heading: String,
+    dots: @Composable ColumnScope.() -> Unit,
+    footer: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxSize().background(Tokens.background),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Spacer(Modifier.height(20.dp))
+            dots()
+            Text(
+                text = heading,
+                style = Tokens.title,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(8.dp))
+            content()
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            footer()
         }
     }
 }
@@ -208,7 +291,7 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
 /** AppearanceScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.AppearancePart1(store: AppearanceStore) {
+private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(0.dp),
@@ -263,7 +346,7 @@ private fun ColumnScope.AppearancePart1(store: AppearanceStore) {
 /** AppearanceScreen's piece with `onboarding-appearance-height`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
+private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -329,7 +412,7 @@ private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
 /** AppearanceScreen's piece with `onboarding-appearance-hair`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
+private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -383,68 +466,5 @@ private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
                 }
             )
         }
-    }
-}
-
-/** AppearanceScreen's piece with `onboarding-appearance-height`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Spacer(Modifier.height(20.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            AppearancePart1(store)
-            Spacer(Modifier.height(32.dp))
-        }
-        Text(
-            text = translated("onboarding:appearance.title"),
-            style = Tokens.title,
-            color = Tokens.text,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = translated("onboarding:appearance.subtitle"),
-            style = Tokens.body,
-            color = Tokens.textSecondaryDim,
-        )
-        Spacer(Modifier.height(32.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            AppearancePart2(store)
-            AppearancePart3(store)
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = translated("onboarding:appearance.marksLabel"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                )
-                BasicTextField(
-                    value = store.marks,
-                    onValueChange = { store.model.setMarks(it) },
-                    singleLine = false,
-                    textStyle = Tokens.inputSmall.copy(color = Tokens.text),
-                    cursorBrush = SolidColor(Tokens.text),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("onboarding-appearance-marks").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                    decorationBox = { inner ->
-                        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                            if (store.marks.isEmpty()) Text(translated("onboarding:appearance.marksPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
-                            inner()
-                        }
-                    }
-                )
-            }
-        }
-        Spacer(Modifier.height(20.dp))
     }
 }

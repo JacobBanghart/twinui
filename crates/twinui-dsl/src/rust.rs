@@ -544,6 +544,8 @@ pub fn view_refs(name: &syn::Ident, refs: &[ViewRef], tokens: &[TokenDoc], compo
             quote!(let _ = tokens::#section::#token;)
         }
         ViewRef::Component(used) => quote!(let _ = #used;),
+        // Declared by `components!` in the crate's components module (see `components_editor`).
+        ViewRef::SharedComponent(used) => quote!(let _ = crate::components::#used;),
         ViewRef::Expr(method) => method.clone(),
     });
     let sections = [TokenKind::Color, TokenKind::Length, TokenKind::Text, TokenKind::Look].map(|kind| {
@@ -681,4 +683,34 @@ fn site(screen: &syn::Ident, kind: &str, method: &syn::Ident) -> TokenStream {
             column: ::core::column!(),
         });
     }
+}
+
+/// What `components!` gives the editor (`cfg(rust_analyzer)`; the compiler sees nothing): each
+/// component's name as an item where it's declared, so go to definition from a screen's use
+/// (`crate::components::Name`) lands there; and in each body, a use of every element and
+/// attribute, spanned where it's written, so hovering them shows their docs.
+pub fn components_editor(components: &[crate::ast::Component]) -> TokenStream {
+    let view = quote!(::twinui::view);
+    let items = components.iter().map(|component| {
+        let name = &component.name;
+        let mut uses = Vec::new();
+        component.body.walk(&mut |node| {
+            let kind = &node.kind;
+            if !crate::check::ELEMENTS.contains(&kind.to_string().as_str()) {
+                return;
+            }
+            uses.push(quote!(let _ = #view::#kind;));
+            for (attribute, _) in &node.named {
+                uses.push(quote!(let _ = #view::#kind::#attribute;));
+            }
+        });
+        quote! {
+            #[cfg(rust_analyzer)]
+            #[allow(dead_code, non_snake_case, unused, clippy::all)]
+            pub(crate) fn #name() {
+                #(#uses)*
+            }
+        }
+    });
+    quote!(#(#items)*)
 }

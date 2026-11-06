@@ -53,7 +53,9 @@ final class GalleryStore {
     private(set) var exprSelfProgressTimes200: Double
     private(set) var expr4PlusRatio: Double
     private(set) var exprRatioTimes0p5: Double
+    private(set) var exprNotOn: Bool
     private(set) var exprTicks: String
+    private(set) var exprStrictAndOn: Bool
     private(set) var exprStrictAndNotOpen: Bool
 
     init(model: GalleryModel = GalleryModel.shared()) {
@@ -94,7 +96,9 @@ final class GalleryStore {
         exprSelfProgressTimes200 = model.exprSelfProgressTimes200()
         expr4PlusRatio = model.expr4PlusRatio()
         exprRatioTimes0p5 = model.exprRatioTimes0p5()
+        exprNotOn = model.exprNotOn()
         exprTicks = model.exprTicks()
+        exprStrictAndOn = model.exprStrictAndOn()
         exprStrictAndNotOpen = model.exprStrictAndNotOpen()
         applyTiles()
         applyWords()
@@ -215,9 +219,15 @@ final class GalleryStore {
             case "expr_ratio_times_0p5":
                 let exprRatioTimes0p5 = model.exprRatioTimes0p5()
                 if exprRatioTimes0p5 != self.exprRatioTimes0p5 { self.exprRatioTimes0p5 = exprRatioTimes0p5 }
+            case "expr_not_on":
+                let exprNotOn = model.exprNotOn()
+                if exprNotOn != self.exprNotOn { self.exprNotOn = exprNotOn }
             case "expr_ticks":
                 let exprTicks = model.exprTicks()
                 if exprTicks != self.exprTicks { self.exprTicks = exprTicks }
+            case "expr_strict_and_on":
+                let exprStrictAndOn = model.exprStrictAndOn()
+                if exprStrictAndOn != self.exprStrictAndOn { self.exprStrictAndOn = exprStrictAndOn }
             case "expr_strict_and_not_open":
                 let exprStrictAndNotOpen = model.exprStrictAndNotOpen()
                 if exprStrictAndNotOpen != self.exprStrictAndNotOpen { self.exprStrictAndNotOpen = exprStrictAndNotOpen }
@@ -687,6 +697,61 @@ struct GalleryScreen: View {
                 RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
                     .frame(maxWidth: .infinity).frame(height: 6)
                     .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.primary).frame(width: g.size.width * min(max(store.exprRatioTimes0p5, 0), 1)) } }
+                Text("Components with children")
+                    .foregroundStyle(Tokens.muted)
+                    .twinFont(Tokens.label)
+                    .textCase(.uppercase)
+                GalleryPanel(
+                    store: store,
+                    heading: translated("gallery:panel"),
+                    symbol: "star.fill",
+                    tag: "gallery-panel",
+                    tap: { store.model.show() },
+                    open: store.on,
+                    aside: {
+                        Text(store.summary)
+                            .twinFont(Tokens.label)
+                    },
+                    content: {
+                        Text(store.name)
+                        if store.on {
+                            Button("In a panel") {
+                                store.model.show()
+                            }
+                                .buttonStyle(.borderedProminent)
+                        } else {
+                            Button("In a panel") {
+                                store.model.show()
+                            }
+                                .buttonStyle(.borderless)
+                        }
+                    }
+                )
+                GalleryPanel2(
+                    store: store,
+                    heading: store.summary,
+                    symbol: "heart.fill",
+                    tag: "gallery-panel-plain",
+                    tap: { store.model.dismiss() },
+                    open: store.exprNotOn,
+                    content: {
+                        Text("Without an aside")
+                    }
+                )
+                ForEach(Array(store.words.enumerated()), id: \.offset) { index, word in
+                    GalleryPanel3(
+                        store: store,
+                        heading: word,
+                        symbol: "globe",
+                        tag: word,
+                        tap: { store.model.remove(index: UInt32(index)) },
+                        open: word.exprIndexEq0,
+                        content: {
+                            Text(word)
+                                .accessibilityIdentifier(word.exprFormatGalleryPanelIndex)
+                        }
+                    )
+                }
                 Text("Rows of records")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
@@ -774,6 +839,18 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 16)
                     }
                 }
+                GallerySheet(
+                    store: store,
+                    shown: store.exprStrictAndOn,
+                    heading: translated("gallery:sheet"),
+                    content: {
+                        Button("Close") {
+                            store.model.dismiss()
+                        }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("gallery-sheet-close")
+                    }
+                )
                 if store.exprStrictAndNotOpen {
                     ZStack {
                         Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
@@ -800,5 +877,213 @@ struct GalleryScreen: View {
                 onTick: { store.model.tick() }
             )
             .navigationBarBackButtonHidden(true) // back: store.model.back()
+    }
+}
+
+/// The `Panel` component, as GalleryScreen uses it.
+private struct GalleryPanel<AsideContent: View, Content: View>: View {
+    var store: GalleryStore
+    var heading: String
+    var symbol: String
+    var tag: String
+    var tap: () -> Void
+    var open: Bool
+    var aside: AsideContent
+    var content: Content
+
+    init(store: GalleryStore, heading: String, symbol: String, tag: String, tap: @escaping () -> Void, open: Bool, @ViewBuilder aside: () -> AsideContent, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.symbol = symbol
+        self.tag = tag
+        self.tap = tap
+        self.open = open
+        self.aside = aside()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 16))
+                        .foregroundStyle(Tokens.accent)
+                        .accessibilityHidden(true)
+                    Text(heading)
+                        .foregroundStyle(Tokens.accent)
+                        .twinFont(Tokens.label)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .padding(0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { tap() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(tag)
+            aside
+            if open {
+                VStack(alignment: .leading, spacing: 8) {
+                    content
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+    }
+}
+
+/// The `Panel` component, as GalleryScreen uses it.
+private struct GalleryPanel2<Content: View>: View {
+    var store: GalleryStore
+    var heading: String
+    var symbol: String
+    var tag: String
+    var tap: () -> Void
+    var open: Bool
+    var content: Content
+
+    init(store: GalleryStore, heading: String, symbol: String, tag: String, tap: @escaping () -> Void, open: Bool, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.symbol = symbol
+        self.tag = tag
+        self.tap = tap
+        self.open = open
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 16))
+                        .foregroundStyle(Tokens.accent)
+                        .accessibilityHidden(true)
+                    Text(heading)
+                        .foregroundStyle(Tokens.accent)
+                        .twinFont(Tokens.label)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .padding(0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { tap() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(tag)
+            if open {
+                VStack(alignment: .leading, spacing: 8) {
+                    content
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+    }
+}
+
+/// The `Panel` component, as GalleryScreen uses it.
+private struct GalleryPanel3<Content: View>: View {
+    var store: GalleryStore
+    var heading: String
+    var symbol: String
+    var tag: String
+    var tap: () -> Void
+    var open: Bool
+    var content: Content
+
+    init(store: GalleryStore, heading: String, symbol: String, tag: String, tap: @escaping () -> Void, open: Bool, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.symbol = symbol
+        self.tag = tag
+        self.tap = tap
+        self.open = open
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 16))
+                        .foregroundStyle(Tokens.muted)
+                        .accessibilityHidden(true)
+                    Text(heading)
+                        .foregroundStyle(Tokens.muted)
+                        .twinFont(Tokens.label)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .padding(0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { tap() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(tag)
+            if open {
+                VStack(alignment: .leading, spacing: 8) {
+                    content
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+    }
+}
+
+/// The `Sheet` component, as GalleryScreen uses it.
+private struct GallerySheet<Content: View>: View {
+    var store: GalleryStore
+    var shown: Bool
+    var heading: String
+    var content: Content
+
+    init(store: GalleryStore, shown: Bool, heading: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.shown = shown
+        self.heading = heading
+        self.content = content()
+    }
+
+    var body: some View {
+        if shown {
+            ZStack {
+                Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { store.model.dismiss() }
+                VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(heading)
+                        content
+                    }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                }
+                    .padding(.horizontal, 20)
+            }
+        }
     }
 }

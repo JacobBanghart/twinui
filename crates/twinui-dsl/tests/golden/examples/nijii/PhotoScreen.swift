@@ -65,9 +65,17 @@ struct PhotoScreen: View {
     var store: PhotoStore = .shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PhotoPart2(store: store)
-            VStack(alignment: .leading, spacing: 12) {
+        PhotoOnboardingStep(
+            store: store,
+            heading: translated("onboarding:photo.title"),
+            dots: {
+                VStack(alignment: .leading, spacing: 0) {
+                    PhotoPart2(store: store)
+                    Color.clear.frame(height: 32)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            },
+            footer: {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translated("onboarding:photo.skip"))
                         .foregroundStyle(Tokens.textDisabled)
@@ -96,83 +104,8 @@ struct PhotoScreen: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("onboarding-photo-continue")
-            }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Tokens.background)
-    }
-}
-
-/// PhotoScreen's piece.
-private struct PhotoPart1: View {
-    var store: PhotoStore
-
-    var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .center, spacing: 0) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Tokens.tint)
-                    .accessibilityLabel(translated("common:back"))
-            }
-                .padding(0)
-                .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.back() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .padding(0)
-                    .frame(width: 24, height: 8)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
-            }
-                .frame(maxWidth: .infinity)
-            Color.clear.frame(width: 44)
-        }
-    }
-}
-
-/// PhotoScreen's piece with `onboarding-photo-preview`.
-private struct PhotoPart2: View {
-    var store: PhotoStore
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: 20)
-                VStack(alignment: .leading, spacing: 0) {
-                    PhotoPart1(store: store)
-                    Color.clear.frame(height: 32)
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(translated("onboarding:photo.title"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.title)
-                Color.clear.frame(height: 8)
+            },
+            content: {
                 Text(translated("onboarding:photo.subtitle"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
@@ -239,9 +172,100 @@ private struct PhotoPart2: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
-                .padding(.horizontal, 24).padding(.vertical, 0)
+        )
+    }
+}
+
+/// The `OnboardingStep` component, as PhotoScreen uses it.
+private struct PhotoOnboardingStep<DotsContent: View, FooterContent: View, Content: View>: View {
+    var store: PhotoStore
+    var heading: String
+    var dots: DotsContent
+    var footer: FooterContent
+    var content: Content
+
+    init(store: PhotoStore, heading: String, @ViewBuilder dots: () -> DotsContent, @ViewBuilder footer: () -> FooterContent, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.dots = dots()
+        self.footer = footer()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 20)
+                    dots
+                    Text(heading)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.title)
+                    Color.clear.frame(height: 8)
+                    content
+                }
+                    .padding(.horizontal, 24).padding(.vertical, 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+                .background(Tokens.background)
+            VStack(alignment: .leading, spacing: 12) {
+                footer
+            }
+                .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
+    }
+}
+
+/// PhotoScreen's piece.
+private struct PhotoPart2: View {
+    var store: PhotoStore
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .center, spacing: 0) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.tint)
+                    .accessibilityLabel(translated("common:back"))
+            }
+                .padding(0)
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .onTapGesture { store.model.back() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 24, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 0)
+                }
+                    .padding(0)
+                    .frame(width: 8, height: 8)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+            }
+                .frame(maxWidth: .infinity)
+            Color.clear.frame(width: 44)
+        }
     }
 }

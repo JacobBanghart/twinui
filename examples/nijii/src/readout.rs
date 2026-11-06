@@ -212,11 +212,19 @@ twinui::screen! {
         fn hotline(&self) -> String { self.profile.as_ref().and_then(|p| p.medic_alert_hotline.clone()).unwrap_or_default() }
     }
 
-    // A readout card: a hairline border, radius lg, lg inside, xs between.
-    component Section(symbol, heading, tint_color) {
+    // A readout card's title: its symbol and words in the section's tint.
+    component SectionTitle(symbol, heading, tint_color) {
         Row(spacing: xs) {
             Icon(symbol, size: 14, color: tint_color, decorative: true)
             Text(heading, style: section, color: tint_color, upper: true)
+        }
+    }
+
+    // A readout card: a hairline border, radius lg, lg inside, xs between; its title first.
+    component Section(symbol, heading, tint_color) {
+        Card(border_width: 0.5, padding: lg, spacing: xs) {
+            SectionTitle(symbol: symbol, heading: heading, tint_color: tint_color)
+            children
         }
     }
 
@@ -252,8 +260,8 @@ twinui::screen! {
                     Card(action: toggle_script, id: "readout-script-toggle", background: clear, radius: 0,
                          padding: 0) {
                         Row(spacing: 0) {
-                            Section(symbol: "phone.connection.fill", heading: t("readout:sections.script.label"),
-                                    tint_color: success)
+                            SectionTitle(symbol: "phone.connection.fill", heading: t("readout:sections.script.label"),
+                                                 tint_color: success)
                             Icon(if expanded { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
                         }
                     }
@@ -296,14 +304,12 @@ twinui::screen! {
                     }
                 }
                 if last_seen.is_some() {
-                    Card(border_width: 0.5, padding: lg, spacing: xs) {
-                        Section(symbol: "clock.fill", heading: t("readout:sections.location.title"), tint_color: primary)
+                    Section(symbol: "clock.fill", heading: t("readout:sections.location.title"), tint_color: primary) {
                         InfoLine(label: t("readout:sections.location.time"), value: last_seen)
                     }
                 }
                 if !chips.is_empty() || !marks.is_empty() {
-                    Card(border_width: 0.5, padding: lg, spacing: xs) {
-                        Section(symbol: "eye.fill", heading: t("readout:sections.appearance.title"), tint_color: primary)
+                    Section(symbol: "eye.fill", heading: t("readout:sections.appearance.title"), tint_color: primary) {
                         if !chips.is_empty() {
                             Flow(spacing: sm) {
                                 for chip in chips {
@@ -326,24 +332,21 @@ twinui::screen! {
                 }
                 Warn(words: t("readout:wearingCard"), symbol_size: 16)
                 if !medical.is_empty() {
-                    Card(border_width: 0.5, padding: lg, spacing: xs) {
-                        Section(symbol: "cross.fill", heading: t("readout:sections.medical.title"), tint_color: error)
+                    Section(symbol: "cross.fill", heading: t("readout:sections.medical.title"), tint_color: error) {
                         for row in medical {
                             InfoLine(label: row.label, value: row.value)
                         }
                     }
                 }
                 if !communication.is_empty() {
-                    Card(border_width: 0.5, padding: lg, spacing: xs) {
-                        Section(symbol: "bubble.left.fill", heading: t("readout:sections.communication.title"), tint_color: primary)
+                    Section(symbol: "bubble.left.fill", heading: t("readout:sections.communication.title"), tint_color: primary) {
                         for row in communication {
                             InfoLine(label: row.label, value: row.value)
                         }
                     }
                 }
                 if !devices.is_empty() || self.has_hotline() {
-                    Card(border_width: 0.5, padding: lg, spacing: xs) {
-                        Section(symbol: "location.fill", heading: t("readout:sections.devices.title"), tint_color: primary)
+                    Section(symbol: "location.fill", heading: t("readout:sections.devices.title"), tint_color: primary) {
                         for row in devices {
                             InfoLine(label: row.label, value: row.value)
                         }
@@ -356,8 +359,7 @@ twinui::screen! {
                     }
                 }
                 if !contacts.is_empty() {
-                    Card(border_width: 0.5, padding: lg, spacing: xs) {
-                        Section(symbol: "phone.fill", heading: t("readout:contacts.title"), tint_color: success)
+                    Section(symbol: "phone.fill", heading: t("readout:contacts.title"), tint_color: success) {
                         for contact, index in contacts {
                             Divider(color: border)
                             Spacer(size: sm)

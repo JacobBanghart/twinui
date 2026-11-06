@@ -83,6 +83,21 @@ twinui::components! {
         }
     }
 
+    // OnboardingScaffold: a step scrolls (xl at the sides, 20 on top) under its dots and heading;
+    // its footer stays put under it.
+    component OnboardingStep(heading, dots, footer) {
+        Column(background: background) {
+            Scroll(spacing: 0, padding_x: xl, padding_y: 0, background: background) {
+                Spacer(size: 20)
+                dots
+                Text(heading, style: title, color: text)
+                Spacer(size: sm)
+                children
+            }
+            Column(spacing: md, padding: lg) { footer }
+        }
+    }
+
     // The onboarding text input: 48 tall, 1 dp border, radius lg, 18/22 text.
     component Input(value, hint, tag) {
         TextField(value, placeholder: hint, id: tag, style: input, background: input_background,

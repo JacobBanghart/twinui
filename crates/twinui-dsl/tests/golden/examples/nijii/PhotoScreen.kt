@@ -167,15 +167,20 @@ class PhotoStore(val model: PhotoModel) : PhotoObserver {
 fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.shared) {
     @Suppress("NAME_SHADOWING")
     val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-    Column(
-        modifier = modifier.fillMaxSize().background(Tokens.background),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        PhotoPart2(store)
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    PhotoOnboardingStep(
+        store = store,
+        modifier = modifier,
+        heading = translated("onboarding:photo.title"),
+        dots = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                PhotoPart2(store)
+                Spacer(Modifier.height(32.dp))
+            }
+        },
+        footer = {
             Column(
                 modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(horizontal = 0.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -198,6 +203,121 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                     color = Tokens.onPrimary,
                 )
             }
+        },
+        content = {
+            Text(
+                text = translated("onboarding:photo.subtitle"),
+                style = Tokens.body,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(24.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!store.exprPhotoIsEmpty) {
+                    TwinPhoto(
+                        path = store.photo,
+                        contentDescription = null,
+                        modifier = Modifier.size(200.dp).testTag("onboarding-photo-preview").clip(CircleShape),
+                    )
+                }
+                if (store.exprPhotoIsEmpty) {
+                    Column(
+                        modifier = Modifier.size(200.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.surfaceVariant).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))).padding(0.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "📷",
+                            style = Tokens.iconLarge,
+                            color = Tokens.text,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = translated("onboarding:photo.noPhoto"),
+                            style = Tokens.body,
+                            color = Tokens.textSecondary,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-take").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.take() }.padding(horizontal = 0.dp, vertical = 15.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = translated("onboarding:photo.takePhoto"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.primary,
+                    )
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-library").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.choose() }.padding(horizontal = 0.dp, vertical = 15.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = translated("onboarding:photo.chooseLibrary"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.primary,
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+            Text(
+                text = translated("onboarding:photo.tip"),
+                style = Tokens.note,
+                color = Tokens.textDisabled,
+                textAlign = TextAlign.Center,
+                fontStyle = FontStyle.Italic,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+    )
+}
+
+/** The `OnboardingStep` component, as PhotoScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun PhotoOnboardingStep(
+    store: PhotoStore,
+    modifier: Modifier,
+    heading: String,
+    dots: @Composable ColumnScope.() -> Unit,
+    footer: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxSize().background(Tokens.background),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Spacer(Modifier.height(20.dp))
+            dots()
+            Text(
+                text = heading,
+                style = Tokens.title,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(8.dp))
+            content()
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            footer()
         }
     }
 }
@@ -205,7 +325,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
 /** PhotoScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PhotoPart1(store: PhotoStore) {
+private fun ColumnScope.PhotoPart2(store: PhotoStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(0.dp),
@@ -254,105 +374,5 @@ private fun ColumnScope.PhotoPart1(store: PhotoStore) {
             }
         }
         Spacer(Modifier.width(44.dp))
-    }
-}
-
-/** PhotoScreen's piece with `onboarding-photo-preview`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.PhotoPart2(store: PhotoStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Spacer(Modifier.height(20.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            PhotoPart1(store)
-            Spacer(Modifier.height(32.dp))
-        }
-        Text(
-            text = translated("onboarding:photo.title"),
-            style = Tokens.title,
-            color = Tokens.text,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = translated("onboarding:photo.subtitle"),
-            style = Tokens.body,
-            color = Tokens.textSecondary,
-        )
-        Spacer(Modifier.height(24.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (!store.exprPhotoIsEmpty) {
-                TwinPhoto(
-                    path = store.photo,
-                    contentDescription = null,
-                    modifier = Modifier.size(200.dp).testTag("onboarding-photo-preview").clip(CircleShape),
-                )
-            }
-            if (store.exprPhotoIsEmpty) {
-                Column(
-                    modifier = Modifier.size(200.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.surfaceVariant).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))).padding(0.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "📷",
-                        style = Tokens.iconLarge,
-                        color = Tokens.text,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = translated("onboarding:photo.noPhoto"),
-                        style = Tokens.body,
-                        color = Tokens.textSecondary,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-take").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.take() }.padding(horizontal = 0.dp, vertical = 15.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("onboarding:photo.takePhoto"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.primary,
-                )
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-library").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.choose() }.padding(horizontal = 0.dp, vertical = 15.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("onboarding:photo.chooseLibrary"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.primary,
-                )
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = translated("onboarding:photo.tip"),
-            style = Tokens.note,
-            color = Tokens.textDisabled,
-            textAlign = TextAlign.Center,
-            fontStyle = FontStyle.Italic,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
