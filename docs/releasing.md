@@ -29,7 +29,7 @@ is breaking: docs/versioning.md's table, and `scripts/semver-check` for the Rust
    crate takes the workspace's version, that `[Unreleased]` has entries and no **Breaking**
    group in a non-breaking release; sets `[workspace.package] version` (and both lock files);
    moves `[Unreleased]` to `## [0.2.0] - <date>`; runs `scripts/verify` (the tests and goldens,
-   the Linux Swift check, every example's Gradle build, nijii's checks and build, the semver
+   the editor check, the Linux Swift check, every example's Gradle build, nijii's checks and build, the semver
    check against the last tag); then commits `Release v0.2.0` and tags it, with the changelog
    section as the tag's message.
 3. What the script can't run, before pushing:

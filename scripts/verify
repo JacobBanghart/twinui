@@ -7,6 +7,8 @@
 #   rust      cargo test --workspace --locked: the checker, emitters, goldens of every example's
 #             generated code (crates/twinui-dsl/tests/examples.rs), the gallery's coverage of
 #             every element, attribute and keyword (tests/coverage.rs), the apps' model tests
+#   editor    scripts/editor-check: rust-analyzer started on the gallery, asked for hover, go to
+#             definition and completion inside `view { }`, and held to the answers (D2)
 #   swift     scripts/swift-check-linux: every example generated for iOS, its Swift parsed, the
 #             bindings and stores typechecked (Swift 5 and 6 modes)
 #   android   every example in twinui's workspace generated and built with Gradle (x86_64)
@@ -20,12 +22,19 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 stages=("$@")
-[ ${#stages[@]} -gt 0 ] || stages=(rust swift android nijii semver)
+[ ${#stages[@]} -gt 0 ] || stages=(rust editor swift android nijii semver)
 cli() { nice -n 10 mise exec -- cargo run -q --locked -p twinui-cli -- "$@"; }
 for stage in "${stages[@]}"; do
   echo "== verify: $stage"
   case "$stage" in
     rust) nice -n 10 mise exec -- cargo test --workspace --locked ;;
+    editor)
+      # mise.toml asks for these, but mise leaves a toolchain it already has alone, and a
+      # persistent runner has one.
+      mise exec -- rustup component add rust-analyzer rust-src
+      # The real binary, not rustup's proxy; the script has its own deadline, this one is for it.
+      RA="${RA:-$(mise exec -- rustup which rust-analyzer)}" timeout -k 10 720 nice -n 10 mise exec -- scripts/editor-check
+      ;;
     swift) scripts/swift-check-linux ;;
     android)
       for dir in examples/*/; do
@@ -38,7 +47,7 @@ for stage in "${stages[@]}"; do
       ;;
     nijii) BUILD=1 scripts/nijii-check ;;
     semver) scripts/semver-check ;;
-    *) echo "verify: no stage $stage (rust, swift, android, nijii, semver)" >&2; exit 2 ;;
+    *) echo "verify: no stage $stage (rust, editor, swift, android, nijii, semver)" >&2; exit 2 ;;
   esac
 done
 echo "== verify: ok (${stages[*]})"
