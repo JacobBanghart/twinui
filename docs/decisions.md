@@ -73,14 +73,14 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 |---|---|---|---|
 | A1 | Default executor: built-in pool with tokio opt-in, or tokio always | decided | Built-in pool by default; `tokio` feature opt-in. |
 | A2 | Cancel a screen's tasks when it leaves, or keep them running | decided | Keep running; a screen cancels in `on_exit` if it wants. |
-| A3 | `Loadable`'s error: a string, or typed errors the view can read | decided | String now; typed errors later through view expressions. |
-| A4 | `update()` from inside an action: keep the panic, or queue it | decided | Keep the panic. |
+| A3 | `Loadable`'s error: a string, or typed errors the view can read | decided | String now; typed errors later through view expressions. A panic in the work is an error too, with the panic's message. |
+| A4 | `update()` from inside an action: keep the panic, or queue it | decided | Keep the panic. `with_state` and a getter panic the same way there, and inside a read, where they'd deadlock. |
 
 ## Networking (spike-network)
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
-| N1 | Certificate pinning: needed? config or code? | decided | Needed. Pins are platform config (network security config, Info.plist) for the platform client. |
+| N1 | Certificate pinning: needed? config or code? | decided | Needed. Pins are platform config (network security config, Info.plist) for the platform client. A pinned host is reached over verified TLS or not at all (docs/opinions.md). |
 | N2 | Uploads that must finish while iOS suspends the app | decided | Not needed. |
 | N3 | App cores that run off the phone (server, desktop) | decided | Not needed: phone builds only. |
 | N4 | OkHttp on Android, or HttpURLConnection | decided | HttpURLConnection until HTTP/2 or a cache is needed. |
@@ -146,3 +146,6 @@ typechecked, never compiled (M2). The decisions above are built, except:
 - **L2, L3, C3, M6, M7:** later or not now, as decided.
 - **Not asked for:** the Rust client holds pins too (N1 said the platform client), and
   `[platform] dynamic_color` is an opt-in beyond D11e.
+- **Beyond the hand-written app:** nijii runs an ongoing foreground service with a search, which
+  the hand-written app doesn't. From Android 14 exact alarms are off until the user allows them,
+  so it's what keeps alerts on time with the phone locked.

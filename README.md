@@ -246,6 +246,12 @@ android-placeholders = { twinuiOngoingReason = "ongoing-reason" }   # manifest �
 ios-install = "TwinNotifications.install"
 ios-frameworks = ["UserNotifications"]
 ios-entitlements = ["com.apple.developer.usernotifications.time-sensitive"]
+
+# What goes into the app only with one of the crate's features on (twinui-http's platform-verifier).
+[package.metadata.twinui.android-features.platform-verifier]
+dependencies = ["org.rustls:rustls-platform-verifier:0.2.0"]
+repositories = ["https://…"]
+network-security = true                     # android/network-security.xml, into the config for pins
 ```
 
 Native sources live in the crate's `android/` (`AndroidManifest.xml`, `kotlin/`, `res/`) and
@@ -255,7 +261,7 @@ the key.
 | Crate | What |
 |---|---|
 | `twinui` | `screen!`; the runtime: current activity and intents, theme, GPU canvas (`canvas` feature) |
-| `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks |
+| `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks; each answers whether the phone took it |
 | `twinui-haptics` | `play(Haptic::Warning / Error / Alarm)`: iOS's notification feedback (and the long vibration for an alarm), Android's vibrator and reject haptic |
 | `twinui-http` | `send`/`get` with a callback answer: the platform's client (HttpURLConnection, URLSession) by default, or ureq + rustls (`rust` feature); certificate pins from twinui.toml, held by both clients (`HttpError::Pinning`); see docs/spikes/networking.md |
 | `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + an alarm, exact if the user allows it, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); a tapped alert pushed to `on_opened(|id| …)` on the UI thread, in front or from a cold start |

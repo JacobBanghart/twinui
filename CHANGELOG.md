@@ -52,6 +52,25 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   (texts to several people): a test fake of `LinksPlatform` changes. 30db9f1, 4be2b8e
 - **twinui-notifications:** `request_permission` takes a callback with the answer, and
   `NotificationsPlatform` gains `exact_alarms`: fakes change. 684000b, f427d90
+- **Backup is off:** a generated Android app has `android:allowBackup="false"` and data-extraction
+  rules that exclude everything, so its data reaches neither Google's cloud nor a new phone
+  (`allowBackup` alone doesn't stop a transfer from Android 12). An app whose users' data should
+  follow them says `backup = true` in `[app]`. An app that relied on Auto Backup loses it on this
+  release. f9f17c6
+- **twinui.toml:** an unknown key in `[http]` is an error (a misspelled `[[http.pin]]` gave zero
+  pins and no complaint), and so is an `id` that isn't an app id (`com.example.app`). f9f17c6
+- **twinui-links:** `open`, `dial`, `sms` and `sms_to` take an answer instead of returning a bool,
+  because iOS only knows once it has tried: `twinui_links::dial(number, |opened| …)`. The platform
+  trait's `open_url` takes an id and answers through `links_open_finished`, so fakes change. Every
+  answer, `compose_text`'s too, comes on the UI thread outside any action. 9b89d0f
+- **twinui-notifications:** `NotificationsPlatform` gains `cancel_pending`: fakes change.
+  `cancel_all` also takes down what already went off, on Android as on iOS; `cancel_pending` leaves
+  it. 9b89d0f
+- **twinui-http:** the Rust client refuses `http:` to a pinned host (`HttpError::Pinning`) and a
+  redirect from `https:` to `http:` (`HttpError::NotPermitted`). An app that followed one loses it.
+  0227fc2
+- **Reading a screen from its own action:** `with_state` or a getter of the screen's model, from
+  one of its own actions or reads, is a panic that says so. It was a deadlock. 383bb34
 - **CLI:** `generate`, `build` and `run` refuse a CLI whose twinui-dsl isn't the app's (another
   version, checkout or commit) and an app whose twinui crates come from more than one release;
   `TWINUI_ALLOW_MISMATCH=1` goes on anyway. cea1ae9
@@ -118,6 +137,10 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 
 ### Changed
 
+- **twinui-notifications:** alarms are exact where the phone allows it, which adds
+  `SCHEDULE_EXACT_ALARM` to the app's manifest, and on the elapsed-time clock, so changing the
+  phone's time doesn't move them. A `time_sensitive` alert is `CATEGORY_ALARM`, which Do Not Disturb
+  lets through. Tapping the ongoing notification reaches `on_opened` with id 0. 9b89d0f
 - **Lists cross as splices:** only the rows that changed reach Compose and SwiftUI, so a big
   list's update costs its change, not its length (docs/spikes/lists.md). 1725111, 8913ee0
 - **Big views are split** into composables and Views of their own (over 40 lines; a list's rows stay inline), under the JVM's method-size and ART's compile limits (C4). 1f0d852
@@ -144,7 +167,20 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 - iOS text styles follow Dynamic Type and keep their line height (D11a). afe5fad
 - iOS couldn't build an app with twinui-links (a Swift keyword in UniFFI's C header). 30db9f1
 - Dialog content keeps its taps; iOS reorder ends on cancel. d4ae933
-- A panic in a task's work ends only that task. 325f845
+- A panic in a task's work ends only that task (325f845): in `blocking` work too, whose task used
+  to run for ever, and in a `Loadable` it's now the load's `error`, not `loading` for ever. 7bf166d
+- A task's job that posts itself again no longer holds the UI thread: a drain of the queue runs
+  what was queued when it started. 7bf166d
+- `navigation::push` does nothing when the route is already on top, so a double tap can't leave
+  back on the screen it just left. 7bf166d
+- A new language reaches a list's rows: a row expression kept the old one. 383bb34
+- Certificate pins in the Rust client: a pin matches only certificates on the signed path from the
+  leaf, not any the server staples beside it, and a pinned IP address is checked. 0227fc2
+- The rustls-platform-verifier AAR and its cleartext CRL hosts come only with the `platform-verifier`
+  feature. They reached every app on twinui-http, through the pins' config and through the AAR's
+  own manifest. Capabilities declare such things under `android-features`. f9f17c6
+- iOS's `open` reports what happened: an iPad said a call had opened before trying (not run on a
+  device). 9b89d0f
 
 ### Maintainers
 
