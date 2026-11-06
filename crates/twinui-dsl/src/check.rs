@@ -2066,7 +2066,7 @@ impl<'a> Checker<'a> {
         for (name, value) in args {
             let value = match value {
                 Value::Str(lit) => quote::quote!(#lit),
-                Value::Number(n, span) => {
+                Value::Number(n, span, _) => {
                     let mut lit = proc_macro2::Literal::f64_unsuffixed(*n);
                     lit.set_span(*span);
                     quote::quote!(#lit)
@@ -2386,7 +2386,7 @@ impl<'a> Checker<'a> {
     fn native_arg(&mut self, value: &Value) -> Option<NativeArg> {
         match value {
             Value::Str(lit) => Some(NativeArg::Str(lit.value())),
-            Value::Number(n, _) => Some(NativeArg::Number(*n)),
+            Value::Number(n, ..) => Some(NativeArg::Number(*n)),
             Value::Call(bind, args) if bind == "bind" => {
                 let [field] = &args[..] else {
                     self.error(bind.span(), "`bind(field)` takes one field of the screen's struct");
@@ -3337,8 +3337,8 @@ impl<'a> Checker<'a> {
                 }
                 let value = match value {
                     toml::Value::String(name) => Value::Ident(Ident::new(&name, span)),
-                    toml::Value::Integer(n) => Value::Number(n as f64, span),
-                    toml::Value::Float(n) => Value::Number(n, span),
+                    toml::Value::Integer(n) => Value::Number(n as f64, span, true),
+                    toml::Value::Float(n) => Value::Number(n, span, false),
                     toml::Value::Boolean(b) => Value::Ident(Ident::new(if b { "true" } else { "false" }, span)),
                     _ => continue,
                 };
@@ -3428,7 +3428,15 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
             })
             .collect();
         self.expanding.push(name.clone());
-        let mut element = self.element(&on_root(component.body.substitute(&args).fill_slots(&filled), &shared));
+        let mut failed = Vec::new();
+        let body = component.body.substitute(&args, &mut failed);
+        for (param, why) in failed.iter().enumerate().filter(|(at, f)| !failed[..*at].contains(f)).map(|(_, f)| f) {
+            self.error(node.kind.span(), format!("{name}'s `{param}` {why}"));
+        }
+        if !failed.is_empty() {
+            return Element::Spacer;
+        }
+        let mut element = self.element(&on_root(body.fill_slots(&filled), &shared));
         self.expanding.pop();
         // Checked as written; now, if it has children, as a function of its own.
         if !component.slots.is_empty() && self.errors.len() == before && self.generic.is_none() && !INLINE_COMPONENTS.with(|c| c.get()) {
@@ -3567,7 +3575,8 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
             self.slot_content.clear();
             self.generic = Some(params);
             self.expanding.push(name.clone());
-            let body = self.element(&on_root(component.body.substitute(&substituted).fill_slots(&markers), shared));
+            // What can't be replaced was reported where the use was checked as written.
+            let body = self.element(&on_root(component.body.substitute(&substituted, &mut Vec::new()).fill_slots(&markers), shared));
             self.expanding.pop();
             self.scopes = scopes;
             let params = self.generic.take().expect("checking generically");
@@ -4155,7 +4164,7 @@ impl<'n> Args<'n> {
 /// A number, or a spacing or radius token from theme.toml, for `name:`.
 fn number(checker: &mut Checker, name: &str, value: &Value) -> Option<f64> {
     match value {
-        Value::Number(n, _) => Some(*n),
+        Value::Number(n, ..) => Some(*n),
         Value::Ident(token) => match checker.theme.length(&token.to_string()) {
             Some(n) => {
                 checker.refs.push(ViewRef::Token(TokenKind::Length, token.clone()));
@@ -4253,7 +4262,7 @@ fn color_key(color: &Color) -> String {
 fn value_key(value: &Value) -> String {
     match value {
         Value::Str(lit) => format!("{:?}", lit.value()),
-        Value::Number(n, _) => n.to_string(),
+        Value::Number(n, ..) => n.to_string(),
         Value::Ident(name) => name.to_string(),
         Value::Call(name, args) => format!("{name}({})", args.iter().map(Ident::to_string).collect::<Vec<_>>().join(", ")),
         Value::Path(item, field) => format!("{item}.{field}"),
@@ -4291,7 +4300,7 @@ fn styled(style: Modifiers, element: Element) -> Element {
 fn clone_value(value: &Value) -> Value {
     match value {
         Value::Str(lit) => Value::Str(lit.clone()),
-        Value::Number(n, span) => Value::Number(*n, *span),
+        Value::Number(n, span, whole) => Value::Number(*n, *span, *whole),
         Value::Ident(ident) => Value::Ident(ident.clone()),
         Value::Call(ident, args) => Value::Call(ident.clone(), args.clone()),
         Value::Path(item, field) => Value::Path(item.clone(), field.clone()),

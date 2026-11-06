@@ -111,7 +111,8 @@ pub struct Node {
 #[derive(Clone)]
 pub enum Value {
     Str(LitStr),
-    Number(f64, Span),
+    /// A number, and whether it's written whole (`3`, an integer to Rust; `3.0` isn't).
+    Number(f64, Span, bool),
     Ident(Ident),
     /// `remove(index)`: an action called with names bound in scope.
     Call(Ident, Vec<Ident>),
@@ -136,7 +137,7 @@ impl Value {
     pub fn span(&self) -> Span {
         match self {
             Value::Str(lit) => lit.span(),
-            Value::Number(_, span) => *span,
+            Value::Number(_, span, _) => *span,
             Value::Ident(ident) | Value::Call(ident, _) | Value::Path(ident, _) => ident.span(),
             Value::Translated(lit, _) => lit.span(),
             Value::Equals(target, _) | Value::Set(target, _) => target.span(),
@@ -318,11 +319,11 @@ impl Parse for Value {
         }
         if input.peek(syn::LitInt) {
             let lit: syn::LitInt = input.parse()?;
-            return Ok(Value::Number(lit.base10_parse()?, lit.span()));
+            return Ok(Value::Number(lit.base10_parse()?, lit.span(), true));
         }
         if input.peek(syn::LitFloat) {
             let lit: syn::LitFloat = input.parse()?;
-            return Ok(Value::Number(lit.base10_parse()?, lit.span()));
+            return Ok(Value::Number(lit.base10_parse()?, lit.span(), false));
         }
         // `true` / `false` (decorative: true) read as names.
         if input.peek(syn::LitBool) {
@@ -401,93 +402,175 @@ impl Parse for Value {
     }
 }
 
+/// A parameter that couldn't be replaced where its body reads it, and why: (the parameter, the
+/// words after "{Component}'s `{parameter}`").
+pub type Unsubstituted = Vec<(String, &'static str)>;
+
+const LEFT_OUT: &str = "is left out, but its body reads it where nothing can go instead (only an attribute given it goes when it's left out): give it, or take it out of the body";
+const UNREADABLE: &str = "is read in an expression in its body, and what's given can't be read there: give a field, `item.field`, a literal or an expression";
+
 impl Node {
     /// This node with each `params` name (as a value, a condition, a loop's list, or the item
-    /// of a path) replaced by its argument.
-    pub fn substitute(&self, args: &[(String, Value)]) -> Node {
+    /// of a path) replaced by its argument; what can't be is noted in `failed`.
+    pub fn substitute(&self, args: &[(String, Value)], failed: &mut Unsubstituted) -> Node {
         Node {
             kind: self.kind.clone(),
             // A component's condition parameter may be given a row's field (`chosen: item.selected`)
             // or a comparison (`chosen: role == "family"`).
-            condition: self.condition.as_ref().map(|(negated, test)| (*negated, substitute_value(test, args))),
-            else_children: self.else_children.iter().map(|c| c.substitute(args)).collect(),
-            positional: self.positional.iter().map(|v| substitute_value(v, args)).collect(),
+            condition: self.condition.as_ref().map(|(negated, test)| (*negated, required(test, args, failed))),
+            else_children: self.else_children.iter().map(|c| c.substitute(args, failed)).collect(),
+            positional: self.positional.iter().map(|v| required(v, args, failed)).collect(),
             // An attribute given an optional parameter that wasn't passed isn't there at all.
             named: self
                 .named
                 .iter()
-                .map(|(n, v)| (n.clone(), substitute_value(v, args)))
+                .map(|(n, v)| (n.clone(), substitute_value(v, args, failed)))
                 .filter(|(_, v)| !matches!(v, Value::Ident(i) if i == OMITTED))
                 .collect(),
             bindings: self.bindings.clone(),
-            children: self.children.iter().map(|c| c.substitute(args)).collect(),
+            children: self.children.iter().map(|c| c.substitute(args, failed)).collect(),
         }
     }
 }
 
+/// [`substitute_value`] where a value has to be there: not left out.
+fn required(v: &Value, args: &[(String, Value)], failed: &mut Unsubstituted) -> Value {
+    let value = substitute_value(v, args, failed);
+    if let (Value::Ident(param), Value::Ident(given)) = (v, &value) {
+        if given == OMITTED {
+            failed.push((param.to_string(), LEFT_OUT));
+        }
+    }
+    value
+}
+
 /// A value with each parameter name replaced by its argument.
-fn substitute_value(v: &Value, args: &[(String, Value)]) -> Value {
+fn substitute_value(v: &Value, args: &[(String, Value)], failed: &mut Unsubstituted) -> Value {
     let arg = |name: &Ident| args.iter().find(|(p, _)| name == p).map(|(_, v)| v.clone());
+    // Where only a name goes: an action, a row's index, the item of a path.
+    let mut named = |name: &Ident| match arg(name) {
+        Some(Value::Ident(bound)) if bound != OMITTED => bound,
+        Some(other) => {
+            failed.push((name.to_string(), if matches!(&other, Value::Ident(_)) { LEFT_OUT } else { UNREADABLE }));
+            name.clone()
+        }
+        None => name.clone(),
+    };
     match v {
         Value::Ident(name) => arg(name).unwrap_or_else(|| v.clone()),
-        Value::Call(name, call_args) => match arg(name) {
-            Some(Value::Ident(action)) => Value::Call(action, call_args.clone()),
-            _ => v.clone(),
-        },
-        Value::Path(item, field) => match arg(item) {
-            Some(Value::Ident(bound)) => Value::Path(bound, field.clone()),
-            _ => v.clone(),
-        },
-        Value::Equals(target, value) => Value::Equals(Box::new(substitute_value(target, args)), Box::new(substitute_value(value, args))),
-        Value::Set(target, value) => Value::Set(Box::new(substitute_value(target, args)), Box::new(substitute_value(value, args))),
-        Value::Translated(key, named) => Value::Translated(key.clone(), named.iter().map(|(n, v)| (n.clone(), substitute_value(v, args))).collect()),
+        Value::Call(name, call_args) => Value::Call(named(name), call_args.iter().map(&mut named).collect()),
+        Value::Path(item, field) => Value::Path(named(item), field.clone()),
+        Value::Equals(target, value) => Value::Equals(Box::new(required(target, args, failed)), Box::new(required(value, args, failed))),
+        Value::Set(target, value) => Value::Set(Box::new(required(target, args, failed)), Box::new(required(value, args, failed))),
+        Value::Translated(key, named) => Value::Translated(key.clone(), named.iter().map(|(n, v)| (n.clone(), required(v, args, failed))).collect()),
         // A parameter named inside an expression is replaced by its argument's tokens.
-        Value::Expr(expr) => match syn::parse2::<syn::Expr>(substitute_tokens(quote::ToTokens::to_token_stream(&**expr), args)) {
+        Value::Expr(expr) => match syn::parse2::<syn::Expr>(substitute_tokens(quote::ToTokens::to_token_stream(&**expr), args, failed)) {
             Ok(expr) => Value::Expr(Box::new(expr)),
-            Err(_) => v.clone(),
+            Err(_) => {
+                failed.extend(names(v).into_iter().filter(|n| args.iter().any(|(p, _)| p == n)).map(|n| (n, UNREADABLE)));
+                v.clone()
+            }
         },
         other => other.clone(),
     }
 }
 
-/// `tokens` with each identifier that's a parameter replaced by its argument, as Rust: a name,
-/// `item.field`, a literal, or (in parentheses) an expression.
-fn substitute_tokens(tokens: proc_macro2::TokenStream, args: &[(String, Value)]) -> proc_macro2::TokenStream {
-    use proc_macro2::{Group, TokenTree};
-    use quote::{ToTokens, quote};
+/// An argument as Rust: a name, `item.field`, a literal, or (in parentheses) an expression. None
+/// for what Rust can't read, with why.
+fn value_tokens(value: &Value) -> Result<proc_macro2::TokenStream, &'static str> {
+    use quote::quote;
+    Ok(match value {
+        Value::Ident(name) if name == OMITTED => return Err(LEFT_OUT),
+        Value::Ident(name) => quote!(#name),
+        Value::Path(item, field) => quote!(#item.#field),
+        Value::Str(lit) => quote!(#lit),
+        Value::Number(n, span, whole) => {
+            let mut lit = if *whole { proc_macro2::Literal::i64_unsuffixed(*n as i64) } else { proc_macro2::Literal::f64_unsuffixed(*n) };
+            lit.set_span(*span);
+            quote!(#lit)
+        }
+        Value::Expr(expr) => quote!((#expr)),
+        // `chosen: role == "family"` given to `if chosen { a } else { b }`.
+        Value::Equals(target, compared) => match (&**target, &**compared) {
+            (Value::Ident(name), Value::Str(lit)) => quote!((#name == #lit)),
+            (Value::Path(item, field), Value::Str(lit)) => quote!((#item.#field == #lit)),
+            _ => return Err(UNREADABLE),
+        },
+        _ => return Err(UNREADABLE),
+    })
+}
+
+/// `tokens` with each identifier that's a parameter replaced by its argument, and a format
+/// string's captures of one given it as a named argument (`format!("{x}", x = argument)`).
+fn substitute_tokens(tokens: proc_macro2::TokenStream, args: &[(String, Value)], failed: &mut Unsubstituted) -> proc_macro2::TokenStream {
+    use proc_macro2::{Group, Spacing, TokenTree};
+    use quote::ToTokens;
+    let punct = |tree: Option<&TokenTree>, c: char| matches!(tree, Some(TokenTree::Punct(p)) if p.as_char() == c);
+    let trees: Vec<TokenTree> = tokens.into_iter().collect();
     let mut out = proc_macro2::TokenStream::new();
-    let mut after_dot = false;
-    for tree in tokens {
-        match &tree {
-            // `x.name` is a field or method called `name`, not the parameter.
-            TokenTree::Ident(ident) if !after_dot => match args.iter().find(|(p, _)| ident == p).map(|(_, v)| v) {
-                Some(Value::Ident(name)) => out.extend(quote!(#name)),
-                Some(Value::Path(item, field)) => out.extend(quote!(#item.#field)),
-                Some(Value::Str(lit)) => out.extend(quote!(#lit)),
-                Some(Value::Number(n, span)) => out.extend(std::iter::once(TokenTree::Literal({
-                    let mut lit = proc_macro2::Literal::f64_unsuffixed(*n);
-                    lit.set_span(*span);
-                    lit
-                }))),
-                Some(Value::Expr(expr)) => out.extend(quote!((#expr))),
-                // `chosen: role == "family"` given to `if chosen { a } else { b }`.
-                Some(Value::Equals(target, compared)) => match (&**target, &**compared) {
-                    (Value::Ident(name), Value::Str(lit)) => out.extend(quote!((#name == #lit))),
-                    (Value::Path(item, field), Value::Str(lit)) => out.extend(quote!((#item.#field == #lit))),
-                    _ => out.extend(tree.to_token_stream()),
-                },
-                _ => out.extend(tree.to_token_stream()),
-            },
+    for (at, tree) in trees.iter().enumerate() {
+        let before = |back: usize| at.checked_sub(back).and_then(|i| trees.get(i));
+        match tree {
+            TokenTree::Ident(ident) => {
+                // `x.name` is a field or method called `name`, not the parameter (but `0..name` is it).
+                let member = punct(before(1), '.') && !punct(before(2), '.');
+                // A format's `name = value`.
+                let label = matches!(trees.get(at + 1), Some(TokenTree::Punct(p)) if p.as_char() == '=' && p.spacing() == Spacing::Alone) && (at == 0 || punct(before(1), ','));
+                match args.iter().find(|(p, _)| ident == p).filter(|_| !member && !label) {
+                    Some((param, value)) => match value_tokens(value) {
+                        Ok(tokens) => out.extend(tokens),
+                        Err(why) => {
+                            failed.push((param.clone(), why));
+                            out.extend(tree.to_token_stream());
+                        }
+                    },
+                    None => out.extend(tree.to_token_stream()),
+                }
+            }
             TokenTree::Group(group) => {
-                let mut inner = Group::new(group.delimiter(), substitute_tokens(group.stream(), args));
+                let mut inner = substitute_tokens(group.stream(), args, failed);
+                if punct(before(1), '!') && matches!(before(2), Some(TokenTree::Ident(_))) {
+                    named_captures(&group.stream(), args, &mut inner, failed);
+                }
+                let mut inner = Group::new(group.delimiter(), inner);
                 inner.set_span(group.span());
                 out.extend(std::iter::once(TokenTree::Group(inner)));
             }
             _ => out.extend(tree.to_token_stream()),
         }
-        after_dot = matches!(&tree, TokenTree::Punct(p) if p.as_char() == '.');
     }
     out
+}
+
+/// After a format macro's arguments (`body`), `name = argument` for each parameter its format
+/// string captures and doesn't give itself: Rust reads a named argument before a capture.
+fn named_captures(written: &proc_macro2::TokenStream, args: &[(String, Value)], body: &mut proc_macro2::TokenStream, failed: &mut Unsubstituted) {
+    use proc_macro2::{Punct, Spacing, TokenTree};
+    let trees: Vec<TokenTree> = written.clone().into_iter().collect();
+    let Some(TokenTree::Literal(first)) = trees.first() else { return };
+    let Ok(format) = syn::parse2::<LitStr>(TokenTree::Literal(first.clone()).into()) else { return };
+    let named: Vec<String> = trees.windows(3).filter_map(|w| match w {
+        [TokenTree::Punct(comma), TokenTree::Ident(name), TokenTree::Punct(equals)] if comma.as_char() == ',' && equals.as_char() == '=' && equals.spacing() == Spacing::Alone => Some(name.to_string()),
+        _ => None,
+    }).collect();
+    let mut seen: Vec<String> = Vec::new();
+    for name in crate::expr::format_captures(&format.value()) {
+        let Some((param, value)) = args.iter().find(|(p, _)| *p == name) else { continue };
+        if named.contains(&name) || seen.contains(&name) {
+            continue;
+        }
+        seen.push(name);
+        match value_tokens(value) {
+            Ok(tokens) => {
+                if !matches!(body.clone().into_iter().last(), Some(TokenTree::Punct(p)) if p.as_char() == ',') {
+                    body.extend(std::iter::once(TokenTree::Punct(Punct::new(',', Spacing::Alone))));
+                }
+                let label = Ident::new(param, format.span());
+                body.extend(quote::quote!(#label = #tokens));
+            }
+            Err(why) => failed.push((param.clone(), why)),
+        }
+    }
 }
 
 /// A value where the view's own forms end (at `,` or the end of the arguments, or the `{` of
@@ -659,6 +742,12 @@ pub fn names(value: &Value) -> Vec<String> {
             match tree {
                 proc_macro2::TokenTree::Ident(ident) => out.push(ident.to_string()),
                 proc_macro2::TokenTree::Group(group) => tokens(group.stream(), out),
+                // What a format string captures, as Rust will read it.
+                proc_macro2::TokenTree::Literal(lit) => {
+                    if let Ok(text) = syn::parse2::<LitStr>(proc_macro2::TokenTree::Literal(lit).into()) {
+                        out.extend(crate::expr::format_captures(&text.value()));
+                    }
+                }
                 _ => {}
             }
         }
