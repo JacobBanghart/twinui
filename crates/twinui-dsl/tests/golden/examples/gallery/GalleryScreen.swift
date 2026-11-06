@@ -488,11 +488,8 @@ struct GalleryScreen: View {
                     .opacity(0.9)
                     .opacity(store.on ? 1 : 0.5)
                     .allowsHitTesting(store.on)
-                    .contentShape(RoundedRectangle(cornerRadius: 16))
-                    .onTapGesture { store.model.show() }
-                    .accessibilityElement(children: .ignore)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.show() }
                     .accessibilityLabel(store.summary)
-                    .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("gallery-card")
                 HStack(spacing: 8) {
                     VStack(alignment: .center, spacing: 0) {
@@ -716,11 +713,8 @@ struct GalleryScreen: View {
                     .opacity(store.exprRatioGt0p5 ? 0.5 : 1)
                     .opacity(store.exprNotStrict ? 1 : 0.5)
                     .allowsHitTesting(store.exprNotStrict)
-                    .contentShape(RoundedRectangle(cornerRadius: 16))
-                    .onTapGesture { store.model.show() }
-                    .accessibilityElement(children: .ignore)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.show() }
                     .accessibilityLabel("Looked")
-                    .accessibilityAddTraits(.isButton)
                 Text("Values chosen by the state")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
@@ -780,11 +774,8 @@ struct GalleryScreen: View {
                     .opacity(store.strict ? 0.5 : 1)
                     .opacity(store.on ? 1 : 0.5)
                     .allowsHitTesting(store.on)
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.show() }
-                    .accessibilityElement(children: .ignore)
+                    .twinTappable(in: Rectangle()) { store.model.show() }
                     .accessibilityLabel(store.summary)
-                    .accessibilityAddTraits(.isButton)
                 Text("Words of a label")
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Grouped")
@@ -795,10 +786,7 @@ struct GalleryScreen: View {
                     .frame(width: 48, height: 40, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.show() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.show() }
                     .accessibilityIdentifier("gallery-boxed-icon")
                     .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 0))
                 Image("twin_asset_swatch")
@@ -809,19 +797,13 @@ struct GalleryScreen: View {
                     .accessibilityHidden(true)
                     .padding(2)
                     .overlay(Rectangle().strokeBorder(Tokens.accent, lineWidth: 1))
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.show() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: Rectangle()) { store.model.show() }
                     .accessibilityIdentifier("gallery-boxed-image")
                     .padding(2)
                 TwinPhoto(path: store.photo, size: 48, shape: Rectangle(), label: nil)
                     .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
                     .opacity(0.5)
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.show() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: Rectangle()) { store.model.show() }
                     .padding(.vertical, 2)
                 HStack(spacing: (store.open ? 16 : 8)) {
                     Text("On its fill's color")
@@ -836,11 +818,8 @@ struct GalleryScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: (store.strict ? 16 : 8)).fill(Tokens.accent))
                     .clipShape(RoundedRectangle(cornerRadius: (store.strict ? 16 : 8)))
-                    .contentShape(RoundedRectangle(cornerRadius: (store.strict ? 16 : 8)))
-                    .onTapGesture { store.model.show() }
-                    .accessibilityElement(children: .ignore)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: (store.strict ? 16 : 8))) { store.model.show() }
                     .accessibilityLabel("A tappable row")
-                    .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("gallery-boxed-row")
                     .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                 VStack(alignment: .leading, spacing: store.exprSelfProgressTimes8) {
@@ -860,10 +839,7 @@ struct GalleryScreen: View {
                     .frame(width: 120, height: 48, alignment: .bottomTrailing)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.show() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.show() }
                     .padding(.horizontal, 8)
                 TwinFlow(spacing: (store.open ? 2 : 4)) {
                     Text("Flow")
@@ -871,10 +847,7 @@ struct GalleryScreen: View {
                     .padding(8)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.show() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.show() }
                     .padding(.vertical, 2)
                 TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text("Boxed"))
                     .textFieldStyle(.plain)
@@ -1156,10 +1129,7 @@ private struct GalleryPanel<AsideContent: View, Content: View>: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { tap() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { tap() }
                 .accessibilityIdentifier(tag)
             aside
             if open {
@@ -1213,10 +1183,7 @@ private struct GalleryPanel2<Content: View>: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { tap() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { tap() }
                 .accessibilityIdentifier(tag)
             if open {
                 VStack(alignment: .leading, spacing: 8) {
@@ -1269,10 +1236,7 @@ private struct GalleryPanel3<Content: View>: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.card, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { tap() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { tap() }
                 .accessibilityIdentifier(tag)
             if open {
                 VStack(alignment: .leading, spacing: 8) {

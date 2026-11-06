@@ -108,9 +108,7 @@ struct RowsScreen: View {
                     }
                 }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.pick(index: UInt32(index)) }
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: Rectangle()) { store.model.pick(index: UInt32(index)) }
             }
         }
             .listStyle(.plain)

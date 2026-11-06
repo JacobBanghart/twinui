@@ -126,10 +126,7 @@ struct HomeScreen: View {
                             .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                             .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
                             .clipShape(RoundedRectangle(cornerRadius: 9999))
-                            .contentShape(RoundedRectangle(cornerRadius: 9999))
-                            .onTapGesture { store.model.openProfile() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
+                            .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.openProfile() }
                         Image(systemName: "pencil")
                             .font(.system(size: 10))
                             .foregroundStyle(Tokens.onPrimary)
@@ -166,10 +163,7 @@ struct HomeScreen: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.openSettings() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openSettings() }
                     .accessibilityIdentifier("home-settings")
             }
                 .padding(EdgeInsets(top: 20, leading: 16, bottom: 16, trailing: 16))
@@ -218,10 +212,7 @@ private struct HomePart1: View {
                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.emergencyActive, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                .contentShape(RoundedRectangle(cornerRadius: 16))
-                .onTapGesture { store.model.openEmergency() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.openEmergency() }
                 .accessibilityIdentifier("home-start-emergency")
         } else {
             HStack(spacing: 12) {
@@ -253,10 +244,7 @@ private struct HomePart1: View {
                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.emergencyIdle, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                .contentShape(RoundedRectangle(cornerRadius: 16))
-                .onTapGesture { store.model.openEmergency() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.openEmergency() }
                 .accessibilityIdentifier("home-start-emergency")
         }
     }
@@ -290,10 +278,7 @@ private struct HomePart2: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.openContacts() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openContacts() }
                 .accessibilityIdentifier("home-contacts")
             VStack(alignment: .center, spacing: 0) {
                 Text("📍")
@@ -317,10 +302,7 @@ private struct HomePart2: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.openPlaces() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openPlaces() }
                 .accessibilityIdentifier("home-places")
         }
             .padding(.vertical, 16)
@@ -373,10 +355,7 @@ private struct HomePart3: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .contentShape(RoundedRectangle(cornerRadius: 12))
-            .onTapGesture { store.model.openReadout() }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
+            .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openReadout() }
             .accessibilityIdentifier("home-readout")
             .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
     }

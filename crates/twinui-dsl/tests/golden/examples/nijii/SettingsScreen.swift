@@ -119,10 +119,7 @@ struct SettingsScreen: View {
                         .accessibilityLabel(translated("common:back"))
                 }
                     .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.back() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("settings-back")
                 HStack(spacing: 0) {
                     Text(translated("settings:screenTitle"))
@@ -208,10 +205,7 @@ private struct SettingsPart2: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsSystem ? Tokens.primaryLight : Tokens.clear)))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsSystem ? Tokens.tint : Tokens.border), lineWidth: 2))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseSystem() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseSystem() }
                 .accessibilityIdentifier("settings-theme-system")
             VStack(alignment: .center, spacing: 4) {
                 Text("☀️")
@@ -226,10 +220,7 @@ private struct SettingsPart2: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsLight ? Tokens.primaryLight : Tokens.clear)))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsLight ? Tokens.tint : Tokens.border), lineWidth: 2))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseLight() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseLight() }
                 .accessibilityIdentifier("settings-theme-light")
             VStack(alignment: .center, spacing: 4) {
                 Text("🌙")
@@ -244,10 +235,7 @@ private struct SettingsPart2: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill((store.themeIsDark ? Tokens.primaryLight : Tokens.clear)))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.themeIsDark ? Tokens.tint : Tokens.border), lineWidth: 2))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.chooseDark() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseDark() }
                 .accessibilityIdentifier("settings-theme-dark")
         }
     }
@@ -373,10 +361,7 @@ private struct SettingsPart5: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEn ? Tokens.primaryLight : Tokens.clear)))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEn ? Tokens.tint : Tokens.border), lineWidth: 2))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                        .onTapGesture { store.model.chooseEnglish() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseEnglish() }
                         .accessibilityIdentifier("settings-language-en")
                     Text("Español")
                         .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
@@ -387,10 +372,7 @@ private struct SettingsPart5: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEs ? Tokens.primaryLight : Tokens.clear)))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEs ? Tokens.tint : Tokens.border), lineWidth: 2))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                        .onTapGesture { store.model.chooseSpanish() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseSpanish() }
                         .accessibilityIdentifier("settings-language-es")
                 }
             }
@@ -433,10 +415,7 @@ private struct SettingsPart6: View {
             }
                 .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { store.model.versionTapped() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: Rectangle()) { store.model.versionTapped() }
                 .accessibilityIdentifier("settings-version")
             VStack(alignment: .leading, spacing: 0) {
                 Text(translated("settings:sections.about.platform"))
@@ -490,10 +469,7 @@ private struct SettingsPart6: View {
             }
                 .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { store.model.copyDeviceId() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: Rectangle()) { store.model.copyDeviceId() }
                 .accessibilityIdentifier("settings-device-id")
         }
             .padding(17)
@@ -541,10 +517,7 @@ private struct SettingsPart7: View {
                             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .opacity(store.deleting ? 0.5 : 1)
-                            .contentShape(RoundedRectangle(cornerRadius: 8))
-                            .onTapGesture { store.model.deleteAccount() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
+                            .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.deleteAccount() }
                             .accessibilityIdentifier("settings-delete-account")
                     }
                 )

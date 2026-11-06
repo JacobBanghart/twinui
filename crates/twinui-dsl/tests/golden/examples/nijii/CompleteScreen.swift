@@ -78,10 +78,7 @@ struct CompleteScreen: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.goHome() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.goHome() }
                 .accessibilityIdentifier("onboarding-complete-home")
                 .padding(EdgeInsets(top: 24, leading: 24, bottom: 32, trailing: 24))
         }
