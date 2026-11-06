@@ -17,12 +17,12 @@ mod analytics;
 mod components;
 mod contacts;
 mod destinations;
-mod emergency;
-mod home;
+pub(crate) mod emergency;
+pub(crate) mod home;
 mod onboarding;
 mod profile;
 mod readout;
-mod settings;
+pub(crate) mod settings;
 
 struct Nijii {
     /// The store locks its own connection; screens and EmergencyAway share it.
@@ -81,10 +81,24 @@ pub fn start() {
     if !store().is_onboarded().unwrap_or(false) {
         twinui::navigation::reset(onboarding::Welcome::ROUTE);
     }
-    // The channel's name in Settings, in the language of the moment.
+    // The channels' names in Settings, in the language of the moment.
     twinui::i18n::on_change(|| {
-        twinui_notifications::channel(twinui_notifications::Channel::new(COUNTDOWN_CHANNEL, &t!("emergency:alerts.channel"), twinui_notifications::Importance::High));
+        use twinui_notifications::{Channel, Importance};
+        // From Android 8 the channel says how it vibrates: nijii's time's-up buzz.
+        twinui_notifications::channel(Channel { vibration_ms: vec![0, 500, 200, 500], ..Channel::new(COUNTDOWN_CHANNEL, &t!("emergency:alerts.channel"), Importance::High) });
+        twinui_notifications::channel(Channel::new(emergency::ONGOING_CHANNEL, &t!("emergency:screenTitle"), Importance::Low));
     });
+    // A tapped countdown alert opens the emergency, if it's still running (nijii's App.kt).
+    twinui_notifications::on_opened(|_| {
+        if store().active_emergency().ok().flatten().is_some() {
+            twinui::navigation::push(emergency::Emergency::ROUTE);
+        }
+    });
+    // A search the last process left running (a crash, a restart, an update): only leaving its
+    // screen arms the alerts, and that never came.
+    if let Ok(Some(active)) = store().active_emergency() {
+        emergency::resume(&active);
+    }
 }
 
 /// The catalog as nijii-core's Translations (each locale's `ns:a.b` entries nested again), for
@@ -180,13 +194,14 @@ impl AppClockNow {
 }
 
 /// EmergencyAway's notifications, through twinui-notifications (nijii's CountdownNotifications).
-struct Notifier;
+pub(crate) struct Notifier;
 
 const COUNTDOWN_CHANNEL: &str = "emergency-countdown";
 
 impl AlertScheduler for Notifier {
     fn schedule(&self, alerts: Vec<ScheduledAlert>) {
-        twinui_notifications::cancel_all();
+        // What went off stays in the shade: this runs at each launch of a running search too.
+        twinui_notifications::cancel_pending();
         // The core's times are on its clock (frozen and moved by the test seam); the phone's are
         // real. Each alert keeps its distance from now, as nijii's own scheduler does.
         let clock_now = nijii_core::clock::AppClock::now_ms();

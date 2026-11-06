@@ -39,6 +39,10 @@ twinui::screen! {
             self.contacts = store.contacts().map(|c| c.len() as i32).unwrap_or(0);
             let active = store.active_emergency().ok().flatten();
             self.emergency = active.is_some();
+            // Back after a crash: the process couldn't start the countdown from the background.
+            if let Some(active) = &active {
+                crate::emergency::show_countdown(active);
+            }
             self.started_ms = active.as_ref().and_then(|a| a.started_at_ms()).unwrap_or(0);
             self.checked = active.map_or(0, |a| a.checked_steps.len() as i32);
             self.tick();

@@ -26,8 +26,8 @@ shipped = ["en"]
 defaults = ["emergencyNumber"]
 
 [notifications]
-# Android shows this to reviewers for the ongoing notification's foreground service (nijii's
-# countdown; not used by this port yet).
+# Android shows this to reviewers for the ongoing notification's foreground service (the search's
+# countdown, emergency.rs show_countdown).
 ongoing-reason = "Emergency search countdown: while a search the user started runs, the service shows its 15-minute countdown and alerts them when it's time to call 911. It runs only until the search ends."
 
 [photos]
