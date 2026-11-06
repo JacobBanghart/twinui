@@ -270,6 +270,7 @@ fn the_gallery_uses_components_with_children() {
         ("a component with children in a `for` row", kotlin.split("forEachIndexed { index, word ->\n").skip(1).any(|after| after.trim_start().starts_with("GalleryPanel"))),
         ("a Compose function with a content lambda", kotlin.contains("content: @Composable ColumnScope.() -> Unit,")),
         ("a Compose function passed an icon", kotlin.contains("symbol: androidx.compose.ui.graphics.vector.ImageVector,")),
+        ("a String row's item passed to a component, its list shown as records", kotlin.contains("heading = word.value,")),
         ("a SwiftUI View generic over two slots", swift.contains("<AsideContent: View, Content: View>: View {")),
         ("a Modal-rooted component in SwiftUI's overlay", swift[swift.find(".overlay {").unwrap_or(0)..].contains("GallerySheet(")),
     ] {

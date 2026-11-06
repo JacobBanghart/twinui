@@ -740,6 +740,13 @@ impl Element {
                     }
                 }
             }
+            Element::Use(used) => {
+                for arg in &mut used.args {
+                    if let Arg::Text(text) = arg {
+                        source(text);
+                    }
+                }
+            }
             _ => {}
         }
         match self {
@@ -751,6 +758,10 @@ impl Element {
             | Element::Scroll { children, .. }
             | Element::Card { children, .. } => children.iter_mut().for_each(|c| c.rows_of_strings(lists, items)),
             Element::If { then, otherwise, .. } => then.iter_mut().chain(otherwise).for_each(|c| c.rows_of_strings(lists, items)),
+            Element::Use(used) => {
+                used.body.rows_of_strings(lists, items);
+                used.slots.iter_mut().flat_map(|(_, children)| children).for_each(|c| c.rows_of_strings(lists, items));
+            }
             _ => {}
         }
     }
