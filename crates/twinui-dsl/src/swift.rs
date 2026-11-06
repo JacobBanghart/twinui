@@ -2,7 +2,7 @@
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
-use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Piece, Style};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Piece, Style};
 use crate::text::{Code, camel, local, num, pascal, reindent, state, swift_str, test, value};
 
 /// A screen's view as it's written.
@@ -618,7 +618,7 @@ fn element(e: &mut Emitter, code: &mut Code, node: &Node) {
 }
 
 fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
-    let (parent, style) = (node.parent, &node.style);
+    let style = &node.style;
     match &node.kind {
         // A Modal-rooted component is drawn in the screen's overlay, as a Modal is.
         Kind::Use { modal: true, .. } if !e.in_overlay => {}
@@ -674,7 +674,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 each(e, code, children);
             });
             let fixed = fixed_at(style, ".topLeading");
-            if parent == Parent::Root {
+            if node.fill == Fill::All {
                 dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed });
             } else {
                 dress(code, style, Frame { fill: fills(node, across), fixed, ..Frame::default() });
