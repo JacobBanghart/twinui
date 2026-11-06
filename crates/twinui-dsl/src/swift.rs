@@ -394,34 +394,60 @@ pub fn emit(screen: &Screen) -> String {
     fix_else(code.finish())
 }
 
-/// Each of the screen's Modals, in order, for its overlay: a component whose root is one is
-/// drawn there whole (its View); the children it's given are looked into, its body isn't.
+/// Whether a Modal is in this element, as [`overlay`] draws one: looked for in a use's children,
+/// not its body, unless that's what it is.
+fn has_modal(e: &Element) -> bool {
+    match e {
+        Element::Modal { .. } => true,
+        Element::Column { children, .. } | Element::Row { children, .. } | Element::Box { children, .. } | Element::Flow { children, .. } | Element::Scroll { children, .. } => children.iter().any(has_modal),
+        Element::Styled { inner, .. } => has_modal(inner),
+        Element::If { then, otherwise, .. } => then.iter().chain(otherwise).any(has_modal),
+        Element::List { header, .. } => header.iter().any(has_modal),
+        Element::Use(used) => matches!(used.body.untagged(), Element::Modal { .. }) || used.slots.iter().flat_map(|(_, children)| children).any(has_modal),
+        // The checker keeps a Modal out of rows, so it never needs a row's names here.
+        Element::For { .. } | Element::Slot(_) | Element::Progress { .. } | Element::Text { .. } | Element::Icon { .. } | Element::TextField { .. } | Element::Button { .. } | Element::Toggle { .. } | Element::Canvas { .. } | Element::Native { .. } | Element::Spacer | Element::Gap(_) | Element::Divider { .. } | Element::Image { .. } | Element::Photo { .. } => false,
+    }
+}
+
+/// Each of the screen's Modals, in order, for its overlay, inside the `if`s around it where it's
+/// written: what it's in decides whether it shows, as on Android. One in a Modal is drawn beside
+/// it while it shows. A component whose root is one is drawn there whole (its View); the children
+/// it's given are looked into, its body isn't.
 fn overlay(code: &mut Code, root: &Element) {
     fn walk(code: &mut Code, e: &Element) {
-        match e {
-            Element::Modal { .. } => element(code, e, Parent::Root),
-            Element::Use(used) if matches!(used.body.untagged(), Element::Modal { .. }) => element(code, e, Parent::Root),
-            _ => {}
+        if !has_modal(e) {
+            return;
         }
         match e {
-            Element::Column { children, .. }
-            | Element::Row { children, .. }
-            | Element::Box { children, .. }
-            | Element::Flow { children, .. }
-            | Element::Modal { children, .. }
-            | Element::Scroll { children, .. }
-            | Element::For { children, .. } => children.iter().for_each(|c| walk(code, c)),
+            Element::Modal { .. } => modal(code, e, e),
+            Element::Styled { inner, .. } if matches!(**inner, Element::Modal { .. }) => modal(code, e, inner),
             Element::Styled { inner, .. } => walk(code, inner),
-            Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| walk(code, c)),
-            Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| walk(code, c)),
+            Element::If { test: t, then, otherwise } => {
+                code.line(format!("if {} {{", test(t)));
+                code.indent(|code| then.iter().for_each(|c| walk(code, c)));
+                if otherwise.iter().any(has_modal) {
+                    code.line("} else {");
+                    code.indent(|code| otherwise.iter().for_each(|c| walk(code, c)));
+                }
+                code.line("}");
+            }
+            Element::Column { children, .. } | Element::Row { children, .. } | Element::Box { children, .. } | Element::Flow { children, .. } | Element::Scroll { children, .. } => children.iter().for_each(|c| walk(code, c)),
+            Element::List { header, .. } => header.iter().for_each(|c| walk(code, c)),
             Element::Use(used) => {
-                // A Modal-rooted component's View has drawn its Modal; one inside isn't allowed.
-                if !matches!(used.body.untagged(), Element::Modal { .. }) {
-                    walk(code, &used.body);
+                if matches!(used.body.untagged(), Element::Modal { .. }) {
+                    element(code, e, Parent::Root);
                 }
                 used.slots.iter().flat_map(|(_, children)| children).for_each(|c| walk(code, c));
             }
             _ => {}
+        }
+    }
+    /// A Modal (`styled`, with what's written on it), then what's in it, while it shows.
+    fn modal(code: &mut Code, styled: &Element, modal: &Element) {
+        element(code, styled, Parent::Root);
+        let Element::Modal { shown, children, .. } = modal else { return };
+        if children.iter().any(has_modal) {
+            code.block(format!("if {}", state(shown)), "", |code| children.iter().for_each(|c| walk(code, c)));
         }
     }
     walk(code, root);
@@ -837,9 +863,12 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             code.block(format!("if {shown}"), "", |code| {
                 code.block("ZStack", "", |code| {
                     code.line(format!("{dim}.ignoresSafeArea().onTapGesture {{ {dismiss} }}"));
+                    // A Modal in it isn't drawn in it: [`overlay`] puts it beside this one.
+                    IN_OVERLAY.with(|c| c.set(false));
                     code.block("VStack(spacing: 0)", "", |code| {
                         children.iter().for_each(|c| self::element(code, c, Parent::Column));
                     });
+                    IN_OVERLAY.with(|c| c.set(true));
                     code.indent(|code| {
                         if let Some(width) = max_width {
                             code.line(format!(".frame(maxWidth: {})", number(width)));
