@@ -8,7 +8,7 @@ crates by path (`../../crates/…`), as an app in this repository, and on nijii'
 | From nijii-rust | Used by |
 |---|---|
 | `core/` (`nijii-core`: the store, rules, emergency logic) | `[dependencies]` in examples/nijii/Cargo.toml |
-| `i18n/locales/` (the translations, compiled in) | examples/nijii/build.rs |
+| `i18n/locales/` (the translations, compiled in) | examples/nijii/twinui.toml `[i18n]` |
 | `spec/` (the analytics events) | examples/nijii/tests/analytics_parity.rs |
 | `maestro/flows/` (its 14 UI flows) | scripts/nijii-flows |
 
