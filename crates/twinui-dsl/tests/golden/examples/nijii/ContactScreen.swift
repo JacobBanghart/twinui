@@ -85,10 +85,7 @@ struct ContactScreen: View {
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                         .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .onTapGesture { store.model.back() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: Rectangle()) { store.model.back() }
                     HStack(spacing: 8) {
                         ZStack(alignment: .center) {
                         }
@@ -123,10 +120,7 @@ struct ContactScreen: View {
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.skip() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: Rectangle()) { store.model.skip() }
                     .accessibilityIdentifier("onboarding-contact-skip")
                 Text(translated("onboarding:contact.continue"))
                     .foregroundStyle(Tokens.onPrimary)
@@ -137,10 +131,7 @@ struct ContactScreen: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .opacity(store.exprNotSelfComplete ? 0.5 : 1)
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.save() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.save() }
                     .accessibilityIdentifier("onboarding-contact-continue")
             },
             content: {

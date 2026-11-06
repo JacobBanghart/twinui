@@ -195,10 +195,7 @@ struct NotesScreen: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                         .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                        .contentShape(RoundedRectangle(cornerRadius: 16))
-                        .onTapGesture { store.model.openLatest() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.openLatest() }
                         .accessibilityIdentifier("notes-latest")
                 }
             }
@@ -218,9 +215,7 @@ struct NotesScreen: View {
                         .accessibilityLabel("Delete note")
                 }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.open(index: UInt32(index)) }
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: Rectangle()) { store.model.open(index: UInt32(index)) }
             }
         }
             .listStyle(.plain)

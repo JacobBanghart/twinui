@@ -124,10 +124,48 @@ struct HomeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HomePart1(store: store)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 28))
+                            .foregroundStyle(Tokens.onPrimary)
+                            .accessibilityHidden(true)
+                            .frame(width: 44, height: 44)
+                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhiteA20))
+                            .clipShape(RoundedRectangle(cornerRadius: 9999))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(store.buttonTitle)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .twinFont(Tokens.bodyBold)
+                            Text(store.buttonSubtitle)
+                                .foregroundStyle(Tokens.onPrimarySoft)
+                                .twinFont(Tokens.caption)
+                        }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 20))
+                            .foregroundStyle(Tokens.onPrimaryFaint)
+                            .accessibilityHidden(true)
+                    }
+                }
+                    .padding(.horizontal, 24).padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background {
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 16).fill((store.emergency ? Tokens.emergencyActive : Tokens.emergencyIdle))
+                            GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
+                        }
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.openEmergency() }
+                    .accessibilityLabel(store.exprFormatSelfButtonTitleSelf)
+                    .accessibilityIdentifier("home-start-emergency")
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 HomePart2(store: store)
-                HomePart3(store: store)
                 if store.hasProfile {
-                    HomePart4(store: store)
+                    HomePart3(store: store)
                 }
                 HStack(spacing: 8) {
                     Image(systemName: "gearshape")
@@ -148,10 +186,7 @@ struct HomeScreen: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.openSettings() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openSettings() }
                     .accessibilityIdentifier("home-settings")
             }
                 .padding(EdgeInsets(top: 20, leading: 16, bottom: 16, trailing: 16))
@@ -193,10 +228,7 @@ private struct HomePart1: View {
                     }
                         .frame(width: 56, height: 56)
                         .clipShape(RoundedRectangle(cornerRadius: 9999))
-                        .contentShape(RoundedRectangle(cornerRadius: 9999))
-                        .onTapGesture { store.model.openProfile() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.openProfile() }
                 }
                 if store.exprPhotoIsEmpty {
                     Image(systemName: "person.fill")
@@ -207,10 +239,7 @@ private struct HomePart1: View {
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                         .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 9999))
-                        .contentShape(RoundedRectangle(cornerRadius: 9999))
-                        .onTapGesture { store.model.openProfile() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.openProfile() }
                 }
                 Image(systemName: "pencil")
                     .font(.system(size: 10))
@@ -227,58 +256,8 @@ private struct HomePart1: View {
     }
 }
 
-/// HomeScreen's piece with `home-start-emergency`.
-private struct HomePart2: View {
-    var store: HomeStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 28))
-                    .foregroundStyle(Tokens.onPrimary)
-                    .accessibilityHidden(true)
-                    .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhiteA20))
-                    .clipShape(RoundedRectangle(cornerRadius: 9999))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(store.buttonTitle)
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                    Text(store.buttonSubtitle)
-                        .foregroundStyle(Tokens.onPrimarySoft)
-                        .twinFont(Tokens.caption)
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Tokens.onPrimaryFaint)
-                    .accessibilityHidden(true)
-            }
-        }
-            .padding(.horizontal, 24).padding(.vertical, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 16).fill((store.emergency ? Tokens.emergencyActive : Tokens.emergencyIdle))
-                    GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
-                }
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-            .contentShape(RoundedRectangle(cornerRadius: 16))
-            .onTapGesture { store.model.openEmergency() }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(store.exprFormatSelfButtonTitleSelf)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("home-start-emergency")
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
-    }
-}
-
 /// HomeScreen's piece with `home-contacts`.
-private struct HomePart3: View {
+private struct HomePart2: View {
     var store: HomeStore
 
     var body: some View {
@@ -304,10 +283,7 @@ private struct HomePart3: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.openContacts() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openContacts() }
                 .accessibilityIdentifier("home-contacts")
             VStack(alignment: .center, spacing: 0) {
                 Text("📍")
@@ -330,10 +306,7 @@ private struct HomePart3: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .onTapGesture { store.model.openPlaces() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openPlaces() }
                 .accessibilityIdentifier("home-places")
         }
             .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
@@ -341,7 +314,7 @@ private struct HomePart3: View {
 }
 
 /// HomeScreen's piece with `home-readout`.
-private struct HomePart4: View {
+private struct HomePart3: View {
     var store: HomeStore
 
     var body: some View {
@@ -385,10 +358,7 @@ private struct HomePart4: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .contentShape(RoundedRectangle(cornerRadius: 12))
-            .onTapGesture { store.model.openReadout() }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
+            .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openReadout() }
             .accessibilityIdentifier("home-readout")
             .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
     }

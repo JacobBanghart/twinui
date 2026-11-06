@@ -237,19 +237,42 @@ struct ProfileScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ProfilePart1(store: store)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ProfilePart2(store: store)
-                    ProfilePart6(store: store)
-                    ProfilePart9(store: store)
-                    ProfilePart11(store: store)
-                    ProfilePart13(store: store)
+            ZStack(alignment: .center) {
+                HStack(spacing: 0) {
+                    Text(translated("profile:screenTitle"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.title)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("profile-title")
                 }
-                    .padding(EdgeInsets(top: 16, leading: 16, bottom: 68, trailing: 16))
+                    .frame(maxWidth: .infinity, alignment: .center)
+                HStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 22))
+                            .foregroundStyle(Tokens.tint)
+                            .accessibilityLabel(translated("common:back"))
+                    }
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                        .twinTappable(in: Rectangle()) { store.model.back() }
+                        .accessibilityIdentifier("profile-back")
+                    Spacer()
+                    Text(translated("profile:save"))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.bodyBold)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12).padding(.vertical, 4)
+                        .frame(minWidth: 72)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.save() }
+                        .accessibilityIdentifier("profile-save")
+                }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-                .background(Tokens.background)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(12)
+            ProfilePart12(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -258,107 +281,6 @@ struct ProfileScreen: View {
                 onEnter: { store.model.appeared() }
             )
             .navigationBarBackButtonHidden(true) // back: store.model.back()
-    }
-}
-
-/// ProfileScreen's piece with `profile-title`.
-private struct ProfilePart1: View {
-    var store: ProfileStore
-
-    var body: some View {
-        ZStack(alignment: .center) {
-            HStack(spacing: 0) {
-                Text(translated("profile:screenTitle"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.title)
-                    .lineLimit(1)
-                    .accessibilityIdentifier("profile-title")
-            }
-                .frame(maxWidth: .infinity, alignment: .center)
-            HStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 22))
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityLabel(translated("common:back"))
-                }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.back() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-back")
-                Spacer()
-                Text(translated("profile:save"))
-                    .foregroundStyle(Tokens.onPrimary)
-                    .twinFont(Tokens.bodyBold)
-                    .lineLimit(1)
-                    .padding(.horizontal, 12).padding(.vertical, 4)
-                    .frame(minWidth: 72)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.save() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-save")
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(12)
-    }
-}
-
-/// ProfileScreen's piece with `profile-photo`.
-private struct ProfilePart2: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .center, spacing: 0) {
-            if store.hasPhoto {
-                TwinPhoto(path: store.exprFormPhotoUriCloneUnwrapOrDefault, size: 120, shape: Circle(), label: nil)
-                    .accessibilityIdentifier("profile-photo")
-            }
-            if !store.hasPhoto {
-                Image(systemName: "camera.fill")
-                    .font(.system(size: 38))
-                    .foregroundStyle(Tokens.textSecondary)
-                    .accessibilityHidden(true)
-                    .frame(width: 120, height: 120)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
-                    .clipShape(RoundedRectangle(cornerRadius: 9999))
-            }
-            HStack(spacing: 12) {
-                Text(translated("profile:takePhoto"))
-                    .foregroundStyle(Tokens.onPrimary)
-                    .twinFont(Tokens.bodyBold)
-                    .padding(.horizontal, 16).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.takePhoto() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-photo-take")
-                Text(translated("profile:choosePhoto"))
-                    .foregroundStyle(Tokens.onPrimary)
-                    .twinFont(Tokens.bodyBold)
-                    .padding(.horizontal, 16).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                    .onTapGesture { store.model.choosePhoto() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("profile-photo-library")
-            }
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
-        }
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
-            .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 
@@ -401,10 +323,7 @@ private struct ProfileSection<Content: View>: View {
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { tap() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: Rectangle()) { tap() }
                 .accessibilityIdentifier(tag)
             if store.expandedIsPersonal {
                 VStack(alignment: .leading, spacing: 0) {
@@ -422,7 +341,7 @@ private struct ProfileSection<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-height`.
-private struct ProfilePart4: View {
+private struct ProfilePart2: View {
     var store: ProfileStore
 
     var body: some View {
@@ -472,7 +391,7 @@ private struct ProfilePart4: View {
 }
 
 /// ProfileScreen's piece with `profile-field-hairColor`.
-private struct ProfilePart5: View {
+private struct ProfilePart3: View {
     var store: ProfileStore
 
     var body: some View {
@@ -520,7 +439,7 @@ private struct ProfilePart5: View {
 }
 
 /// ProfileScreen's piece with `profile-field-name`.
-private struct ProfilePart6: View {
+private struct ProfilePart4: View {
     var store: ProfileStore
 
     var body: some View {
@@ -594,10 +513,7 @@ private struct ProfilePart6: View {
                                 .accessibilityLabel(translated("profile:dateModal.title"))
                         }
                             .padding(.horizontal, 8)
-                            .contentShape(Rectangle())
-                            .onTapGesture { store.model.pickDob() }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
+                            .twinTappable(in: Rectangle()) { store.model.pickDob() }
                             .accessibilityIdentifier("profile-dob-calendar")
                     }
                         .padding(.horizontal, 12)
@@ -607,8 +523,8 @@ private struct ProfilePart6: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                     .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
-                ProfilePart4(store: store)
-                ProfilePart5(store: store)
+                ProfilePart2(store: store)
+                ProfilePart3(store: store)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.identifyingMarks"))
                         .foregroundStyle(Tokens.text)
@@ -675,10 +591,7 @@ private struct ProfileSection2<Content: View>: View {
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { tap() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: Rectangle()) { tap() }
                 .accessibilityIdentifier(tag)
             if store.expandedIsMedical {
                 VStack(alignment: .leading, spacing: 0) {
@@ -696,59 +609,61 @@ private struct ProfileSection2<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-hand-left`.
-private struct ProfilePart8: View {
+private struct ProfilePart6: View {
     var store: ProfileStore
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(translated("profile:fields.dominantHandLeft"))
-                .foregroundStyle((store.formDominantHandIsLeft ? Tokens.onPrimary : Tokens.text))
-                .twinFont(Tokens.body, weight: .medium)
-                .multilineTextAlignment(.center)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsLeft ? Tokens.tint : Tokens.clear)))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formDominantHandIsLeft ? Tokens.tint : Tokens.border), lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .contentShape(RoundedRectangle(cornerRadius: 8))
-                .onTapGesture { store.model.setFormDominantHandToLeft() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-hand-left")
-            Text(translated("profile:fields.dominantHandRight"))
-                .foregroundStyle((store.formDominantHandIsRight ? Tokens.onPrimary : Tokens.text))
-                .twinFont(Tokens.body, weight: .medium)
-                .multilineTextAlignment(.center)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsRight ? Tokens.tint : Tokens.clear)))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formDominantHandIsRight ? Tokens.tint : Tokens.border), lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .contentShape(RoundedRectangle(cornerRadius: 8))
-                .onTapGesture { store.model.setFormDominantHandToRight() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-hand-right")
-            Text(translated("profile:fields.dominantHandUnknown"))
-                .foregroundStyle((store.formDominantHandIsUnknown ? Tokens.onPrimary : Tokens.text))
-                .twinFont(Tokens.body, weight: .medium)
-                .multilineTextAlignment(.center)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsUnknown ? Tokens.tint : Tokens.clear)))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formDominantHandIsUnknown ? Tokens.tint : Tokens.border), lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .contentShape(RoundedRectangle(cornerRadius: 8))
-                .onTapGesture { store.model.setFormDominantHandToUnknown() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("profile-hand-unknown")
+        VStack(alignment: .leading, spacing: 0) {
+            Text(translated("profile:fields.dominantHand"))
+                .foregroundStyle(Tokens.text)
+                .twinFont(Tokens.bodyBold)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+            Text(translated("profile:fields.dominantHandHint"))
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.caption)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+            HStack(spacing: 8) {
+                Text(translated("profile:fields.dominantHandLeft"))
+                    .foregroundStyle((store.formDominantHandIsLeft ? Tokens.onPrimary : Tokens.text))
+                    .twinFont(Tokens.body, weight: .medium)
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsLeft ? Tokens.tint : Tokens.clear)))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formDominantHandIsLeft ? Tokens.tint : Tokens.border), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.setFormDominantHandToLeft() }
+                    .accessibilityIdentifier("profile-hand-left")
+                Text(translated("profile:fields.dominantHandRight"))
+                    .foregroundStyle((store.formDominantHandIsRight ? Tokens.onPrimary : Tokens.text))
+                    .twinFont(Tokens.body, weight: .medium)
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsRight ? Tokens.tint : Tokens.clear)))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formDominantHandIsRight ? Tokens.tint : Tokens.border), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.setFormDominantHandToRight() }
+                    .accessibilityIdentifier("profile-hand-right")
+                Text(translated("profile:fields.dominantHandUnknown"))
+                    .foregroundStyle((store.formDominantHandIsUnknown ? Tokens.onPrimary : Tokens.text))
+                    .twinFont(Tokens.body, weight: .medium)
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsUnknown ? Tokens.tint : Tokens.clear)))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((store.formDominantHandIsUnknown ? Tokens.tint : Tokens.border), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.setFormDominantHandToUnknown() }
+                    .accessibilityIdentifier("profile-hand-unknown")
+            }
         }
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
     }
 }
 
 /// ProfileScreen's piece with `profile-field-medicalConditions`.
-private struct ProfilePart9: View {
+private struct ProfilePart7: View {
     var store: ProfileStore
 
     var body: some View {
@@ -838,18 +753,7 @@ private struct ProfilePart9: View {
                         .accessibilityIdentifier("profile-field-cognitiveStatus")
                 }
                     .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("profile:fields.dominantHand"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
-                    Text(translated("profile:fields.dominantHandHint"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
-                    ProfilePart8(store: store)
-                }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                ProfilePart6(store: store)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.mobilityLevel"))
                         .foregroundStyle(Tokens.text)
@@ -864,10 +768,7 @@ private struct ProfilePart9: View {
                                 .background(RoundedRectangle(cornerRadius: 9999).fill((option.chosen ? Tokens.tint : Tokens.clear)))
                                 .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((option.chosen ? Tokens.tint : Tokens.border), lineWidth: 1))
                                 .clipShape(RoundedRectangle(cornerRadius: 9999))
-                                .contentShape(RoundedRectangle(cornerRadius: 9999))
-                                .onTapGesture { store.model.toggleMobility(index: UInt32(index)) }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isButton)
+                                .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.toggleMobility(index: UInt32(index)) }
                                 .accessibilityIdentifier(option.tag)
                         }
                     }
@@ -931,10 +832,7 @@ private struct ProfileSection3<Content: View>: View {
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { tap() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: Rectangle()) { tap() }
                 .accessibilityIdentifier(tag)
             if store.expandedIsCommunication {
                 VStack(alignment: .leading, spacing: 0) {
@@ -952,7 +850,7 @@ private struct ProfileSection3<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-communicationPreference`.
-private struct ProfilePart11: View {
+private struct ProfilePart9: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1155,10 +1053,7 @@ private struct ProfileSection4<Content: View>: View {
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { tap() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: Rectangle()) { tap() }
                 .accessibilityIdentifier(tag)
             if store.expandedIsDevices {
                 VStack(alignment: .leading, spacing: 0) {
@@ -1175,7 +1070,7 @@ private struct ProfileSection4<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-locativeDeviceInfo`.
-private struct ProfilePart13: View {
+private struct ProfilePart11: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1275,5 +1170,62 @@ private struct ProfilePart13: View {
                     .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
             }
         )
+    }
+}
+
+/// ProfileScreen's piece with `profile-photo`.
+private struct ProfilePart12: View {
+    var store: ProfileStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .center, spacing: 0) {
+                    if store.hasPhoto {
+                        TwinPhoto(path: store.exprFormPhotoUriCloneUnwrapOrDefault, size: 120, shape: Circle(), label: nil)
+                            .accessibilityIdentifier("profile-photo")
+                    }
+                    if !store.hasPhoto {
+                        Image(systemName: "camera.fill")
+                            .font(.system(size: 38))
+                            .foregroundStyle(Tokens.textSecondary)
+                            .accessibilityHidden(true)
+                            .frame(width: 120, height: 120)
+                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.surface))
+                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
+                            .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    }
+                    HStack(spacing: 12) {
+                        Text(translated("profile:takePhoto"))
+                            .foregroundStyle(Tokens.onPrimary)
+                            .twinFont(Tokens.bodyBold)
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.takePhoto() }
+                            .accessibilityIdentifier("profile-photo-take")
+                        Text(translated("profile:choosePhoto"))
+                            .foregroundStyle(Tokens.onPrimary)
+                            .twinFont(Tokens.bodyBold)
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.choosePhoto() }
+                            .accessibilityIdentifier("profile-photo-library")
+                    }
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
+                }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+                    .frame(maxWidth: .infinity, alignment: .center)
+                ProfilePart4(store: store)
+                ProfilePart7(store: store)
+                ProfilePart9(store: store)
+                ProfilePart11(store: store)
+            }
+                .padding(EdgeInsets(top: 16, leading: 16, bottom: 68, trailing: 16))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .background(Tokens.background)
     }
 }

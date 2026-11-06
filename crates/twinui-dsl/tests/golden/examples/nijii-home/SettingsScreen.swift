@@ -100,10 +100,7 @@ struct SettingsScreen: View {
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
                         .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 0))
-                        .contentShape(RoundedRectangle(cornerRadius: 0))
-                        .onTapGesture { store.model.back() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 0)) { store.model.back() }
                         .accessibilityIdentifier("settings-back")
                     HStack(spacing: 0) {
                         Text("Settings")
@@ -117,38 +114,7 @@ struct SettingsScreen: View {
                 }
             }
                 .padding(12)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "pencil")
-                                .font(.system(size: 20))
-                                .foregroundStyle(Tokens.text)
-                                .accessibilityHidden(true)
-                            Text("Appearance")
-                                .foregroundStyle(Tokens.text)
-                                .twinFont(Tokens.subtitle)
-                        }
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
-                        Text("Choose your preferred color theme.")
-                            .foregroundStyle(Tokens.textSecondary)
-                            .twinFont(Tokens.body)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
-                        SettingsPart1(store: store)
-                    }
-                        .padding(17)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 28, trailing: 0))
-                    SettingsPart2(store: store)
-                    SettingsPart3(store: store)
-                }
-                    .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-                .background(Tokens.background)
+            SettingsPart3(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -179,10 +145,7 @@ private struct SettingsPart1: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseSystem() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseSystem() }
                     .accessibilityIdentifier("settings-theme-system")
             } else {
                 VStack(alignment: .center, spacing: 4) {
@@ -198,10 +161,7 @@ private struct SettingsPart1: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseSystem() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseSystem() }
                     .accessibilityIdentifier("settings-theme-system")
             }
             if store.themeLight {
@@ -218,10 +178,7 @@ private struct SettingsPart1: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseLight() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseLight() }
                     .accessibilityIdentifier("settings-theme-light")
             } else {
                 VStack(alignment: .center, spacing: 4) {
@@ -237,10 +194,7 @@ private struct SettingsPart1: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseLight() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseLight() }
                     .accessibilityIdentifier("settings-theme-light")
             }
             if store.themeDark {
@@ -257,10 +211,7 @@ private struct SettingsPart1: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.tint, lineWidth: 2))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseDark() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseDark() }
                     .accessibilityIdentifier("settings-theme-dark")
             } else {
                 VStack(alignment: .center, spacing: 4) {
@@ -276,67 +227,15 @@ private struct SettingsPart1: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 2))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseDark() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseDark() }
                     .accessibilityIdentifier("settings-theme-dark")
             }
         }
     }
 }
 
-/// SettingsScreen's piece with `settings-delete-account`.
-private struct SettingsPart2: View {
-    var store: SettingsStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "trash.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Tokens.error)
-                    .accessibilityHidden(true)
-                Text("Delete Account")
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.subtitle)
-            }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
-            Text("Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
-                .foregroundStyle(Tokens.textSecondary)
-                .twinFont(Tokens.body)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
-            HStack(spacing: 8) {
-                Image(systemName: "trash.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(Tokens.onPrimary)
-                    .accessibilityHidden(true)
-                Text("Delete Account")
-                    .foregroundStyle(Tokens.onPrimary)
-                    .twinFont(Tokens.bodyBold)
-            }
-                .padding(.horizontal, 20).padding(.vertical, 14)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .contentShape(RoundedRectangle(cornerRadius: 8))
-                .onTapGesture { store.model.deleteAccount() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("settings-delete-account")
-        }
-            .padding(17)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 28, trailing: 0))
-    }
-}
-
 /// SettingsScreen's piece with `settings-version`.
-private struct SettingsPart3: View {
+private struct SettingsPart2: View {
     var store: SettingsStore
 
     var body: some View {
@@ -370,10 +269,7 @@ private struct SettingsPart3: View {
             }
                 .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { store.model.versionTapped() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: Rectangle()) { store.model.versionTapped() }
                 .accessibilityIdentifier("settings-version")
             VStack(alignment: .leading, spacing: 0) {
                 Text("Platform")
@@ -413,10 +309,7 @@ private struct SettingsPart3: View {
             }
                 .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { store.model.copyDeviceId() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .twinTappable(in: Rectangle()) { store.model.copyDeviceId() }
                 .accessibilityIdentifier("settings-device-id")
         }
             .padding(17)
@@ -424,5 +317,82 @@ private struct SettingsPart3: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// SettingsScreen's piece with `settings-theme-system`.
+private struct SettingsPart3: View {
+    var store: SettingsStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 20))
+                            .foregroundStyle(Tokens.text)
+                            .accessibilityHidden(true)
+                        Text("Appearance")
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.subtitle)
+                    }
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    Text("Choose your preferred color theme.")
+                        .foregroundStyle(Tokens.textSecondary)
+                        .twinFont(Tokens.body)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    SettingsPart1(store: store)
+                }
+                    .padding(17)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 28, trailing: 0))
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "trash.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(Tokens.error)
+                            .accessibilityHidden(true)
+                        Text("Delete Account")
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.subtitle)
+                    }
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    Text("Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
+                        .foregroundStyle(Tokens.textSecondary)
+                        .twinFont(Tokens.body)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    HStack(spacing: 8) {
+                        Image(systemName: "trash.fill")
+                            .font(.system(size: 18))
+                            .foregroundStyle(Tokens.onPrimary)
+                            .accessibilityHidden(true)
+                        Text("Delete Account")
+                            .foregroundStyle(Tokens.onPrimary)
+                            .twinFont(Tokens.bodyBold)
+                    }
+                        .padding(.horizontal, 20).padding(.vertical, 14)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.deleteAccount() }
+                        .accessibilityIdentifier("settings-delete-account")
+                }
+                    .padding(17)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 28, trailing: 0))
+                SettingsPart2(store: store)
+            }
+                .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .background(Tokens.background)
     }
 }

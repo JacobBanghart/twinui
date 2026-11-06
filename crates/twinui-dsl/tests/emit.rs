@@ -568,7 +568,7 @@ fn a_component_with_children_is_a_function_of_its_own() {
     }
     assert!(swift.contains("private struct SSection<Content: View>: View {"), "{swift}");
     assert!(swift.contains("init(store: SStore, symbol: String, heading: String, tag: String, tap: @escaping () -> Void, shown: Bool, @ViewBuilder content: () -> Content) {"), "{swift}");
-    for inside in [".accessibilityIdentifier(tag)", ".onTapGesture { tap() }", "if shown {", "Text(heading)", "self.content = content()"] {
+    for inside in [".accessibilityIdentifier(tag)", "{ tap() }", "if shown {", "Text(heading)", "self.content = content()"] {
         assert!(swift.contains(inside), "{inside} in {swift}");
     }
     assert!(swift.contains("shown: note.done,\n") && swift.contains("content: {\n"), "{swift}");
@@ -868,7 +868,7 @@ fn the_box_model_is_one_order_on_every_element() {
     }
     let lines: Vec<&str> = swift.lines().map(str::trim).collect();
     let line = |part: &str| lines.iter().position(|l| l.starts_with(part)).unwrap_or_else(|| panic!("{part} in {swift}"));
-    let order = [".padding(5)", ".frame(width: 2", ".overlay(", ".clipShape(", ".shadow(", ".onTapGesture", ".accessibilityIdentifier(\"text\")", ".padding(1)"];
+    let order = [".padding(5)", ".frame(width: 2", ".overlay(", ".clipShape(", ".shadow(", ".twinTappable(", ".accessibilityIdentifier(\"text\")", ".padding(1)"];
     assert!(order.windows(2).all(|pair| line(pair[0]) < line(pair[1])), "{swift}");
 }
 
@@ -1076,4 +1076,21 @@ fn shared_attributes_on_a_component_with_children() {
     assert_eq!(kotlin.matches("private fun ColumnScope.SPanel").count(), 2, "{kotlin}");
     assert_eq!(swift.matches("private struct SPanel").count(), 2, "{swift}");
     assert!(kotlin.contains("testTag(item)"), "{kotlin}");
+}
+
+/// D9i: a tappable is a plain Button around the element, so iOS shows a press as Android's ripple
+/// does; its test ID, and the words it's read as, stay on it.
+#[test]
+fn a_tappable_is_a_button_on_ios() {
+    let (_, swift) = compose(quote::quote! {
+        struct S {}
+        impl S { fn go(&mut self) {} }
+        view { Column { Text("Tap", radius: 8, action: go, label: "Go there", id: "tap") } }
+    });
+    let lines: Vec<&str> = swift.lines().map(str::trim).collect();
+    let at = lines.iter().position(|l| l.starts_with(".twinTappable(")).unwrap_or_else(|| panic!("{swift}"));
+    assert_eq!(lines[at], ".twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.go() }", "{swift}");
+    assert_eq!(lines[at + 1], ".accessibilityLabel(\"Go there\")", "{swift}");
+    assert_eq!(lines[at + 2], ".accessibilityIdentifier(\"tap\")", "{swift}");
+    assert!(!swift.contains(".onTapGesture"), "{swift}");
 }
