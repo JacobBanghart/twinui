@@ -501,96 +501,94 @@ private struct PlacesPart1: View {
 /// PlacesScreen's piece.
 private struct PlacesPart2: View {
     var store: PlacesStore
+    var place: PlacesPlacesRow
+    var index: Int
 
     var body: some View {
-        TwinReorderable(items: store.places, onMove: { from, to in store.model.movePlace(from: UInt32(from), to: UInt32(to)) }) { index, place in
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Image(systemName: place.icon)
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.accent)
-                            .accessibilityHidden(true)
-                            .frame(width: 28, height: 28)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.palettePurple600A82))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                        Text(place.name)
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.bodyLarge, weight: .semibold)
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier(place.exprFormatDestinationsItemIndexName)
-                        Image(systemName: "pencil")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Tokens.accent)
-                            .accessibilityLabel(translated("common:edit"))
-                            .frame(width: 40, height: 40)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.edit(index: UInt32(index)) }
-                            .accessibilityIdentifier(place.exprFormatDestinationsItemIndexEdit)
-                    }
-                    HStack(spacing: 4) {
-                        if place.high {
-                            Text(place.risk)
-                                .foregroundStyle(Tokens.error)
-                                .twinFont(Tokens.small, weight: .semibold)
-                                .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteRed500A10))
-                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteRed500A333, lineWidth: 1))
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
-                        }
-                        if place.medium {
-                            Text(place.risk)
-                                .foregroundStyle(Tokens.warning)
-                                .twinFont(Tokens.small, weight: .semibold)
-                                .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteAmber500A10))
-                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteAmber500A333, lineWidth: 1))
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
-                        }
-                        if place.low {
-                            Text(place.risk)
-                                .foregroundStyle(Tokens.success)
-                                .twinFont(Tokens.small, weight: .semibold)
-                                .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteGreen500A10))
-                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteGreen500A333, lineWidth: 1))
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
-                        }
-                        Text(place.category)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .twinFont(Tokens.small, weight: .medium)
-                            .padding(.horizontal, 8).padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.surfaceVariant))
-                            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
-                    }
-                    if !place.exprPlaceAddressIsEmpty {
-                        HStack(spacing: 8) {
-                            Image(systemName: "location")
-                                .font(.system(size: 14))
-                                .foregroundStyle(Tokens.accent)
-                                .accessibilityHidden(true)
-                            Text(place.address)
-                                .foregroundStyle(Tokens.palettePurple700)
-                                .twinFont(Tokens.caption)
-                                .lineLimit(1)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .twinTappable(in: Rectangle()) { store.model.maps(index: UInt32(index)) }
-                            .accessibilityIdentifier(place.exprFormatDestinationsItemIndexMaps)
-                    }
-                }
-                    .padding(16)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: place.icon)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.accent)
+                    .accessibilityHidden(true)
+                    .frame(width: 28, height: 28)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.palettePurple600A82))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                Text(place.name)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.bodyLarge, weight: .semibold)
+                    .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.view(index: UInt32(index)) }
-                    .accessibilityIdentifier(place.exprFormatDestinationsItemIndex)
-                    .padding(.bottom, 12)
+                    .accessibilityIdentifier(place.exprFormatDestinationsItemIndexName)
+                Image(systemName: "pencil")
+                    .font(.system(size: 18))
+                    .foregroundStyle(Tokens.accent)
+                    .accessibilityLabel(translated("common:edit"))
+                    .frame(width: 40, height: 40)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.edit(index: UInt32(index)) }
+                    .accessibilityIdentifier(place.exprFormatDestinationsItemIndexEdit)
+            }
+            HStack(spacing: 4) {
+                if place.high {
+                    Text(place.risk)
+                        .foregroundStyle(Tokens.error)
+                        .twinFont(Tokens.small, weight: .semibold)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteRed500A10))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteRed500A333, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+                if place.medium {
+                    Text(place.risk)
+                        .foregroundStyle(Tokens.warning)
+                        .twinFont(Tokens.small, weight: .semibold)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteAmber500A10))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteAmber500A333, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+                if place.low {
+                    Text(place.risk)
+                        .foregroundStyle(Tokens.success)
+                        .twinFont(Tokens.small, weight: .semibold)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteGreen500A10))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteGreen500A333, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+                Text(place.category)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.small, weight: .medium)
+                    .padding(.horizontal, 8).padding(.vertical, 2)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.surfaceVariant))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+            }
+            if !place.exprPlaceAddressIsEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "location")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Tokens.accent)
+                        .accessibilityHidden(true)
+                    Text(place.address)
+                        .foregroundStyle(Tokens.palettePurple700)
+                        .twinFont(Tokens.caption)
+                        .lineLimit(1)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .twinTappable(in: Rectangle()) { store.model.maps(index: UInt32(index)) }
+                    .accessibilityIdentifier(place.exprFormatDestinationsItemIndexMaps)
             }
         }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.view(index: UInt32(index)) }
+            .accessibilityIdentifier(place.exprFormatDestinationsItemIndex)
+            .padding(.bottom, 12)
     }
 }
 
@@ -644,7 +642,11 @@ private struct PlacesPart3: View {
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.caption)
                 .padding(.bottom, 12)
-            PlacesPart2(store: store)
+            TwinReorderable(items: store.places, onMove: { from, to in store.model.movePlace(from: UInt32(from), to: UInt32(to)) }) { index, place in
+                VStack(alignment: .leading, spacing: 0) {
+                    PlacesPart2(store: store, place: place, index: index)
+                }
+            }
             HStack(spacing: 8) {
                 Image(systemName: "plus")
                     .font(.system(size: 20))

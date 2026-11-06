@@ -2,7 +2,7 @@
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
-use crate::text::{Code, camel, comment, local, num, pascal, reindent, swift_str};
+use crate::text::{Code, camel, comment, local, num, pascal, reindent, row_locals, swift_str};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Parent {
@@ -40,8 +40,12 @@ pub fn split_at(lines: usize) {
 
 struct Split {
     screen: String,
-    /// Inside a `for` or a List row, whose names a piece would need passed: nothing moves out.
-    in_row: usize,
+    /// In a component's View, whose parameters a piece would need passed: nothing moves out.
+    in_component: usize,
+    /// The locals of the rows around this point, outermost first, by name and type.
+    rows: Vec<(String, String)>,
+    /// The type of each list's items, by the list's field.
+    items: Vec<(String, String)>,
     views: Vec<String>,
     /// The components with children written so far (see [`component`]).
     components: Vec<Component>,
@@ -84,7 +88,7 @@ fn component(code: &mut Code, used: &Use, parent: Parent) {
             // The body, inline throughout (a piece moved out would need the parameters).
             let outer = SLOTS.with(|s| s.replace(used.slots.iter().map(|(slot, _)| (slot_param(slot), None)).collect()));
             let mut body = code.nested();
-            in_row(|| inline(&mut body, &used.body, parent));
+            in_component(|| inline(&mut body, &used.body, parent));
             let places = SLOTS.with(|s| s.replace(outer));
             let slots: Vec<(String, Parent)> = places.into_iter().map(|(name, place)| (name, place.unwrap_or(Parent::Column))).collect();
             // `content` is `Content`; `top` is `TopContent`.
@@ -168,11 +172,29 @@ fn state(name: &syn::Ident) -> String {
     }
 }
 
-/// Emits a row's body (`for`, a List row), where nothing moves out.
-fn in_row(body: impl FnOnce()) {
-    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_row += 1));
+/// Emits a component's body, where nothing moves out.
+fn in_component(body: impl FnOnce()) {
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_component += 1));
     body();
-    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_row -= 1));
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_component -= 1));
+}
+
+/// Emits the body of a row of the list `field` (`for`, a List row), with its item and index (`_`:
+/// none) in scope for the pieces in it.
+fn in_row(field: &syn::Ident, item: &str, index: &str, body: impl FnOnce()) {
+    let depth = SPLIT.with(|s| {
+        let mut s = s.borrow_mut();
+        let s = s.as_mut()?;
+        let depth = s.rows.len();
+        let ty = s.items.iter().find(|(list, _)| field == list).map(|(_, ty)| ty.clone()).expect("a row's list is a field of the state");
+        s.rows.push((item.to_string(), ty));
+        if index != "_" {
+            s.rows.push((index.to_string(), "Int".to_string()));
+        }
+        Some(depth)
+    });
+    body();
+    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.rows.truncate(depth.unwrap_or_default())));
 }
 
 /// What a piece is called in its view's comment: the first test ID in it, to find it by.
@@ -191,9 +213,9 @@ fn landmark(elements: &[Element]) -> String {
 }
 
 /// Emits a piece of view in place, or, if it's big (see [`SPLIT_LINES`]), as a private View of
-/// its own over the same store.
+/// its own over the same store, passed the row locals it reads.
 fn piece(code: &mut Code, what: &str, emit: impl FnOnce(&mut Code)) {
-    if !SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.in_row == 0)) {
+    if !SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.in_component == 0)) {
         return emit(code);
     }
     let mut body = code.nested();
@@ -206,17 +228,23 @@ fn piece(code: &mut Code, what: &str, emit: impl FnOnce(&mut Code)) {
         let mut s = s.borrow_mut();
         let s = s.as_mut().expect("splitting");
         let name = format!("{}Part{}", s.screen, s.views.len() + 1);
+        let body = body.finish();
+        let locals = row_locals(&s.rows, &body);
         let mut v = Code::default();
         v.line(format!("/// {}Screen's {what}.", s.screen));
         v.line(format!("private struct {name}: View {{"));
         v.line(format!("    var store: {}Store", s.screen));
+        for (local, ty) in &locals {
+            v.line(format!("    var {local}: {ty}"));
+        }
         v.line("");
         v.line("    var body: some View {");
-        v.raw(&reindent(&body.finish(), code.depth(), 2));
+        v.raw(&reindent(&body, code.depth(), 2));
         v.line("    }");
         v.line("}");
         s.views.push(v.finish());
-        format!("{name}(store: store)")
+        let args: String = locals.iter().map(|(local, _)| format!(", {local}: {local}")).collect();
+        format!("{name}(store: store{args})")
     });
     code.line(call);
 }
@@ -353,7 +381,8 @@ pub fn emit(screen: &Screen) -> String {
         code.line(format!("var store: {store} = .shared"));
         code.line("");
         code.block("var body: some View", "", |code| {
-            SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), in_row: 0, views: vec![], components: vec![] }));
+            let items = screen.fields.iter().filter_map(|field| Some((field.name.to_string(), item_type(field.ty, screen)?))).collect();
+            SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), in_component: 0, rows: vec![], items, views: vec![], components: vec![] }));
             // The root in place (a piece of it may not be); a big modal in the overlay is a view of its own.
             inline(code, &screen.root, Parent::Root);
             // Modals over the whole screen, as Compose's Dialog window (in place they'd sit in
@@ -509,6 +538,15 @@ fn swift_type(ty: ValueType, screen: &Screen) -> String {
         ValueType::Double => "Double".into(),
         ValueType::StringList => "[String]".into(),
         ValueType::RecordList(record) => format!("[{}]", pascal(&screen.records[record].name.to_string())),
+    }
+}
+
+/// What a list's rows hold.
+fn item_type(ty: ValueType, screen: &Screen) -> Option<String> {
+    match ty {
+        ValueType::StringList => Some("String".into()),
+        ValueType::RecordList(record) => Some(pascal(&screen.records[record].name.to_string())),
+        _ => None,
     }
 }
 
@@ -811,14 +849,14 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             let (item, index) = (local(item), index.as_ref().map_or("_".to_string(), local));
             let moved = format!("store.model.{}(from: UInt32(from), to: UInt32(to))", camel(&reorder.to_string()));
             code.lambda(format!("TwinReorderable(items: store.{}, onMove: {{ from, to in {moved} }}) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| in_row(|| children.iter().for_each(|c| self::element(code, c, Parent::Column))));
+                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| in_row(field, &item, &index, || children.iter().for_each(|c| self::element(code, c, Parent::Column))));
             });
             dress(code, style, Frame::default());
         }
         Element::For { field, item, index, reorder: None, children } => {
             let (item, index) = (local(item), index.as_ref().map_or("_".to_string(), local));
             code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                in_row(|| children.iter().for_each(|c| self::element(code, c, parent)));
+                in_row(field, &item, &index, || children.iter().for_each(|c| self::element(code, c, parent)));
             });
             dress(code, style, Frame::default());
         }
@@ -1111,7 +1149,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 let id = key.as_ref().map_or("offset".to_string(), |key| format!("element.{}", camel(&key.to_string())));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
                     code.block("HStack(spacing: 8)", "", |code| {
-                        in_row(|| children.iter().for_each(|child| self::element(code, child, Parent::Row)));
+                        in_row(field, &item, &index, || children.iter().for_each(|child| self::element(code, child, Parent::Row)));
                     });
                     code.indent(|code| {
                         insets(code, "4".to_string(), "4".to_string());

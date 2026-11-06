@@ -294,71 +294,69 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
 /** ContactsScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactsPart2(store: ContactsStore) {
-    store.contacts.forEach { contact ->
-        Box(modifier = Modifier.padding(bottom = 2.dp), contentAlignment = Alignment.TopEnd) {
+private fun ColumnScope.ContactsPart2(store: ContactsStore, contact: ContactItem) {
+    Box(modifier = Modifier.padding(bottom = 2.dp), contentAlignment = Alignment.TopEnd) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(start = 17.dp, top = 17.dp, end = 17.dp, bottom = 25.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = contact.name,
+                    style = Tokens.bodyLarge,
+                    color = Tokens.text,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag(contact.nameId),
+                )
+                Text(
+                    text = contact.detail,
+                    style = Tokens.caption,
+                    color = Tokens.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.Filled.Phone,
+                contentDescription = "Call",
+                tint = Tokens.onPrimary,
+                modifier = Modifier.padding(end = 8.dp).size(44.dp).testTag(contact.callId).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() }.wrapContentSize().size(16.dp),
+            )
+            Icon(
+                imageVector = Icons.Filled.Edit,
+                contentDescription = "Edit",
+                tint = Tokens.onPrimary,
+                modifier = Modifier.size(44.dp).testTag(contact.editId).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() }.wrapContentSize().size(16.dp),
+            )
+        }
+        if (contact.alert) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.card).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(start = 17.dp, top = 17.dp, end = 17.dp, bottom = 25.dp),
+                modifier = Modifier.padding(end = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(
-                    modifier = Modifier.weight(1f).padding(end = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = contact.name,
-                        style = Tokens.bodyLarge,
-                        color = Tokens.text,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag(contact.nameId),
-                    )
-                    Text(
-                        text = contact.detail,
-                        style = Tokens.caption,
-                        color = Tokens.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Filled.Phone,
-                    contentDescription = "Call",
-                    tint = Tokens.onPrimary,
-                    modifier = Modifier.padding(end = 8.dp).size(44.dp).testTag(contact.callId).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() }.wrapContentSize().size(16.dp),
-                )
-                Icon(
-                    imageVector = Icons.Filled.Edit,
-                    contentDescription = "Edit",
-                    tint = Tokens.onPrimary,
-                    modifier = Modifier.size(44.dp).testTag(contact.editId).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() }.wrapContentSize().size(16.dp),
-                )
-            }
-            if (contact.alert) {
                 Row(
-                    modifier = Modifier.padding(end = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = null,
-                            tint = Tokens.primary,
-                            modifier = Modifier.size(11.dp),
-                        )
-                        Text(
-                            text = "IN ALERT CIRCLE",
-                            style = Tokens.badge,
-                            color = Tokens.primary,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = Tokens.primary,
+                        modifier = Modifier.size(11.dp),
+                    )
+                    Text(
+                        text = "IN ALERT CIRCLE",
+                        style = Tokens.badge,
+                        color = Tokens.primary,
+                    )
                 }
             }
         }
@@ -460,7 +458,9 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
             color = Tokens.textSecondary,
             modifier = Modifier.padding(bottom = 2.dp),
         )
-        ContactsPart2(store)
+        store.contacts.forEach { contact ->
+            ContactsPart2(store, contact)
+        }
         ContactsPart3(store)
     }
 }

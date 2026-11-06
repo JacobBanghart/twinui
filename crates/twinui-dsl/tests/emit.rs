@@ -446,7 +446,7 @@ fn inline_pieces(source: &str, call: impl Fn(&str) -> Option<String>, piece: imp
 #[test]
 fn split_screens_are_the_whole_screens_cut_up() {
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
-    let mut pieces = 0;
+    let (mut pieces, mut row_pieces) = (0, (0, 0));
     for screen in nijii_screens() {
         let name = screen.name.to_string();
         twinui_dsl::kotlin::split_at(usize::MAX);
@@ -455,16 +455,22 @@ fn split_screens_are_the_whole_screens_cut_up() {
         twinui_dsl::kotlin::split_at(40);
         twinui_dsl::swift::split_at(40);
         let (split_kt, split_swift) = (twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen));
+        let swift_with_parts = split_swift.clone();
 
         let part = format!("{name}Part");
-        let kt_call = |line: &str| {
-            let t = line.trim();
-            (t.starts_with(&part) && t.ends_with("(store)")).then(|| t.trim_end_matches("(store)").to_string())
+        // A call on a line of its own: the piece's name, and the rest of its arguments (a row's
+        // locals, or nothing).
+        let called = |line: &str, store: &str| -> Option<(String, String)> {
+            let (called, args) = line.trim().strip_suffix(')')?.split_once('(')?;
+            let rest = args.strip_prefix(store)?;
+            called.starts_with(&part).then(|| (called.to_string(), rest.to_string()))
         };
+        let kt_call = |line: &str| called(line, "store").map(|(name, _)| name);
         let kt_piece = |line: &str| {
             let rest = line.strip_prefix("private fun ")?;
-            let rest = rest.split_once('.').map_or(rest, |(_, r)| r);
-            rest.strip_suffix(&format!("(store: {name}Store) {{")).filter(|n| n.starts_with(&part)).map(str::to_string)
+            let rest = rest.split_once('.').filter(|(receiver, _)| !receiver.contains('(')).map_or(rest, |(_, r)| r);
+            let (piece, params) = rest.strip_suffix(") {")?.split_once('(')?;
+            (piece.starts_with(&part) && params.starts_with(&format!("store: {name}Store"))).then(|| piece.to_string())
         };
         let inlined_kt = inline_pieces(&split_kt, kt_call, kt_piece, 1);
         if inlined_kt != whole_kt && std::env::var_os("SPLIT_DUMP").is_some() {
@@ -472,14 +478,21 @@ fn split_screens_are_the_whole_screens_cut_up() {
             std::fs::write("/tmp/split-whole.kt", &whole_kt).unwrap();
         }
         assert!(inlined_kt == whole_kt, "{name}: Compose");
-        let swift_call = |line: &str| {
-            let t = line.trim();
-            (t.starts_with(&part) && t.ends_with("(store: store)")).then(|| t.trim_end_matches("(store: store)").to_string())
-        };
+        let swift_call = |line: &str| called(line, "store: store").map(|(name, _)| name);
         // (A component with children is a View of its own too, but not a piece: it stays.)
         let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").filter(|n| n.starts_with(&part)).map(str::to_string);
-        // Swift's piece starts `var store` and a blank line before its body.
-        let split_swift = split_swift.replace(&format!("    var store: {name}Store\n\n    var body: some View {{\n"), "");
+        // Swift's piece starts with its properties and a blank line before its body.
+        let mut properties = false;
+        let split_swift: String = split_swift
+            .lines()
+            .filter(|line| {
+                properties |= swift_piece(line).is_some();
+                let keep = !properties || swift_piece(line).is_some();
+                properties &= *line != "    var body: some View {";
+                keep
+            })
+            .map(|line| format!("{line}\n"))
+            .collect();
         let inlined = inline_pieces(&split_swift, swift_call, swift_piece, 2);
         if inlined != whole_swift && std::env::var_os("SPLIT_DUMP").is_some() {
             std::fs::write("/tmp/split-inlined.swift", &inlined).unwrap();
@@ -488,12 +501,84 @@ fn split_screens_are_the_whole_screens_cut_up() {
         }
         assert!(inlined == whole_swift, "{name}: SwiftUI");
 
+        // What moved out of a row, on each platform (their lines differ, so their cuts do too).
+        let row_calls = |code: &str, store: &str| code.lines().filter_map(|l| called(l, store)).filter(|(_, rest)| !rest.is_empty()).count();
+        row_pieces.0 += row_calls(&split_kt, "store");
+        row_pieces.1 += row_calls(&swift_with_parts, "store: store");
+
         pieces += split_kt.matches("private fun ").count();
         // What's left of the screen's own composable is small too.
         let screen_fn = split_kt.split(&format!("fun {name}Screen(")).nth(1).unwrap().split("\n}\n").next().unwrap();
         assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
     }
     assert!(pieces > 50, "nijii's screens split into {pieces} pieces");
+    assert!(row_pieces.0 >= 3 && row_pieces.1 >= 3, "nijii's big rows (Emergency, Places, Contacts) split into {row_pieces:?} pieces");
+}
+
+/// A big row's pieces take what they read of its locals, nested rows' too, around a component
+/// with children and its slot, and each has the scope it sits in (`weight` needs a RowScope).
+#[test]
+fn a_rows_pieces_take_its_locals() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { notes: Vec<Note>, tags: Vec<String>, moved: Vec<Note> }
+            struct Note { words: String, done: bool }
+            impl S {
+                fn remove(&mut self, index: u32) {}
+                fn drop_tag(&mut self, index: u32) {}
+                fn shift(&mut self, from: u32, to: u32) {}
+            }
+            component Section(heading) { Card { Text(heading) children } }
+            view {
+                Column {
+                    List(notes) |note, index| {
+                        Row(fill: true) {
+                            Text(note.words, fill: true)
+                            if note.done {
+                                Button("Remove", action: remove(index))
+                            }
+                        }
+                    }
+                    for tag, at in tags {
+                        Section(heading: tag) {
+                            Text(tag)
+                            for other, place in tags {
+                                Text(other, action: drop_tag(at))
+                                Text(other, action: drop_tag(place))
+                            }
+                        }
+                    }
+                    for note, index in moved, reorder: shift {
+                        Text(note.words, fill: true)
+                    }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    twinui_dsl::kotlin::split_at(1);
+    twinui_dsl::swift::split_at(1);
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let (kt, swift) = (twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen));
+    twinui_dsl::kotlin::split_at(40);
+    twinui_dsl::swift::split_at(40);
+    for piece in [
+        "private fun RowScope.SPart1(store: SStore, note: Note) {",
+        "SPart1(store, note)",
+        "private fun RowScope.SPart4(store: SStore, note: Note, index: Int) {",
+        "SPart4(store, note, index)",
+        "private fun ColumnScope.SPart9(store: SStore, at: Int, other: String) {",
+        "SPart9(store, at, other)",
+        "private fun ColumnScope.SPart10(store: SStore, other: String, place: Int) {",
+        "SPart10(store, other, place)",
+    ] {
+        assert!(kt.contains(piece), "{piece} in\n{kt}");
+    }
+    assert!(kt.contains("private fun ColumnScope.SPart"), "{kt}");
+    for piece in ["var note: Note", "var index: Int", "var tag: String", "var other: String", "(store: store, at: at, other: other)"] {
+        assert!(swift.contains(piece), "{piece} in\n{swift}");
+    }
 }
 
 /// A screen with one component that takes children, used twice and inside a row.
