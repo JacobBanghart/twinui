@@ -245,5 +245,7 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
   `twinui::view` (the editor's completion and hover) and tests/coverage.rs are made from it.
 - CI (.github/workflows/ci.yml): tests, goldens, the editor check, the Linux Swift check and every
   example's Gradle build; the macOS job waits for the owner's Mac (M2).
+- docs/versioning.md has a row for the native runtime a capability builds on (`TwinResult`,
+  `TwinRuntime`'s application, activity and `onIntent`), held to what the adapters here use.
 - docs: decisions.md, opinions.md, versioning.md, releasing.md, using-twinui.md, upgrading.md,
   and the spike reports in docs/spikes/.
