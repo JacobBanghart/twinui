@@ -13,6 +13,8 @@ use twinui::t;
 uniffi::setup_scaffolding!();
 
 mod analytics;
+// The components every screen uses (`twinui::components!`): a module, so the editor sees them.
+mod components;
 mod contacts;
 mod destinations;
 mod emergency;

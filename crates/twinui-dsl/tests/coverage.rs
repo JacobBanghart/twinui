@@ -251,3 +251,32 @@ fn the_gallery_uses_looks_defaults_and_every_place_an_expression_goes() {
     }
     assert!(missing.is_empty(), "examples/gallery doesn't use these; add each to examples/gallery:\n  {}", missing.join("\n  "));
 }
+
+/// Components with children: the gallery has one with `children`, a named slot filled and one
+/// left out, a use in a `for` row, and one that's a Modal; and each is a function of its own in
+/// the generated Compose and SwiftUI, so the gallery's build compiles what they're emitted as.
+#[test]
+fn the_gallery_uses_components_with_children() {
+    let gallery = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/gallery");
+    let source = std::fs::read_to_string(gallery.join("src/lib.rs")).unwrap() + &std::fs::read_to_string(gallery.join("src/components.rs")).unwrap();
+    let goldens = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/examples/gallery");
+    let kotlin = std::fs::read_to_string(goldens.join("GalleryScreen.kt")).unwrap();
+    let swift = std::fs::read_to_string(goldens.join("GalleryScreen.swift")).unwrap();
+    let mut missing = Vec::new();
+    for (what, ok) in [
+        ("`children` in a component's body", source.contains(" children }") || source.contains(" children\n")),
+        ("a named slot, optional (`aside?`)", source.contains("aside?)")),
+        ("a named slot filled at a use (`aside { … }`)", source.contains("aside { ")),
+        ("a component with children in a `for` row", kotlin.split("forEachIndexed { index, word ->\n").skip(1).any(|after| after.trim_start().starts_with("GalleryPanel"))),
+        ("a Compose function with a content lambda", kotlin.contains("content: @Composable ColumnScope.() -> Unit,")),
+        ("a Compose function passed an icon", kotlin.contains("symbol: androidx.compose.ui.graphics.vector.ImageVector,")),
+        ("a SwiftUI View generic over two slots", swift.contains("<AsideContent: View, Content: View>: View {")),
+        ("a Modal-rooted component in SwiftUI's overlay", swift[swift.find(".overlay {").unwrap_or(0)..].contains("GallerySheet(")),
+    ] {
+        if !ok {
+            missing.push(what);
+        }
+    }
+    assert!(missing.is_empty(), "examples/gallery doesn't use these: {missing:?}");
+}
+

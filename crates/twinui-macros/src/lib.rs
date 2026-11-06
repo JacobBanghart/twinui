@@ -10,15 +10,13 @@ pub fn screen(input: TokenStream) -> TokenStream {
     twinui_dsl::expand_screen(input.into(), manifest_dir.as_deref()).into()
 }
 
-/// `components! { component Name(param, …) { … } … }` in a crate's `src/components.rs`: pieces of
-/// view every `screen!` in the crate can use. `screen!` and the CLI read the file; here it's only
-/// checked for syntax and expands to nothing.
+/// `components! { component Name(param, …) { … } … }` in a crate's `src/components.rs`, a module
+/// of the crate (`mod components;`): pieces of view every `screen!` in the crate can use.
+/// `screen!` and the CLI read the file; here it's checked (syntax, slots) and expands to nothing
+/// but what the editor needs to see it.
 #[proc_macro]
 pub fn components(input: TokenStream) -> TokenStream {
-    match twinui_dsl::parse_components(input.into()) {
-        Ok(_) => TokenStream::new(),
-        Err(error) => error.to_compile_error().into(),
-    }
+    twinui_dsl::expand_components(input.into()).into()
 }
 
 /// `t!("ns:key", name = value, …)`: words in the app's language, as a String. The key and the

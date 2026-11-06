@@ -1,10 +1,10 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, AsNum, Binding, ButtonStyle, Chosen, Color, Element, NativeArg, Screen, StackAlign, Test, TextSource, TextStyle, ValueType};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Element, NativeArg, ParamKind, Screen, StackAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
 use crate::text::{Code, camel, num, reindent, swift_str};
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 enum Parent {
     Root,
     Column,
@@ -61,6 +61,129 @@ struct Split {
     /// Inside a `for` or a List row, whose names a piece would need passed: nothing moves out.
     in_row: usize,
     views: Vec<String>,
+    /// The components with children written so far (see [`component`]).
+    components: Vec<Component>,
+}
+
+/// A component with children, written as a View of its own.
+#[derive(Clone)]
+struct Component {
+    /// The use's key and its parent: what has to match to use it again.
+    key: String,
+    name: String,
+    /// Each slot's parameter, with the parent its children have there.
+    slots: Vec<(String, Parent)>,
+}
+
+thread_local! {
+    /// While a component's View is written: each slot's parameter, and where it went.
+    static SLOTS: std::cell::RefCell<Vec<(String, Option<Parent>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// A use of a component with children: its View, written once per screen for each key and
+/// parent (`private struct ProfileSection<Content: View>: View`, the children a
+/// `@ViewBuilder` closure), and constructed where the use is.
+fn component(code: &mut Code, used: &Use, parent: Parent) {
+    let key = format!("{}|{parent:?}", used.key);
+    let existing = SPLIT.with(|s| s.borrow().as_ref().and_then(|s| s.components.iter().find(|c| c.key == key).cloned()));
+    let function = match existing {
+        Some(function) => function,
+        None => {
+            let screen = SPLIT.with(|s| s.borrow().as_ref().map(|s| s.screen.clone())).unwrap_or_default();
+            let taken = |name: &str| SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.components.iter().any(|c| c.name == name)));
+            let component = used.component.to_string();
+            let base = if ["Screen", "Store", "Model", "Observer"].contains(&component.as_str()) { format!("{screen}{component}View") } else { format!("{screen}{component}") };
+            let mut name = base.clone();
+            let mut n = 1;
+            while taken(&name) {
+                n += 1;
+                name = format!("{base}{n}");
+            }
+            // The body, inline throughout (a piece moved out would need the parameters).
+            let outer = SLOTS.with(|s| s.replace(used.slots.iter().map(|(slot, _)| (slot_param(slot), None)).collect()));
+            let mut body = code.nested();
+            in_row(|| inline(&mut body, &used.body, parent));
+            let places = SLOTS.with(|s| s.replace(outer));
+            let slots: Vec<(String, Parent)> = places.into_iter().map(|(name, place)| (name, place.unwrap_or(Parent::Column))).collect();
+            // `content` is `Content`; `top` is `TopContent`.
+            let generic = |slot: &str| if slot == "content" { "Content".to_string() } else { format!("{}Content", crate::text::pascal(slot)) };
+            let mut fields: Vec<(String, String)> = vec![("store".into(), format!("{screen}Store"))];
+            for (param, kind) in &used.params {
+                let ty = match kind {
+                    ParamKind::Text | ParamKind::Id => "String",
+                    ParamKind::Action => "() -> Void",
+                    ParamKind::Bool => "Bool",
+                    ParamKind::Icon => "String",
+                };
+                fields.push((camel(&param.to_string()), ty.to_string()));
+            }
+            let mut v = Code::default();
+            v.line(format!("/// The `{component}` component, as {screen}Screen uses it."));
+            let generics: Vec<String> = slots.iter().map(|(slot, _)| format!("{}: View", generic(slot))).collect();
+            v.block(format!("private struct {name}<{}>: View", generics.join(", ")), "", |v| {
+                for (field, ty) in &fields {
+                    v.line(format!("var {field}: {ty}"));
+                }
+                for (slot, _) in &slots {
+                    v.line(format!("var {slot}: {}", generic(slot)));
+                }
+                v.line("");
+                let mut params: Vec<String> = fields
+                    .iter()
+                    .map(|(field, ty)| if ty.contains("->") { format!("{field}: @escaping {ty}") } else { format!("{field}: {ty}") })
+                    .collect();
+                params.extend(slots.iter().map(|(slot, _)| format!("@ViewBuilder {slot}: () -> {}", generic(slot))));
+                v.block(format!("init({})", params.join(", ")), "", |v| {
+                    for (field, _) in &fields {
+                        v.line(format!("self.{field} = {field}"));
+                    }
+                    for (slot, _) in &slots {
+                        v.line(format!("self.{slot} = {slot}()"));
+                    }
+                });
+                v.line("");
+                v.block("var body: some View", "", |v| v.raw(&reindent(&body.finish(), code.depth(), 2)));
+            });
+            let function = Component { key, name, slots };
+            SPLIT.with(|s| {
+                if let Some(s) = s.borrow_mut().as_mut() {
+                    s.views.push(v.finish());
+                    s.components.push(function.clone());
+                }
+            });
+            function
+        }
+    };
+    let mut args: Vec<String> = vec!["store: store".into()];
+    for ((param, _), arg) in used.params.iter().zip(&used.args) {
+        let value = match arg {
+            Arg::Text(source) => words(source),
+            Arg::Action(on) => format!("{{ {} }}", action(on)),
+            Arg::Bool { condition, field } => test(&Test { condition: condition.clone(), field: field.clone(), negated: false }),
+            Arg::Icon { name, .. } => swift_str(name),
+        };
+        args.push(format!("{}: {value}", camel(&param.to_string())));
+    }
+    code.line(format!("{}(", function.name));
+    code.indent(|code| {
+        let last = function.slots.len();
+        for (i, arg) in args.iter().enumerate() {
+            code.line(format!("{arg}{}", if i + 1 < args.len() || last > 0 { "," } else { "" }));
+        }
+        for (i, ((slot, parent), (_, children))) in function.slots.iter().zip(&used.slots).enumerate() {
+            code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| children.iter().for_each(|c| element(code, c, *parent)));
+        }
+    });
+    code.line(")");
+}
+
+/// A value of the state as the view reads it (`store.title`), or, in a component's View, its
+/// parameter (`title`).
+fn state(name: &syn::Ident) -> String {
+    match param_name(name) {
+        Some(param) => camel(&param),
+        None => format!("store.{}", camel(&name.to_string())),
+    }
 }
 
 /// Emits a row's body (`for`, a List row), where nothing moves out.
@@ -243,7 +366,7 @@ pub fn emit(screen: &Screen) -> String {
         code.line(format!("var store: {store} = .shared"));
         code.line("");
         code.block("var body: some View", "", |code| {
-            SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), in_row: 0, views: vec![] }));
+            SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), in_row: 0, views: vec![], components: vec![] }));
             // The root in place (a piece of it may not be); a big modal in the overlay is a view of its own.
             inline(code, &screen.root, Parent::Root);
             // Modals over the whole screen, as Compose's Dialog window (in place they'd sit in
@@ -254,11 +377,7 @@ pub fn emit(screen: &Screen) -> String {
                 code.indent(|code| {
                     code.block(".overlay", "", |code| {
                         IN_OVERLAY.with(|c| c.set(true));
-                        screen.root.visit(&mut |e| {
-                            if matches!(e, Element::Modal { .. }) {
-                                element(code, e, Parent::Root);
-                            }
-                        });
+                        overlay(code, &screen.root);
                         IN_OVERLAY.with(|c| c.set(false));
                     });
                 });
@@ -289,6 +408,40 @@ pub fn emit(screen: &Screen) -> String {
         code.raw(&view);
     }
     fix_else(code.finish())
+}
+
+/// Each of the screen's Modals, in order, for its overlay: a component whose root is one is
+/// drawn there whole (its View); the children it's given are looked into, its body isn't.
+fn overlay(code: &mut Code, root: &Element) {
+    fn walk(code: &mut Code, e: &Element) {
+        match e {
+            Element::Modal { .. } => element(code, e, Parent::Root),
+            Element::Use(used) if matches!(used.body.untagged(), Element::Modal { .. }) => element(code, e, Parent::Root),
+            _ => {}
+        }
+        match e {
+            Element::Column { children, .. }
+            | Element::Row { children, .. }
+            | Element::Stack { children, .. }
+            | Element::Flow { children, .. }
+            | Element::Modal { children, .. }
+            | Element::Scroll { children, .. }
+            | Element::Card { children, .. }
+            | Element::For { children, .. } => children.iter().for_each(|c| walk(code, c)),
+            Element::Tagged { inner, .. } => walk(code, inner),
+            Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| walk(code, c)),
+            Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| walk(code, c)),
+            Element::Use(used) => {
+                // A Modal-rooted component's View has drawn its Modal; one inside isn't allowed.
+                if !matches!(used.body.untagged(), Element::Modal { .. }) {
+                    walk(code, &used.body);
+                }
+                used.slots.iter().flat_map(|(_, children)| children).for_each(|c| walk(code, c));
+            }
+            _ => {}
+        }
+    }
+    walk(code, root);
 }
 
 /// `Code::block` puts `else` on its own line; Swift wants `} else {`.
@@ -360,7 +513,7 @@ fn words(source: &TextSource) -> String {
 
 fn binding(binding: &Binding) -> String {
     let (expr, ty) = match binding {
-        Binding::Field(name, ty) | Binding::Getter(name, ty) => (format!("store.{}", camel(&name.to_string())), *ty),
+        Binding::Field(name, ty) | Binding::Getter(name, ty) => (state(name), *ty),
         Binding::Item(name) => (name.to_string(), ValueType::String),
         Binding::ItemField(item, field, ty) => (format!("{item}.{}", camel(&field.to_string())), *ty),
         // A row expression's values arrive as their own list: read this row's.
@@ -375,7 +528,7 @@ fn binding(binding: &Binding) -> String {
 /// A binding's value as it is (not as text): what a Native view is passed.
 fn value(binding: &Binding) -> String {
     match binding {
-        Binding::Field(name, _) | Binding::Getter(name, _) => format!("store.{}", camel(&name.to_string())),
+        Binding::Field(name, _) | Binding::Getter(name, _) => state(name),
         Binding::Item(name) => name.to_string(),
         Binding::ItemField(item, field, _) => format!("{item}.{}", camel(&field.to_string())),
     }
@@ -383,7 +536,10 @@ fn value(binding: &Binding) -> String {
 
 fn action(action: &ActionRef) -> String {
     match action {
-        ActionRef::Plain(name) => format!("store.model.{}()", camel(&name.to_string())),
+        ActionRef::Plain(name) => match param_name(name) {
+            Some(param) => format!("{}()", camel(&param)),
+            None => format!("store.model.{}()", camel(&name.to_string())),
+        },
         ActionRef::WithIndex(name, arg) => format!("store.model.{}(index: UInt32({arg}))", camel(&name.to_string())),
     }
 }
@@ -402,7 +558,7 @@ fn test(test: &Test) -> String {
     let not = if test.negated { "!" } else { "" };
     match &test.field {
         Some(field) => format!("{not}{}.{}", test.condition, camel(&field.to_string())),
-        None => format!("{not}store.{}", camel(&test.condition.to_string())),
+        None => format!("{not}{}", state(&test.condition)),
     }
 }
 
@@ -440,6 +596,18 @@ fn element(code: &mut Code, element: &Element, parent: Parent) {
 
 fn inline(code: &mut Code, element: &Element, parent: Parent) {
     match element {
+        // A Modal-rooted component is drawn in the screen's overlay, as a Modal is.
+        Element::Use(used) if matches!(used.body.untagged(), Element::Modal { .. }) && !IN_OVERLAY.with(|c| c.get()) => {}
+        Element::Use(used) => component(code, used, parent),
+        Element::Slot(index) => {
+            let slot = SLOTS.with(|s| {
+                let mut s = s.borrow_mut();
+                let (name, place) = &mut s[*index];
+                *place = Some(parent);
+                name.clone()
+            });
+            code.line(slot);
+        }
         Element::If { test: t, then, otherwise } => {
             let value = test(t);
             let (not, condition) = (if t.negated { "!" } else { "" }, &t.condition);
@@ -607,12 +775,12 @@ fn inline(code: &mut Code, element: &Element, parent: Parent) {
         Element::Modal { .. } if !IN_OVERLAY.with(|c| c.get()) => {}
         Element::Modal { shown, on_dismiss, scrim, max_width, padding, dismiss_outside, children } => {
             // Over the screen, dimmed, as RN's transparent Modal.
-            let shown = camel(&shown.to_string());
+            let shown = state(shown);
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
             let dim = scrim.as_ref().map_or("Color.black.opacity(0.5)".to_string(), paint);
             // The dimming takes the taps outside either way: they dismiss, or stop there.
             let dismiss = if *dismiss_outside { dismiss } else { String::new() };
-            code.block(format!("if store.{shown}"), "", |code| {
+            code.block(format!("if {shown}"), "", |code| {
                 code.block("ZStack", "", |code| {
                     code.line(format!("{dim}.ignoresSafeArea().onTapGesture {{ {dismiss} }}"));
                     code.block("VStack(spacing: 0)", "", |code| {

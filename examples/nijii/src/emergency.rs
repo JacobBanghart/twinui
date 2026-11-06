@@ -342,6 +342,19 @@ twinui::screen! {
         }
     }
 
+    // A dialog (nijii's modal): heading and message over what it's given (its buttons); `top`
+    // above the heading.
+    component Dialog(shown, heading, message, top?) {
+        Modal(shown: shown, on_dismiss: dismiss, look: dialog) {
+            Card(look: dialog_card) {
+                top
+                Text(heading, look: dialog_title)
+                Text(message, look: dialog_message)
+                children
+            }
+        }
+    }
+
     // A modal's full-width button.
     component ModalButton(words, tag, fill, tap) {
         Card(action: tap, id: tag, look: dialog_button, background: fill) {
@@ -491,47 +504,34 @@ twinui::screen! {
                 }
                 Spacer(size: xxl)
             }
-            Modal(shown: modal == FOUND, on_dismiss: dismiss, look: dialog) {
-                Card(look: dialog_card) {
+            Dialog(shown: modal == FOUND, heading: t("emergency:modal.found.title"), message: t("emergency:modal.found.message")) {
+                top {
                     Card(look: found) {
                         Icon("checkmark.circle.fill", size: 40, color: success, decorative: true)
                     }
-                    Text(t("emergency:modal.found.title"), look: dialog_title)
-                    Text(t("emergency:modal.found.message"), look: dialog_message)
-                    ModalButton(words: t("common:ok"), tag: "emergency-modal-found-ok", fill: success, tap: dismiss)
                 }
+                ModalButton(words: t("common:ok"), tag: "emergency-modal-found-ok", fill: success, tap: dismiss)
             }
-            Modal(shown: modal == LEAVE, on_dismiss: dismiss, look: dialog) {
-                Card(look: dialog_card) {
-                    Text(t("emergency:modal.leave.title"), look: dialog_title)
-                    Text(t("emergency:modal.leave.message"), look: dialog_message)
-                    Row(spacing: md) {
-                        Card(action: dismiss, id: "emergency-modal-leave-stay", look: dialog_button, background: clear, border: border) {
-                            Text(t("emergency:modal.leave.stay"), style: body_bold, color: text)
-                        }
-                        Card(action: leave, id: "emergency-modal-leave-leave", look: dialog_button, background: primary) {
-                            Text(t("emergency:modal.leave.leave"), style: body_bold, color: on_primary)
-                        }
+            Dialog(shown: modal == LEAVE, heading: t("emergency:modal.leave.title"), message: t("emergency:modal.leave.message")) {
+                Row(spacing: md) {
+                    Card(action: dismiss, id: "emergency-modal-leave-stay", look: dialog_button, background: clear, border: border) {
+                        Text(t("emergency:modal.leave.stay"), style: body_bold, color: text)
                     }
-                    Card(action: end, id: "emergency-modal-leave-end", look: tap, padding_y: md) {
-                        Text(t("emergency:modal.leave.end"), style: body_bold, color: error)
+                    Card(action: leave, id: "emergency-modal-leave-leave", look: dialog_button, background: primary) {
+                        Text(t("emergency:modal.leave.leave"), style: body_bold, color: on_primary)
                     }
                 }
-            }
-            Modal(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, on_dismiss: dismiss, look: dialog) {
-                Card(look: dialog_card) {
-                    Text(self.catch_up_text("title"), look: dialog_title)
-                    Text(self.catch_up_text("body"), look: dialog_message)
-                    ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok",
-                                fill: if modal == CATCH_UP_EXPIRED { error } else { primary }, tap: dismiss)
+                Card(action: end, id: "emergency-modal-leave-end", look: tap, padding_y: md) {
+                    Text(t("emergency:modal.leave.end"), style: body_bold, color: error)
                 }
             }
-            Modal(shown: modal == NO_CONTACTS || modal == SMS_ERROR, on_dismiss: dismiss, look: dialog) {
-                Card(look: dialog_card) {
-                    Text(info_title, look: dialog_title)
-                    Text(info_message, look: dialog_message)
-                    ModalButton(words: t("common:ok"), tag: "emergency-modal-info-ok", fill: primary, tap: dismiss)
-                }
+            Dialog(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, heading: self.catch_up_text("title"),
+                   message: self.catch_up_text("body")) {
+                ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok",
+                            fill: if modal == CATCH_UP_EXPIRED { error } else { primary }, tap: dismiss)
+            }
+            Dialog(shown: modal == NO_CONTACTS || modal == SMS_ERROR, heading: info_title, message: info_message) {
+                ModalButton(words: t("common:ok"), tag: "emergency-modal-info-ok", fill: primary, tap: dismiss)
             }
         }
     }

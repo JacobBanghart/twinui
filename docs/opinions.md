@@ -8,7 +8,15 @@ it here first.
   The old `align: center` on a Row is an error that names `justify: center`; it will not become a
   no-op. (D5)
 - **Code lives where the editor can see it.** A screen's components go in a real module
-  (`mod components;`), not a loose file the macro reads. (D6)
+  (`mod components;`), not a loose file the macro reads; a loose `src/components.rs` is an error
+  that names the line to add. (D6)
+- **Chrome is written once.** What repeats around content (a section card, a dialog) is a
+  component that takes children, not a copy: its body says `children` where they go, and a
+  parameter written alone is a named slot. A use means what it shows, so children given to a
+  component with no slot, a slot left empty that isn't marked optional (`children?`), an
+  unknown slot, one filled twice, or one placed twice in the body are errors, never dropped or
+  duplicated. A component with children is generated as a function, as a hand-written
+  Compose or SwiftUI app would write it. (D9j)
 - **Views name roles, not raw colors.** theme.toml's `[palette]` holds the brand's raw values;
   its `[colors]` roles say what each is for (`surface`, `text_secondary`, `timer`), and a view
   names only roles or looks. A palette name in a view is an error that names the roles of that

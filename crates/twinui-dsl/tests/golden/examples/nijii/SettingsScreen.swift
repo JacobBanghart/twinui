@@ -142,7 +142,7 @@ struct SettingsScreen: View {
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            SettingsPart5(store: store)
+            SettingsPart6(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -153,8 +153,53 @@ struct SettingsScreen: View {
     }
 }
 
+/// The `SettingsCard` component, as SettingsScreen uses it.
+private struct SettingsSettingsCard<Content: View>: View {
+    var store: SettingsStore
+    var symbol: String
+    var heading: String
+    var words: String
+    var content: Content
+
+    init(store: SettingsStore, symbol: String, heading: String, words: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.symbol = symbol
+        self.heading = heading
+        self.words = words
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 20))
+                        .foregroundStyle(Tokens.text)
+                        .accessibilityHidden(true)
+                    Text(heading)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.subtitle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Color.clear.frame(height: 8)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(words)
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.body)
+            Color.clear.frame(height: 16)
+            content
+        }
+            .padding(17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+    }
+}
+
 /// SettingsScreen's piece with `settings-theme-system`.
-private struct SettingsPart1: View {
+private struct SettingsPart2: View {
     var store: SettingsStore
 
     var body: some View {
@@ -217,19 +262,31 @@ private struct SettingsPart1: View {
     }
 }
 
-/// SettingsScreen's piece with `settings-delete-account`.
-private struct SettingsPart2: View {
+/// The `SettingsCard` component, as SettingsScreen uses it.
+private struct SettingsSettingsCard2<Content: View>: View {
     var store: SettingsStore
+    var symbol: String
+    var heading: String
+    var words: String
+    var content: Content
+
+    init(store: SettingsStore, symbol: String, heading: String, words: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.symbol = symbol
+        self.heading = heading
+        self.words = words
+        self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    Image(systemName: "trash.fill")
+                    Image(systemName: symbol)
                         .font(.system(size: 20))
                         .foregroundStyle(Tokens.error)
                         .accessibilityHidden(true)
-                    Text(translated("settings:sections.deleteAccount.title"))
+                    Text(heading)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.subtitle)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -237,31 +294,11 @@ private struct SettingsPart2: View {
                 Color.clear.frame(height: 8)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(translated("settings:sections.deleteAccount.description"))
+            Text(words)
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
             Color.clear.frame(height: 16)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: "trash.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .accessibilityHidden(true)
-                    Text(store.deleteWords)
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                }
-                    .frame(maxWidth: .infinity)
-            }
-                .padding(.horizontal, 20).padding(.vertical, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                .opacity(store.deleting ? 0.5 : 1)
-                .contentShape(RoundedRectangle(cornerRadius: 8))
-                .onTapGesture { store.model.deleteAccount() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("settings-delete-account")
+            content
         }
             .padding(17)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -271,87 +308,71 @@ private struct SettingsPart2: View {
 }
 
 /// SettingsScreen's piece with `settings-language-en`.
-private struct SettingsPart3: View {
+private struct SettingsPart4: View {
     var store: SettingsStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: "wrench.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Tokens.text)
-                        .accessibilityHidden(true)
-                    Text(translated("settings:sections.devTools.title"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.subtitle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        SettingsSettingsCard(
+            store: store,
+            symbol: "wrench.fill",
+            heading: translated("settings:sections.devTools.title"),
+            words: translated("settings:sections.devTools.description"),
+            content: {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "globe")
+                            .font(.system(size: 20))
+                            .foregroundStyle(Tokens.text)
+                            .accessibilityHidden(true)
+                        Text(translated("settings:languageSection.title"))
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.subtitle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Color.clear.frame(height: 8)
                 }
-                Color.clear.frame(height: 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(translated("settings:languageSection.description"))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.body)
+                Color.clear.frame(height: 16)
+                HStack(spacing: 12) {
+                    VStack(alignment: .center, spacing: 0) {
+                        Text("English")
+                            .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
+                            .twinFont(Tokens.option, weight: (store.languageIsEn ? Font.Weight.semibold : Font.Weight.regular))
+                    }
+                        .padding(.horizontal, 0).padding(.vertical, 16)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEn ? Tokens.primaryLight : Tokens.clear)))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEn ? Tokens.tint : Tokens.border), lineWidth: 2))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        .onTapGesture { store.model.chooseEnglish() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("settings-language-en")
+                    VStack(alignment: .center, spacing: 0) {
+                        Text("Español")
+                            .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
+                            .twinFont(Tokens.option, weight: (store.languageIsEs ? Font.Weight.semibold : Font.Weight.regular))
+                    }
+                        .padding(.horizontal, 0).padding(.vertical, 16)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEs ? Tokens.primaryLight : Tokens.clear)))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEs ? Tokens.tint : Tokens.border), lineWidth: 2))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        .onTapGesture { store.model.chooseSpanish() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("settings-language-es")
+                }
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(translated("settings:sections.devTools.description"))
-                .foregroundStyle(Tokens.textSecondary)
-                .twinFont(Tokens.body)
-            Color.clear.frame(height: 16)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: "globe")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Tokens.text)
-                        .accessibilityHidden(true)
-                    Text(translated("settings:languageSection.title"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.subtitle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Color.clear.frame(height: 8)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(translated("settings:languageSection.description"))
-                .foregroundStyle(Tokens.textSecondary)
-                .twinFont(Tokens.body)
-            Color.clear.frame(height: 16)
-            HStack(spacing: 12) {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("English")
-                        .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
-                        .twinFont(Tokens.option, weight: (store.languageIsEn ? Font.Weight.semibold : Font.Weight.regular))
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEn ? Tokens.primaryLight : Tokens.clear)))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEn ? Tokens.tint : Tokens.border), lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseEnglish() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-language-en")
-                VStack(alignment: .center, spacing: 0) {
-                    Text("Español")
-                        .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
-                        .twinFont(Tokens.option, weight: (store.languageIsEs ? Font.Weight.semibold : Font.Weight.regular))
-                }
-                    .padding(.horizontal, 0).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEs ? Tokens.primaryLight : Tokens.clear)))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((store.languageIsEs ? Tokens.tint : Tokens.border), lineWidth: 2))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.chooseSpanish() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("settings-language-es")
-            }
-        }
-            .padding(17)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+        )
     }
 }
 
 /// SettingsScreen's piece with `settings-version`.
-private struct SettingsPart4: View {
+private struct SettingsPart5: View {
     var store: SettingsStore
 
     var body: some View {
@@ -464,45 +485,57 @@ private struct SettingsPart4: View {
 }
 
 /// SettingsScreen's piece with `settings-theme-system`.
-private struct SettingsPart5: View {
+private struct SettingsPart6: View {
     var store: SettingsStore
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "paintbrush.fill")
-                                .font(.system(size: 20))
-                                .foregroundStyle(Tokens.text)
-                                .accessibilityHidden(true)
-                            Text(translated("settings:sections.appearance.title"))
-                                .foregroundStyle(Tokens.text)
-                                .twinFont(Tokens.subtitle)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        Color.clear.frame(height: 8)
+                SettingsSettingsCard(
+                    store: store,
+                    symbol: "paintbrush.fill",
+                    heading: translated("settings:sections.appearance.title"),
+                    words: translated("settings:sections.appearance.description"),
+                    content: {
+                        SettingsPart2(store: store)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(translated("settings:sections.appearance.description"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.body)
-                    Color.clear.frame(height: 16)
-                    SettingsPart1(store: store)
-                }
-                    .padding(17)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                )
                 Color.clear.frame(height: 28)
-                SettingsPart2(store: store)
+                SettingsSettingsCard2(
+                    store: store,
+                    symbol: "trash.fill",
+                    heading: translated("settings:sections.deleteAccount.title"),
+                    words: translated("settings:sections.deleteAccount.description"),
+                    content: {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "trash.fill")
+                                    .font(.system(size: 18))
+                                    .foregroundStyle(Tokens.onPrimary)
+                                    .accessibilityHidden(true)
+                                Text(store.deleteWords)
+                                    .foregroundStyle(Tokens.onPrimary)
+                                    .twinFont(Tokens.bodyBold)
+                            }
+                                .frame(maxWidth: .infinity)
+                        }
+                            .padding(.horizontal, 20).padding(.vertical, 14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
+                            .opacity(store.deleting ? 0.5 : 1)
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
+                            .onTapGesture { store.model.deleteAccount() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("settings-delete-account")
+                    }
+                )
                 if store.devMode {
                     Color.clear.frame(height: 28)
-                    SettingsPart3(store: store)
+                    SettingsPart4(store: store)
                 }
                 Color.clear.frame(height: 28)
-                SettingsPart4(store: store)
+                SettingsPart5(store: store)
                 Color.clear.frame(height: 12)
             }
                 .padding(24)
