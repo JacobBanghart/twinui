@@ -157,7 +157,9 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   lets through. Tapping the ongoing notification reaches `on_opened` with id 0. 9b89d0f
 - **Lists cross as splices:** only the rows that changed reach Compose and SwiftUI, so a big
   list's update costs its change, not its length (docs/spikes/lists.md). 1725111, 8913ee0
-- **Big views are split** into composables and Views of their own (over 40 lines; a list's rows stay inline), under the JVM's method-size and ART's compile limits (C4). 1f0d852
+- **Big views are split** into composables and Views of their own (over 40 lines, a list's rows
+  too: a row's piece takes the row's item and index), under the JVM's method-size and ART's compile
+  limits (C4). 1f0d852
 
 ### Generated code
 

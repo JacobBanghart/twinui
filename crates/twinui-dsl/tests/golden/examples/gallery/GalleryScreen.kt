@@ -1468,7 +1468,11 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             color = Tokens.muted,
         )
         if (store.hasTiles) {
-            GalleryPart6(store)
+            TwinReorderable(store.tiles, onMove = { from, to -> store.model.moved(from.toUInt(), to.toUInt()) }) { index, tile ->
+                Column(Modifier.fillMaxWidth()) {
+                    GalleryPart6(store, tile, index)
+                }
+            }
         }
         store.words.forEach { word ->
             Text(
@@ -1998,71 +2002,67 @@ private fun ColumnScope.GalleryPanel3(
 /** GalleryScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.GalleryPart6(store: GalleryStore) {
-    TwinReorderable(store.tiles, onMove = { from, to -> store.model.moved(from.toUInt(), to.toUInt()) }) { index, tile ->
-        Column(Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().testTag(tile.title),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = tile.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = (tile.note ?: ""),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = tile.exprTileScore,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = tile.exprTileWeight,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                if (tile.done) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = "Done",
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                TextButton(
-                    onClick = { store.model.remove(index.toUInt()) },
-                ) {
-                    Text("✕", modifier = Modifier.clearAndSetSemantics { contentDescription = "Remove" })
-                }
-                GalleryRowMark(
-                    text = tile.title,
-                    tap = { store.model.remove(index.toUInt()) },
-                    modifier = Modifier.weight(1f),
-                )
-                if (tile.exprTileScoreGt5AndIndexGt0) {
-                    Text(
-                        text = "High",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Text(
-                    text = tile.exprFormatIndexPlus1TileTitle,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.testTag(tile.exprFormatGalleryTileIndex),
-                )
-                Text(
-                    text = tile.tGalleryRow,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = "Done?",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = (if (tile.done) Tokens.accent else (if (tile.exprTileScoreGt5) Tokens.muted else Tokens.accent)),
-                )
-            }
+private fun ColumnScope.GalleryPart6(store: GalleryStore, tile: GalleryTilesRow, index: Int) {
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag(tile.title),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = tile.title,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = (tile.note ?: ""),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = tile.exprTileScore,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = tile.exprTileWeight,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        if (tile.done) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = "Done",
+                modifier = Modifier.size(20.dp),
+            )
         }
+        TextButton(
+            onClick = { store.model.remove(index.toUInt()) },
+        ) {
+            Text("✕", modifier = Modifier.clearAndSetSemantics { contentDescription = "Remove" })
+        }
+        GalleryRowMark(
+            text = tile.title,
+            tap = { store.model.remove(index.toUInt()) },
+            modifier = Modifier.weight(1f),
+        )
+        if (tile.exprTileScoreGt5AndIndexGt0) {
+            Text(
+                text = "High",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Text(
+            text = tile.exprFormatIndexPlus1TileTitle,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.testTag(tile.exprFormatGalleryTileIndex),
+        )
+        Text(
+            text = tile.tGalleryRow,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "Done?",
+            style = MaterialTheme.typography.bodyLarge,
+            color = (if (tile.done) Tokens.accent else (if (tile.exprTileScoreGt5) Tokens.muted else Tokens.accent)),
+        )
     }
 }
 

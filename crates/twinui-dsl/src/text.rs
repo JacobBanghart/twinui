@@ -49,6 +49,29 @@ pub fn local(name: &syn::Ident) -> String {
     if LOCALS.contains(&name.as_str()) || is_keyword(&name) { format!("{name}_") } else { name }
 }
 
+/// What of a row's locals in scope (outermost first, as name and type) a piece of generated code
+/// reads: what it has to be passed. An inner row's name hides an outer one. Read from the code, so
+/// nothing a piece reads is missed; a word that only looks like a local (in a literal, a named
+/// argument) is an argument too many, which is harmless.
+pub fn row_locals(rows: &[(String, String)], code: &str) -> Vec<(String, String)> {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let reads = |name: &str| {
+        code.match_indices(name).any(|(at, _)| {
+            let before = code[..at].chars().next_back().is_some_and(|c| word(c) || c == '.');
+            let after = code[at + name.len()..].chars().next().is_some_and(word);
+            !before && !after
+        })
+    };
+    let mut read: Vec<(String, String)> = Vec::new();
+    for (name, ty) in rows.iter().rev() {
+        if !read.iter().any(|(taken, _)| taken == name) && reads(name) {
+            read.push((name.clone(), ty.clone()));
+        }
+    }
+    read.reverse();
+    read
+}
+
 /// Words of a generated comment: nothing in them can end it, or open another (Kotlin's nest).
 pub fn comment(text: &str) -> String {
     text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>().replace("/*", "/ *").replace("*/", "* /")
@@ -193,6 +216,15 @@ mod tests {
         assert_eq!(camel("r#type"), "type");
         assert_eq!(pascal("FAQModel"), "FaqModel");
         assert_eq!(pascal("K02ARow"), "K02aRow");
+    }
+
+    #[test]
+    fn a_piece_takes_the_row_locals_it_reads() {
+        let rows: Vec<(String, String)> = [("note", "Note"), ("index", "Int"), ("row", "Row"), ("index", "Int32")].map(|(n, t)| (n.into(), t.into())).to_vec();
+        let names = |code: &str| row_locals(&rows, code).into_iter().map(|(n, t)| format!("{n}: {t}")).collect::<Vec<_>>();
+        assert_eq!(names("Text(note.text)"), ["note: Note"]);
+        assert_eq!(names("store.note; notes; rowIndex; index_"), Vec::<String>::new());
+        assert_eq!(names("remove(index.toUInt()); row.a; note.b"), ["note: Note", "row: Row", "index: Int32"], "the inner `index`");
     }
 
     #[test]

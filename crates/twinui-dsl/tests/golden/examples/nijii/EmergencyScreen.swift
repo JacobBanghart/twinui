@@ -201,7 +201,7 @@ struct EmergencyScreen: View {
             }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(12)
-            EmergencyPart3(store: store)
+            EmergencyPart4(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -235,7 +235,7 @@ struct EmergencyScreen: View {
                             .accessibilityIdentifier("emergency-modal-found-ok")
                     }
                 )
-                EmergencyPart6(store: store)
+                EmergencyPart7(store: store)
                 EmergencyDialog2(
                     store: store,
                     shown: store.exprModalEqCatchUpWarningOrModalEq,
@@ -353,103 +353,113 @@ private struct EmergencyPart1: View {
 /// EmergencyScreen's piece.
 private struct EmergencyPart2: View {
     var store: EmergencyStore
+    var step: EmergencyStepsRow
 
     var body: some View {
-        ForEach(Array(store.steps.enumerated()), id: \.offset) { index, step in
-            if step.checked {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 14))
+        VStack(alignment: .leading, spacing: 4) {
+            if step.urgent {
+                HStack(spacing: 8) {
+                    Text(step.title)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.bodyBold)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(translated("emergency:checklist.priority"))
                         .foregroundStyle(Tokens.onPrimary)
-                        .accessibilityHidden(true)
-                        .frame(width: 32, height: 32)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.accent))
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(step.title)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .strikethrough()
-                            .twinFont(Tokens.bodyBold)
-                        Text(step.description)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .twinFont(Tokens.stepText)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .twinFont(Tokens.small, weight: .bold, tracking: 0.5)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.error))
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
-                    .padding(13)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.stepDone))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.palettePurple300, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .opacity(0.75)
-                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.toggle(index: UInt32(index)) }
-                    .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
             } else {
-                HStack(alignment: .top, spacing: 12) {
-                    Text(step.number)
-                        .foregroundStyle((step.urgent ? Tokens.error : Tokens.stepNumber))
-                        .twinFont(Tokens.caption, weight: .bold)
-                        .frame(width: 32, height: 32)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill((step.urgent ? Tokens.urgentWash : Tokens.stepNumberBg)))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((step.urgent ? Tokens.error : Tokens.stepNumberBg), lineWidth: (step.urgent ? 1.5 : 1)))
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    VStack(alignment: .leading, spacing: 4) {
-                        if step.urgent {
-                            HStack(spacing: 8) {
-                                Text(step.title)
-                                    .foregroundStyle(Tokens.text)
-                                    .twinFont(Tokens.bodyBold)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Text(translated("emergency:checklist.priority"))
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .twinFont(Tokens.small, weight: .bold, tracking: 0.5)
-                                    .padding(.horizontal, 8).padding(.vertical, 2)
-                                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.error))
-                                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                            }
-                        } else {
-                            Text(step.title)
-                                .foregroundStyle(Tokens.text)
-                                .twinFont(Tokens.bodyBold)
-                        }
-                        Text(step.description)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .twinFont(Tokens.stepText)
-                        if !step.exprStepHintIsEmpty {
-                            Text(step.hint)
-                                .foregroundStyle(Tokens.accent)
-                                .italic()
-                                .twinFont(Tokens.caption)
-                        }
-                        if step.exprStepIdEqFamiliarPlacesAndNotPlaces {
-                            Rectangle().fill(Tokens.border).frame(height: 1)
-                                .padding(.top, 8)
-                            Text(translated("emergency:checklist.savedPlaces"))
-                                .foregroundStyle(Tokens.textSecondary)
-                                .twinFont(Tokens.small, weight: .semibold, tracking: 0.4)
-                                .textCase(.uppercase)
-                            Text(step.places)
-                                .foregroundStyle(Tokens.accent)
-                                .twinFont(Tokens.caption)
-                                .lineLimit(2)
-                        }
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                    .padding((step.urgent ? 14 : 13))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((step.urgent ? Tokens.error : Tokens.border), lineWidth: (step.urgent ? 2 : 1)))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.toggle(index: UInt32(index)) }
-                    .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
+                Text(step.title)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.bodyBold)
             }
+            Text(step.description)
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.stepText)
+            if !step.exprStepHintIsEmpty {
+                Text(step.hint)
+                    .foregroundStyle(Tokens.accent)
+                    .italic()
+                    .twinFont(Tokens.caption)
+            }
+            if step.exprStepIdEqFamiliarPlacesAndNotPlaces {
+                Rectangle().fill(Tokens.border).frame(height: 1)
+                    .padding(.top, 8)
+                Text(translated("emergency:checklist.savedPlaces"))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.small, weight: .semibold, tracking: 0.4)
+                    .textCase(.uppercase)
+                Text(step.places)
+                    .foregroundStyle(Tokens.accent)
+                    .twinFont(Tokens.caption)
+                    .lineLimit(2)
+            }
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// EmergencyScreen's piece.
+private struct EmergencyPart3: View {
+    var store: EmergencyStore
+    var step: EmergencyStepsRow
+    var index: Int
+
+    var body: some View {
+        if step.checked {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .accessibilityHidden(true)
+                    .frame(width: 32, height: 32)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.accent))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(step.title)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .strikethrough()
+                        .twinFont(Tokens.bodyBold)
+                    Text(step.description)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .twinFont(Tokens.stepText)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+                .padding(13)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.stepDone))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.palettePurple300, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .opacity(0.75)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.toggle(index: UInt32(index)) }
+                .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                Text(step.number)
+                    .foregroundStyle((step.urgent ? Tokens.error : Tokens.stepNumber))
+                    .twinFont(Tokens.caption, weight: .bold)
+                    .frame(width: 32, height: 32)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill((step.urgent ? Tokens.urgentWash : Tokens.stepNumberBg)))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((step.urgent ? Tokens.error : Tokens.stepNumberBg), lineWidth: (step.urgent ? 1.5 : 1)))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                EmergencyPart2(store: store, step: step)
+            }
+                .padding((step.urgent ? 14 : 13))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((step.urgent ? Tokens.error : Tokens.border), lineWidth: (step.urgent ? 2 : 1)))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.toggle(index: UInt32(index)) }
+                .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
         }
     }
 }
 
 /// EmergencyScreen's piece with `emergency-timer-label`.
-private struct EmergencyPart3: View {
+private struct EmergencyPart4: View {
     var store: EmergencyStore
 
     var body: some View {
@@ -547,7 +557,9 @@ private struct EmergencyPart3: View {
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.bodyBold)
                     }
-                    EmergencyPart2(store: store)
+                    ForEach(Array(store.steps.enumerated()), id: \.offset) { index, step in
+                        EmergencyPart3(store: store, step: step, index: index)
+                    }
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translated("emergency:tips.title"))
@@ -667,7 +679,7 @@ private struct EmergencyDialog2<Content: View>: View {
 }
 
 /// EmergencyScreen's piece with `emergency-modal-leave-stay`.
-private struct EmergencyPart6: View {
+private struct EmergencyPart7: View {
     var store: EmergencyStore
 
     var body: some View {
