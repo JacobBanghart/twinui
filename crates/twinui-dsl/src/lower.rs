@@ -2,7 +2,9 @@
 //! checker says what was written; kotlin.rs and swift.rs print what's here, so they can't come
 //! to different answers.
 
-use crate::check::Modifiers;
+use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, FieldLook, Modifiers, NativeArg, Num, ParamKind, Screen, Shape, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
+use crate::text::comment;
+use syn::Ident;
 
 /// What an element sits in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -56,5 +58,353 @@ pub fn spacer_fill(parent: Parent) -> Fill {
     match parent {
         Parent::Column | Parent::Row => Fill::Share,
         Parent::Root | Parent::Box | Parent::Flow => Fill::Natural,
+    }
+}
+
+/// Which way a rule or a fixed gap runs through what it sits in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Axis {
+    /// Across a Row or a Flow: it has a width.
+    Horizontal,
+    /// Down anything else: it has a height.
+    Vertical,
+}
+
+impl Parent {
+    fn axis(self) -> Axis {
+        match self {
+            Parent::Row | Parent::Flow => Axis::Horizontal,
+            Parent::Root | Parent::Column | Parent::Box => Axis::Vertical,
+        }
+    }
+}
+
+/// A screen, as the emitters print it. Both print this: nothing they write comes from anywhere
+/// else but the store's fields, which [`Lowered::screen`] has.
+pub struct Lowered<'a> {
+    pub screen: &'a Screen,
+    pub root: Node,
+    /// The Modals, in order, for a platform that draws them over the screen's root rather than
+    /// where they're written (SwiftUI: in place they'd share the layout's height).
+    pub overlay: Vec<Overlay>,
+    /// The components with children, one for each use's key and parent.
+    pub functions: Vec<Function>,
+    /// Whether the screen ends at the bottom with a scroll, which then clears the navigation bar
+    /// itself: the root, or the root column's last element, is one.
+    pub bottom_scroll: bool,
+}
+
+/// An element, where it sits.
+pub struct Node {
+    pub parent: Parent,
+    /// What it takes of the space `parent` gives it.
+    pub fill: Fill,
+    pub style: Modifiers,
+    /// What it's called if it's moved into a function of its own: the first test ID in it, to
+    /// find it by.
+    pub what: String,
+    pub kind: Kind,
+}
+
+/// One branch of an `if`, which is a piece as an element is.
+pub struct Branch {
+    pub what: String,
+    pub nodes: Vec<Node>,
+}
+
+/// What an element is. As [`Element`], with each thing the emitters would otherwise decide
+/// decided, and every child a [`Node`] that knows where it sits.
+pub enum Kind {
+    Column { gap: Num, center: bool, children: Vec<Node> },
+    /// `rule`: a Divider runs down it, stretching to the row's height.
+    Row { gap: Num, center: bool, top: bool, rule: bool, children: Vec<Node> },
+    Box { align: BoxAlign, children: Vec<Node> },
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, children: Vec<Node> },
+    Progress { value: Ident, color: Option<Color>, track: Option<Color> },
+    Flow { gap: Num, children: Vec<Node> },
+    Text { source: TextSource, style: TextStyle, options: TextOptions },
+    If { test: Test, then: Branch, otherwise: Branch },
+    /// `item`, `index`: the row's locals (`_`: no index).
+    For { field: Ident, item: String, index: String, reorder: Option<Ident>, children: Vec<Node> },
+    Icon { symbol: Chosen<Symbol>, bound: Option<Binding>, size: Num, color: Option<Color>, label: Option<TextSource> },
+    TextField { field: Ident, placeholder: TextSource, on_submit: Option<ActionRef>, look: Option<FieldLook> },
+    Button { title: TextSource, action: ActionRef, style: ButtonStyle, label: Option<TextSource> },
+    Toggle { title: TextSource, field: Ident },
+    Scroll { gap: Num, center: bool, scrolled: Option<Ident>, children: Vec<Node> },
+    /// `item`, `index`: the row's locals (`_`: no index; a row that's tapped has one).
+    List { field: Ident, item: String, index: String, header: Vec<Node>, header_gap: Num, on_select: Option<Ident>, key: Option<Ident>, children: Vec<Node> },
+    Canvas { index: usize, label: String, value: Option<Binding> },
+    Native { name: String, args: Vec<(Ident, NativeArg)> },
+    Spacer,
+    Gap { size: Num, axis: Axis },
+    Divider { color: Option<Color>, thickness: Num, axis: Axis },
+    Image { asset: Asset, label: Option<TextSource>, size: Num, shape: Shape },
+    Photo { source: Binding, label: Option<TextSource>, size: Num, shape: Shape },
+    /// A call to [`Lowered::functions`]' `function`: `args` beside its `params`, each of `slots`
+    /// beside its slots. `modal`: its root is a Modal, so it's drawn as one is.
+    Use { function: usize, args: Vec<Arg>, slots: Vec<Vec<Node>>, modal: bool },
+    /// In a function's body: its slot of this name.
+    Slot(String),
+}
+
+/// A component with children as a function of its own, for one key and parent.
+pub struct Function {
+    /// The component's name.
+    pub component: String,
+    pub parent: Parent,
+    pub params: Vec<(Ident, ParamKind)>,
+    /// Each slot's parameter, with the parent its children have there.
+    pub slots: Vec<(String, Parent)>,
+    pub body: Node,
+}
+
+/// A place in a screen's overlay.
+pub enum Overlay {
+    /// A Modal, or a use of a component that's one, at the root.
+    Drawn(Node),
+    /// What's in a Modal: while it shows.
+    Shown { shown: Ident, inner: Vec<Overlay> },
+    /// What's in an `if`: where it's written, what it's in decides whether it shows.
+    If { test: Test, then: Vec<Overlay>, otherwise: Vec<Overlay> },
+}
+
+/// A screen's view, with its decisions made.
+pub fn lower(screen: &Screen) -> Lowered<'_> {
+    let mut lowering = Lowering::default();
+    let root = lowering.node(&screen.root, Parent::Root);
+    let mut overlay = Vec::new();
+    lowering.overlay(&screen.root, &mut overlay);
+    Lowered { screen, root, overlay, functions: lowering.functions, bottom_scroll: bottom_scroll(&screen.root) }
+}
+
+/// Every `Native("Name", …)` in a screen, in its components' bodies and children too.
+pub fn natives(screen: &Screen) -> Vec<(String, Vec<(Ident, NativeArg)>)> {
+    let mut found = Vec::new();
+    screen.root.visit(&mut |e| {
+        if let Element::Native { name, args } = e {
+            found.push((name.clone(), args.clone()));
+        }
+    });
+    found
+}
+
+/// The name a component's function goes by: the screen's and the component's, numbered past
+/// what's `taken`, and out of the way of the names a screen's own code has.
+pub fn function_name(screen: &str, component: &str, taken: &dyn Fn(&str) -> bool) -> String {
+    let base = if ["Screen", "Store", "Model", "Observer"].contains(&component) { format!("{screen}{component}View") } else { format!("{screen}{component}") };
+    let mut name = base.clone();
+    let mut n = 1;
+    while taken(&name) {
+        n += 1;
+        name = format!("{base}{n}");
+    }
+    name
+}
+
+/// Whether an element ends at the bottom with a scroll (or list): itself, or every branch of an
+/// `if` (a screen that swaps a form for a list).
+fn ends_in_scroll(element: &Element) -> bool {
+    match element.untagged() {
+        Element::Scroll { .. } | Element::List { .. } => true,
+        Element::If { then, otherwise, .. } => then.last().is_some_and(ends_in_scroll) && otherwise.last().is_some_and(ends_in_scroll),
+        _ => false,
+    }
+}
+
+/// A scroll at the bottom of the screen (the root, or the root column's last element) clears the
+/// navigation bar itself; anything else (a footer under the scroll) leaves it to the screen.
+fn bottom_scroll(root: &Element) -> bool {
+    match root.untagged() {
+        // A modal overlays the screen; it isn't at the bottom of it.
+        Element::Column { children, .. } => children.iter().rfind(|c| !matches!(c.untagged(), Element::Modal { .. })).is_some_and(ends_in_scroll),
+        root => ends_in_scroll(root),
+    }
+}
+
+/// What a piece is called in its function's comment: the first test ID in it, to find it by.
+fn landmark(elements: &[Element]) -> String {
+    let mut id = None;
+    for element in elements {
+        element.visit(&mut |e| {
+            if let (None, Element::Styled { style, .. }) = (&id, e) {
+                if let Some(TextSource::Literal(tag)) = &style.id {
+                    id = Some(tag.clone());
+                }
+            }
+        });
+    }
+    id.map_or("piece".into(), |id: String| format!("piece with `{}`", comment(&id)))
+}
+
+/// Whether a Modal is in this element, as [`Lowering::overlay`] draws one: looked for in a use's
+/// children, not its body, unless that's what it is.
+fn has_modal(e: &Element) -> bool {
+    match e {
+        Element::Modal { .. } => true,
+        Element::Column { children, .. } | Element::Row { children, .. } | Element::Box { children, .. } | Element::Flow { children, .. } | Element::Scroll { children, .. } => children.iter().any(has_modal),
+        Element::Styled { inner, .. } => has_modal(inner),
+        Element::If { then, otherwise, .. } => then.iter().chain(otherwise).any(has_modal),
+        Element::List { header, .. } => header.iter().any(has_modal),
+        Element::Use(used) => matches!(used.body.untagged(), Element::Modal { .. }) || used.slots.iter().flat_map(|(_, children)| children).any(has_modal),
+        // The checker keeps a Modal out of rows, so it never needs a row's names here.
+        Element::For { .. } | Element::Slot(_) | Element::Progress { .. } | Element::Text { .. } | Element::Icon { .. } | Element::TextField { .. } | Element::Button { .. } | Element::Toggle { .. } | Element::Canvas { .. } | Element::Native { .. } | Element::Spacer | Element::Gap(_) | Element::Divider { .. } | Element::Image { .. } | Element::Photo { .. } => false,
+    }
+}
+
+#[derive(Default)]
+struct Lowering {
+    functions: Vec<Function>,
+    /// What [`Self::functions`] are for: a use's key and parent.
+    keys: Vec<String>,
+    /// While a function's body is lowered: each slot's parameter, and where it went.
+    slots: Vec<(String, Option<Parent>)>,
+}
+
+impl Lowering {
+    fn nodes(&mut self, elements: &[Element], parent: Parent) -> Vec<Node> {
+        elements.iter().map(|e| self.node(e, parent)).collect()
+    }
+
+    fn node(&mut self, element: &Element, parent: Parent) -> Node {
+        let what = landmark(std::slice::from_ref(element));
+        // What's written on it is its box, whatever's inside.
+        let (style, inner) = match element {
+            Element::Styled { style, inner } => ((**style).clone(), &**inner),
+            other => (Modifiers::default(), other),
+        };
+        let mut inner = inner;
+        while let Element::Styled { inner: next, .. } = inner {
+            inner = next;
+        }
+        let fill = match inner {
+            Element::Scroll { .. } | Element::List { .. } => scroll_fill(parent),
+            Element::Spacer => spacer_fill(parent),
+            _ => fill(parent, &style),
+        };
+        let kind = self.kind(inner, parent);
+        Node { parent, fill, style, what, kind }
+    }
+
+    fn kind(&mut self, element: &Element, parent: Parent) -> Kind {
+        match element {
+            // [`Self::node`] took it off.
+            Element::Styled { inner, .. } => self.kind(inner, parent),
+            Element::Column { gap, center, children } => Kind::Column { gap: gap.clone(), center: *center, children: self.nodes(children, Parent::Column) },
+            Element::Row { gap, center, top, children } => {
+                let rule = children.iter().any(|c| matches!(c.untagged(), Element::Divider { .. }));
+                Kind::Row { gap: gap.clone(), center: *center, top: *top, rule, children: self.nodes(children, Parent::Row) }
+            }
+            Element::Box { align, children } => Kind::Box { align: *align, children: self.nodes(children, Parent::Box) },
+            Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children } => Kind::Modal {
+                shown: shown.clone(),
+                on_dismiss: on_dismiss.clone(),
+                scrim: scrim.clone(),
+                max_width: max_width.clone(),
+                margin: margin.clone(),
+                dismiss_outside: *dismiss_outside,
+                children: self.nodes(children, Parent::Column),
+            },
+            Element::Progress { value, color, track } => Kind::Progress { value: value.clone(), color: color.clone(), track: track.clone() },
+            Element::Flow { gap, children } => Kind::Flow { gap: gap.clone(), children: self.nodes(children, Parent::Flow) },
+            Element::Text { source, style, options } => Kind::Text { source: source.clone(), style: style.clone(), options: options.clone() },
+            Element::If { test, then, otherwise } => {
+                let (not, condition) = (if test.negated { "!" } else { "" }, &test.condition);
+                let then = Branch { what: format!("`if {not}{condition}`: {}", landmark(then)), nodes: self.nodes(then, parent) };
+                let otherwise = Branch { what: format!("`if {not}{condition}`'s else: {}", landmark(otherwise)), nodes: self.nodes(otherwise, parent) };
+                Kind::If { test: test.clone(), then, otherwise }
+            }
+            Element::For { field, item, index, reorder, children } => {
+                // A row that's dragged stacks its elements in a column of its own.
+                let inside = if reorder.is_some() { Parent::Column } else { parent };
+                Kind::For { field: field.clone(), item: crate::text::local(item), index: index.as_ref().map_or("_".to_string(), crate::text::local), reorder: reorder.clone(), children: self.nodes(children, inside) }
+            }
+            Element::Icon { symbol, bound, size, color, label } => Kind::Icon { symbol: symbol.clone(), bound: bound.clone(), size: size.clone(), color: color.clone(), label: label.clone() },
+            Element::TextField { field, placeholder, on_submit, look } => Kind::TextField { field: field.clone(), placeholder: placeholder.clone(), on_submit: on_submit.clone(), look: look.clone() },
+            Element::Button { title, action, style, label } => Kind::Button { title: title.clone(), action: action.clone(), style: *style, label: label.clone() },
+            Element::Toggle { title, field } => Kind::Toggle { title: title.clone(), field: field.clone() },
+            Element::Scroll { gap, center, scrolled, children } => Kind::Scroll { gap: gap.clone(), center: *center, scrolled: scrolled.clone(), children: self.nodes(children, Parent::Column) },
+            Element::List { field, item, index, header, header_gap, on_select, key, children } => Kind::List {
+                field: field.clone(),
+                item: crate::text::local(item),
+                index: index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), crate::text::local),
+                header: self.nodes(header, Parent::Column),
+                header_gap: header_gap.clone(),
+                on_select: on_select.clone(),
+                key: key.clone(),
+                children: self.nodes(children, Parent::Row),
+            },
+            Element::Canvas { index, label, value } => Kind::Canvas { index: *index, label: label.clone(), value: value.clone() },
+            Element::Native { name, args } => Kind::Native { name: name.clone(), args: args.clone() },
+            Element::Spacer => Kind::Spacer,
+            Element::Gap(size) => Kind::Gap { size: size.clone(), axis: parent.axis() },
+            Element::Divider { color, thickness } => Kind::Divider { color: color.clone(), thickness: thickness.clone(), axis: parent.axis() },
+            Element::Image { asset, label, size, shape } => Kind::Image { asset: asset.clone(), label: label.clone(), size: size.clone(), shape: *shape },
+            Element::Photo { source, label, size, shape } => Kind::Photo { source: source.clone(), label: label.clone(), size: size.clone(), shape: *shape },
+            Element::Use(used) => {
+                let key = format!("{}|{parent:?}", used.key);
+                let function = match self.keys.iter().position(|k| *k == key) {
+                    Some(function) => function,
+                    None => {
+                        let outer = std::mem::replace(&mut self.slots, used.slots.iter().map(|(slot, _)| (slot_param(slot), None)).collect());
+                        let body = self.node(&used.body, parent);
+                        let places = std::mem::replace(&mut self.slots, outer);
+                        // A slot's children are written where the use is, and sit where it's put.
+                        let slots = places.into_iter().map(|(name, place)| (name, place.unwrap_or(Parent::Column))).collect();
+                        self.keys.push(key);
+                        self.functions.push(Function { component: used.component.to_string(), parent, params: used.params.clone(), slots, body });
+                        self.functions.len() - 1
+                    }
+                };
+                let places: Vec<Parent> = self.functions[function].slots.iter().map(|(_, place)| *place).collect();
+                let slots = places.into_iter().zip(&used.slots).map(|(place, (_, children))| self.nodes(children, place)).collect();
+                Kind::Use { function, args: used.args.clone(), slots, modal: matches!(used.body.untagged(), Element::Modal { .. }) }
+            }
+            Element::Slot(index) => {
+                let (name, place) = &mut self.slots[*index];
+                *place = Some(parent);
+                Kind::Slot(name.clone())
+            }
+        }
+    }
+
+    /// The Modals in `e`, in order, inside the `if`s around them where they're written: what a
+    /// Modal's in decides whether it shows, as on Android. One in a Modal is drawn beside it while
+    /// it shows. A component whose root is one is drawn there whole (its View); the children it's
+    /// given are looked into, its body isn't.
+    fn overlay(&mut self, e: &Element, out: &mut Vec<Overlay>) {
+        if !has_modal(e) {
+            return;
+        }
+        match e {
+            Element::Modal { .. } => self.modal(e, e, out),
+            Element::Styled { inner, .. } if matches!(**inner, Element::Modal { .. }) => self.modal(e, inner, out),
+            Element::Styled { inner, .. } => self.overlay(inner, out),
+            Element::If { test, then, otherwise } => {
+                let (mut in_then, mut in_otherwise) = (Vec::new(), Vec::new());
+                then.iter().for_each(|c| self.overlay(c, &mut in_then));
+                otherwise.iter().for_each(|c| self.overlay(c, &mut in_otherwise));
+                out.push(Overlay::If { test: test.clone(), then: in_then, otherwise: in_otherwise });
+            }
+            Element::Column { children, .. } | Element::Row { children, .. } | Element::Box { children, .. } | Element::Flow { children, .. } | Element::Scroll { children, .. } => children.iter().for_each(|c| self.overlay(c, out)),
+            Element::List { header, .. } => header.iter().for_each(|c| self.overlay(c, out)),
+            Element::Use(used) => {
+                if matches!(used.body.untagged(), Element::Modal { .. }) {
+                    out.push(Overlay::Drawn(self.node(e, Parent::Root)));
+                }
+                used.slots.iter().flat_map(|(_, children)| children).for_each(|c| self.overlay(c, out));
+            }
+            _ => {}
+        }
+    }
+
+    /// A Modal (`styled`, with what's written on it), then what's in it, while it shows.
+    fn modal(&mut self, styled: &Element, modal: &Element, out: &mut Vec<Overlay>) {
+        out.push(Overlay::Drawn(self.node(styled, Parent::Root)));
+        let Element::Modal { shown, children, .. } = modal else { return };
+        if children.iter().any(has_modal) {
+            let mut inner = Vec::new();
+            children.iter().for_each(|c| self.overlay(c, &mut inner));
+            out.push(Overlay::Shown { shown: shown.clone(), inner });
+        }
     }
 }

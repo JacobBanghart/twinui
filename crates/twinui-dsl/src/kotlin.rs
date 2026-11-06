@@ -1,9 +1,9 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
-use crate::lower::{self, Fill, Parent};
-use crate::text::{Code, camel, comment, kotlin_str, local, num, pascal, reindent, row_locals};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
+use crate::lower::{self, Axis, Branch, Fill, Kind, Lowered, Node, Parent};
+use crate::text::{Code, camel, kotlin_str, local, num, pascal, reindent, row_locals};
 
 /// Where the generated Kotlin lives and what it links to.
 pub struct KotlinOptions {
@@ -43,9 +43,6 @@ pub fn split_at(lines: usize) {
 /// The pieces a screen's composable is split into (see [`SPLIT_LINES`]).
 struct Split {
     screen: String,
-    /// The receiver each enclosing layout gives its content (`ColumnScope`…), innermost last:
-    /// a piece is an extension of it, so `Modifier.weight` still works there.
-    scopes: Vec<&'static str>,
     /// In a component's function, whose parameters a piece would need passed: nothing moves out.
     in_component: usize,
     /// The locals of the rows around this point, outermost first, by name and type.
@@ -78,62 +75,52 @@ fn once(name: String) -> String {
 /// A component with children, written as a composable of its own.
 #[derive(Clone)]
 struct Component {
-    /// The use's key, its parent and its scope: what has to match to call it again.
-    key: String,
+    /// Its place in [`Lowered::functions`].
+    function: usize,
     name: String,
-    /// Each slot's parameter, with the parent and scope its children have there.
-    slots: Vec<(String, Parent, Option<&'static str>)>,
 }
 
-thread_local! {
-    /// While a component's composable is written: each slot's parameter, and where it went.
-    static SLOTS: std::cell::RefCell<Vec<(String, Option<(Parent, Option<&'static str>)>)>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-
-/// The receiver the innermost layout gives its content (`ColumnScope`…), if any.
-fn scope() -> Option<&'static str> {
-    SPLIT.with(|s| s.borrow().as_ref().and_then(|s| s.scopes.last().copied()))
+/// The receiver a layout gives its content (`ColumnScope`…), if any: a piece is an extension of
+/// it, so `Modifier.weight` still works there.
+fn scope(parent: Parent) -> Option<&'static str> {
+    match parent {
+        Parent::Root => None,
+        Parent::Column => Some("ColumnScope"),
+        Parent::Row => Some("RowScope"),
+        Parent::Box => Some("BoxScope"),
+        Parent::Flow => Some("FlowRowScope"),
+    }
 }
 
 /// A use of a component with children: a call to its composable, written once per screen for
-/// each key, parent and scope (`private fun ColumnScope.ProfileSection(store, …, content)`).
-/// The children go in content lambdas, written where the use is, so they read its rows.
-fn component(code: &mut Code, used: &Use, parent: Parent) {
-    let scope = scope();
-    let key = format!("{}|{parent:?}|{scope:?}", used.key);
-    let existing = SPLIT.with(|s| s.borrow().as_ref().and_then(|s| s.components.iter().find(|c| c.key == key).cloned()));
-    let function = match existing {
-        Some(function) => function,
+/// each key and parent (`private fun ColumnScope.ProfileSection(store, …, content)`). The children
+/// go in content lambdas, written where the use is, so they read its rows.
+fn component(code: &mut Code, lowered: &Lowered, index: usize, args: &[Arg], children: &[Vec<Node>]) {
+    let function = &lowered.functions[index];
+    let parent = function.parent;
+    let existing = SPLIT.with(|s| s.borrow().as_ref().and_then(|s| s.components.iter().find(|c| c.function == index).cloned()));
+    let name = match existing {
+        Some(component) => component.name,
         None => {
             let screen = SPLIT.with(|s| s.borrow().as_ref().map(|s| s.screen.clone())).unwrap_or_default();
             let taken = |name: &str| SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.components.iter().any(|c| c.name == name)));
-            let component = used.component.to_string();
-            let base = if ["Screen", "Store", "Model", "Observer"].contains(&component.as_str()) { format!("{screen}{component}View") } else { format!("{screen}{component}") };
-            let mut name = base.clone();
-            let mut n = 1;
-            while taken(&name) {
-                n += 1;
-                name = format!("{base}{n}");
-            }
+            let component = &function.component;
+            let name = lower::function_name(&screen, component, &taken);
             // The body, inline throughout (a piece moved out would need the parameters).
-            let outer = SLOTS.with(|s| s.replace(used.slots.iter().map(|(slot, _)| (slot_param(slot), None)).collect()));
             let mut body = code.nested();
-            in_component(|| element(&mut body, &used.body, parent));
-            let places = SLOTS.with(|s| s.replace(outer));
-            let slots: Vec<(String, Parent, Option<&'static str>)> =
-                places.into_iter().map(|(name, place)| { let (parent, scope) = place.unwrap_or((Parent::Column, None)); (name, parent, scope) }).collect();
+            in_component(|| element(&mut body, lowered, &function.body));
             let mut f = Code::default();
             f.line(format!("/** The `{component}` component, as {screen}Screen uses it. */"));
             f.line("@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)");
             f.line("@Composable");
-            let receiver = scope.map_or(String::new(), |scope| format!("{scope}."));
+            let receiver = scope(parent).map_or(String::new(), |scope| format!("{scope}."));
             f.line(format!("private fun {receiver}{name}("));
             f.indent(|f| {
                 f.line(format!("store: {screen}Store,"));
                 if parent == Parent::Root {
                     f.line("modifier: Modifier,");
                 }
-                for (param, kind) in &used.params {
+                for (param, kind) in &function.params {
                     let ty = match kind {
                         ParamKind::Text | ParamKind::Id => "String",
                         ParamKind::Action => "() -> Unit",
@@ -142,30 +129,29 @@ fn component(code: &mut Code, used: &Use, parent: Parent) {
                     };
                     f.line(format!("{}: {ty},", camel(&param.to_string())));
                 }
-                for (slot, _, scope) in &slots {
-                    f.line(format!("{slot}: @Composable {}() -> Unit,", scope.map_or(String::new(), |s| format!("{s}."))));
+                for (slot, parent) in &function.slots {
+                    f.line(format!("{slot}: @Composable {}() -> Unit,", scope(*parent).map_or(String::new(), |s| format!("{s}."))));
                 }
             });
             f.line(") {");
             f.raw(&reindent(&body.finish(), code.depth(), 1));
             f.line("}");
-            let function = Component { key, name, slots };
             SPLIT.with(|s| {
                 if let Some(s) = s.borrow_mut().as_mut() {
                     s.functions.push(f.finish());
-                    s.components.push(function.clone());
+                    s.components.push(Component { function: index, name: name.clone() });
                 }
             });
-            function
+            name
         }
     };
-    code.line(format!("{}(", function.name));
+    code.line(format!("{name}("));
     code.indent(|code| {
         code.line("store = store,");
         if parent == Parent::Root {
             code.line("modifier = modifier,");
         }
-        for ((param, _), arg) in used.params.iter().zip(&used.args) {
+        for ((param, _), arg) in function.params.iter().zip(args) {
             let value = match arg {
                 Arg::Text(source) => words(source),
                 Arg::Action(on) => format!("{{ {} }}", action(on)),
@@ -174,14 +160,8 @@ fn component(code: &mut Code, used: &Use, parent: Parent) {
             };
             code.line(format!("{} = {value},", camel(&param.to_string())));
         }
-        for ((slot, parent, scope), (_, children)) in function.slots.iter().zip(&used.slots) {
-            code.lambda(format!("{slot} = {{"), ",", |code| {
-                let each = |code: &mut Code| children.iter().for_each(|c| element(code, c, *parent));
-                match scope {
-                    Some(scope) => within(scope, || each(code)),
-                    None => each(code),
-                }
-            });
+        for ((slot, _), children) in function.slots.iter().zip(children) {
+            code.lambda(format!("{slot} = {{"), ",", |code| children.iter().for_each(|c| element(code, lowered, c)));
         }
     });
     code.line(")");
@@ -194,13 +174,6 @@ fn state(name: &syn::Ident) -> String {
         Some(param) => camel(&param),
         None => format!("store.{}", camel(&name.to_string())),
     }
-}
-
-/// Emits `body` (children whose enclosing layout gives them `scope`) with the scope known.
-fn within(scope: &'static str, body: impl FnOnce()) {
-    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.scopes.push(scope)));
-    body();
-    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.scopes.pop()));
 }
 
 /// Emits a component's body, where nothing moves out.
@@ -228,29 +201,13 @@ fn in_row(field: &syn::Ident, item: &str, index: &str, body: impl FnOnce()) {
     SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.rows.truncate(depth.unwrap_or_default())));
 }
 
-/// What a piece is called in its function's comment: the first test ID in it, to find it by.
-fn landmark(elements: &[Element]) -> String {
-    let mut id = None;
-    for element in elements {
-        element.visit(&mut |e| {
-            if let (None, Element::Styled { style, .. }) = (&id, e) {
-                if let Some(TextSource::Literal(tag)) = &style.id {
-                    id = Some(tag.clone());
-                }
-            }
-        });
-    }
-    id.map_or("piece".into(), |id: String| format!("piece with `{}`", comment(&id)))
-}
-
 /// Emits a piece of view in place, or, if it's big (see [`SPLIT_LINES`]), as a call to a
 /// private composable of its own, passed the row locals it reads. At the root it stays (it uses
 /// the screen's `modifier`).
 fn piece(code: &mut Code, parent: Parent, what: &str, emit: impl FnOnce(&mut Code)) {
-    let scope = SPLIT.with(|s| s.borrow().as_ref().filter(|s| s.in_component == 0).map(|s| s.scopes.last().copied()));
-    let (Some(scope), false) = (scope, parent == Parent::Root) else {
+    if parent == Parent::Root || !SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.in_component == 0)) {
         return emit(code);
-    };
+    }
     let mut body = code.nested();
     emit(&mut body);
     if body.line_count() < SPLIT_AT.with(|c| c.get()) {
@@ -261,7 +218,7 @@ fn piece(code: &mut Code, parent: Parent, what: &str, emit: impl FnOnce(&mut Cod
         let mut s = s.borrow_mut();
         let s = s.as_mut().expect("splitting");
         let name = format!("{}Part{}", s.screen, s.functions.len() + 1);
-        let receiver = scope.map_or(String::new(), |scope| format!("{scope}."));
+        let receiver = scope(parent).map_or(String::new(), |scope| format!("{scope}."));
         let body = body.finish();
         let locals = row_locals(&s.rows, &body);
         let params: String = locals.iter().map(|(local, ty)| format!(", {local}: {ty}")).collect();
@@ -277,18 +234,6 @@ fn piece(code: &mut Code, parent: Parent, what: &str, emit: impl FnOnce(&mut Cod
         format!("{name}(store{args})")
     });
     code.line(call);
-}
-
-/// Whether an element ends at the bottom with a scroll (or list): itself, or every branch of an
-/// `if` (a screen that swaps a form for a list).
-fn ends_in_scroll(element: &Element) -> bool {
-    match element.untagged() {
-        Element::Scroll { .. } | Element::List { .. } => true,
-        Element::If { then, otherwise, .. } => {
-            then.last().is_some_and(ends_in_scroll) && otherwise.last().is_some_and(ends_in_scroll)
-        }
-        _ => false,
-    }
 }
 
 const IMPORTS: &[&str] = &[
@@ -409,6 +354,12 @@ const IMPORTS: &[&str] = &[
 ];
 
 pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
+    print(&lower::lower(screen), options)
+}
+
+/// A lowered screen as Compose.
+pub fn print(lowered: &Lowered, options: &KotlinOptions) -> String {
+    let screen = lowered.screen;
     let name = screen.name.to_string();
     // What's in UniFFI's bindings goes by its name there; the store and the screen are ours.
     let model = pascal(&format!("{name}Model"));
@@ -581,23 +532,14 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
         }
         // Edge to edge: the host pads the top and sides. Scrolling content runs on under the
         // navigation bar and pads its end above it; a screen that doesn't scroll pads its bottom.
-        // A scroll at the bottom of the screen (the root, or the root column's last element)
-        // clears the bar itself; anything else (a footer under the scroll) leaves it to the screen.
-        let bottom_scroll = match screen.root.untagged() {
-            // A modal overlays the screen; it isn't at the bottom of it.
-            Element::Column { children, .. } => {
-                children.iter().rfind(|c| !matches!(c.untagged(), Element::Modal { .. })).is_some_and(ends_in_scroll)
-            }
-            root => ends_in_scroll(root),
-        };
-        SCROLL_CLEARS_BAR.with(|c| c.set(bottom_scroll));
-        if !bottom_scroll {
+        SCROLL_CLEARS_BAR.with(|c| c.set(lowered.bottom_scroll));
+        if !lowered.bottom_scroll {
             code.line("@Suppress(\"NAME_SHADOWING\")");
             code.line("val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
         }
         let items = screen.fields.iter().filter_map(|field| Some((field.name.to_string(), item_type(field.ty, screen)?))).collect();
-        SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), scopes: vec![], in_component: 0, rows: vec![], items, functions: vec![], components: vec![], locals: vec![] }));
-        element(code, &screen.root, Parent::Root);
+        SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), in_component: 0, rows: vec![], items, functions: vec![], components: vec![], locals: vec![] }));
+        element(code, lowered, &lowered.root);
     });
     for function in SPLIT.with(|s| s.borrow_mut().take()).map(|s| s.functions).unwrap_or_default() {
         code.line("");
@@ -610,10 +552,9 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
 /// (name, Kotlin).
 pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
     let mut stubs = Vec::new();
-    screen.root.visit(&mut |e| {
-        let Element::Native { name, args } = e else { return };
+    for (name, args) in lower::natives(screen) {
         let mut params = Vec::new();
-        for (param, arg) in args {
+        for (param, arg) in &args {
             let param = camel(&param.to_string());
             match arg {
                 NativeArg::Value(bound) => params.push(format!("{param}: {}", kotlin_type(bound.ty(), screen))),
@@ -631,7 +572,7 @@ pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
         }
         params.push("modifier: Modifier = Modifier".into());
         stubs.push((name.clone(), format!("@Composable\nfun {name}({}) {{ … }}", params.join(", "))));
-    });
+    }
     stubs
 }
 
@@ -879,60 +820,44 @@ fn filling(fill: Fill) -> &'static str {
 
 /// The modifier an element starts from: the screen's own at the root (`root`: how it fills that),
 /// and what it takes of its parent.
-fn base(parent: Parent, style: &Modifiers, root: &str) -> String {
-    match parent {
+fn base(node: &Node, root: &str) -> String {
+    match node.parent {
         Parent::Root => format!("modifier{root}"),
-        _ => format!("Modifier{}", filling(lower::fill(parent, style))),
+        _ => format!("Modifier{}", filling(node.fill)),
     }
 }
 
-/// [`base`] for what scrolls.
-fn scrolling(parent: Parent) -> String {
-    let start = if parent == Parent::Root { "modifier" } else { "Modifier" };
-    format!("{start}{}", filling(lower::scroll_fill(parent)))
+fn each(code: &mut Code, lowered: &Lowered, nodes: &[Node]) {
+    nodes.iter().for_each(|node| element(code, lowered, node));
 }
 
-fn element(code: &mut Code, element: &Element, parent: Parent) {
-    piece(code, parent, &landmark(std::slice::from_ref(element)), |code| match element {
-        // The box model goes into the element's own modifier chain (a wrapping Box would change
-        // its layout in a Row).
-        Element::Styled { style, inner } => styled(code, inner, parent, style),
-        other => styled(code, other, parent, &Modifiers::default()),
-    })
+fn element(code: &mut Code, lowered: &Lowered, node: &Node) {
+    // The box model goes into the element's own modifier chain (a wrapping Box would change its
+    // layout in a Row).
+    piece(code, node.parent, &node.what, |code| styled(code, lowered, node));
 }
 
-fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers) {
-    match element {
-        Element::Styled { inner, .. } => styled(code, inner, parent, style),
-        Element::Use(used) => component(code, used, parent),
-        Element::Slot(index) => {
-            let scope = scope();
-            let slot = SLOTS.with(|s| {
-                let mut s = s.borrow_mut();
-                let (name, place) = &mut s[*index];
-                *place = Some((parent, scope));
-                name.clone()
-            });
-            code.line(format!("{slot}()"));
-        }
-        Element::For { field, item, index, reorder: Some(reorder), children } => {
+fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
+    let (parent, style) = (node.parent, &node.style);
+    match &node.kind {
+        Kind::Use { function, args, slots, .. } => component(code, lowered, *function, args, slots),
+        Kind::Slot(slot) => code.line(format!("{slot}()")),
+        Kind::For { field, item, index, reorder: Some(reorder), children } => {
             // Long-press and drag a row; each row's elements stack in a column of their own.
-            let (item, index) = (local(item), index.as_ref().map_or("_".to_string(), local));
             let moved = format!("store.model.{}(from.toUInt(), to.toUInt())", camel(&reorder.to_string()));
             code.lambda(format!("TwinReorderable(store.{}, onMove = {{ from, to -> {moved} }}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
                 code.lambda("Column(Modifier.fillMaxWidth()) {", "", |code| {
-                    in_row(field, &item, &index, || within("ColumnScope", || children.iter().for_each(|c| self::element(code, c, Parent::Column))));
+                    in_row(field, item, index, || each(code, lowered, children));
                 });
             });
         }
-        Element::For { field, item, index, reorder: None, children } => {
-            let (item, index) = (local(item), index.as_ref().map_or("_".to_string(), local));
-            let each = if index == "_" { format!("forEach {{ {item} ->") } else { format!("forEachIndexed {{ {index}, {item} ->") };
-            code.lambda(format!("store.{}.{each}", camel(&field.to_string())), "", |code| {
-                in_row(field, &item, &index, || children.iter().for_each(|c| self::element(code, c, parent)));
+        Kind::For { field, item, index, reorder: None, children } => {
+            let lambda = if index == "_" { format!("forEach {{ {item} ->") } else { format!("forEachIndexed {{ {index}, {item} ->") };
+            code.lambda(format!("store.{}.{lambda}", camel(&field.to_string())), "", |code| {
+                in_row(field, item, index, || each(code, lowered, children));
             });
         }
-        Element::Icon { symbol, bound, size, color, label } => {
+        Kind::Icon { symbol, bound, size, color, label } => {
             code.line("Icon(");
             code.indent(|code| {
                 match bound {
@@ -945,29 +870,27 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 if let Some(color) = color {
                     code.line(format!("tint = {},", paint(color)));
                 }
-                code.line(format!("modifier = {}{}.size({}),", base(parent, style, ""), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}),", base(node, ""), leaf(style), dp(size)));
             });
             code.line(")");
         }
-        Element::If { test: t, then, otherwise } => {
-            let value = test(t);
-            let (not, condition) = (if t.negated { "!" } else { "" }, &t.condition);
+        Kind::If { test: t, then, otherwise } => {
             // Each branch is a piece: a big one is a composable of its own.
-            let branch = |code: &mut Code, children: &[Element], what: String| {
-                code.indent(|code| piece(code, parent, &what, |code| children.iter().for_each(|c| self::element(code, c, parent))));
+            let branch = |code: &mut Code, branch: &Branch| {
+                code.indent(|code| piece(code, parent, &branch.what, |code| each(code, lowered, &branch.nodes)));
             };
-            code.line(format!("if ({value}) {{"));
-            branch(code, then, format!("`if {not}{condition}`: {}", landmark(then)));
-            if !otherwise.is_empty() {
+            code.line(format!("if ({}) {{", test(t)));
+            branch(code, then);
+            if !otherwise.nodes.is_empty() {
                 code.line("} else {");
-                branch(code, otherwise, format!("`if {not}{condition}`'s else: {}", landmark(otherwise)));
+                branch(code, otherwise);
             }
             code.line("}");
         }
-        Element::Column { gap, center, children } => {
+        Kind::Column { gap, center, children } => {
             code.line("Column(");
             code.indent(|code| {
-                code.line(format!("modifier = {}{},", base(parent, style, ".fillMaxSize()"), boxed(style)));
+                code.line(format!("modifier = {}{},", base(node, ".fillMaxSize()"), boxed(style)));
                 if style.frame.is_some() {
                     code.line(format!("verticalArrangement = Arrangement.spacedBy({}, Alignment.CenterVertically),", dp(gap)));
                 } else {
@@ -978,16 +901,15 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 }
             });
             code.block(")", "", |code| {
-                within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, Parent::Column)));
+                each(code, lowered, children);
             });
         }
-        Element::Row { gap, center, top, children } => {
+        Kind::Row { gap, center, top, rule, children } => {
             code.line("Row(");
             code.indent(|code| {
                 // A rule down the row stretches to the row's height (its tallest neighbour).
-                let rule = children.iter().any(|c| matches!(c.untagged(), Element::Divider { .. }));
-                let intrinsic = if rule { ".height(IntrinsicSize.Min)" } else { "" };
-                code.line(format!("modifier = {}{intrinsic}{},", base(parent, style, ".fillMaxWidth()"), boxed(style)));
+                let intrinsic = if *rule { ".height(IntrinsicSize.Min)" } else { "" };
+                code.line(format!("modifier = {}{intrinsic}{},", base(node, ".fillMaxWidth()"), boxed(style)));
                 if *center {
                     code.line(format!("horizontalArrangement = Arrangement.spacedBy({}, Alignment.CenterHorizontally),", dp(gap)));
                 } else {
@@ -996,10 +918,10 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 code.line(if *top { "verticalAlignment = Alignment.Top," } else { "verticalAlignment = Alignment.CenterVertically," });
             });
             code.block(")", "", |code| {
-                within("RowScope", || children.iter().for_each(|child| self::element(code, child, Parent::Row)));
+                each(code, lowered, children);
             });
         }
-        Element::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, margin, dismiss_outside, children } => {
+        Kind::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, margin, dismiss_outside, children } => {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
             // A tap on the scrim dismisses, or (dismiss_outside: false) stops there.
             let outside = if *dismiss_outside {
@@ -1023,13 +945,13 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                         // resource ids again (the activity's root does it for the screen).
                         // Taps on the content stay there; only the scrim around it dismisses.
                         code.block(format!("Column(Modifier{width}.fillMaxWidth(){tag}.pointerInput(Unit) {{ detectTapGestures {{ }} }}.semantics {{ testTagsAsResourceId = true }})"), "", |code| {
-                            within("ColumnScope", || children.iter().for_each(|c| self::element(code, c, Parent::Column)));
+                            each(code, lowered, children);
                         });
                     });
                 });
             });
         }
-        Element::Modal { shown, on_dismiss, margin, max_width, dismiss_outside, children, .. } => {
+        Kind::Modal { shown, on_dismiss, margin, max_width, dismiss_outside, children, .. } => {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
             let width = max_width.as_ref().map_or(String::new(), |w| format!(".widthIn(max = {})", dp(w)));
             let tag = around(style);
@@ -1040,30 +962,30 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     // A dialog is a window of its own: its test tags need exposing as resource ids
                     // again (the activity's root does it for the screen).
                     code.block(format!("Column(Modifier{width}.fillMaxWidth(){}{tag}.semantics {{ testTagsAsResourceId = true }})", padding(margin)), "", |code| {
-                        within("ColumnScope", || children.iter().for_each(|c| self::element(code, c, Parent::Column)));
+                        each(code, lowered, children);
                     });
                 });
             });
         }
-        Element::Progress { value, color, track } => {
+        Kind::Progress { value, color, track } => {
             let shape = style.radius.as_ref().map_or("RoundedCornerShape(0.dp)".to_string(), |r| format!("RoundedCornerShape({})", dp(r)));
             let color = color.as_ref().map_or("MaterialTheme.colorScheme.primary".into(), paint);
             let track = track.as_ref().map_or("MaterialTheme.colorScheme.surfaceVariant".into(), paint);
             let fraction = format!("store.{}.toFloat().coerceIn(0f, 1f)", camel(&value.to_string()));
-            code.block(format!("Box({}{}.background({track}))", base(parent, style, ".fillMaxWidth()"), boxed(style)), "", |code| {
+            code.block(format!("Box({}{}.background({track}))", base(node, ".fillMaxWidth()"), boxed(style)), "", |code| {
                 code.line(format!("Box(Modifier.fillMaxWidth({fraction}).fillMaxHeight().clip({shape}).background({color}))"));
             });
         }
-        Element::Flow { gap, children } => {
+        Kind::Flow { gap, children } => {
             code.line("FlowRow(");
             code.indent(|code| {
-                code.line(format!("modifier = {}{},", base(parent, style, ".fillMaxWidth()"), boxed(style)));
+                code.line(format!("modifier = {}{},", base(node, ".fillMaxWidth()"), boxed(style)));
                 code.line(format!("horizontalArrangement = Arrangement.spacedBy({}),", dp(gap)));
                 code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
             });
-            code.block(")", "", |code| within("FlowRowScope", || children.iter().for_each(|c| self::element(code, c, Parent::Flow))));
+            code.block(")", "", |code| each(code, lowered, children));
         }
-        Element::Box { align, children } => {
+        Kind::Box { align, children } => {
             let align = match align {
                 BoxAlign::Center => "Center",
                 BoxAlign::TopStart => "TopStart",
@@ -1071,11 +993,11 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 BoxAlign::BottomStart => "BottomStart",
                 BoxAlign::BottomEnd => "BottomEnd",
             };
-            code.line(format!("Box(modifier = {}{}, contentAlignment = Alignment.{align}) {{", base(parent, style, ""), boxed(style)));
-            code.indent(|code| within("BoxScope", || children.iter().for_each(|c| self::element(code, c, Parent::Box))));
+            code.line(format!("Box(modifier = {}{}, contentAlignment = Alignment.{align}) {{", base(node, ""), boxed(style)));
+            code.indent(|code| each(code, lowered, children));
             code.line("}");
         }
-        Element::Text { source, style: text_style, options } => {
+        Kind::Text { source, style: text_style, options } => {
             let text = match (source, options.upper) {
                 (TextSource::Literal(text), true) => kotlin_str(&text.to_uppercase()),
                 (source, true) => format!("{}.uppercase()", words(source)),
@@ -1127,20 +1049,20 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 if options.strike {
                     code.line("textDecoration = TextDecoration.LineThrough,");
                 }
-                let modifier = format!("{}{}", base(parent, style, ""), leaf(style));
+                let modifier = format!("{}{}", base(node, ""), leaf(style));
                 if modifier != "Modifier" {
                     code.line(format!("modifier = {modifier},"));
                 }
             });
             code.line(")");
         }
-        Element::TextField { field, placeholder, on_submit, look: Some(look) } => {
+        Kind::TextField { field, placeholder, on_submit, look: Some(look) } => {
             let value = format!("store.{}", camel(&field.to_string()));
             let text_style = look.style.as_ref().map_or("LocalTextStyle.current".into(), |s| format!("Tokens.{}", camel(s)));
             let color = look.color.as_ref().map_or("MaterialTheme.colorScheme.onSurface".into(), paint);
             let multiline = look.lines.fixed().is_none_or(|n| *n > 1.0);
             // Its padding is inside the decoration box: all of it takes a tap, and clips nothing.
-            let modifier = format!("{}{}", base(parent, style, ".fillMaxWidth()"), around(style));
+            let modifier = format!("{}{}", base(node, ".fillMaxWidth()"), around(style));
             let mut keyboard = Vec::new();
             match look.capitalize.as_deref() {
                 Some("words") => keyboard.push("capitalization = KeyboardCapitalization.Words"),
@@ -1196,7 +1118,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             });
             code.line(")");
         }
-        Element::TextField { field, placeholder, on_submit, look: None } => {
+        Kind::TextField { field, placeholder, on_submit, look: None } => {
             code.line("OutlinedTextField(");
             code.indent(|code| {
                 code.line(format!("value = store.{},", camel(&field.to_string())));
@@ -1207,11 +1129,11 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),");
                     code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
                 }
-                code.line(format!("modifier = {}{},", base(parent, style, ".fillMaxWidth()"), around(style)));
+                code.line(format!("modifier = {}{},", base(node, ".fillMaxWidth()"), around(style)));
             });
             code.line(")");
         }
-        Element::Button { title, action: on_tap, style: button_style, label } => {
+        Kind::Button { title, action: on_tap, style: button_style, label } => {
             let (button, colors) = match button_style {
                 ButtonStyle::Prominent => ("Button", None),
                 ButtonStyle::Plain => ("TextButton", None),
@@ -1225,7 +1147,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 if let Some(colors) = colors {
                     code.line(format!("colors = {colors},"));
                 }
-                let modifier = format!("{}{}", base(parent, style, ""), around(style));
+                let modifier = format!("{}{}", base(node, ""), around(style));
                 if modifier != "Modifier" {
                     code.line(format!("modifier = {modifier},"));
                 }
@@ -1245,14 +1167,14 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 }
             });
         }
-        Element::Toggle { title, field } => {
+        Kind::Toggle { title, field } => {
             let value = format!("store.{}", camel(&field.to_string()));
             // The whole row toggles, and TalkBack reads it as one switch.
             code.line("Row(");
             code.indent(|code| {
                 code.line(format!(
                     "modifier = {}{}.toggleable(value = {value}, role = Role.Switch, onValueChange = {{ store.model.{}(it) }}),",
-                    base(parent, style, ".fillMaxWidth()"),
+                    base(node, ".fillMaxWidth()"),
                     around(style),
                     setter(field)
                 ));
@@ -1263,8 +1185,8 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 code.line(format!("Switch(checked = {value}, onCheckedChange = null)"));
             });
         }
-        Element::Scroll { gap, center, scrolled, children } => {
-            let mut modifier = scrolling(parent);
+        Kind::Scroll { gap, center, scrolled, children } => {
+            let mut modifier = base(node, ".fillMaxSize()");
             modifier.push_str(&around(style));
             // At the bottom of the screen: the keyboard shrinks the scroll (so a focused field
             // scrolls into view above it), and inside, the end of the content clears the
@@ -1301,13 +1223,11 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 }
             });
             code.block(")", "", |code| {
-                within("ColumnScope", || children.iter().for_each(|child| self::element(code, child, Parent::Column)));
+                each(code, lowered, children);
             });
         }
-        Element::List { field, item, index, header, header_gap, on_select, key, children } => {
-            let modifier = format!("{}{}", scrolling(parent), around(style));
-            let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), local);
-            let item = local(item);
+        Kind::List { field, item, index, header, header_gap, on_select, key, children } => {
+            let modifier = format!("{}{}", base(node, ".fillMaxSize()"), around(style));
             let select = on_select.as_ref().map(|action| {
                 format!(".clickable {{ store.model.{}({index}.toUInt()) }}", camel(&action.to_string()))
             });
@@ -1333,7 +1253,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                             code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(header_gap)));
                         });
                         code.block(")", "", |code| {
-                            within("ColumnScope", || header.iter().for_each(|child| self::element(code, child, Parent::Column)));
+                            each(code, lowered, header);
                         });
                     });
                 }
@@ -1346,12 +1266,12 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                         code.line("verticalAlignment = Alignment.CenterVertically,");
                     });
                     code.block(")", "", |code| {
-                        in_row(field, &item, &index, || within("RowScope", || children.iter().for_each(|child| self::element(code, child, Parent::Row))));
+                        in_row(field, item, index, || each(code, lowered, children));
                     });
                 });
             });
         }
-        Element::Native { name, args } => {
+        Kind::Native { name, args } => {
             // The app's own @Composable (its crate's android/kotlin/, in the screens' package):
             // each argument by name, and the modifier the element's place gives it.
             code.line(format!("{name}("));
@@ -1371,18 +1291,18 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                         NativeArg::Number(n) => code.line(format!("{param} = {}{},", num(*n), if n.fract() == 0.0 { ".0" } else { "" })),
                     }
                 }
-                code.line(format!("modifier = {}{},", base(parent, style, ".fillMaxWidth()"), around(style)));
+                code.line(format!("modifier = {}{},", base(node, ".fillMaxWidth()"), around(style)));
             });
             code.line(")");
         }
-        Element::Canvas { index, label, value } => {
+        Kind::Canvas { index, label, value } => {
             code.line("TwinCanvas(");
             code.indent(|code| {
                 code.line(format!("target = store.canvas{index},"));
                 code.line(format!("gate = store.canvas{index}Gate,"));
                 code.line(format!(
                     "modifier = {}{}.semantics {{",
-                    base(parent, style, ".fillMaxWidth()"),
+                    base(node, ".fillMaxWidth()"),
                     boxed(style)
                 ));
                 code.indent(|code| {
@@ -1395,7 +1315,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             });
             code.line(")");
         }
-        Element::Image { asset, label, size, shape } => {
+        Kind::Image { asset, label, size, shape } => {
             let clip = match shape {
                 crate::check::Shape::Square => String::new(),
                 crate::check::Shape::Rounded => ".clip(RoundedCornerShape(12.dp))".into(),
@@ -1406,12 +1326,12 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 // The app's R: the screens are in the app's package.
                 code.line(format!("painter = painterResource(R.drawable.{}),", asset.resource));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = {}{}.size({}){clip},", base(parent, style, ""), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}){clip},", base(node, ""), leaf(style), dp(size)));
                 code.line("contentScale = ContentScale.Crop,");
             });
             code.line(")");
         }
-        Element::Photo { source, label, size, shape } => {
+        Kind::Photo { source, label, size, shape } => {
             let clip = match shape {
                 crate::check::Shape::Square => ".clipToBounds()".to_string(),
                 crate::check::Shape::Rounded => ".clip(RoundedCornerShape(12.dp))".into(),
@@ -1421,29 +1341,28 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             code.indent(|code| {
                 code.line(format!("path = {},", binding(source)));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = {}{}.size({}){clip},", base(parent, style, ""), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}){clip},", base(node, ""), leaf(style), dp(size)));
             });
             code.line(")");
         }
-        Element::Gap(size) => {
+        Kind::Gap { size, axis } => {
             let tag = around(style);
-            match parent {
-                Parent::Row | Parent::Flow => code.line(format!("Spacer(Modifier.width({}){tag})", dp(size))),
-                _ => code.line(format!("Spacer(Modifier.height({}){tag})", dp(size))),
+            match axis {
+                Axis::Horizontal => code.line(format!("Spacer(Modifier.width({}){tag})", dp(size))),
+                Axis::Vertical => code.line(format!("Spacer(Modifier.height({}){tag})", dp(size))),
             }
         }
-        Element::Divider { color, thickness } => {
+        Kind::Divider { color, thickness, axis } => {
             let color = color.as_ref().map_or("DividerDefaults.color".into(), paint);
             let (t, tag) = (dp(thickness), around(style));
-            match parent {
-                Parent::Row | Parent::Flow => code.line(format!("VerticalDivider(Modifier{tag}, thickness = {t}, color = {color})")),
-                _ => code.line(format!("HorizontalDivider(Modifier{tag}, thickness = {t}, color = {color})")),
+            match axis {
+                Axis::Horizontal => code.line(format!("VerticalDivider(Modifier{tag}, thickness = {t}, color = {color})")),
+                Axis::Vertical => code.line(format!("HorizontalDivider(Modifier{tag}, thickness = {t}, color = {color})")),
             }
         }
-        Element::Spacer => {
+        Kind::Spacer => {
             let tag = around(style);
-            let start = if parent == Parent::Root { "modifier" } else { "Modifier" };
-            code.line(format!("Spacer({start}{}{tag})", filling(lower::spacer_fill(parent))));
+            code.line(format!("Spacer({}{tag})", base(node, "")));
         }
     }
 }

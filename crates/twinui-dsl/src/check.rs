@@ -586,6 +586,7 @@ pub enum ParamKind {
 }
 
 /// What a use passes a component's parameter, checked where the use is.
+#[derive(Clone)]
 pub enum Arg {
     Text(TextSource),
     Action(ActionRef),
@@ -642,6 +643,7 @@ impl Binding {
 }
 
 /// What a Native view is passed for one argument.
+#[derive(Clone)]
 pub enum NativeArg {
     /// A field, a `&self` method or a row's item (or its record's field), of any type a view
     /// binds: its value, passed again whenever it changes.
@@ -656,6 +658,7 @@ pub enum NativeArg {
 }
 
 /// A TextField drawn the app's way (its box is its [`Modifiers`]).
+#[derive(Clone)]
 pub struct FieldLook {
     /// A text style from theme.toml, for the text and the placeholder.
     pub style: Option<String>,
