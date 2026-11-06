@@ -2697,6 +2697,11 @@ impl<'a> Checker<'a> {
                 Element::Box { align, children }
             }
             "Modal" => {
+                // One overlay holds a screen's Modals on iOS, outside what's laid out: a row's names
+                // aren't there, and there'd be one Modal for every row.
+                if !self.scopes.is_empty() {
+                    self.error(node.kind.span(), "a Modal can't be in a `for` or a List row: it's over the whole screen, not in a row. Put it outside the list, `shown:` a bool the row's action sets, and let it read what's chosen from the state");
+                }
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
                 // At least this far from the screen's sides, unless it says.
