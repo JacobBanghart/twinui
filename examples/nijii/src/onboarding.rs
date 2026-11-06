@@ -485,9 +485,10 @@ twinui::screen! {
                 }
             }
             // xl around, xxl below (xl + 8).
-            Text(t("onboarding:complete.goHome"), look: card, style: button, color: on_primary, action: go_home,
-                 id: "onboarding-complete-home", background: primary, padding_x: 0, padding_y: lg, align: center,
-                 margin: xl, margin_bottom: xxl)
+            Row(look: card, gap: 0, justify: center, action: go_home, id: "onboarding-complete-home", background: primary,
+                padding_x: 0, padding_y: lg, margin: xl, margin_bottom: xxl) {
+                Text(t("onboarding:complete.goHome"), style: button, color: on_primary)
+            }
         }
     }
 }

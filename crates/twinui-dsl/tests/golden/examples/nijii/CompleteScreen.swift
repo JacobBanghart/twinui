@@ -70,10 +70,11 @@ struct CompleteScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
                 .background(Tokens.background)
-            Text(translated("onboarding:complete.goHome"))
-                .foregroundStyle(Tokens.onPrimary)
-                .twinFont(Tokens.button)
-                .multilineTextAlignment(.center)
+            HStack(spacing: 0) {
+                Text(translated("onboarding:complete.goHome"))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.button)
+            }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
