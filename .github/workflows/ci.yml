@@ -80,7 +80,10 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null
           sdkmanager --install "ndk;29.0.14206865" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          # mise's SDK, where sdkmanager just installed: only a hosted image sets ANDROID_HOME.
+          sdk="$(mise where android-sdk)"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/29.0.14206865" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
         with: { shared-key: android }
       - uses: actions/cache@v4
