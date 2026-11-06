@@ -78,9 +78,26 @@ pub struct AppConfig {
     pub links: Vec<String>,
     #[serde(default = "default_min_sdk")]
     pub min_sdk: u32,
+    /// Lets Android back up the app's data (Auto Backup, and a transfer to a new phone). Off by
+    /// default: what an app keeps stays on the phone unless it says otherwise.
+    #[serde(default)]
+    pub backup: bool,
     /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB").
     #[serde(default = "default_icon_background")]
     pub icon_background: String,
+}
+
+/// `id` is Android's application id, iOS's bundle id, the generated code's package and a path
+/// under the generated project (from which the CLI deletes what it no longer writes), so it can't
+/// be just anything: `com.example.app`, at least two parts, each a letter then letters, digits or
+/// `_`.
+fn check_id(id: &str) -> Result<(), String> {
+    let part = |part: &str| part.starts_with(|c: char| c.is_ascii_alphabetic()) && part.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if id.split('.').count() >= 2 && id.split('.').all(part) {
+        Ok(())
+    } else {
+        Err(format!("twinui.toml: id = \"{id}\" isn't an app id: write it like \"com.example.app\" (at least two parts, each a letter then letters, digits or `_`)"))
+    }
 }
 
 fn default_icon_background() -> String {
@@ -91,6 +108,31 @@ fn default_min_sdk() -> u32 {
     26
 }
 
+/// Each package's features in this app. `cargo metadata` can't say: it answers for the whole
+/// workspace, where another member's features would count for this app.
+fn app_features(manifest: &Path) -> Result<HashMap<String, HashSet<String>>, String> {
+    let output = std::process::Command::new("cargo")
+        .args(["tree", "-e", "normal", "--target", "all", "--prefix", "none", "-f", "{p}|{f}", "--manifest-path"])
+        .arg(manifest)
+        .output()
+        .map_err(|e| format!("cargo tree: {e}"))?;
+    if !output.status.success() {
+        return Err(format!("cargo tree failed:\n{}", String::from_utf8_lossy(&output.stderr)));
+    }
+    Ok(parse_features(&String::from_utf8_lossy(&output.stdout)))
+}
+
+/// `cargo tree -f '{p}|{f}'`: `name v1.0.0 (/path)|a,b`, with ` (*)` where it's been listed before.
+fn parse_features(tree: &str) -> HashMap<String, HashSet<String>> {
+    let mut out: HashMap<String, HashSet<String>> = HashMap::new();
+    for line in tree.lines() {
+        let Some((package, features)) = line.trim_end_matches(" (*)").rsplit_once('|') else { continue };
+        let Some(name) = package.split_whitespace().next() else { continue };
+        out.entry(name.to_owned()).or_default().extend(features.split(',').filter(|f| !f.is_empty()).map(str::to_owned));
+    }
+    out
+}
+
 /// A crate with a `[package.metadata.twinui]` section: its Rust API is a dependency like any
 /// other; this says how its native side goes into the app.
 pub struct Capability {
@@ -99,6 +141,8 @@ pub struct Capability {
     pub crate_name: String,
     pub dir: PathBuf,
     pub meta: CapabilityMeta,
+    /// Its Cargo features the app turns on, as cargo resolved them for the app alone.
+    pub features: HashSet<String>,
 }
 
 #[derive(Deserialize)]
@@ -119,6 +163,9 @@ pub struct CapabilityMeta {
     /// Maven repositories (URLs) its dependencies come from, besides Google's and Maven Central.
     #[serde(default)]
     pub android_repositories: Vec<String>,
+    /// What goes into the app only with one of the crate's features on: feature → what.
+    #[serde(default)]
+    pub android_features: BTreeMap<String, AndroidFeature>,
     /// Called at startup.
     pub ios_install: Option<String>,
     #[serde(default)]
@@ -131,6 +178,18 @@ pub struct CapabilityMeta {
     /// Swift packages its Swift uses (the PostHog SDK): XcodeGen `packages`, linked to the app.
     #[serde(default)]
     pub ios_packages: Vec<SwiftPackage>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields)]
+pub struct AndroidFeature {
+    #[serde(default)]
+    pub dependencies: Vec<String>,
+    #[serde(default)]
+    pub repositories: Vec<String>,
+    /// Its android/network-security.xml goes into the config the CLI writes for pins.
+    #[serde(default)]
+    pub network_security: bool,
 }
 
 /// `{ name = "PostHog", url = "https://github.com/PostHog/posthog-ios", from = "3.0.0" }`; the
@@ -147,6 +206,26 @@ impl Capability {
     pub fn module(&self) -> &str {
         &self.package
     }
+
+    /// What its features on the app's side bring: an AAR's manifest, for one, is the app's manifest.
+    fn android_features(&self) -> impl Iterator<Item = &AndroidFeature> {
+        self.meta.android_features.iter().filter(|(feature, _)| self.features.contains(*feature)).map(|(_, wanted)| wanted)
+    }
+
+    /// Its Maven dependencies in this app.
+    pub fn android_dependencies(&self) -> impl Iterator<Item = &String> {
+        self.meta.android_dependencies.iter().chain(self.android_features().flat_map(|f| &f.dependencies))
+    }
+
+    /// The Maven repositories they come from.
+    pub fn android_repositories(&self) -> impl Iterator<Item = &String> {
+        self.meta.android_repositories.iter().chain(self.android_features().flat_map(|f| &f.repositories))
+    }
+
+    /// Whether its android/network-security.xml goes into the app's: only for a feature that needs it.
+    pub fn adds_network_security(&self) -> bool {
+        self.android_features().any(|f| f.network_security)
+    }
 }
 
 impl Project {
@@ -156,6 +235,7 @@ impl Project {
         let config_text = std::fs::read_to_string(&config_path)
             .map_err(|e| format!("{}: {e} (an app needs a twinui.toml next to its Cargo.toml)", config_path.display()))?;
         let config: Config = toml::from_str(&config_text).map_err(|e| format!("{}: {e}", config_path.display()))?;
+        check_id(&config.app.id)?;
 
         let output = std::process::Command::new("cargo")
             .args(["metadata", "--format-version", "1", "--manifest-path"])
@@ -199,6 +279,7 @@ impl Project {
             }
         }
 
+        let mut features = app_features(&manifest)?;
         let mut capabilities = Vec::new();
         for package in metadata.packages.iter().filter(|p| seen.contains(p.id.as_str())) {
             let Some(twinui) = package.metadata.as_ref().and_then(|m| m.get("twinui")) else { continue };
@@ -209,6 +290,7 @@ impl Project {
                 crate_name: package.name.replace('-', "_"),
                 dir: Path::new(&package.manifest_path).parent().unwrap().to_path_buf(),
                 meta,
+                features: features.remove(&package.name).unwrap_or_default(),
             });
         }
         capabilities.sort_by(|a, b| (a.package != "twinui", &a.package).cmp(&(b.package != "twinui", &b.package)));
@@ -647,6 +729,46 @@ mod tests {
         assert!(family_problem(&checkouts).is_some());
         let checkout = [resolved("twinui", "0.2.0", "/a/twinui/crates/twinui"), resolved("twinui-links", "0.2.0", "/a/twinui/crates/twinui-links")];
         assert!(family_problem(&checkout).is_none());
+    }
+
+    /// The Android project takes what a crate declares only for its features: without
+    /// `platform-verifier`, nothing of the verifier's reaches the app.
+    #[test]
+    fn a_feature_brings_what_it_declares() {
+        let meta: CapabilityMeta = serde_json::from_value(serde_json::json!({
+            "name": "http",
+            "android-dependencies": ["always:a:1"],
+            "android-repositories": ["https://always"],
+            "android-features": { "verifier": { "dependencies": ["only:b:1"], "repositories": ["https://only"], "network-security": true } },
+        }))
+        .unwrap();
+        let mut capability = Capability { package: "x".into(), crate_name: "x".into(), dir: PathBuf::new(), meta, features: HashSet::new() };
+        assert!(!capability.adds_network_security());
+        assert_eq!(capability.android_dependencies().collect::<Vec<_>>(), ["always:a:1"]);
+        assert_eq!(capability.android_repositories().collect::<Vec<_>>(), ["https://always"]);
+        capability.features.insert("verifier".into());
+        assert!(capability.adds_network_security());
+        assert_eq!(capability.android_dependencies().collect::<Vec<_>>(), ["always:a:1", "only:b:1"]);
+        assert_eq!(capability.android_repositories().collect::<Vec<_>>(), ["https://always", "https://only"]);
+    }
+
+    #[test]
+    fn features_as_cargo_tree_prints_them() {
+        let tree = "feed v0.1.0 (/a/examples/feed)|default,http\ntwinui-http v0.1.0 (/a/crates/twinui-http)|platform-verifier,rust\nserde v1.0.0|\ntwinui-http v0.1.0 (/a/crates/twinui-http)|platform-verifier,rust (*)\nmacros v1.0.0 (proc-macro)|std\n";
+        let features = parse_features(tree);
+        assert_eq!(features["twinui-http"], HashSet::from(["platform-verifier".to_string(), "rust".to_string()]));
+        assert!(features["serde"].is_empty());
+        assert!(features["macros"].contains("std"));
+    }
+
+    #[test]
+    fn an_id_is_an_app_id() {
+        for good in ["com.backtosafety.app", "dev.twinui.notes", "a.b", "com.example.my_app2"] {
+            assert_eq!(check_id(good), Ok(()), "{good}");
+        }
+        for bad in ["/home/me/project", "../../etc", "com/example/app", "com..app", ".com.example", "com.example.", "app", "", "com.1app", "com.example.my-app", "com.exa mple"] {
+            assert!(check_id(bad).unwrap_err().contains("com.example.app"), "{bad}");
+        }
     }
 
     #[test]
