@@ -184,9 +184,9 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   is `coerceAtLeast(0.0)`, and computed `lines:` `coerceAtLeast(1)` (`max(…, 1)` on iOS). nijii's
   generated code doesn't change.
 - A screen's root reads `fill:` by the normal rule in the generated code (D9d), but a running Android
-  app doesn't show it: the host gives the root the whole screen, so a root Row filled with no
-  `fill:`, with `fill: true` and with `fill: false` alike, before and after (measured on an emulator;
-  a root Flow's and Column's inner layout weren't). No example's generated code changes. 4211697
+  app doesn't show it: the host gives the root the whole screen, so a root Row or Column laid out the
+  same with no `fill:`, with `fill: true` and with `fill: false`, and a root Flow the same, before and
+  after (measured on an emulator). No example's generated code changes. 4211697
 
 ### Platforms
 
