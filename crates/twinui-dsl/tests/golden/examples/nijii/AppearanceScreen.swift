@@ -74,31 +74,59 @@ struct AppearanceScreen: View {
             store: store,
             heading: translated("onboarding:appearance.title"),
             dots: {
-                VStack(alignment: .leading, spacing: 0) {
-                    AppearancePart2(store: store)
-                    Color.clear.frame(height: 32)
+                HStack(spacing: 0) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 20))
+                        .foregroundStyle(Tokens.tint)
+                        .accessibilityLabel(translated("common:back"))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                        .onTapGesture { store.model.back() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                    HStack(spacing: 8) {
+                        ZStack(alignment: .center) {
+                        }
+                            .frame(width: 8, height: 8, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                        ZStack(alignment: .center) {
+                        }
+                            .frame(width: 8, height: 8, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                        ZStack(alignment: .center) {
+                        }
+                            .frame(width: 24, height: 8, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                        ZStack(alignment: .center) {
+                        }
+                            .frame(width: 8, height: 8, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
             },
             footer: {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("onboarding:appearance.skip"))
-                        .foregroundStyle(Tokens.textDisabled)
-                        .twinFont(Tokens.body)
-                }
+                Text(translated("onboarding:appearance.skip"))
+                    .foregroundStyle(Tokens.textDisabled)
+                    .twinFont(Tokens.body)
+                    .multilineTextAlignment(.center)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                    .clipShape(RoundedRectangle(cornerRadius: 0))
-                    .contentShape(RoundedRectangle(cornerRadius: 0))
+                    .contentShape(Rectangle())
                     .onTapGesture { store.model.skip() }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("onboarding-appearance-skip")
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("onboarding:appearance.continue"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.button)
-                }
+                Text(translated("onboarding:appearance.continue"))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.button)
+                    .multilineTextAlignment(.center)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
@@ -113,9 +141,8 @@ struct AppearanceScreen: View {
                 Text(translated("onboarding:appearance.subtitle"))
                     .foregroundStyle(Tokens.textSecondaryDim)
                     .twinFont(Tokens.body)
-                Color.clear.frame(height: 32)
-                AppearancePart3(store: store)
-                Color.clear.frame(height: 20)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
+                AppearancePart2(store: store)
             }
         )
     }
@@ -141,15 +168,14 @@ private struct AppearanceOnboardingStep<DotsContent: View, FooterContent: View, 
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 20)
                     dots
                     Text(heading)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.title)
-                    Color.clear.frame(height: 8)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                     content
                 }
-                    .padding(.horizontal, 24)
+                    .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
                 .background(Tokens.background)
@@ -163,59 +189,8 @@ private struct AppearanceOnboardingStep<DotsContent: View, FooterContent: View, 
     }
 }
 
-/// AppearanceScreen's piece.
-private struct AppearancePart2: View {
-    var store: AppearanceStore
-
-    var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .center, spacing: 0) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Tokens.tint)
-                    .accessibilityLabel(translated("common:back"))
-            }
-                .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .clipShape(RoundedRectangle(cornerRadius: 0))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.back() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .frame(width: 8, height: 8, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .frame(width: 8, height: 8, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .frame(width: 24, height: 8, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .frame(width: 8, height: 8, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-            }
-                .frame(maxWidth: .infinity, alignment: .center)
-            Color.clear.frame(width: 44)
-        }
-    }
-}
-
 /// AppearanceScreen's piece with `onboarding-appearance-height`.
-private struct AppearancePart3: View {
+private struct AppearancePart2: View {
     var store: AppearanceStore
 
     var body: some View {
@@ -308,5 +283,6 @@ private struct AppearancePart3: View {
                     .accessibilityIdentifier("onboarding-appearance-marks")
             }
         }
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 0))
     }
 }

@@ -111,37 +111,31 @@ struct SettingsScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 0) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 22))
-                                .foregroundStyle(Tokens.tint)
-                                .accessibilityLabel(translated("common:back"))
-                            Color.clear.frame(width: 22)
-                        }
-                    }
-                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                        .clipShape(RoundedRectangle(cornerRadius: 0))
-                        .contentShape(RoundedRectangle(cornerRadius: 0))
-                        .onTapGesture { store.model.back() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("settings-back")
-                    HStack(spacing: 0) {
-                        Text(translated("settings:screenTitle"))
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.title)
-                            .lineLimit(1)
-                            .accessibilityIdentifier("settings-title")
-                    }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                    Color.clear.frame(width: 44)
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 22))
+                        .foregroundStyle(Tokens.tint)
+                        .accessibilityLabel(translated("common:back"))
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                    .contentShape(Rectangle())
+                    .onTapGesture { store.model.back() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("settings-back")
+                HStack(spacing: 0) {
+                    Text(translated("settings:screenTitle"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.title)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("settings-title")
+                }
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
                 .padding(12)
-            SettingsPart6(store: store)
+            SettingsPart7(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -170,22 +164,20 @@ private struct SettingsSettingsCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 20))
-                        .foregroundStyle(Tokens.text)
-                        .accessibilityHidden(true)
-                    Text(heading)
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.subtitle)
-                }
-                Color.clear.frame(height: 8)
+            HStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.text)
+                    .accessibilityHidden(true)
+                Text(heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.subtitle)
             }
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             Text(words)
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
-            Color.clear.frame(height: 16)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
             content
         }
             .padding(17)
@@ -193,6 +185,7 @@ private struct SettingsSettingsCard<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: 28, trailing: 0))
     }
 }
 
@@ -202,11 +195,10 @@ private struct SettingsPart2: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .center, spacing: 0) {
+            VStack(alignment: .center, spacing: 4) {
                 Text("📱")
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.emojiLarge)
-                Color.clear.frame(height: 4)
                 Text(translated("settings:themeOptions.system"))
                     .foregroundStyle((store.themeIsSystem ? Tokens.tint : Tokens.text))
                     .twinFont(Tokens.option, weight: (store.themeIsSystem ? Font.Weight.semibold : Font.Weight.regular))
@@ -221,11 +213,10 @@ private struct SettingsPart2: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("settings-theme-system")
-            VStack(alignment: .center, spacing: 0) {
+            VStack(alignment: .center, spacing: 4) {
                 Text("☀️")
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.emojiLarge)
-                Color.clear.frame(height: 4)
                 Text(translated("settings:themeOptions.light"))
                     .foregroundStyle((store.themeIsLight ? Tokens.tint : Tokens.text))
                     .twinFont(Tokens.option, weight: (store.themeIsLight ? Font.Weight.semibold : Font.Weight.regular))
@@ -240,11 +231,10 @@ private struct SettingsPart2: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("settings-theme-light")
-            VStack(alignment: .center, spacing: 0) {
+            VStack(alignment: .center, spacing: 4) {
                 Text("🌙")
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.emojiLarge)
-                Color.clear.frame(height: 4)
                 Text(translated("settings:themeOptions.dark"))
                     .foregroundStyle((store.themeIsDark ? Tokens.tint : Tokens.text))
                     .twinFont(Tokens.option, weight: (store.themeIsDark ? Font.Weight.semibold : Font.Weight.regular))
@@ -281,22 +271,20 @@ private struct SettingsSettingsCard2<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 20))
-                        .foregroundStyle(Tokens.error)
-                        .accessibilityHidden(true)
-                    Text(heading)
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.subtitle)
-                }
-                Color.clear.frame(height: 8)
+            HStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.error)
+                    .accessibilityHidden(true)
+                Text(heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.subtitle)
             }
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             Text(words)
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
-            Color.clear.frame(height: 16)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
             content
         }
             .padding(17)
@@ -307,39 +295,79 @@ private struct SettingsSettingsCard2<Content: View>: View {
     }
 }
 
+/// The `SettingsCard` component, as SettingsScreen uses it.
+private struct SettingsSettingsCard3<Content: View>: View {
+    var store: SettingsStore
+    var symbol: String
+    var heading: String
+    var words: String
+    var content: Content
+
+    init(store: SettingsStore, symbol: String, heading: String, words: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.symbol = symbol
+        self.heading = heading
+        self.words = words
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.text)
+                    .accessibilityHidden(true)
+                Text(heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.subtitle)
+            }
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+            Text(words)
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.body)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+            content
+        }
+            .padding(17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(EdgeInsets(top: 28, leading: 0, bottom: 0, trailing: 0))
+    }
+}
+
 /// SettingsScreen's piece with `settings-language-en`.
-private struct SettingsPart4: View {
+private struct SettingsPart5: View {
     var store: SettingsStore
 
     var body: some View {
-        SettingsSettingsCard(
+        SettingsSettingsCard3(
             store: store,
             symbol: "wrench.fill",
             heading: translated("settings:sections.devTools.title"),
             words: translated("settings:sections.devTools.description"),
             content: {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "globe")
-                            .font(.system(size: 20))
-                            .foregroundStyle(Tokens.text)
-                            .accessibilityHidden(true)
-                        Text(translated("settings:languageSection.title"))
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.subtitle)
-                    }
-                    Color.clear.frame(height: 8)
+                HStack(spacing: 8) {
+                    Image(systemName: "globe")
+                        .font(.system(size: 20))
+                        .foregroundStyle(Tokens.text)
+                        .accessibilityHidden(true)
+                    Text(translated("settings:languageSection.title"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.subtitle)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 Text(translated("settings:languageSection.description"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
-                Color.clear.frame(height: 16)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Text("English")
-                            .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
-                            .twinFont(Tokens.option, weight: (store.languageIsEn ? Font.Weight.semibold : Font.Weight.regular))
-                    }
+                    Text("English")
+                        .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
+                        .twinFont(Tokens.option, weight: (store.languageIsEn ? Font.Weight.semibold : Font.Weight.regular))
+                        .multilineTextAlignment(.center)
                         .padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEn ? Tokens.primaryLight : Tokens.clear)))
@@ -350,11 +378,10 @@ private struct SettingsPart4: View {
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
                         .accessibilityIdentifier("settings-language-en")
-                    VStack(alignment: .center, spacing: 0) {
-                        Text("Español")
-                            .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
-                            .twinFont(Tokens.option, weight: (store.languageIsEs ? Font.Weight.semibold : Font.Weight.regular))
-                    }
+                    Text("Español")
+                        .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
+                        .twinFont(Tokens.option, weight: (store.languageIsEs ? Font.Weight.semibold : Font.Weight.regular))
+                        .multilineTextAlignment(.center)
                         .padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(RoundedRectangle(cornerRadius: 12).fill((store.languageIsEs ? Tokens.primaryLight : Tokens.clear)))
@@ -372,7 +399,7 @@ private struct SettingsPart4: View {
 }
 
 /// SettingsScreen's piece with `settings-version`.
-private struct SettingsPart5: View {
+private struct SettingsPart6: View {
     var store: SettingsStore
 
     var body: some View {
@@ -381,93 +408,89 @@ private struct SettingsPart5: View {
                 .foregroundStyle(Tokens.text)
                 .twinFont(Tokens.subtitle)
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: 8)
                 Text(translated("settings:sections.about.app"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                Color.clear.frame(height: 2)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                 Text(translated("home:appTitle"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
+                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: 8)
                 Text(translated("settings:sections.about.version"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                Color.clear.frame(height: 2)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                 Text(store.version)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
                     .accessibilityIdentifier("settings-version-value")
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
+                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .clipShape(RoundedRectangle(cornerRadius: 0))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .contentShape(Rectangle())
                 .onTapGesture { store.model.versionTapped() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("settings-version")
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: 8)
                 Text(translated("settings:sections.about.platform"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                Color.clear.frame(height: 2)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                 Text(store.exprStdEnvConstsOs)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
+                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: 8)
                 Text(translated("settings:sections.about.theme"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                Color.clear.frame(height: 2)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                 Text(store.exprIfTwinuiPlatformDarkModeDarkElse)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
+                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
             if store.devMode {
                 VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 8)
                     Text(translated("settings:sections.about.dbSchema"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 2)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                     Text(store.exprSchemaVersion)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.body)
-                    Color.clear.frame(height: 8)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                     Rectangle().fill(Tokens.border).frame(height: 1)
                 }
+                    .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
             }
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: 8)
                 Text(translated("settings:sections.about.deviceId"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                Color.clear.frame(height: 2)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                 Text(store.deviceId)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
                     .accessibilityIdentifier("settings-device-id-value")
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
+                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .clipShape(RoundedRectangle(cornerRadius: 0))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .contentShape(Rectangle())
                 .onTapGesture { store.model.copyDeviceId() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
@@ -478,11 +501,12 @@ private struct SettingsPart5: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(EdgeInsets(top: 28, leading: 0, bottom: 0, trailing: 0))
     }
 }
 
 /// SettingsScreen's piece with `settings-theme-system`.
-private struct SettingsPart6: View {
+private struct SettingsPart7: View {
     var store: SettingsStore
 
     var body: some View {
@@ -497,27 +521,23 @@ private struct SettingsPart6: View {
                         SettingsPart2(store: store)
                     }
                 )
-                Color.clear.frame(height: 28)
                 SettingsSettingsCard2(
                     store: store,
                     symbol: "trash.fill",
                     heading: translated("settings:sections.deleteAccount.title"),
                     words: translated("settings:sections.deleteAccount.description"),
                     content: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "trash.fill")
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .accessibilityHidden(true)
-                                Text(store.deleteWords)
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .twinFont(Tokens.bodyBold)
-                            }
-                                .frame(maxWidth: .infinity, alignment: .center)
+                        HStack(spacing: 8) {
+                            Image(systemName: "trash.fill")
+                                .font(.system(size: 18))
+                                .foregroundStyle(Tokens.onPrimary)
+                                .accessibilityHidden(true)
+                            Text(store.deleteWords)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .twinFont(Tokens.bodyBold)
                         }
                             .padding(.horizontal, 20).padding(.vertical, 14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .center)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .opacity(store.deleting ? 0.5 : 1)
@@ -529,14 +549,11 @@ private struct SettingsPart6: View {
                     }
                 )
                 if store.devMode {
-                    Color.clear.frame(height: 28)
-                    SettingsPart4(store: store)
+                    SettingsPart5(store: store)
                 }
-                Color.clear.frame(height: 28)
-                SettingsPart5(store: store)
-                Color.clear.frame(height: 12)
+                SettingsPart6(store: store)
             }
-                .padding(24)
+                .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
             .background(Tokens.background)

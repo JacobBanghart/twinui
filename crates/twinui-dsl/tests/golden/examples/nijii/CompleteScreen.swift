@@ -42,55 +42,48 @@ struct CompleteScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 60)
                     VStack(alignment: .center, spacing: 0) {
-                        VStack(alignment: .center, spacing: 0) {
-                            Text(translated("onboarding:complete.icon"))
-                                .foregroundStyle(Tokens.onPrimary)
-                                .twinFont(Tokens.iconLarge)
-                        }
+                        Text(translated("onboarding:complete.icon"))
+                            .foregroundStyle(Tokens.onPrimary)
+                            .twinFont(Tokens.iconLarge)
                             .frame(width: 100, height: 100)
                             .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.success))
                             .clipShape(RoundedRectangle(cornerRadius: 9999))
-                        Color.clear.frame(height: 32)
+                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
                         Text(translated("onboarding:complete.title"))
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.display)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity, alignment: .center)
-                        Color.clear.frame(height: 16)
+                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                         Text(translated("onboarding:complete.description"))
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.body)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity, alignment: .center)
-                        Color.clear.frame(height: 32)
                     }
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
                         .frame(maxWidth: .infinity, alignment: .center)
                     CompletePart1(store: store)
                 }
-                    .padding(.horizontal, 24)
+                    .padding(EdgeInsets(top: 60, leading: 24, bottom: 0, trailing: 24))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
                 .background(Tokens.background)
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("onboarding:complete.goHome"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.button)
-                }
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { store.model.goHome() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("onboarding-complete-home")
-                Color.clear.frame(height: 8)
-            }
-                .padding(24)
+            Text(translated("onboarding:complete.goHome"))
+                .foregroundStyle(Tokens.onPrimary)
+                .twinFont(Tokens.button)
+                .multilineTextAlignment(.center)
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { store.model.goHome() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("onboarding-complete-home")
+                .padding(EdgeInsets(top: 24, leading: 24, bottom: 32, trailing: 24))
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -106,56 +99,46 @@ private struct CompletePart1: View {
             Text(translated("onboarding:complete.addMoreLater"))
                 .foregroundStyle(Tokens.text)
                 .twinFont(Tokens.title)
-            Color.clear.frame(height: 0)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("onboarding:complete.nextSteps.details"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.bodyBold)
-                }
-                    .padding(8)
+                Text(translated("onboarding:complete.nextSteps.details"))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
             }
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("onboarding:complete.nextSteps.deescalation"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.bodyBold)
-                }
-                    .padding(8)
+                Text(translated("onboarding:complete.nextSteps.deescalation"))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
             }
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("onboarding:complete.nextSteps.destinations"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.bodyBold)
-                }
-                    .padding(8)
+                Text(translated("onboarding:complete.nextSteps.destinations"))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
             }
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("onboarding:complete.nextSteps.contacts"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.bodyBold)
-                }
-                    .padding(8)
+                Text(translated("onboarding:complete.nextSteps.contacts"))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
             }
             HStack(spacing: 0) {
                 Rectangle().fill(Tokens.border).frame(width: 3)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("onboarding:complete.nextSteps.checklist"))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.bodyBold)
-                }
-                    .padding(8)
+                Text(translated("onboarding:complete.nextSteps.checklist"))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
             }
         }
     }

@@ -139,12 +139,8 @@ twinui::screen! {
         // A 44 circle, 8 to the title, 4 to the subtitle, padding lg; 17 = lg + nijii's 1 dp
         // border, which takes space there and is drawn inside here.
         Card(action: tap, id: tag, padding: 17, align: center) {
-            Card(frame: 44, radius: round, background: primary_light, padding: 0) {
-                Text(symbol, style: emoji)
-            }
-            Spacer(size: sm)
-            Text(heading, style: body_bold, color: text)
-            Spacer(size: xs)
+            Text(symbol, style: emoji, frame: 44, radius: round, background: primary_light, margin_bottom: sm)
+            Text(heading, style: body_bold, color: text, margin_bottom: xs)
             Text(detail, style: caption, color: text_secondary)
         }
     }
@@ -156,9 +152,8 @@ twinui::screen! {
              radius: radius_xl, background: tone, progress: sweep, progress_color: emergency_idle, shadow: 4,
              padding_x: xl, padding_y: lg) {
             Row(gap: md) {
-                Card(look: on_primary_circle) {
-                    Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
-                }
+                Icon("exclamationmark.triangle.fill", look: [card, on_primary_circle], size: 28, color: on_primary,
+                     decorative: true)
                 Column(gap: 2, fill: true) {
                     Text(button_title, style: body_bold, color: on_primary)
                     Text(button_subtitle, style: caption, color: on_primary_soft)
@@ -170,9 +165,8 @@ twinui::screen! {
 
     view(on_enter: appeared, every_second: tick) {
         // Sections spaced by explicit gaps (xl under the header, lg under the rest), as nijii.
-        Scroll(gap: 0, padding: lg, background: background) {
-            Spacer(size: xs)
-            Row(gap: md) {
+        Scroll(gap: 0, padding: lg, background: background, padding_top: 20) {
+            Row(gap: md, margin_bottom: xl) {
                 Column(gap: xxs, fill: true) {
                     if has_profile {
                         Text(t("home:caringFor"), style: caption, color: text_secondary, weight: semibold, upper: true,
@@ -182,41 +176,32 @@ twinui::screen! {
                 }
                 Box(id: "home-profile", align: bottom_end) {
                     if !photo.is_empty() {
-                        Card(action: open_profile, frame: 56, radius: round, background: clear,
-                             padding: 0) {
+                        Column(action: open_profile, frame: 56, radius: round) {
                             Photo(photo, size: 56, shape: circle, id: "home-photo", decorative: true)
                         }
                     }
                     if photo.is_empty() {
-                        Card(action: open_profile, frame: 56, radius: round, background: primary_light, border: border, padding: 0) {
-                            Icon("person.fill", size: 28, color: text_secondary, decorative: true)
-                        }
+                        Icon("person.fill", size: 28, color: text_secondary, decorative: true, action: open_profile,
+                             frame: 56, radius: round, background: primary_light, border: border)
                     }
-                    Card(frame: 20, radius: round, background: tint, border: on_primary, border_width: 2, padding: 0) {
-                        Icon("pencil", size: 10, color: on_primary, decorative: true)
-                    }
+                    Icon("pencil", size: 10, color: on_primary, decorative: true, frame: 20, radius: round,
+                         background: tint, border: on_primary, border_width: 2)
                 }
             }
-            Spacer(size: xl)
-            EmergencyButton(tone: if emergency { emergency_active } else { emergency_idle })
-            Spacer(size: lg)
-            Row(gap: md) {
+            EmergencyButton(tone: if emergency { emergency_active } else { emergency_idle }, margin_bottom: lg)
+            Row(gap: md, margin_bottom: lg) {
                 QuickAction(symbol: "📞", heading: t("home:quickActions.contacts"), detail: contacts_subtitle,
                             tap: open_contacts, tag: "home-contacts")
                 QuickAction(symbol: "📍", heading: t("home:quickActions.places"), detail: t("home:quickActions.placesSubtitle"),
                             tap: open_places, tag: "home-places")
             }
-            Spacer(size: lg)
             if has_profile {
-                Card(action: open_readout, id: "home-readout", padding: 17, gap: md) {
+                Card(action: open_readout, id: "home-readout", padding: 17, gap: md, margin_bottom: lg) {
                     Row(gap: xxs) {
                         Text(t("home:emergencyInfo.title"), style: body_bold, color: text, fill: true)
-                        Card(radius: radius_md, background: primary_light, padding_x: sm,
-                             padding_y: xs, fill: false) {
-                            Row(gap: xxs) {
-                                Text(t("home:emergencyInfo.script911"), style: caption, color: tint, weight: semibold)
-                                Icon("chevron.right", size: 14, color: tint, decorative: true)
-                            }
+                        Row(gap: xxs, radius: radius_md, background: primary_light, padding_x: sm, padding_y: xs) {
+                            Text(t("home:emergencyInfo.script911"), style: caption, color: tint, weight: semibold)
+                            Icon("chevron.right", size: 14, color: tint, decorative: true)
                         }
                     }
                     if !info.is_empty() {
@@ -230,14 +215,11 @@ twinui::screen! {
                         }
                     }
                 }
-                Spacer(size: lg)
             }
-            Card(action: open_settings, id: "home-settings", padding: lg) {
-                Row(gap: sm) {
-                    Icon("gearshape", size: 18, color: text_secondary, decorative: true)
-                    Text(t("home:settingsLink"), color: text, fill: true)
-                    Icon("chevron.right", size: 16, color: text_secondary, decorative: true)
-                }
+            Row(look: card, gap: sm, action: open_settings, id: "home-settings", padding: lg) {
+                Icon("gearshape", size: 18, color: text_secondary, decorative: true)
+                Text(t("home:settingsLink"), color: text, fill: true)
+                Icon("chevron.right", size: 16, color: text_secondary, decorative: true)
             }
         }
     }

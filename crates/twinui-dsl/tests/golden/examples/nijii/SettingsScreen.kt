@@ -201,41 +201,22 @@ fun SettingsScreen(modifier: Modifier = Modifier, store: SettingsStore = Setting
         modifier = modifier.fillMaxSize().background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        SettingsPart1(store)
-        SettingsPart7(store)
-    }
-}
-
-/** SettingsScreen's piece with `settings-back`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.SettingsPart1(store: SettingsStore) {
-    Column(
-        modifier = Modifier.padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
         Row(
-            modifier = Modifier,
+            modifier = Modifier.padding(12.dp).padding(end = 44.dp),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier.testTag("settings-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            Row(
+                modifier = Modifier.testTag("settings-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translated("common:back"),
-                        tint = Tokens.tint,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(Modifier.width(22.dp))
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = translated("common:back"),
+                    tint = Tokens.tint,
+                    modifier = Modifier.size(22.dp),
+                )
             }
             Row(
                 modifier = Modifier.weight(1f),
@@ -251,8 +232,8 @@ private fun ColumnScope.SettingsPart1(store: SettingsStore) {
                     modifier = Modifier.testTag("settings-title"),
                 )
             }
-            Spacer(Modifier.width(44.dp))
         }
+        SettingsPart7(store)
     }
 }
 
@@ -267,38 +248,32 @@ private fun ColumnScope.SettingsSettingsCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        Column(
-            modifier = Modifier,
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+        Row(
+            modifier = Modifier.padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = symbol,
-                    contentDescription = null,
-                    tint = Tokens.text,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = heading,
-                    style = Tokens.subtitle,
-                    color = Tokens.text,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
+            Icon(
+                imageVector = symbol,
+                contentDescription = null,
+                tint = Tokens.text,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = heading,
+                style = Tokens.subtitle,
+                color = Tokens.text,
+            )
         }
         Text(
             text = words,
             style = Tokens.body,
             color = Tokens.textSecondary,
+            modifier = Modifier.padding(bottom = 16.dp),
         )
-        Spacer(Modifier.height(16.dp))
         content()
     }
 }
@@ -306,7 +281,7 @@ private fun ColumnScope.SettingsSettingsCard(
 /** SettingsScreen's piece with `settings-theme-system`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.SettingsPart3(store: SettingsStore) {
+private fun ColumnScope.SettingsPart2(store: SettingsStore) {
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -314,7 +289,7 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
     ) {
         Column(
             modifier = Modifier.weight(1f).testTag("settings-theme-system").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsSystem) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.themeIsSystem) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -322,7 +297,6 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
                 style = Tokens.emojiLarge,
                 color = Tokens.text,
             )
-            Spacer(Modifier.height(4.dp))
             Text(
                 text = translated("settings:themeOptions.system"),
                 style = Tokens.option,
@@ -332,7 +306,7 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
         }
         Column(
             modifier = Modifier.weight(1f).testTag("settings-theme-light").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsLight) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.themeIsLight) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -340,7 +314,6 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
                 style = Tokens.emojiLarge,
                 color = Tokens.text,
             )
-            Spacer(Modifier.height(4.dp))
             Text(
                 text = translated("settings:themeOptions.light"),
                 style = Tokens.option,
@@ -350,7 +323,7 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
         }
         Column(
             modifier = Modifier.weight(1f).testTag("settings-theme-dark").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsDark) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.themeIsDark) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -358,7 +331,6 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
                 style = Tokens.emojiLarge,
                 color = Tokens.text,
             )
-            Spacer(Modifier.height(4.dp))
             Text(
                 text = translated("settings:themeOptions.dark"),
                 style = Tokens.option,
@@ -383,35 +355,70 @@ private fun ColumnScope.SettingsSettingsCard2(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        Column(
-            modifier = Modifier,
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+        Row(
+            modifier = Modifier.padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = symbol,
-                    contentDescription = null,
-                    tint = Tokens.error,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = heading,
-                    style = Tokens.subtitle,
-                    color = Tokens.text,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
+            Icon(
+                imageVector = symbol,
+                contentDescription = null,
+                tint = Tokens.error,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = heading,
+                style = Tokens.subtitle,
+                color = Tokens.text,
+            )
         }
         Text(
             text = words,
             style = Tokens.body,
             color = Tokens.textSecondary,
+            modifier = Modifier.padding(bottom = 16.dp),
         )
-        Spacer(Modifier.height(16.dp))
+        content()
+    }
+}
+
+/** The `SettingsCard` component, as SettingsScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.SettingsSettingsCard3(
+    store: SettingsStore,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    heading: String,
+    words: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 28.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = symbol,
+                contentDescription = null,
+                tint = Tokens.text,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = heading,
+                style = Tokens.subtitle,
+                color = Tokens.text,
+            )
+        }
+        Text(
+            text = words,
+            style = Tokens.body,
+            color = Tokens.textSecondary,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
         content()
     }
 }
@@ -420,70 +427,56 @@ private fun ColumnScope.SettingsSettingsCard2(
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.SettingsPart5(store: SettingsStore) {
-    SettingsSettingsCard(
+    SettingsSettingsCard3(
         store = store,
         symbol = Icons.Filled.Build,
         heading = translated("settings:sections.devTools.title"),
         words = translated("settings:sections.devTools.description"),
         content = {
-            Column(
-                modifier = Modifier,
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            Row(
+                modifier = Modifier.padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Language,
-                        contentDescription = null,
-                        tint = Tokens.text,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = translated("settings:languageSection.title"),
-                        style = Tokens.subtitle,
-                        color = Tokens.text,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
+                Icon(
+                    imageVector = Icons.Filled.Language,
+                    contentDescription = null,
+                    tint = Tokens.text,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = translated("settings:languageSection.title"),
+                    style = Tokens.subtitle,
+                    color = Tokens.text,
+                )
             }
             Text(
                 text = translated("settings:languageSection.description"),
                 style = Tokens.body,
                 color = Tokens.textSecondary,
+                modifier = Modifier.padding(bottom = 16.dp),
             )
-            Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(
+                Text(
+                    text = "English",
+                    style = Tokens.option,
+                    color = (if (store.languageIsEn) Tokens.tint else Tokens.text),
+                    fontWeight = (if (store.languageIsEn) FontWeight.SemiBold else FontWeight.Normal),
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).testTag("settings-language-en").clip(RoundedCornerShape(12.dp)).background((if (store.languageIsEn) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.languageIsEn) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseEnglish() }.padding(vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "English",
-                        style = Tokens.option,
-                        color = (if (store.languageIsEn) Tokens.tint else Tokens.text),
-                        fontWeight = (if (store.languageIsEn) FontWeight.SemiBold else FontWeight.Normal),
-                    )
-                }
-                Column(
+                )
+                Text(
+                    text = "Español",
+                    style = Tokens.option,
+                    color = (if (store.languageIsEs) Tokens.tint else Tokens.text),
+                    fontWeight = (if (store.languageIsEs) FontWeight.SemiBold else FontWeight.Normal),
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).testTag("settings-language-es").clip(RoundedCornerShape(12.dp)).background((if (store.languageIsEs) Tokens.primaryLight else Tokens.clear)).border(2.dp, (if (store.languageIsEs) Tokens.tint else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSpanish() }.padding(vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "Español",
-                        style = Tokens.option,
-                        color = (if (store.languageIsEs) Tokens.tint else Tokens.text),
-                        fontWeight = (if (store.languageIsEs) FontWeight.SemiBold else FontWeight.Normal),
-                    )
-                }
+                )
             }
         },
     )
@@ -494,7 +487,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
 @Composable
 private fun ColumnScope.SettingsPart6(store: SettingsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 28.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
@@ -503,121 +496,113 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             color = Tokens.text,
         )
         Column(
-            modifier = Modifier,
+            modifier = Modifier.padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Spacer(Modifier.height(8.dp))
             Text(
                 text = translated("settings:sections.about.app"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
+                modifier = Modifier.padding(bottom = 2.dp),
             )
-            Spacer(Modifier.height(2.dp))
             Text(
                 text = translated("home:appTitle"),
                 style = Tokens.body,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-            Spacer(Modifier.height(8.dp))
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("settings-version").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.versionTapped() },
+            modifier = Modifier.fillMaxWidth().testTag("settings-version").clickable(role = Role.Button) { store.model.versionTapped() }.padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Spacer(Modifier.height(8.dp))
             Text(
                 text = translated("settings:sections.about.version"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
+                modifier = Modifier.padding(bottom = 2.dp),
             )
-            Spacer(Modifier.height(2.dp))
             Text(
                 text = store.version,
                 style = Tokens.body,
                 color = Tokens.text,
-                modifier = Modifier.testTag("settings-version-value"),
+                modifier = Modifier.padding(bottom = 8.dp).testTag("settings-version-value"),
             )
-            Spacer(Modifier.height(8.dp))
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier,
+            modifier = Modifier.padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Spacer(Modifier.height(8.dp))
             Text(
                 text = translated("settings:sections.about.platform"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
+                modifier = Modifier.padding(bottom = 2.dp),
             )
-            Spacer(Modifier.height(2.dp))
             Text(
                 text = store.exprStdEnvConstsOs,
                 style = Tokens.body,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-            Spacer(Modifier.height(8.dp))
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier,
+            modifier = Modifier.padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Spacer(Modifier.height(8.dp))
             Text(
                 text = translated("settings:sections.about.theme"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
+                modifier = Modifier.padding(bottom = 2.dp),
             )
-            Spacer(Modifier.height(2.dp))
             Text(
                 text = store.exprIfTwinuiPlatformDarkModeDarkElse,
                 style = Tokens.body,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-            Spacer(Modifier.height(8.dp))
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         if (store.devMode) {
             Column(
-                modifier = Modifier,
+                modifier = Modifier.padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                Spacer(Modifier.height(8.dp))
                 Text(
                     text = translated("settings:sections.about.dbSchema"),
                     style = Tokens.caption,
                     color = Tokens.textSecondary,
+                    modifier = Modifier.padding(bottom = 2.dp),
                 )
-                Spacer(Modifier.height(2.dp))
                 Text(
                     text = store.exprSchemaVersion,
                     style = Tokens.body,
                     color = Tokens.text,
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
-                Spacer(Modifier.height(8.dp))
                 HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("settings-device-id").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.copyDeviceId() },
+            modifier = Modifier.fillMaxWidth().testTag("settings-device-id").clickable(role = Role.Button) { store.model.copyDeviceId() }.padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Spacer(Modifier.height(8.dp))
             Text(
                 text = translated("settings:sections.about.deviceId"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
+                modifier = Modifier.padding(bottom = 2.dp),
             )
-            Spacer(Modifier.height(2.dp))
             Text(
                 text = store.deviceId,
                 style = Tokens.body,
                 color = Tokens.text,
-                modifier = Modifier.testTag("settings-device-id-value"),
+                modifier = Modifier.padding(bottom = 8.dp).testTag("settings-device-id-value"),
             )
-            Spacer(Modifier.height(8.dp))
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
     }
@@ -628,7 +613,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
 @Composable
 private fun ColumnScope.SettingsPart7(store: SettingsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(24.dp),
+        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         SettingsSettingsCard(
@@ -637,46 +622,37 @@ private fun ColumnScope.SettingsPart7(store: SettingsStore) {
             heading = translated("settings:sections.appearance.title"),
             words = translated("settings:sections.appearance.description"),
             content = {
-                SettingsPart3(store)
+                SettingsPart2(store)
             },
         )
-        Spacer(Modifier.height(28.dp))
         SettingsSettingsCard2(
             store = store,
             symbol = Icons.Filled.Delete,
             heading = translated("settings:sections.deleteAccount.title"),
             words = translated("settings:sections.deleteAccount.description"),
             content = {
-                Column(
+                Row(
                     modifier = Modifier.fillMaxWidth().testTag("settings-delete-account").alpha(if (store.deleting) 0.5f else 1f).clip(RoundedCornerShape(8.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.deleteAccount() }.padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = null,
-                            tint = Tokens.onPrimary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = store.deleteWords,
-                            style = Tokens.bodyBold,
-                            color = Tokens.onPrimary,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = Tokens.onPrimary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = store.deleteWords,
+                        style = Tokens.bodyBold,
+                        color = Tokens.onPrimary,
+                    )
                 }
             },
         )
         if (store.devMode) {
-            Spacer(Modifier.height(28.dp))
             SettingsPart5(store)
         }
-        Spacer(Modifier.height(28.dp))
         SettingsPart6(store)
-        Spacer(Modifier.height(12.dp))
     }
 }
