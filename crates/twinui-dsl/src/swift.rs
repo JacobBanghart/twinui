@@ -2,18 +2,8 @@
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
+use crate::lower::{self, Fill, Parent};
 use crate::text::{Code, camel, comment, local, num, pascal, reindent, row_locals, swift_str};
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Parent {
-    Root,
-    Column,
-    Row,
-    /// In a Box: what fills takes its width.
-    Box,
-    /// In a Flow: each child at its natural size.
-    Flow,
-}
 
 thread_local! {
     /// The screen's Modals are drawn over its root (an overlay), not where they sit in the layout.
@@ -679,9 +669,9 @@ fn fixed_at<'a>(style: &Modifiers, alignment: &'a str) -> Option<&'a str> {
     style.frame.is_none().then_some(alignment)
 }
 
-/// Where a `fill` element's content sits, if it fills here (a Flow's children don't).
+/// Where a `fill` element's content sits, if it fills here.
 fn fills<'a>(style: &Modifiers, parent: Parent, alignment: &'a str) -> Option<&'a str> {
-    (style.fill && parent != Parent::Flow).then_some(alignment)
+    (lower::fill(parent, style) != Fill::Natural).then_some(alignment)
 }
 
 /// A TextField or a Toggle takes all the width it's offered: where one doesn't fill, this keeps it
