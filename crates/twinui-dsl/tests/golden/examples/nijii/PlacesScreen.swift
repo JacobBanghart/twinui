@@ -276,16 +276,16 @@ private struct PlacesPart1: View {
                 Text(store.formTitle)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.headline)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Text(translated("destinations:form.hint"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+                    .padding(.bottom, 24)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("destinations:form.nameLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translated("destinations:form.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -298,11 +298,11 @@ private struct PlacesPart1: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("destinations-form-name")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 Text(translated("destinations:form.categoryLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 TwinFlow(spacing: 8) {
                     ForEach(Array(store.categories.enumerated()), id: \.offset) { index, category in
                         HStack(spacing: 6) {
@@ -336,14 +336,14 @@ private struct PlacesPart1: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.paletteAmber500A82))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                        .padding(.top, 8)
                 }
                 if store.formCategoryIsOther {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(translated("destinations:form.otherCategoryLabel"))
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.bodyBold)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                            .padding(.bottom, 4)
                         TextField("", text: Binding(get: { store.formOtherLabel }, set: { store.model.setFormOtherLabel(value: $0) }), prompt: Text(translated("destinations:form.otherCategoryPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                             .textFieldStyle(.plain)
                             .twinFont(Tokens.field)
@@ -356,8 +356,8 @@ private struct PlacesPart1: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .accessibilityIdentifier("destinations-form-other-category")
                     }
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
-                        .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                        .padding(.bottom, 12)
+                        .padding(.top, 8)
                 }
                 Text(translated("destinations:form.riskLabel"))
                     .foregroundStyle(Tokens.text)
@@ -398,12 +398,12 @@ private struct PlacesPart1: View {
                         .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.setFormRiskToLow() }
                         .accessibilityIdentifier("destinations-form-risk-low")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("destinations:form.addressLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translated("destinations:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -416,12 +416,12 @@ private struct PlacesPart1: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("destinations-form-address")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("destinations:form.distanceLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formDistance }, set: { store.model.setFormDistance(value: $0) }), prompt: Text(translated("destinations:form.distancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -434,12 +434,12 @@ private struct PlacesPart1: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("destinations-form-distance")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("destinations:form.whyLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formReason }, set: { store.model.setFormReason(value: $0) }), prompt: Text(translated("destinations:form.whyPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -452,12 +452,12 @@ private struct PlacesPart1: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("destinations-form-reason")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("destinations:form.notesLabel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translated("destinations:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -470,7 +470,7 @@ private struct PlacesPart1: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("destinations-form-notes")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
                 if store.exprEditingIsSome {
                     HStack(spacing: 4) {
                         Image(systemName: "trash")
@@ -488,7 +488,7 @@ private struct PlacesPart1: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.delete() }
                         .accessibilityIdentifier("destinations-form-delete")
-                        .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
+                        .padding(.top, 12)
                 }
             }
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
@@ -588,7 +588,7 @@ private struct PlacesPart2: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.view(index: UInt32(index)) }
                     .accessibilityIdentifier(place.exprFormatDestinationsItemIndex)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .padding(.bottom, 12)
             }
         }
     }
@@ -639,11 +639,11 @@ private struct PlacesPart3: View {
             Text(store.tCommonNLocations)
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                .padding(.bottom, 2)
             Text(translated("destinations:reorderHint"))
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.caption)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                .padding(.bottom, 12)
             PlacesPart2(store: store)
             HStack(spacing: 8) {
                 Image(systemName: "plus")
@@ -676,7 +676,7 @@ private struct PlacesPart4: View {
                     .foregroundStyle(Tokens.tint)
                     .accessibilityLabel(translated("common:back"))
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                .padding(.trailing, 22)
                 .twinTappable(in: Rectangle()) { store.model.back() }
                 .accessibilityIdentifier("destinations-back")
             HStack(spacing: 0) {
@@ -688,7 +688,7 @@ private struct PlacesPart4: View {
             }
                 .frame(maxWidth: .infinity, alignment: .center)
         }
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
+            .padding(.trailing, 44)
             .padding(12)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -705,7 +705,7 @@ private struct PlacesPart4: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 PlacesPart3(store: store)
             }
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
@@ -737,7 +737,7 @@ private struct PlacesPart5: View {
                             .foregroundStyle(Tokens.tint)
                             .accessibilityLabel(translated("common:back"))
                     }
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                        .padding(.trailing, 22)
                         .twinTappable(in: Rectangle()) { store.model.back() }
                         .accessibilityIdentifier("destinations-back")
                     Spacer()

@@ -794,7 +794,7 @@ struct GalleryScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.show() }
                     .accessibilityIdentifier("gallery-boxed-icon")
-                    .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 0))
+                    .padding(.leading, 8)
                 Image("twin_asset_swatch")
                     .resizable()
                     .scaledToFill()
@@ -827,7 +827,7 @@ struct GalleryScreen: View {
                     .twinTappable(in: RoundedRectangle(cornerRadius: (store.strict ? 16 : 8))) { store.model.show() }
                     .accessibilityLabel("A tappable row")
                     .accessibilityIdentifier("gallery-boxed-row")
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 VStack(alignment: .leading, spacing: store.exprSelfProgressTimes8) {
                     Text("A")
                     Text("B")
@@ -868,7 +868,7 @@ struct GalleryScreen: View {
                 Toggle("Boxed toggle", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
                     .frame(minWidth: 120)
                     .opacity(0.9)
-                    .padding(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
+                    .padding(.top, 4)
                 Button("Boxed button") {
                     store.model.show()
                 }
@@ -876,7 +876,7 @@ struct GalleryScreen: View {
                     .frame(width: 160, height: 44)
                     .frame(minWidth: 120)
                     .opacity(0.9)
-                    .padding(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
+                    .padding(.top, 4)
                 TwinCanvas(target: store.canvas2, gate: store.canvas2Gate)
                     .accessibilityElement()
                     .accessibilityLabel("Boxed canvas")
@@ -1045,7 +1045,7 @@ struct GalleryScreen: View {
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
                     .accessibilityIdentifier("gallery-caption")
-                    .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                    .padding(.top, 8)
                 Text("Components with children")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)

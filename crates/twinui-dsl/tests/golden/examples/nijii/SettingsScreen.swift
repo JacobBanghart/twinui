@@ -118,7 +118,7 @@ struct SettingsScreen: View {
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                    .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("settings-back")
                 HStack(spacing: 0) {
@@ -130,7 +130,7 @@ struct SettingsScreen: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .center)
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
+                .padding(.trailing, 44)
                 .padding(12)
             SettingsPart7(store: store)
         }
@@ -170,11 +170,11 @@ private struct SettingsSettingsCard<Content: View>: View {
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.subtitle)
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                .padding(.bottom, 8)
             Text(words)
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                .padding(.bottom, 16)
             content
         }
             .padding(17)
@@ -182,7 +182,7 @@ private struct SettingsSettingsCard<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 28, trailing: 0))
+            .padding(.bottom, 28)
     }
 }
 
@@ -268,11 +268,11 @@ private struct SettingsSettingsCard2<Content: View>: View {
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.subtitle)
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                .padding(.bottom, 8)
             Text(words)
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                .padding(.bottom, 16)
             content
         }
             .padding(17)
@@ -310,11 +310,11 @@ private struct SettingsSettingsCard3<Content: View>: View {
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.subtitle)
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                .padding(.bottom, 8)
             Text(words)
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                .padding(.bottom, 16)
             content
         }
             .padding(17)
@@ -322,7 +322,7 @@ private struct SettingsSettingsCard3<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(EdgeInsets(top: 28, leading: 0, bottom: 0, trailing: 0))
+            .padding(.top, 28)
     }
 }
 
@@ -346,11 +346,11 @@ private struct SettingsPart5: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.subtitle)
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Text(translated("settings:languageSection.description"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 HStack(spacing: 12) {
                     Text("English")
                         .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
@@ -393,27 +393,27 @@ private struct SettingsPart6: View {
                 Text(translated("settings:sections.about.app"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                    .padding(.bottom, 2)
                 Text(translated("home:appTitle"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                .padding(.top, 8)
             VStack(alignment: .leading, spacing: 0) {
                 Text(translated("settings:sections.about.version"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                    .padding(.bottom, 2)
                 Text(store.version)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
                     .accessibilityIdentifier("settings-version-value")
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                .padding(.top, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .twinTappable(in: Rectangle()) { store.model.versionTapped() }
                 .accessibilityIdentifier("settings-version")
@@ -421,53 +421,53 @@ private struct SettingsPart6: View {
                 Text(translated("settings:sections.about.platform"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                    .padding(.bottom, 2)
                 Text(store.exprStdEnvConstsOs)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                .padding(.top, 8)
             VStack(alignment: .leading, spacing: 0) {
                 Text(translated("settings:sections.about.theme"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                    .padding(.bottom, 2)
                 Text(store.exprIfTwinuiPlatformDarkModeDarkElse)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                .padding(.top, 8)
             if store.devMode {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("settings:sections.about.dbSchema"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                        .padding(.bottom, 2)
                     Text(store.exprSchemaVersion)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.body)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                        .padding(.bottom, 8)
                     Rectangle().fill(Tokens.border).frame(height: 1)
                 }
-                    .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                    .padding(.top, 8)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(translated("settings:sections.about.deviceId"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                    .padding(.bottom, 2)
                 Text(store.deviceId)
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.body)
                     .accessibilityIdentifier("settings-device-id-value")
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Rectangle().fill(Tokens.border).frame(height: 1)
             }
-                .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                .padding(.top, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .twinTappable(in: Rectangle()) { store.model.copyDeviceId() }
                 .accessibilityIdentifier("settings-device-id")
@@ -477,7 +477,7 @@ private struct SettingsPart6: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(EdgeInsets(top: 28, leading: 0, bottom: 0, trailing: 0))
+            .padding(.top, 28)
     }
 }
 

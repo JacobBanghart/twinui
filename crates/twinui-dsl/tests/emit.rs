@@ -890,7 +890,7 @@ fn margins_and_paddings_are_written_as_few_ways_as_they_can_be() {
     assert!(kotlin.contains("Modifier.testTag(\"top\").padding(top = 8.dp)"), "{kotlin}");
     assert!(swift.contains(".padding(.horizontal, 4)"), "{swift}");
     assert!(swift.contains(".padding(EdgeInsets(top: 1, leading: 3, bottom: 2, trailing: 4))"), "{swift}");
-    assert!(swift.contains(".padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))"), "{swift}");
+    assert!(swift.contains(".padding(.top, 8)"), "{swift}");
 }
 
 /// A number anywhere can be chosen by the state or computed by Rust.

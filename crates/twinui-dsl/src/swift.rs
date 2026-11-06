@@ -600,6 +600,8 @@ fn padding(code: &mut Code, edges: &Edges) {
             (None, Some(y)) => code.line(format!(".padding(.vertical, {})", number(y))),
             (None, None) => {}
         }
+    } else if let [(name, length)] = [(".top", top), (".bottom", bottom), (".leading", start), (".trailing", end)].into_iter().filter_map(|(name, length)| length.map(|l| (name, l))).collect::<Vec<_>>()[..] {
+        code.line(format!(".padding({name}, {})", number(length)));
     } else {
         code.line(format!(".padding(EdgeInsets(top: {}, leading: {}, bottom: {}, trailing: {}))", side(top), side(start), side(bottom), side(end)));
     }

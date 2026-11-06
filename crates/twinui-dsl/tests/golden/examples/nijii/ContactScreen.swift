@@ -110,8 +110,8 @@ struct ContactScreen: View {
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
+                    .padding(.trailing, 44)
+                    .padding(.bottom, 32)
             },
             footer: {
                 Text(translated("onboarding:contact.skip"))
@@ -138,7 +138,7 @@ struct ContactScreen: View {
                 Text(translated("onboarding:contact.subtitle"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
+                    .padding(.bottom, 32)
                 ContactPart2(store: store)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translated("onboarding:contact.infoBox.title"))
@@ -152,7 +152,7 @@ struct ContactScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 0))
+                    .padding(.bottom, 20)
             }
         )
     }
@@ -182,7 +182,7 @@ private struct ContactOnboardingStep<DotsContent: View, FooterContent: View, Con
                     Text(heading)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.title)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                        .padding(.bottom, 8)
                     content
                 }
                     .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
@@ -260,6 +260,6 @@ private struct ContactPart2: View {
                     .twinFont(Tokens.note)
             }
         }
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+            .padding(.bottom, 24)
     }
 }
