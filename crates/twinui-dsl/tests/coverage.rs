@@ -196,6 +196,16 @@ fn the_gallery_uses_looks_defaults_and_every_place_an_expression_goes() {
         ("the `card` look on a leaf", source.contains("Text(\"A Text in it\", look: card")),
         ("a childless Box", source.contains("Box(frame: 8")),
         ("a shared attribute at a component's use", source.contains("Caption(words: \"Shared attributes at a component's use\", margin_top:")),
+        ("a Spacer in a Box", source.contains("Box { Spacer() }")),
+        ("a Spacer in a Flow", source.contains("Text(\"A fixed width\") Spacer() }")),
+        ("two fields with `on_change:` on one binding", source.matches("on_change: reformat").count() >= 2),
+        ("a control character in a literal", source.contains("Text(\"A\\rcarriage")),
+        ("comment text in a split piece's id", source.contains("id: \"gallery/*a*/comment\"")),
+        ("a row named like the generated code's local", source.contains("for store in words")),
+        ("a row named like a keyword", source.contains("for object, when in tiles")),
+        ("a raw identifier", source.contains("Text(r#type)")),
+        ("names UniFFI re-cases", source.contains("pub struct FAQ") && source.contains("pub struct URLItem")),
+        ("a Modal under an `if`", source.contains("id: \"gallery-modal-in-if\"")),
     ] {
         if !ok {
             missing.push(what.to_string());
@@ -280,6 +290,7 @@ fn the_gallery_uses_components_with_children() {
         ("a String row's item passed to a component, its list shown as records", kotlin.contains("heading = word.value,")),
         ("a SwiftUI View generic over two slots", swift.contains("<AsideContent: View, Content: View>: View {")),
         ("a Modal-rooted component in SwiftUI's overlay", swift[swift.find(".overlay {").unwrap_or(0)..].contains("GallerySheet(")),
+        ("uses on different fills, each a function", kotlin.contains("fun ColumnScope.GalleryPlain2(")),
     ] {
         if !ok {
             missing.push(what);

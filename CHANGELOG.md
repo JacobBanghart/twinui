@@ -56,6 +56,21 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   version, checkout or commit) and an app whose twinui crates come from more than one release;
   `TWINUI_ALLOW_MISMATCH=1` goes on anyway. cea1ae9
 
+- **Stricter checks (the compiler review):** what compiled and then lost something or failed in
+  Gradle is an error that says what to write. docs/opinions.md has each rule.
+  - Names: a field, getter, action or theme token that's a Kotlin or Swift keyword, names equal
+    once camelCased (`item_1`, `item1`), a color and a text style with one name, and the reserved
+    `update`, `with_state`, `shared`, `model`, `pending`, `notify`, `notify_all`, `wait`,
+    `get_class`, `finalize`. `__twinui_` names are twinui's.
+  - Modals: one in a `for` or a List row.
+  - Numbers: negative lengths, past 1,000,000, `opacity:` past 1, `lines:` under 1.
+  - `max_scale` is more than 1 (1 turned text scaling off, which the rule never allowed).
+  - `enabled:` needs an `action:`, and nothing inside that takes its own taps.
+  - `color:`, `placeholder_color:` and `padding:` need a styled TextField.
+  - `fill:` on a Flow's child in an `if` or `for`, or from a look or default; a look's `fill: true`
+    beside a fixed width. A Scroll in a Scroll or a List. A Native's argument it can't pass.
+  - A component argument an expression can't read, or a parameter left out where nothing can go.
+
 ### Added
 
 - **Elements:** `Modal` (the app's own dialog: `shown:`, `on_dismiss`, `scrim`, `max_width`,
@@ -134,12 +149,35 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 - Compose stores refresh on the main thread (4ca4e17); test IDs show as resource-ids inside
   dialog windows too (3984af6).
 
+- The model's private `read`, `write` and `lock` are `__twinui_…`: nothing an app calls.
+- iOS: a TextField or Toggle that doesn't fill gets `.fixedSize(horizontal: true, vertical: false)`,
+  and the overlay writes the `if`s around a Modal. Compose: a Rust-computed `margin:` or `padding:`
+  is `coerceAtLeast(0.0)`, and computed `lines:` `coerceAtLeast(1)` (`max(…, 1)` on iOS). nijii's
+  generated code doesn't change.
+
 ### Platforms
 
 Unchanged: AGP 9.4.1, Gradle 9.8.0, Kotlin 2.4.20, Compose BOM 2026.09.00, compileSdk 37,
 targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/naga 30.
 
 ### Fixed
+
+- `t()` with a row's argument compiles: it read `t_a_b.step`, and Gradle failed.
+- iOS Modals keep their context: the `if`s around them, their `id:`, one draw of a Modal in a Modal.
+- A slot's children take the fill around the slot, and uses on different fills get functions of
+  their own, where they took the first's colors. A fill with an `on` works in a theme without `text`.
+- A component's parameter reads its argument after `..` and in format captures (they read the
+  state's field of that name), and `C(k: 3)` in `n + k` stays `3`.
+- Rows named `store`, `object` or the like, `r#type`, and names UniFFI re-cases (`FAQ`, `URLItem`,
+  `K02ARow`) compile; a field `read`, `write` or `lock` no longer clashes in Rust.
+- `set_language` reaches rows: stores are told the lists its row expressions changed, and their
+  patches bring them.
+- `Native(…)` passes a held record's field. `id:` on a `for` reaches its rows on Android.
+- `fill: false` on a TextField or Toggle holds on iOS, and `Flow(width:)` on Android.
+- `Spacer` in a Box or Flow, control characters in a literal, comment text in an id and two
+  `on_change:` fields on one binding no longer fail Gradle.
+- A format's named argument (`format!("{x}", x = count)`) is no longer called an assignment.
+- `Text("x", color: a, color: b)` says it's given twice.
 
 - iOS text styles follow Dynamic Type and keep their line height (D11a). afe5fad
 - iOS couldn't build an app with twinui-links (a Swift keyword in UniFFI's C header). 30db9f1

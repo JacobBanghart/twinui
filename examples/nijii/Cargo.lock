@@ -999,6 +999,7 @@ dependencies = [
 name = "twinui-dsl"
 version = "0.1.0"
 dependencies = [
+ "heck",
  "naga",
  "proc-macro2",
  "quote",

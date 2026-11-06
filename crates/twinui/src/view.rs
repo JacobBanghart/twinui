@@ -34,7 +34,7 @@ impl Column {
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const progress_color: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -122,7 +122,7 @@ impl Column {
     ///
     /// Takes a bool field or method.
     pub const dimmed: Attribute = Attribute;
-    /// Tappable only while true; dimmed to half otherwise.
+    /// Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not).
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
@@ -178,7 +178,7 @@ impl Row {
     ///
     /// Takes start | center.
     pub const justify: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -266,7 +266,7 @@ impl Row {
     ///
     /// Takes a bool field or method.
     pub const dimmed: Attribute = Attribute;
-    /// Tappable only while true; dimmed to half otherwise.
+    /// Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not).
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
@@ -314,7 +314,7 @@ impl Box {
     ///
     /// Takes center | top_start | top_end | bottom_start | bottom_end.
     pub const align: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -402,7 +402,7 @@ impl Box {
     ///
     /// Takes a bool field or method.
     pub const dimmed: Attribute = Attribute;
-    /// Tappable only while true; dimmed to half otherwise.
+    /// Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not).
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
@@ -450,7 +450,7 @@ impl Flow {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const gap: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -530,7 +530,7 @@ impl Flow {
     ///
     /// Takes a bool field or method.
     pub const dimmed: Attribute = Attribute;
-    /// Tappable only while true; dimmed to half otherwise.
+    /// Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not).
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
@@ -586,7 +586,7 @@ impl Scroll {
     ///
     /// Takes a bool field.
     pub const scrolled: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -710,7 +710,7 @@ impl Card {
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const progress_color: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -798,7 +798,7 @@ impl Card {
     ///
     /// Takes a bool field or method.
     pub const dimmed: Attribute = Attribute;
-    /// Tappable only while true; dimmed to half otherwise.
+    /// Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not).
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
@@ -862,7 +862,7 @@ impl Modal {
     ///
     /// Takes true or false.
     pub const dismiss_outside: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -924,7 +924,7 @@ impl Text {
     ///
     /// Takes true or false.
     pub const upper: Attribute = Attribute;
-    /// At most this many lines, ending in an ellipsis.
+    /// At most this many lines, ending in an ellipsis; at least 1.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const lines: Attribute = Attribute;
@@ -940,7 +940,7 @@ impl Text {
     ///
     /// Takes true or false.
     pub const strike: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -1028,7 +1028,7 @@ impl Text {
     ///
     /// Takes a bool field or method.
     pub const dimmed: Attribute = Attribute;
-    /// Tappable only while true; dimmed to half otherwise.
+    /// Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not).
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
@@ -1086,11 +1086,11 @@ impl TextField {
     ///
     /// Takes a theme.toml [text] style.
     pub const style: Attribute = Attribute;
-    /// The text's color (styled fields). Default as a Text's.
+    /// The text's color (styled fields; an error on the platform's own). Default as a Text's.
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const color: Attribute = Attribute;
-    /// The placeholder's color (styled fields).
+    /// The placeholder's color (styled fields; an error on the platform's own).
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const placeholder_color: Attribute = Attribute;
@@ -1110,7 +1110,7 @@ impl TextField {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const lines: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -1182,7 +1182,7 @@ impl TextField {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const opacity: Attribute = Attribute;
-    /// Space inside the field, around the text (styled fields). Default 16 at the sides, 8 above and below a text area.
+    /// Space inside the field, around the text (styled fields; an error on the platform's own). Default 16 at the sides, 8 above and below a text area.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const padding: Attribute = Attribute;
@@ -1236,7 +1236,7 @@ impl Button {
     ///
     /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -1302,7 +1302,7 @@ impl Toggle {
     ///
     /// Takes a bool field.
     pub const bind: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -1372,7 +1372,7 @@ impl List {
     ///
     /// Takes a String or i32 field of the row's record.
     pub const key: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -1500,7 +1500,7 @@ impl Canvas {
     ///
     /// Takes a binding.
     pub const value: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -1604,7 +1604,7 @@ impl Image {
     ///
     /// Takes square | rounded | circle.
     pub const shape: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -1688,7 +1688,7 @@ impl Image {
     ///
     /// Takes a bool field or method.
     pub const dimmed: Attribute = Attribute;
-    /// Tappable only while true; dimmed to half otherwise.
+    /// Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not).
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
@@ -1750,7 +1750,7 @@ impl Photo {
     ///
     /// Takes square | rounded | circle.
     pub const shape: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -1834,7 +1834,7 @@ impl Photo {
     ///
     /// Takes a bool field or method.
     pub const dimmed: Attribute = Attribute;
-    /// Tappable only while true; dimmed to half otherwise.
+    /// Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not).
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
@@ -1896,7 +1896,7 @@ impl Icon {
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const color: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -1980,7 +1980,7 @@ impl Icon {
     ///
     /// Takes a bool field or method.
     pub const dimmed: Attribute = Attribute;
-    /// Tappable only while true; dimmed to half otherwise.
+    /// Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not).
     ///
     /// Takes a bool field or method.
     pub const enabled: Attribute = Attribute;
@@ -2034,7 +2034,7 @@ impl Progress {
     ///
     /// Takes a color role, or `if … { a } else { b }`.
     pub const track: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;
@@ -2122,7 +2122,7 @@ impl Divider {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const thickness: Attribute = Attribute;
-    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const margin: Attribute = Attribute;

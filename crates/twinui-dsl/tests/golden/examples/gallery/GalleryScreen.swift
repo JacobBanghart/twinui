@@ -27,12 +27,14 @@ final class GalleryStore {
     private(set) var photo: String
     private(set) var symbol: String
     private(set) var tag: String
+    private(set) var type: String
     private(set) var tiles: [GalleryTilesRow] = []
     private var tilesVersion: UInt64 = 0
     private(set) var words: [GalleryWordsRow] = []
     private var wordsVersion: UInt64 = 0
     private(set) var formEmail: String
     private(set) var formAgree: Bool
+    private(set) var formType: String
     private(set) var loaded: [String] = []
     private var loadedVersion: UInt64 = 0
     private(set) var loadedLoading: Bool
@@ -65,6 +67,7 @@ final class GalleryStore {
     private(set) var exprStrictAndCountGt3: Bool
     private(set) var exprNotOn: Bool
     private(set) var exprTicks: String
+    private(set) var exprSelfProgressPlus1: Double
     private(set) var exprStrictAndOn: Bool
     private(set) var exprStrictAndNotOpen: Bool
 
@@ -84,8 +87,10 @@ final class GalleryStore {
         photo = model.photo()
         symbol = model.symbol()
         tag = model.tag()
+        type = model.type()
         formEmail = model.formEmail()
         formAgree = model.formAgree()
+        formType = model.formType()
         loadedLoading = model.loadedLoading()
         loadedError = model.loadedError()
         hasTiles = model.hasTiles()
@@ -116,6 +121,7 @@ final class GalleryStore {
         exprStrictAndCountGt3 = model.exprStrictAndCountGt3()
         exprNotOn = model.exprNotOn()
         exprTicks = model.exprTicks()
+        exprSelfProgressPlus1 = model.exprSelfProgressPlus1()
         exprStrictAndOn = model.exprStrictAndOn()
         exprStrictAndNotOpen = model.exprStrictAndNotOpen()
         applyTiles()
@@ -161,6 +167,9 @@ final class GalleryStore {
             case "tag":
                 let tag = model.tag()
                 if tag != self.tag { self.tag = tag }
+            case "r#type":
+                let type = model.type()
+                if type != self.type { self.type = type }
             case "tiles":
                 applyTiles()
             case "words":
@@ -171,6 +180,9 @@ final class GalleryStore {
             case "form_agree":
                 let formAgree = model.formAgree()
                 if formAgree != self.formAgree { self.formAgree = formAgree }
+            case "form_type":
+                let formType = model.formType()
+                if formType != self.formType { self.formType = formType }
             case "loaded":
                 applyLoaded()
             case "loaded_loading":
@@ -263,6 +275,9 @@ final class GalleryStore {
             case "expr_ticks":
                 let exprTicks = model.exprTicks()
                 if exprTicks != self.exprTicks { self.exprTicks = exprTicks }
+            case "expr_self_progress_plus_1":
+                let exprSelfProgressPlus1 = model.exprSelfProgressPlus1()
+                if exprSelfProgressPlus1 != self.exprSelfProgressPlus1 { self.exprSelfProgressPlus1 = exprSelfProgressPlus1 }
             case "expr_strict_and_on":
                 let exprStrictAndOn = model.exprStrictAndOn()
                 if exprStrictAndOn != self.exprStrictAndOn { self.exprStrictAndOn = exprStrictAndOn }
@@ -413,6 +428,14 @@ struct GalleryScreen: View {
                     Text("Centered")
                 }
                     .frame(maxWidth: .infinity, alignment: .center)
+                ZStack(alignment: .center) {
+                    Spacer()
+                }
+                TwinFlow(spacing: 8) {
+                    Text("A fixed width")
+                    Spacer()
+                }
+                    .frame(width: 120)
                 HStack(alignment: .top, spacing: 8) {
                     Text("Top")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -579,6 +602,19 @@ struct GalleryScreen: View {
                     .twinFont(Tokens.field)
                     .padding(.horizontal, 16).padding(.vertical, 8)
                     .frame(minHeight: 120, alignment: .topLeading)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                TextField("", text: Binding(get: { store.formEmail }, set: { store.model.setFormEmail(value: $0) }), prompt: Text("The same field"))
+                    .textFieldStyle(.plain)
+                    .onChange(of: store.formEmail) { store.model.reformat() }
+                    .padding(.horizontal, 16)
+                    .frame(height: 48)
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                TextField("", text: Binding(get: { store.formType }, set: { store.model.setFormType(value: $0) }), prompt: Text("A raw identifier"))
+                    .textFieldStyle(.plain)
+                    .twinFont(Tokens.field)
+                    .padding(.horizontal, 16)
+                    .frame(height: 48)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 Toggle("Plain toggle", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
                     .accessibilityIdentifier("gallery-toggle")
@@ -761,6 +797,7 @@ struct GalleryScreen: View {
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 Text("Chrome on a leaf")
+                    .foregroundStyle(Tokens.onAccent)
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.accent))
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
@@ -814,11 +851,13 @@ struct GalleryScreen: View {
                     .padding(.vertical, 2)
                 HStack(spacing: (store.open ? 16 : 8)) {
                     Text("On its fill's color")
+                        .foregroundStyle(Tokens.onAccent)
                         .tracking((store.strict ? 1.5 : 0))
                         .lineLimit((store.open ? 1 : 2))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 20))
+                        .foregroundStyle(Tokens.onAccent)
                         .accessibilityHidden(true)
                 }
                     .padding(8)
@@ -1021,6 +1060,7 @@ struct GalleryScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Names a fill: no edge, its `on` color")
+                        .foregroundStyle(Tokens.onAccent)
                 }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1028,6 +1068,7 @@ struct GalleryScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Names a fill and an edge")
+                        .foregroundStyle(Tokens.onAccent)
                 }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1166,6 +1207,97 @@ struct GalleryScreen: View {
                 }
                 Text(store.exprTicks)
                     .accessibilityIdentifier(store.tag)
+                Text(store.type)
+                Text("Names and literals the emitters write around")
+                    .foregroundStyle(Tokens.muted)
+                    .twinFont(Tokens.label)
+                    .textCase(.uppercase)
+                ForEach(Array(store.words.enumerated()), id: \.offset) { _, store_ in
+                    Text(store_.value)
+                        .accessibilityIdentifier("gallery-store-row")
+                }
+                ForEach(Array(store.tiles.enumerated()), id: \.offset) { when_, object_ in
+                    if object_.done {
+                        Button("Remove") {
+                            store.model.remove(index: UInt32(when_))
+                        }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier(object_.title)
+                    }
+                }
+                ForEach(Array(store.words.enumerated()), id: \.offset) { _, word in
+                    Text(word.value)
+                        .accessibilityIdentifier("gallery-word")
+                    if store.on {
+                        Text("Beside it")
+                            .accessibilityIdentifier("gallery-word")
+                    }
+                }
+                Text("A\u{d}carriage return and a \u{7} bell")
+                Text("Tighter")
+                    .tracking(-0.5)
+                Text("Computed")
+                    .lineLimit(max(Int(store.exprSelfProgressPlus1), 1))
+                    .padding(EdgeInsets(top: store.exprRatioTimes4, leading: 0, bottom: 2, trailing: 0))
+                GalleryRowMark(text: store.formEmail, tap: { store.model.show() })
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("1")
+                    Text("2")
+                    Text("3")
+                    Text("4")
+                    Text("5")
+                    Text("6")
+                    Text("7")
+                    Text("8")
+                    Text("9")
+                    Text("10")
+                    Text("11")
+                    Text("12")
+                    Text("13")
+                    Text("14")
+                    Text("15")
+                }
+                    .accessibilityIdentifier("gallery/*a*/comment")
+                Text("Fills, around a slot and under a use")
+                    .foregroundStyle(Tokens.muted)
+                    .twinFont(Tokens.label)
+                    .textCase(.uppercase)
+                GalleryFilled(
+                    store: store,
+                    content: {
+                        Text("On its fill")
+                            .foregroundStyle(Tokens.onAccent)
+                    }
+                )
+                VStack(alignment: .leading, spacing: 8) {
+                    GalleryFilled2(
+                        store: store,
+                        content: {
+                            Text("Twice over")
+                                .foregroundStyle(Tokens.onAccent)
+                        }
+                    )
+                }
+                    .background(Tokens.accent)
+                GalleryPlain(
+                    store: store,
+                    content: {
+                        Text("Takes the fill it's under")
+                    }
+                )
+                VStack(alignment: .leading, spacing: 8) {
+                    GalleryPlain2(
+                        store: store,
+                        content: {
+                            Text("So does this")
+                                .foregroundStyle(Tokens.onAccent)
+                        }
+                    )
+                }
+                    .background(Tokens.accent)
+                if store.on {
+                } else {
+                }
             }
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1222,9 +1354,44 @@ struct GalleryScreen: View {
                                     Text("A plain modal")
                                 }
                                     .frame(maxWidth: .infinity, alignment: .center)
+                                    .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
                             }
+                                .coordinateSpace(name: "scrolled")
                         }
                             .padding(.horizontal, 20)
+                    }
+                }
+                if store.on {
+                    if store.open {
+                        ZStack {
+                            Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
+                            VStack(spacing: 0) {
+                                Text("Shown under an if")
+                            }
+                                .accessibilityIdentifier("gallery-modal-in-if")
+                                .padding(.horizontal, 20)
+                        }
+                    }
+                    if store.open {
+                        if store.strict {
+                            ZStack {
+                                Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
+                                VStack(spacing: 0) {
+                                    Text("In a modal")
+                                }
+                                    .padding(.horizontal, 20)
+                            }
+                        }
+                    }
+                } else {
+                    if store.open {
+                        ZStack {
+                            Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
+                            VStack(spacing: 0) {
+                                Text("Shown under its else")
+                            }
+                                .padding(.horizontal, 20)
+                        }
                     }
                 }
             }
@@ -1455,6 +1622,83 @@ private struct GalleryPanel3<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// The `Filled` component, as GalleryScreen uses it.
+private struct GalleryFilled<Content: View>: View {
+    var store: GalleryStore
+    var content: Content
+
+    init(store: GalleryStore, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Its own words")
+                .foregroundStyle(Tokens.onAccent)
+            content
+        }
+            .background(Tokens.accent)
+    }
+}
+
+/// The `Filled` component, as GalleryScreen uses it.
+private struct GalleryFilled2<Content: View>: View {
+    var store: GalleryStore
+    var content: Content
+
+    init(store: GalleryStore, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Its own words")
+                .foregroundStyle(Tokens.onAccent)
+            content
+        }
+            .background(Tokens.accent)
+    }
+}
+
+/// The `Plain` component, as GalleryScreen uses it.
+private struct GalleryPlain<Content: View>: View {
+    var store: GalleryStore
+    var content: Content
+
+    init(store: GalleryStore, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Its own words")
+            content
+        }
+    }
+}
+
+/// The `Plain` component, as GalleryScreen uses it.
+private struct GalleryPlain2<Content: View>: View {
+    var store: GalleryStore
+    var content: Content
+
+    init(store: GalleryStore, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Its own words")
+                .foregroundStyle(Tokens.onAccent)
+            content
+        }
     }
 }
 

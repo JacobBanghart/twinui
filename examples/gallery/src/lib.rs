@@ -33,6 +33,8 @@ twinui::screen! {
         photo: String,
         symbol: String,
         tag: String,
+        // A raw identifier: `type` to UniFFI, Kotlin and Swift.
+        r#type: String,
         tiles: Vec<Tile>,
         words: Vec<String>,
         form: Form,
@@ -55,6 +57,7 @@ twinui::screen! {
         pub email: String,
         pub agree: bool,
         pub plan: String,
+        pub r#type: String,
     }
 
     impl Gallery {
@@ -145,6 +148,16 @@ twinui::screen! {
         }
     }
 
+    // A fill around a slot: what's put there sits on it.
+    component Filled() {
+        Column(background: accent) { Text("Its own words") children }
+    }
+
+    // No fill of its own: what's in its body takes the one the use sits on.
+    component Plain() {
+        Column { Text("Its own words") children }
+    }
+
     view(on_enter: appeared, on_exit: left, on_start: started, on_stop: stopped, on_resume: resumed,
          on_pause: paused, every_second: tick, on_back: back) {
         Scroll(gap: md, padding: 0, padding_x: lg, padding_y: sm, align: start, background: card,
@@ -168,6 +181,9 @@ twinui::screen! {
                 Spacer()
             }
             Row(gap: 0, justify: center) { Text("Centered") }
+            // A Spacer takes a share only where space is shared out.
+            Box { Spacer() }
+            Flow(width: 120) { Text("A fixed width") Spacer() }
             Row(align: top) {
                 Text("Top", fill: true)
                 Column(gap: 2, padding: 4, align: center, background: card, id: "gallery-column", fill: true) {
@@ -213,6 +229,9 @@ twinui::screen! {
             TextField(name, placeholder: "Number", background: card, keyboard: number, capitalize: sentences)
             TextField(name, placeholder: "Phone", border: card_border, keyboard: phone)
             TextField(name, placeholder: "Area", style: field, lines: 4, height: 120)
+            // Two on one binding: each keeps its own cursor.
+            TextField(form.email, placeholder: "The same field", border: card_border, on_change: reformat)
+            TextField(form.r#type, placeholder: "A raw identifier", style: field)
             Toggle("Plain toggle", bind: on, id: "gallery-toggle")
             Toggle(t("gallery:agree"), bind: form.agree)
             if form.agree { Text("Agreed") } else { Text("Not yet") }
@@ -382,6 +401,30 @@ twinui::screen! {
             Text(loaded.error)
             for item in loaded { Text(item) }
             Text(ticks, id: tag)
+            Text(r#type)
+
+            Caption(words: "Names and literals the emitters write around")
+            // A row named like what the generated code names, or like a keyword.
+            for store in words { Text(store, id: "gallery-store-row") }
+            for object, when in tiles {
+                if object.done { Button("Remove", action: remove(when), style: plain, id: object.title) }
+            }
+            for word in words, id: "gallery-word" { Text(word) if on { Text("Beside it") } }
+            Text("A\rcarriage return and a \u{7} bell")
+            Text("Tighter", tracking: -0.5)
+            // What Rust computes is kept in the range Compose takes.
+            Text("Computed", lines: self.progress() + 1.0, margin_top: ratio * 4.0, margin_bottom: 2)
+            Native("GalleryRowMark", text: form.email, tap: show)
+            Column(id: "gallery/*a*/comment") {
+                Text("1") Text("2") Text("3") Text("4") Text("5") Text("6") Text("7") Text("8") Text("9") Text("10")
+                Text("11") Text("12") Text("13") Text("14") Text("15")
+            }
+
+            Caption(words: "Fills, around a slot and under a use")
+            Filled() { Text("On its fill") }
+            Column(background: accent) { Filled() { Text("Twice over") } }
+            Plain() { Text("Takes the fill it's under") }
+            Column(background: accent) { Plain() { Text("So does this") } }
 
             Modal(shown: open, on_dismiss: dismiss, scrim: scrim, max_width: 340, margin: lg,
                   dismiss_outside: false, id: "gallery-modal") {
@@ -393,7 +436,16 @@ twinui::screen! {
             }
             Modal(shown: strict && !open, dismiss_outside: true) {
                 // A dialog is its own window, so a scroll in it doesn't nest in the screen's.
-                Scroll(align: center) { Text("A plain modal") }
+                Scroll(align: center, scrolled: scrolled) { Text("A plain modal") }
+            }
+            // On iOS the overlay keeps the `if` around a Modal, and draws one in a Modal beside it.
+            if on {
+                Modal(shown: open, id: "gallery-modal-in-if") {
+                    Text("Shown under an if")
+                    Modal(shown: strict) { Text("In a modal") }
+                }
+            } else {
+                Modal(shown: open) { Text("Shown under its else") }
             }
         }
     }
@@ -473,6 +525,35 @@ twinui::screen! {
             }
             Text(entry.title, id: entry.title, fill: true)
             Text(entry.id)
+        }
+    }
+}
+
+twinui::screen! {
+    /// Names UniFFI writes its own way: `FaqModel`, `UrlItem`, and a one-letter list's row record,
+    /// `FaqaRow`. The model's own helpers don't clash with `read` and `write`.
+    pub struct FAQ {
+        questions: Vec<URLItem>,
+        a: Vec<String>,
+        read: bool,
+        write: bool,
+    }
+
+    pub struct URLItem {
+        pub title: String,
+        pub r#type: String,
+    }
+
+    impl FAQ {
+        fn lock(&mut self) {}
+    }
+
+    view {
+        Column {
+            for question in questions { Text(question.title) Text(question.r#type) }
+            for item in a { Text(item.len()) }
+            if read && write { Text("Both") }
+            Button("Lock", action: lock)
         }
     }
 }

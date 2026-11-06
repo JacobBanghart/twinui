@@ -432,29 +432,31 @@ pub struct Modifiers {
 }
 
 impl Modifiers {
-    /// Whether it says nothing at all.
+    /// Whether it says nothing at all. Every field by name, so a new one doesn't compile until
+    /// it's here.
     fn is_empty(&self) -> bool {
-        self.id.is_none()
-            && !self.fill
-            && self.margin == Edges::default()
-            && self.frame.is_none()
-            && self.width.is_none()
-            && self.height.is_none()
-            && self.min_width.is_none()
-            && self.min_height.is_none()
-            && self.shadow.is_none()
-            && self.radius.is_none()
-            && self.background.is_none()
-            && self.progress.is_none()
-            && self.border.is_none()
-            && self.border_width.is_none()
-            && !self.dashed
-            && self.enabled.is_none()
-            && self.dimmed.is_none()
-            && self.opacity.is_none()
-            && self.action.is_none()
-            && self.label.is_none()
-            && self.padding == Edges::default()
+        let Modifiers { id, margin, fill, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = self;
+        id.is_none()
+            && !fill
+            && *margin == Edges::default()
+            && frame.is_none()
+            && width.is_none()
+            && height.is_none()
+            && min_width.is_none()
+            && min_height.is_none()
+            && shadow.is_none()
+            && radius.is_none()
+            && background.is_none()
+            && progress.is_none()
+            && border.is_none()
+            && border_width.is_none()
+            && !dashed
+            && enabled.is_none()
+            && dimmed.is_none()
+            && opacity.is_none()
+            && action.is_none()
+            && label.is_none()
+            && *padding == Edges::default()
     }
 
     /// The same without its padding: what goes around a scroll's content, or into a field's.
@@ -811,8 +813,16 @@ impl Element {
                     source(l);
                 }
             }
-            Element::Image { label: Some(l), .. } => source(l),
-            Element::Canvas { value: Some(b), .. } => fix(b),
+            Element::Image { label, .. } => {
+                if let Some(l) = label {
+                    source(l);
+                }
+            }
+            Element::Canvas { value, .. } => {
+                if let Some(b) = value {
+                    fix(b);
+                }
+            }
             Element::Button { title, label, .. } => {
                 source(title);
                 if let Some(l) = label {
@@ -835,7 +845,19 @@ impl Element {
                     }
                 }
             }
-            _ => {}
+            // Every other element by name, so a new one doesn't compile until it's thought about.
+            Element::Column { .. }
+            | Element::Row { .. }
+            | Element::Box { .. }
+            | Element::Modal { .. }
+            | Element::Progress { .. }
+            | Element::Flow { .. }
+            | Element::If { .. }
+            | Element::Scroll { .. }
+            | Element::Spacer
+            | Element::Gap(_)
+            | Element::Divider { .. }
+            | Element::Slot(_) => {}
         }
         match self {
             Element::Column { children, .. }
@@ -849,7 +871,22 @@ impl Element {
                 used.body.rows_of_strings(lists, items);
                 used.slots.iter_mut().flat_map(|(_, children)| children).for_each(|c| c.rows_of_strings(lists, items));
             }
-            _ => {}
+            Element::Progress { .. }
+            | Element::Text { .. }
+            | Element::Icon { .. }
+            | Element::TextField { .. }
+            | Element::Button { .. }
+            | Element::Toggle { .. }
+            | Element::Canvas { .. }
+            | Element::Native { .. }
+            | Element::Spacer
+            | Element::Gap(_)
+            | Element::Divider { .. }
+            | Element::Image { .. }
+            | Element::Photo { .. }
+            | Element::Slot(_) => {}
+            // Returned from above.
+            Element::For { .. } | Element::List { .. } | Element::Styled { .. } => {}
         }
     }
 
@@ -1460,7 +1497,9 @@ impl<'a> Checker<'a> {
             }
         }
         let Some(fill) = fill.filter(|f| f.values().iter().any(|f| self.theme.on(f).is_some())) else { return false };
-        let Some(outer) = self.content_color() else { return false };
+        // With no `text` role there's nothing to name where a choice has no `on`.
+        let outer = self.content_color().or_else(|| fill.values().iter().all(|f| self.theme.on(f).is_some()).then(|| Chosen::Fixed(String::new())));
+        let Some(outer) = outer else { return false };
         self.content.push(on(&self.theme, fill, &outer));
         true
     }
@@ -2151,7 +2190,11 @@ impl<'a> Checker<'a> {
         let Some(screen) = self.screen.clone() else { return };
         let name = quote::format_ident!("__twinui_editor_{}", self.refs.iter().filter(|r| matches!(r, ViewRef::Expr(_))).count());
         let binds = self.fields.iter().map(|(field, _)| {
-            let local = named.iter().find(|n| *n == field).cloned().unwrap_or_else(|| Ident::new(&field.to_string(), Span::call_site()));
+            let local = named.iter().find(|n| *n == field).cloned().unwrap_or_else(|| {
+                let mut local = field.clone();
+                local.set_span(Span::call_site());
+                local
+            });
             // As the real method binds it (`expression`): a Copy field by value, so
             // `count >= 0` types the same in the editor as in the build.
             match self.field_types.iter().find(|(f, _)| f == field) {
@@ -2220,6 +2263,7 @@ impl<'a> Checker<'a> {
         let value = lit.value();
         let slug: String = value.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect();
         let slug = if slug.is_empty() { "empty".to_string() } else { slug };
+        let name = name.to_string().replace("r#", "");
         let (method, list) = if op == "==" {
             (format!("{name}_is_{slug}"), &mut self.compares)
         } else {
