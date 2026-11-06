@@ -2,21 +2,27 @@
 //! countdown, what they're wearing, the actions (found, call 911, the info sheet, alert the
 //! circle), the search protocol and the tips. nijii-core decides everything (the steps, the
 //! countdown, its alerts, the alert text, alerts while away); the screen shows it, and the
-//! phone vibrates with each alert.
+//! phone vibrates with each alert. An ongoing notification runs with the search, which the
+//! hand-written app doesn't have: it's what keeps alerts on time with the phone locked, where
+//! exact alarms are off, as they are by default from Android 14.
 
 use nijii_core::clock::AppClock;
 use nijii_core::emergency::{self, ActiveEmergency, CountdownAlert};
 use twinui_haptics::Haptic;
 use serde_json::json;
 
-use nijii_core::alerts::{emergency_ended_properties, sms_result_properties, DialTarget, SmsResult};
+use nijii_core::alerts::{alerts_to_schedule, emergency_ended_properties, sms_result_properties, DialTarget, SmsResult};
 use nijii_core::analytics::Analytics;
+use nijii_core::emergency_away::AlertScheduler;
+use nijii_core::store::StoreError;
 
 use crate::analytics::{self, Event};
 use crate::{away, local_time, store, translator};
 use twinui::t;
 
 const SEARCH_WINDOW_SECONDS: i64 = 15 * 60;
+/// The running search's own channel: silent, unlike the alerts'.
+pub(crate) const ONGOING_CHANNEL: &str = "emergency-search";
 
 /// Which of nijii's modals shows (its `Modal` enum); none when empty.
 const FOUND: &str = "found";
@@ -38,6 +44,8 @@ twinui::screen! {
         dominant_hand: Option<String>,
         places: Vec<String>,
         modal: String,
+        /// A failed save was reported, until one works: not once per keystroke.
+        save_failing: bool,
     }
 
     /// A checklist row, with what it shows and its test ID.
@@ -68,11 +76,14 @@ twinui::screen! {
                     let started_at = iso(AppClock::now_ms());
                     let incident_id = store.create_incident(&started_at).ok();
                     let new = ActiveEmergency { started_at, wearing: String::new(), checked_steps: Vec::new(), incident_id };
-                    let _ = store.save_active_emergency(&new);
+                    if let Err(e) = store.save_active_emergency(&new) {
+                        self.save_failed(&e);
+                    }
                     twinui_haptics::play(Haptic::Warning);
                     new
                 }
             };
+            show_countdown(&active);
             self.wearing = active.wearing.clone();
             let loaded = self.steps.is_empty() || self.active.as_ref().map(|a| &a.started_at) != Some(&active.started_at);
             if loaded {
@@ -103,14 +114,24 @@ twinui::screen! {
         }
 
         /// Not showing (another screen on top, the app in the background): the countdown's
-        /// alerts become notifications.
+        /// alerts become notifications. EmergencyAway arms from what's saved, so what didn't save
+        /// gets another try; if the store still can't help, they go out from what's here.
         fn left(&mut self) {
-            let _ = away().left(AppClock::now_ms());
+            let now = AppClock::now_ms();
+            if !self.save() || away().left(now).is_err() {
+                if let Some(started) = self.active.as_ref().and_then(|a| a.started_at_ms()) {
+                    crate::Notifier.schedule(alerts_to_schedule(started, now));
+                }
+            }
         }
 
         /// Every second on the screen: the countdown, re-derived from the start (alerts fire on
         /// crossing a mark).
         fn tick(&mut self) {
+            // Over, under the found dialog: nothing more comes due.
+            if self.active.is_none() {
+                return;
+            }
             let now = AppClock::now_ms();
             let next = self.remaining(now);
             let prev = i64::from(self.seconds_left);
@@ -121,7 +142,9 @@ twinui::screen! {
         }
 
         fn remaining(&self, now: i64) -> i64 {
-            self.active.as_ref().and_then(|a| a.started_at_ms()).map_or(SEARCH_WINDOW_SECONDS, |s| emergency::seconds_remaining(s, now))
+            // Over: the countdown stays where it stopped.
+            let Some(active) = &self.active else { return i64::from(self.seconds_left) };
+            active.started_at_ms().map_or(SEARCH_WINDOW_SECONDS, |s| emergency::seconds_remaining(s, now))
         }
 
         fn rebuild_steps(&mut self) {
@@ -150,14 +173,37 @@ twinui::screen! {
                 .collect();
         }
 
-        fn save(&mut self) {
-            let Some(active) = self.active.as_mut() else { return };
+        /// Whether the running search is saved (a search that's over has nothing to save).
+        fn save(&mut self) -> bool {
+            let Some(active) = self.active.as_mut() else { return true };
             active.wearing = self.wearing.clone();
             active.checked_steps = self.steps.iter().filter(|s| s.checked).map(|s| s.id.clone()).collect();
-            let _ = store().save_active_emergency(active);
+            match store().save_active_emergency(active) {
+                Ok(()) => {
+                    self.save_failing = false;
+                    true
+                }
+                Err(e) => {
+                    self.save_failed(&e);
+                    false
+                }
+            }
+        }
+
+        /// A search that isn't saved won't survive a restart: the caregiver has to know.
+        fn save_failed(&mut self, error: &StoreError) {
+            analytics::save_failed("emergency", "save", error);
+            if !self.save_failing {
+                self.save_failing = true;
+                twinui::dialog::alert(&t!("common:error"), &t!("common:saveFailed"), &t!("common:ok"));
+            }
         }
 
         fn toggle(&mut self, index: u32) {
+            // A tap on the way out: a save here would bring back a search that's over.
+            if self.active.is_none() {
+                return;
+            }
             let Some(id) = self.steps.get(index as usize).map(|s| s.id.clone()) else { return };
             if let Some(active) = self.active.as_mut() {
                 if let Some(at) = active.checked_steps.iter().position(|c| *c == id) {
@@ -196,11 +242,28 @@ twinui::screen! {
         }
 
         fn found(&mut self) {
+            // A second tap, or one on the way out.
+            if self.active.is_none() {
+                return;
+            }
             Analytics::track(Event::EmergencyCompleted, self.ended_properties());
             self.record(Some("found"), true);
-            let _ = store().clear_active_emergency();
-            let _ = away().ended();
+            self.finish();
             self.modal = FOUND.into();
+        }
+
+        /// Nothing of the search is left to come back: not saved, not armed, not on this screen.
+        fn finish(&mut self) {
+            if let Err(e) = store().clear_active_emergency() {
+                self.save_failed(&e);
+            }
+            search_over();
+            self.active = None;
+        }
+
+        /// Everything was deleted under the running search.
+        pub(crate) fn forget(&mut self) {
+            self.active = None;
         }
 
         fn call(&mut self) {
@@ -247,7 +310,7 @@ twinui::screen! {
                     analytics::track(Event::EmergencyContactsAlerted, json!({ "recipient_count": count }));
                 }
                 Analytics::track(Event::EmergencySmsResult, sms_result_properties(sms, count));
-                if result == TextResult::Unavailable {
+                if matches!(result, TextResult::Unavailable | TextResult::Failed) {
                     EmergencyModel::shared().update(|e| e.modal = SMS_ERROR.into());
                 }
             });
@@ -271,17 +334,23 @@ twinui::screen! {
         }
 
         fn leave(&mut self) {
+            // A second tap, on the way out.
+            if self.modal != LEAVE {
+                return;
+            }
             analytics::event(Event::EmergencyLeave);
             self.modal.clear();
             twinui::navigation::back();
         }
 
         fn end(&mut self) {
+            if self.modal != LEAVE {
+                return;
+            }
             Analytics::track(Event::EmergencyCancelled, self.ended_properties());
             self.modal.clear();
             self.record(None, true);
-            let _ = store().clear_active_emergency();
-            let _ = away().ended();
+            self.finish();
             twinui::navigation::back();
         }
 
@@ -522,6 +591,40 @@ twinui::screen! {
     }
 }
 
+/// The search's countdown on the lock screen and in the shade, as a foreground service: with it
+/// the process stays up, and the alerts' timer runs, while the phone sleeps. It ends when the
+/// window does, wherever the app's clock says that is (the test seam moves it).
+pub(crate) fn show_countdown(active: &ActiveEmergency) {
+    let Some(started) = active.started_at_ms() else { return };
+    let left_ms = started + SEARCH_WINDOW_SECONDS * 1000 - AppClock::now_ms();
+    let key = |part: &str| twinui::i18n::format(&format!("emergency:alerts.expired.{part}"), &[]);
+    twinui_notifications::show_ongoing(twinui_notifications::Ongoing {
+        channel: ONGOING_CHANNEL.into(),
+        title: t!("emergency:screenTitle"),
+        body: t!("emergency:timer.hintActive"),
+        ends_at_ms: Some(twinui_notifications::now_ms() + left_ms),
+        ended_title: key("title"),
+        ended_body: key("body"),
+    });
+}
+
+/// At launch, with a search the last process left running.
+pub(crate) fn resume(active: &ActiveEmergency) {
+    let now = AppClock::now_ms();
+    if away().left(now).is_err() {
+        if let Some(started) = active.started_at_ms() {
+            crate::Notifier.schedule(alerts_to_schedule(started, now));
+        }
+    }
+    show_countdown(active);
+}
+
+/// The search is over: nothing more goes off, and the countdown comes down.
+pub(crate) fn search_over() {
+    let _ = away().ended();
+    twinui_notifications::hide_ongoing();
+}
+
 /// A countdown alert's vibration, as nijii's: a short double buzz for the warning, a long one
 /// when time's up.
 fn buzz(alert: CountdownAlert) {
@@ -556,7 +659,108 @@ fn chrono_like_iso(ms: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+
+    use nijii_core::emergency_away::AlertScheduler as _;
+    use twinui_links::{LinksPlatform, TextResult};
+    use twinui_notifications::{Alert, Channel, NotificationsPlatform, Ongoing};
+
+    /// What the app asked the phone for.
+    struct Phone {
+        alerts: Mutex<Vec<Alert>>,
+        ongoing: Mutex<Option<Ongoing>>,
+        /// Whether a dialer takes a call: an iPad's doesn't.
+        dials: AtomicBool,
+        text: Mutex<TextResult>,
+    }
+
+    impl LinksPlatform for Phone {
+        fn open_url(&self, id: u64, _url: String) {
+            twinui_links::links_open_finished(id, self.dials.load(Ordering::SeqCst));
+        }
+        fn compose_text(&self, _: Vec<String>, _: String) {
+            twinui_links::links_text_finished(*self.text.lock().unwrap());
+        }
+    }
+
+    impl NotificationsPlatform for Phone {
+        fn enabled(&self) -> bool {
+            true
+        }
+        fn exact_alarms(&self) -> Option<bool> {
+            Some(true)
+        }
+        fn request_permission(&self) {}
+        fn create_channel(&self, _: Channel) {}
+        fn schedule(&self, alert: Alert) {
+            self.alerts.lock().unwrap().push(alert);
+        }
+        fn cancel(&self, id: u32) {
+            self.alerts.lock().unwrap().retain(|a| a.id != id);
+        }
+        fn cancel_pending(&self) {
+            self.alerts.lock().unwrap().clear();
+        }
+        fn cancel_all(&self) {
+            self.alerts.lock().unwrap().clear();
+        }
+        fn show_ongoing(&self, ongoing: Ongoing) -> bool {
+            *self.ongoing.lock().unwrap() = Some(ongoing);
+            true
+        }
+        fn hide_ongoing(&self) {
+            *self.ongoing.lock().unwrap() = None;
+        }
+    }
+
+    /// One app in the process, so one test at a time: the app started, no search running, and a
+    /// clock frozen at the same moment.
+    struct App {
+        phone: Arc<Phone>,
+        _serial: MutexGuard<'static, ()>,
+    }
+
+    fn app() -> App {
+        static SERIAL: Mutex<()> = Mutex::new(());
+        static PHONE: OnceLock<Arc<Phone>> = OnceLock::new();
+        let serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let phone = PHONE
+            .get_or_init(|| {
+                let dir = std::env::temp_dir().join(format!("nijii-countdown-{}", std::process::id()));
+                twinui::platform::platform_started(dir.to_string_lossy().into(), "en-US".into(), false, 0, true);
+                let phone = Arc::new(Phone {
+                    alerts: Mutex::default(),
+                    ongoing: Mutex::default(),
+                    dials: AtomicBool::new(true),
+                    text: Mutex::new(TextResult::HandedOff),
+                });
+                twinui_notifications::install_notifications_platform(phone.clone());
+                twinui_links::install_links_platform(phone.clone());
+                crate::start();
+                phone
+            })
+            .clone();
+        AppClock::set_test_seams(true);
+        AppClock::handle_link("backtosafety://debug/clock?at=2026-11-02T17:00:00Z");
+        let _ = store().clear_active_emergency();
+        let _ = away().ended();
+        EmergencyModel::shared().update(|m| m.active = None);
+        twinui::navigation::reset(crate::home::Home::ROUTE);
+        phone.alerts.lock().unwrap().clear();
+        *phone.ongoing.lock().unwrap() = None;
+        phone.dials.store(true, Ordering::SeqCst);
+        App { phone, _serial: serial }
+    }
+
+    /// TwinLifecycle's order on the screen: enter, start, then a tick each second.
+    fn open_search() -> Arc<EmergencyModel> {
+        let model = EmergencyModel::shared();
+        model.update(|m| m.entered());
+        model.update(|m| m.shown());
+        model.update(|m| m.tick());
+        model
+    }
 
     /// A resume alone (the shade pulled down, a link opened) calls none of the screen's hooks,
     /// so the next tick still alerts on a mark passed meanwhile, as nijii's countdown does
@@ -564,11 +768,7 @@ mod tests {
     /// came due is EmergencyAway's catch-up, not an in-app alert.
     #[test]
     fn a_mark_passed_while_paused_alerts_once() {
-        let dir = std::env::temp_dir().join(format!("nijii-countdown-{}", std::process::id()));
-        twinui::platform::platform_started(dir.to_string_lossy().into(), "en-US".into(), false, 0, true);
-        crate::start();
-        AppClock::set_test_seams(true);
-        AppClock::handle_link("backtosafety://debug/clock?at=2026-11-02T17:00:00Z");
+        let _app = app();
         static ALERTS: AtomicUsize = AtomicUsize::new(0);
         nijii_core::analytics::Analytics::set_sink(|name, _| {
             if name == "countdown_alert" {
@@ -576,11 +776,7 @@ mod tests {
             }
         });
 
-        // TwinLifecycle's order: enter, start, then a tick each second.
-        let model = EmergencyModel::shared();
-        model.update(|m| m.entered());
-        model.update(|m| m.shown());
-        model.update(|m| m.tick());
+        let model = open_search();
         // The link pauses and resumes the activity: no hook runs, only the next tick.
         AppClock::handle_link("backtosafety://debug/clock?advance=610");
         model.update(|m| m.tick());
@@ -592,6 +788,188 @@ mod tests {
         model.update(|m| m.shown());
         model.update(|m| m.tick());
         assert_eq!(ALERTS.load(Ordering::SeqCst), 1, "no in-app alert for time spent away");
-        let _ = std::fs::remove_dir_all(dir);
+        nijii_core::analytics::Analytics::clear_sink();
+    }
+
+    /// The process died with the search on the screen (a panic aborts by design), or the phone
+    /// restarted: nothing was armed, as only leaving the screen arms. A new process has to.
+    #[test]
+    fn a_new_process_arms_a_running_search() {
+        let app = app();
+        open_search();
+        assert!(app.phone.alerts.lock().unwrap().is_empty(), "on the screen, the screen alerts");
+
+        crate::start();
+
+        let alerts = app.phone.alerts.lock().unwrap().clone();
+        assert_eq!(alerts.len(), 2, "the warning and time's up: {alerts:?}");
+        assert!(app.phone.ongoing.lock().unwrap().is_some(), "the countdown is back on the lock screen");
+    }
+
+    /// With the search on, the ongoing countdown holds the process in Doze: without it the
+    /// alerts' timer stops with the phone locked.
+    #[test]
+    fn the_ongoing_countdown_runs_with_the_search() {
+        let app = app();
+        let model = open_search();
+        let ongoing = app.phone.ongoing.lock().unwrap().clone().expect("started with the search");
+        let left = ongoing.ends_at_ms.unwrap() - twinui_notifications::now_ms();
+        assert!((14 * 60_000..=15 * 60_000 + 1000).contains(&left), "{left} ms left");
+
+        // Back again: still the same search, still the same end.
+        model.update(|m| m.left());
+        model.update(|m| m.entered());
+        assert!(app.phone.ongoing.lock().unwrap().is_some());
+
+        model.update(|m| m.ask_to_leave());
+        model.update(|m| m.end());
+        assert!(app.phone.ongoing.lock().unwrap().is_none(), "gone with the search");
+    }
+
+    /// A save that failed leaves EmergencyAway nothing to arm: the alerts still go out, from
+    /// what the screen holds.
+    #[test]
+    fn leaving_a_search_the_store_never_saved_still_arms() {
+        let app = app();
+        let model = open_search();
+        // What a failed save leaves: the search on the screen, not in the store.
+        store().clear_active_emergency().unwrap();
+        model.update(|m| m.left());
+        assert_eq!(app.phone.alerts.lock().unwrap().len(), 2);
+        assert!(store().active_emergency().unwrap().is_some(), "saved on the second try");
+    }
+
+    #[test]
+    fn found_stops_the_countdown() {
+        let app = app();
+        static ALERTS: AtomicUsize = AtomicUsize::new(0);
+        nijii_core::analytics::Analytics::set_sink(|name, _| {
+            if name == "countdown_alert" {
+                ALERTS.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+        let model = open_search();
+        let shown = model.with_state(|m| m.seconds_left);
+        model.update(|m| m.found());
+        assert!(store().active_emergency().unwrap().is_none());
+
+        // The found dialog stays up across the 5-minute mark.
+        AppClock::handle_link("backtosafety://debug/clock?advance=610");
+        model.update(|m| m.tick());
+        assert_eq!(ALERTS.load(Ordering::SeqCst), 0, "no alert for a search that's over");
+        assert_eq!(model.with_state(|m| m.seconds_left), shown, "the countdown stays where it stopped");
+        assert!(app.phone.alerts.lock().unwrap().is_empty());
+        nijii_core::analytics::Analytics::clear_sink();
+    }
+
+    /// The old screen keeps taking taps while AnimatedContent slides it out.
+    #[test]
+    fn a_tap_on_the_way_out_doesnt_bring_the_search_back() {
+        let _app = app();
+        let model = open_search();
+        model.update(|m| m.found());
+        model.update(|m| m.toggle(0));
+        assert!(store().active_emergency().unwrap().is_none(), "a checklist tap's save");
+        model.update(|m| m.wearing_changed());
+        assert!(store().active_emergency().unwrap().is_none(), "typing's save");
+        model.update(|m| m.left());
+        assert!(store().active_emergency().unwrap().is_none(), "leaving's save");
+
+        let model = open_search();
+        model.update(|m| m.ask_to_leave());
+        model.update(|m| m.end());
+        model.update(|m| m.toggle(0));
+        assert!(store().active_emergency().unwrap().is_none(), "after ending, too");
+    }
+
+    #[test]
+    fn a_second_tap_on_found_does_nothing() {
+        let _app = app();
+        static ENDED: AtomicUsize = AtomicUsize::new(0);
+        nijii_core::analytics::Analytics::set_sink(|name, _| {
+            if name == "emergency_completed" {
+                ENDED.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+        let model = open_search();
+        model.update(|m| m.found());
+        model.update(|m| m.found());
+        assert_eq!(ENDED.load(Ordering::SeqCst), 1);
+        nijii_core::analytics::Analytics::clear_sink();
+    }
+
+    /// Deleting everything mid-search: a "call 911" alert for a person who's been deleted.
+    #[test]
+    fn deleting_everything_ends_the_search() {
+        let app = app();
+        let model = open_search();
+        model.update(|m| m.left());
+        assert_eq!(app.phone.alerts.lock().unwrap().len(), 2);
+
+        crate::settings::SettingsModel::shared().update(|s| s.delete_everything());
+
+        assert!(app.phone.alerts.lock().unwrap().is_empty(), "no alert fires after deletion");
+        assert!(app.phone.ongoing.lock().unwrap().is_none());
+    }
+
+    /// The 911 fallback hangs on the phone's answer, which an iPad gives only after trying.
+    #[test]
+    fn a_phone_that_cant_dial_says_so() {
+        let app = app();
+        static FAILED: AtomicUsize = AtomicUsize::new(0);
+        nijii_core::analytics::Analytics::set_sink(|name, _| {
+            if name == "dial_failed" {
+                FAILED.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+        let model = open_search();
+        model.update(|m| m.call());
+        twinui::task::settle();
+        assert_eq!(FAILED.load(Ordering::SeqCst), 0);
+        app.phone.dials.store(false, Ordering::SeqCst);
+        model.update(|m| m.call());
+        twinui::task::settle();
+        assert_eq!(FAILED.load(Ordering::SeqCst), 1);
+        nijii_core::analytics::Analytics::clear_sink();
+    }
+
+    /// iOS's sheet can say a text failed, and the caregiver thinks the circle knows.
+    #[test]
+    fn a_text_that_failed_says_so() {
+        let app = app();
+        store().add_contact(nijii_core::store::ContactEntity { name: "Ana".into(), phone: "+15550100".into(), ..Default::default() }, None).unwrap();
+        let model = open_search();
+        for (result, shown) in [(TextResult::Failed, SMS_ERROR), (TextResult::Unavailable, SMS_ERROR), (TextResult::HandedOff, ""), (TextResult::Cancelled, ""), (TextResult::Sent, "")] {
+            *app.phone.text.lock().unwrap() = result;
+            model.update(|m| m.modal.clear());
+            model.update(|m| m.alert_circle());
+            twinui::task::settle();
+            assert_eq!(model.with_state(|m| m.modal.clone()), shown, "{result:?}");
+        }
+    }
+
+    /// A tapped alert goes to the search, if it's still running (nijii's App.kt).
+    #[test]
+    fn a_tapped_alert_opens_the_search() {
+        let _app = app();
+        twinui_notifications::notification_opened(2);
+        twinui::task::settle();
+        assert_eq!(twinui::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "no search to open");
+        open_search();
+        twinui_notifications::notification_opened(2);
+        twinui::task::settle();
+        assert_eq!(twinui::navigation::current().as_deref(), Some(Emergency::ROUTE));
+    }
+
+    /// EmergencyAway leans on nothing here but its scheduler: alerts keep their distance from
+    /// now, on the phone's clock, whatever the app's says.
+    #[test]
+    fn alerts_keep_their_distance_on_the_phones_clock() {
+        let app = app();
+        let started = AppClock::now_ms();
+        crate::Notifier.schedule(nijii_core::alerts::alerts_to_schedule(started, started));
+        let alerts = app.phone.alerts.lock().unwrap().clone();
+        let left = alerts.last().unwrap().at_ms - twinui_notifications::now_ms();
+        assert!((14 * 60_000..=15 * 60_000 + 1000).contains(&left), "{left} ms left");
     }
 }

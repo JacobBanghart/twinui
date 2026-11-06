@@ -83,18 +83,18 @@ pub(crate) fn dial_failed(target: DialTarget, screen: &str) {
 
 /// Failures.kt dial: the dialer with `number`; when nothing on the phone dials, dial_failed and
 /// an alert saying so.
-pub(crate) fn dial(number: &str, target: DialTarget, screen: &str) -> bool {
-    let opened = twinui_links::dial(number);
-    if !opened {
-        dial_failed(target, screen);
-        let formatted = nijii_core::phone::format_phone_number(number);
-        twinui::dialog::alert(
-            &t!("common:callUnavailable.title"),
-            &t!("common:callUnavailable.message", number = formatted),
-            &t!("common:ok"),
-        );
-    }
-    opened
+pub(crate) fn dial(number: &str, target: DialTarget, screen: &'static str) {
+    let formatted = nijii_core::phone::format_phone_number(number);
+    twinui_links::dial(number, move |opened| {
+        if !opened {
+            dial_failed(target, screen);
+            twinui::dialog::alert(
+                &t!("common:callUnavailable.title"),
+                &t!("common:callUnavailable.message", number = formatted),
+                &t!("common:ok"),
+            );
+        }
+    });
 }
 
 /// The RN route path of each screen, as nijii reports screen views.

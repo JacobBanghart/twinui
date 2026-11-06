@@ -73,8 +73,8 @@ pub fn emit(screen: &Screen) -> TokenStream {
             let site = site(name, "getter", getter);
             quote!(#getter: { #site #value },)
         }));
-    // What a change of language re-sends: every shown value but the lists, whose rows go by
-    // `write` (a row expression is a getter, so it's in).
+    // What a change of language re-sends: every shown value but the lists, each of which is sent
+    // if its rows changed (a row expression is a getter, so it's in).
     let all_names: Vec<String> = snapshot_fields.clone().map(|(field, _)| field.to_string()).collect();
     // In the order they're declared, fields then getters, as the stores are told.
     let snapshot_diffs = screen
@@ -461,9 +461,15 @@ pub fn emit(screen: &Screen) -> TokenStream {
                 if #private::is_writing(self as *const Self as usize) {
                     return;
                 }
-                // A row's words are data: this compares the rows and sends the stores what changed.
-                self.write(|_| ());
-                let names: ::std::vec::Vec<::std::string::String> = ::std::vec![#(::std::string::String::from(#all_names)),*];
+                let mut names: ::std::vec::Vec<::std::string::String> = ::std::vec![#(::std::string::String::from(#all_names)),*];
+                // A row's words are data: compared with themselves, only the lists can differ.
+                {
+                    let _writing = #private::writing(self as *const Self as usize);
+                    let state = self.lock();
+                    let mut lists = self.lists.lock().unwrap_or_else(#private::PoisonError::into_inner);
+                    let now = #snapshot::take(&state);
+                    names.extend(now.changed_since(&now, &state, &mut lists));
+                }
                 let observers = self.observers.lock().unwrap_or_else(#private::PoisonError::into_inner).clone();
                 for observer in observers {
                     observer.changed(names.clone());
