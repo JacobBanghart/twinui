@@ -37,9 +37,15 @@ jni = { version = "0.22", default-features = false, optional = true }
 name = "http"
 android-namespace = "dev.twinui.http"
 android-install = "dev.twinui.http.TwinHttp.install"
-# rustls-platform-verifier's Kotlin half (its version is the rustls-platform-verifier-android
-# crate's), from its Maven archive. Unused without the platform-verifier feature.
-android-repositories = ["https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/"]
-android-dependencies = ["org.rustls:rustls-platform-verifier:0.2.0"]
 ios-install = "TwinHttp.install"
 ios-frameworks = ["Foundation", "Security"]
+
+# rustls-platform-verifier's Kotlin half (its version is the rustls-platform-verifier-android
+# crate's), from its Maven archive. Only with the feature: its AAR's manifest gives the app a
+# network security config that allows cleartext to CAs' CRL hosts, which the verifier needs and
+# nothing else should have. android/network-security.xml carries the same hosts into the config
+# the CLI writes for pins, which replaces the AAR's.
+[package.metadata.twinui.android-features.platform-verifier]
+repositories = ["https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/"]
+dependencies = ["org.rustls:rustls-platform-verifier:0.2.0"]
+network-security = true
