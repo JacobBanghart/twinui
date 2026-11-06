@@ -233,7 +233,7 @@ fun FeedScreen(modifier: Modifier = Modifier, store: FeedStore = FeedStore.share
             modifier = Modifier.fillMaxWidth().testTag("feed-draft"),
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -251,7 +251,7 @@ fun FeedScreen(modifier: Modifier = Modifier, store: FeedStore = FeedStore.share
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -275,7 +275,7 @@ fun FeedScreen(modifier: Modifier = Modifier, store: FeedStore = FeedStore.share
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

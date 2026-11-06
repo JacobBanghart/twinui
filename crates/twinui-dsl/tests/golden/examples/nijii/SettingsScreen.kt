@@ -211,11 +211,11 @@ fun SettingsScreen(modifier: Modifier = Modifier, store: SettingsStore = Setting
 @Composable
 private fun ColumnScope.SettingsPart1(store: SettingsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -271,11 +271,11 @@ private fun ColumnScope.SettingsSettingsCard(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -289,7 +289,6 @@ private fun ColumnScope.SettingsSettingsCard(
                     text = heading,
                     style = Tokens.subtitle,
                     color = Tokens.text,
-                    modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -309,7 +308,7 @@ private fun ColumnScope.SettingsSettingsCard(
 @Composable
 private fun ColumnScope.SettingsPart3(store: SettingsStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -385,11 +384,11 @@ private fun ColumnScope.SettingsSettingsCard2(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -403,7 +402,6 @@ private fun ColumnScope.SettingsSettingsCard2(
                     text = heading,
                     style = Tokens.subtitle,
                     color = Tokens.text,
-                    modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -429,11 +427,11 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
         words = translated("settings:sections.devTools.description"),
         content = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -447,7 +445,6 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
                         text = translated("settings:languageSection.title"),
                         style = Tokens.subtitle,
                         color = Tokens.text,
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 Spacer(Modifier.height(8.dp))
@@ -459,7 +456,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             )
             Spacer(Modifier.height(16.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -506,7 +503,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             color = Tokens.text,
         )
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))
@@ -545,7 +542,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))
@@ -564,7 +561,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))
@@ -584,7 +581,7 @@ private fun ColumnScope.SettingsPart6(store: SettingsStore) {
         }
         if (store.devMode) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(8.dp))

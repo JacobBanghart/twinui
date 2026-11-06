@@ -1,36 +1,18 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, StackAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
 use crate::text::{Code, camel, num, reindent, swift_str};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Parent {
     Root,
     Column,
-    /// In a row, filling what's left: the row's first Text or TextField.
     Row,
-    /// In a row, at its natural width: every other Text and TextField.
-    RowRigid,
-    /// Inside a container at its natural size (a rigid Card): nothing fills.
-    Wrap,
-}
-
-/// Each child's parent in a row: the first Text or TextField fills it, the rest keep their
-/// natural width (a caption next to a title shouldn't take half the row).
-fn row_parents(children: &[Element]) -> Vec<Parent> {
-    let mut filled = false;
-    children
-        .iter()
-        .map(|child| match child.untagged() {
-            Element::Text { .. } | Element::TextField { .. } if filled => Parent::RowRigid,
-            Element::Text { .. } | Element::TextField { .. } => {
-                filled = true;
-                Parent::Row
-            }
-            _ => Parent::Row,
-        })
-        .collect()
+    /// In a Box: what fills takes its width.
+    Box,
+    /// In a Flow: each child at its natural size.
+    Flow,
 }
 
 thread_local! {
@@ -424,11 +406,10 @@ fn overlay(code: &mut Code, root: &Element) {
         match e {
             Element::Column { children, .. }
             | Element::Row { children, .. }
-            | Element::Stack { children, .. }
+            | Element::Box { children, .. }
             | Element::Flow { children, .. }
             | Element::Modal { children, .. }
             | Element::Scroll { children, .. }
-            | Element::Card { children, .. }
             | Element::For { children, .. } => children.iter().for_each(|c| walk(code, c)),
             Element::Styled { inner, .. } => walk(code, inner),
             Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| walk(code, c)),
@@ -629,6 +610,11 @@ fn fixed_at<'a>(style: &Modifiers, alignment: &'a str) -> Option<&'a str> {
     style.frame.is_none().then_some(alignment)
 }
 
+/// Where a `fill` element's content sits, if it fills here (a Flow's children don't).
+fn fills<'a>(style: &Modifiers, parent: Parent, alignment: &'a str) -> Option<&'a str> {
+    (style.fill && parent != Parent::Flow).then_some(alignment)
+}
+
 /// How the box model sizes an element, past what it writes.
 #[derive(Clone, Copy, Default)]
 struct Frame<'a> {
@@ -817,43 +803,30 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
-        }
-        Element::Card { gap, rigid, center, children } => {
-            let across = if *center { ".center" } else { ".leading" };
-            let inside = if *rigid { Parent::Wrap } else { Parent::Column };
-            code.block(format!("VStack(alignment: {across}, spacing: {})", number(gap)), "", |code| {
-                for child in children {
-                    self::element(code, child, inside);
-                }
-            });
-            dress(code, style, Frame { fill: (!*rigid).then_some(across), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(style, parent, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
         Element::Column { gap, center, children } => {
-            let across = if *center { "center" } else { "leading" };
-            code.block(format!("VStack(alignment: .{across}, spacing: {})", number(gap)), "", |code| {
+            let across = if *center { ".center" } else { ".leading" };
+            code.block(format!("VStack(alignment: {across}, spacing: {})", number(gap)), "", |code| {
                 for child in children {
                     self::element(code, child, Parent::Column);
                 }
             });
-            let aligned = format!(".{across}");
             let fixed = fixed_at(style, ".topLeading");
-            match parent {
-                Parent::Root => dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed }),
-                Parent::Wrap => dress(code, style, Frame { fixed, ..Frame::default() }),
-                _ => dress(code, style, Frame { fill: Some(&aligned), fixed, ..Frame::default() }),
+            if parent == Parent::Root {
+                dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed });
+            } else {
+                dress(code, style, Frame { fill: fills(style, parent, across), fixed, ..Frame::default() });
             }
         }
         Element::Row { gap, center, top, children } => {
             let alignment = if *top { "alignment: .top, " } else { "" };
             code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| {
-                // Inside a container at its natural size, or centered, nothing in the row fills.
-                let rigid = parent == Parent::Wrap || *center;
-                for (child, child_parent) in children.iter().zip(row_parents(children)) {
-                    self::element(code, child, if rigid { Parent::RowRigid } else { child_parent });
+                for child in children {
+                    self::element(code, child, Parent::Row);
                 }
             });
-            dress(code, style, Frame { fill: center.then_some(".center"), fixed: fixed_at(style, ".leading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(style, parent, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), ..Frame::default() });
         }
         // In the layout, nothing: the screen draws it in its overlay.
         Element::Modal { .. } if !IN_OVERLAY.with(|c| c.get()) => {}
@@ -891,27 +864,26 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             code.indent(|code| {
                 code.line(format!(".overlay(alignment: .leading) {{ GeometryReader {{ g in RoundedRectangle(cornerRadius: {radius}).fill({color}).frame(width: g.size.width * {fraction}) }} }}"));
             });
-            dress(code, style, Frame { fill: Some(".leading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(style, parent, ".leading"), ..Frame::default() });
         }
         Element::Flow { gap, children } => {
             code.block(format!("TwinFlow(spacing: {})", number(gap)), "", |code| {
-                children.iter().for_each(|c| self::element(code, c, Parent::RowRigid));
+                children.iter().for_each(|c| self::element(code, c, Parent::Flow));
             });
             dress(code, style, Frame::default());
         }
-        Element::Stack { align, fill, children } => {
+        Element::Box { align, children } => {
             let align = match align {
-                StackAlign::Center => ".center",
-                StackAlign::TopStart => ".topLeading",
-                StackAlign::TopEnd => ".topTrailing",
-                StackAlign::BottomStart => ".bottomLeading",
-                StackAlign::BottomEnd => ".bottomTrailing",
+                BoxAlign::Center => ".center",
+                BoxAlign::TopStart => ".topLeading",
+                BoxAlign::TopEnd => ".topTrailing",
+                BoxAlign::BottomStart => ".bottomLeading",
+                BoxAlign::BottomEnd => ".bottomTrailing",
             };
-            let inside = if *fill { Parent::Column } else { Parent::Wrap };
             code.block(format!("ZStack(alignment: {align})"), "", |code| {
-                children.iter().for_each(|c| self::element(code, c, inside));
+                children.iter().for_each(|c| self::element(code, c, Parent::Box));
             });
-            dress(code, style, Frame { fill: fill.then_some(align), fixed: fixed_at(style, align), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(style, parent, align), fixed: fixed_at(style, align), ..Frame::default() });
         }
         Element::Text { source, style: text_style, options } => {
             match source {
@@ -980,7 +952,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line(".multilineTextAlignment(.center)");
                 }
             });
-            let fill = if options.center { Some(".center") } else { (parent == Parent::Row).then_some(".leading") };
+            let fill = fills(style, parent, if options.center { ".center" } else { ".leading" });
             dress(code, style, Frame { fill, fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
         Element::TextField { field, placeholder, on_submit, look: Some(look) } => {
@@ -1045,7 +1017,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line(format!(".accessibilityLabel({})", words(label)));
                 }
             });
-            dress(code, style, Frame::default());
+            dress(code, style, Frame { fill: fills(style, parent, ".leading"), ..Frame::default() });
         }
         Element::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
@@ -1098,7 +1070,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 let id = key.as_ref().map_or("offset".to_string(), |key| format!("element.{}", camel(&key.to_string())));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
                     code.block("HStack(spacing: 8)", "", |code| {
-                        in_row(|| children.iter().zip(row_parents(children)).for_each(|(child, parent)| self::element(code, child, parent)));
+                        in_row(|| children.iter().for_each(|child| self::element(code, child, Parent::Row)));
                     });
                     code.indent(|code| {
                         insets(code, "4".to_string(), "4".to_string());
@@ -1164,7 +1136,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(style, parent, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
         Element::Photo { source, label, size, shape } => {
             let shape = match shape {
@@ -1174,11 +1146,11 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             };
             let label = label.as_ref().map_or("nil".into(), words);
             code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), number(size)));
-            dress(code, style, Frame { fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(style, parent, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
         Element::Gap(size) => {
             match parent {
-                Parent::Row | Parent::RowRigid => code.line(format!("Color.clear.frame(width: {})", number(size))),
+                Parent::Row | Parent::Flow => code.line(format!("Color.clear.frame(width: {})", number(size))),
                 _ => code.line(format!("Color.clear.frame(height: {})", number(size))),
             }
             dress(code, style, Frame::default());
@@ -1190,7 +1162,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
         Element::Divider { color, thickness } => {
             let color = color.as_ref().map_or("Color(.separator)".into(), paint);
             match parent {
-                Parent::Row | Parent::RowRigid => code.line(format!("Rectangle().fill({color}).frame(width: {})", number(thickness))),
+                Parent::Row | Parent::Flow => code.line(format!("Rectangle().fill({color}).frame(width: {})", number(thickness))),
                 _ => code.line(format!("Rectangle().fill({color}).frame(height: {})", number(thickness))),
             }
             dress(code, style, Frame::default());

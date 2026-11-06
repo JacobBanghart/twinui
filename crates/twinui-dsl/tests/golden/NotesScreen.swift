@@ -118,7 +118,6 @@ struct NotesScreen: View {
                         .accessibilityLabel("Notes icon")
                     Text("Notes")
                         .font(.title.bold())
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(spacing: 8) {
                     TextField("New note", text: Binding(get: { store.draft }, set: { store.model.setDraft(value: $0) }))

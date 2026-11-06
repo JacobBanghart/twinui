@@ -400,6 +400,7 @@ struct GalleryScreen: View {
                         .accessibilityIdentifier("gallery-vertical-rule")
                     Spacer()
                 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("gallery-row")
                 HStack(spacing: 0) {
                     Text("Centered")
@@ -451,11 +452,13 @@ struct GalleryScreen: View {
                                 store.model.setRoleToChip()
                             }
                                 .buttonStyle(.borderedProminent)
+                                .accessibilityIdentifier("gallery-chip")
                         } else {
                             Button("Chip") {
                                 store.model.setRoleToChip()
                             }
                                 .buttonStyle(.borderless)
+                                .accessibilityIdentifier("gallery-chip")
                         }
                         Text(word.value)
                     }
@@ -830,6 +833,7 @@ struct GalleryScreen: View {
                         .accessibilityHidden(true)
                 }
                     .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: (store.strict ? 16 : 8)).fill(Tokens.accent))
                     .clipShape(RoundedRectangle(cornerRadius: (store.strict ? 16 : 8)))
                     .contentShape(RoundedRectangle(cornerRadius: (store.strict ? 16 : 8)))
@@ -906,7 +910,6 @@ struct GalleryScreen: View {
                 RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
                     .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.primary).frame(width: g.size.width * min(max(store.ratio, 0), 1)) } }
                     .frame(width: 120, height: 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .clipShape(RoundedRectangle(cornerRadius: 3))
                     .opacity(0.9)
                     .padding(.vertical, 4)
@@ -1009,6 +1012,7 @@ struct GalleryScreen: View {
                                 Text("Done?")
                                     .foregroundStyle((tile.done ? Tokens.accent : (tile.exprTileScoreGt5 ? Tokens.muted : Tokens.accent)))
                             }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                                 .accessibilityIdentifier(tile.title)
                         }
                     }
@@ -1146,7 +1150,6 @@ private struct GalleryPanel<AsideContent: View, Content: View>: View {
                     Text(heading)
                         .foregroundStyle(Tokens.accent)
                         .twinFont(Tokens.label)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1163,7 +1166,6 @@ private struct GalleryPanel<AsideContent: View, Content: View>: View {
                 VStack(alignment: .leading, spacing: 8) {
                     content
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
             .padding(12)
@@ -1205,7 +1207,6 @@ private struct GalleryPanel2<Content: View>: View {
                     Text(heading)
                         .foregroundStyle(Tokens.accent)
                         .twinFont(Tokens.label)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1221,7 +1222,6 @@ private struct GalleryPanel2<Content: View>: View {
                 VStack(alignment: .leading, spacing: 8) {
                     content
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
             .padding(12)
@@ -1263,7 +1263,6 @@ private struct GalleryPanel3<Content: View>: View {
                     Text(heading)
                         .foregroundStyle(Tokens.muted)
                         .twinFont(Tokens.label)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1279,7 +1278,6 @@ private struct GalleryPanel3<Content: View>: View {
                 VStack(alignment: .leading, spacing: 8) {
                     content
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
             .padding(12)

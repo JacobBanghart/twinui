@@ -134,7 +134,7 @@ fn a_card_draws_a_dashed_border_and_a_progress_sweep() {
             impl S { fn elapsed(&self) -> f64 { 0.25 } }
             view {
                 Column {
-                    Card(size: 120, radius: 60, border_width: 2, border_style: dashed, padding: 0) { Text("📷") }
+                    Card(frame: 120, radius: 60, border_width: 2, border_style: dashed, padding: 0) { Text("📷") }
                     Card(progress: elapsed, padding: 8) { Text("Searching") }
                 }
             }
@@ -622,19 +622,20 @@ fn named_and_optional_slots() {
 }
 
 #[test]
-fn a_slot_in_a_row_is_written_in_place() {
+fn a_slot_in_a_row_is_a_slot() {
     let screen = twinui_dsl::parse_screen(
         quote::quote! {
             struct S { name: String }
-            component Line(title) { Row(gap: 4) { Text(title) children } }
+            component Line(title) { Row(gap: 4) { Text(title, fill: true) children } }
             view { Column { Line(title: name) { Text(name) } } }
         },
         None,
     )
     .unwrap();
     let (kotlin, swift) = emit_both(&screen);
-    // A row's first Text fills it: what fills depends on the children, so it's laid out inline.
-    assert!(!kotlin.contains("SLine") && !swift.contains("SLine"), "{kotlin}");
+    // What fills is written, so a row's slot is a slot like any other.
+    assert!(kotlin.contains("content: @Composable RowScope.() -> Unit,"), "{kotlin}");
+    assert!(swift.contains("private struct SLine<Content: View>: View {"), "{swift}");
     assert_eq!(kotlin.matches("Modifier.weight(1f)").count(), 1, "{kotlin}");
 }
 
@@ -931,4 +932,148 @@ fn a_leaf_on_its_own_fill_gets_the_fills_content_color() {
     std::fs::remove_dir_all(&dir).ok();
     assert_eq!(kotlin.matches("color = Tokens.onBrand,").count() + kotlin.matches("tint = Tokens.onBrand,").count(), 2, "{kotlin}");
     assert!(kotlin.contains("color = Tokens.text,"), "{kotlin}");
+}
+
+fn looked(theme: &str, view: proc_macro2::TokenStream) -> (String, String) {
+    let dir = std::env::temp_dir().join(format!("twinui-looked-{}-{:?}", std::process::id(), std::thread::current().id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("theme.toml"), theme).unwrap();
+    let screen = twinui_dsl::parse_screen(quote::quote! { struct S { on: bool } impl S { fn go(&mut self) {} } view { #view } }, Some(&dir));
+    std::fs::remove_dir_all(&dir).ok();
+    let screen = screen.unwrap_or_else(|e| panic!("{e}"));
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    (twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen))
+}
+
+const ROLES: &str = "[colors]\nsurface = { light = \"#FFFFFF\", on = \"on_surface\" }\non_surface = \"#111111\"\nborder = \"#CCCCCC\"\nbrand = \"#112233\"\ntext = \"#000000\"\n";
+
+/// A Card is a Column with the `card` look, on one path through the emitters.
+#[test]
+fn a_card_is_a_column_with_the_card_look() {
+    let (card, card_swift) = looked(ROLES, quote::quote! { Column { Card(padding: 4) { Text("x") } } });
+    let (column, column_swift) = looked(ROLES, quote::quote! { Column { Column(look: card, padding: 4) { Text("x") } } });
+    assert_eq!(card, column);
+    assert_eq!(card_swift, column_swift);
+    // Flush (D3), radius 12, filling, on `surface` edged in `border`, and its content on `surface`.
+    for expected in ["Arrangement.spacedBy(0.dp)", "RoundedCornerShape(12.dp)", ".fillMaxWidth()", ".background(Tokens.surface)", ".border(1.dp, Tokens.border,", "color = Tokens.onSurface,"] {
+        assert!(card.contains(expected), "{expected} in {card}");
+    }
+}
+
+/// D11f: a Card that names its fill has no edge unless it names one, under any look.
+#[test]
+fn a_card_naming_its_fill_has_no_edge_unless_it_says() {
+    let (filled, _) = looked(ROLES, quote::quote! { Card(background: brand) { Text("x") } });
+    assert!(!filled.contains(".border("), "{filled}");
+    let (edged, _) = looked(ROLES, quote::quote! { Card(background: brand, border_width: 2) { Text("x") } });
+    assert!(edged.contains(".border(2.dp, Tokens.border,"), "{edged}");
+    let theme = format!("{ROLES}[look.tinted]\nbackground = \"brand\"\n");
+    let (tinted, _) = looked(&theme, quote::quote! { Card(look: tinted) { Text("x") } });
+    assert!(tinted.contains(".background(Tokens.brand)") && !tinted.contains(".border("), "{tinted}");
+    let (plain, _) = looked("", quote::quote! { Card { Text("x") } });
+    assert!(plain.contains("MaterialTheme.colorScheme.surfaceContainerLow") && plain.contains("MaterialTheme.colorScheme.outlineVariant"), "{plain}");
+}
+
+/// The theme's [look.card] goes over twinui's, and the view over both.
+#[test]
+fn the_themes_card_look_adds_to_twinuis() {
+    let theme = format!("{ROLES}[look.card]\nradius = 20\n");
+    let (kotlin, _) = looked(&theme, quote::quote! { Card(padding: 2) { Text("x") } });
+    assert!(kotlin.contains("RoundedCornerShape(20.dp)") && kotlin.contains(".padding(2.dp)") && kotlin.contains("spacedBy(0.dp)"), "{kotlin}");
+}
+
+/// D9d: nothing fills unless it says, or it has no size of its own, on both platforms alike.
+#[test]
+fn only_what_says_fill_fills() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S { draft: String }
+        view {
+            Column {
+                Row { Text("natural") Text("share", fill: true) Text("natural too") }
+                Column(id: "hugs") { Text("a") }
+                Column(id: "fills", fill: true) { Text("b") }
+                Row(id: "centered", justify: center) { Text("c") }
+                Text("d", align: center, id: "words")
+                TextField(draft, id: "field")
+            }
+        }
+    });
+    assert_eq!(kotlin.matches("Modifier.weight(1f)").count(), 1, "{kotlin}");
+    assert!(kotlin.contains("modifier = Modifier.testTag(\"hugs\")"), "{kotlin}");
+    assert!(kotlin.contains("modifier = Modifier.fillMaxWidth().testTag(\"fills\")"), "{kotlin}");
+    assert!(kotlin.contains("modifier = Modifier.fillMaxWidth().testTag(\"centered\")"), "{kotlin}");
+    assert!(kotlin.contains("modifier = Modifier.fillMaxWidth().testTag(\"words\")"), "{kotlin}");
+    assert!(kotlin.contains("modifier = Modifier.fillMaxWidth().testTag(\"field\")"), "{kotlin}");
+    assert_eq!(swift.matches(".frame(maxWidth: .infinity, alignment: .leading)").count(), 2, "{swift}");
+    assert_eq!(swift.matches(".frame(maxWidth: .infinity, alignment: .center)").count(), 2, "{swift}");
+}
+
+/// A fixed `frame:` holds its content in the middle, a Box without children is a shape, and
+/// `fill: false` (on a look that fills) is the natural size.
+#[test]
+fn a_frame_centers_and_a_box_can_be_a_shape() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S {}
+        view {
+            Column {
+                Box(frame: 8, radius: 4, border_width: 1, id: "dot")
+                Icon("star.fill", size: 18, frame: 40, decorative: true, id: "icon")
+                Text("x", frame: 40, id: "text")
+                Text("y", width: 40, id: "wide")
+                Card(fill: false, id: "natural") { Text("z") }
+            }
+        }
+    });
+    assert!(kotlin.contains("Box(modifier = Modifier.size(8.dp).testTag(\"dot\").clip(RoundedCornerShape(4.dp))"), "{kotlin}");
+    assert!(kotlin.contains("Modifier.size(40.dp).testTag(\"icon\").wrapContentSize().size(18.dp)"), "{kotlin}");
+    assert!(kotlin.contains("Modifier.size(40.dp).testTag(\"text\").wrapContentSize()"), "{kotlin}");
+    assert!(kotlin.contains("Modifier.width(40.dp).testTag(\"wide\").wrapContentSize(Alignment.TopStart)"), "{kotlin}");
+    assert!(swift.contains("ZStack(alignment: .center) {\n"), "{swift}");
+    assert!(swift.contains(".frame(width: 40, alignment: .topLeading)"), "{swift}");
+    assert!(!kotlin.lines().any(|l| l.contains("testTag(\"natural\")") && l.contains("fillMaxWidth")), "{kotlin}");
+}
+
+/// D9c: shared attributes at a use go on the component's root, over what its body says, on each
+/// branch of an `if` at the root, and through a component to its root.
+#[test]
+fn shared_attributes_go_on_a_components_root() {
+    let (kotlin, _) = compose(quote::quote! {
+        struct S { on: bool }
+        component Chip(words) { Text(words, padding: 2, margin: 1) }
+        component Either(words) { if on { Text(words) } else { Text("Off") } }
+        component Outer(words) { Chip(words: words) }
+        view {
+            Column {
+                Chip(words: "a", margin: 8, id: "chip")
+                Either(words: "b", id: "either")
+                Outer(words: "c", margin_top: 3, id: "outer")
+            }
+        }
+    });
+    assert!(kotlin.contains("Modifier.padding(8.dp).testTag(\"chip\").padding(2.dp)"), "{kotlin}");
+    assert_eq!(kotlin.matches("testTag(\"either\")").count(), 2, "{kotlin}");
+    assert!(kotlin.contains(".padding(top = 3.dp).testTag(\"outer\")") || kotlin.contains("testTag(\"outer\")"), "{kotlin}");
+}
+
+/// A component with children stays a function; each set of shared attributes is its own, written
+/// in, and one reading a row is written where the use is.
+#[test]
+fn shared_attributes_on_a_component_with_children() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S { items: Vec<String> }
+        component Panel() { Column(gap: 4) { children } }
+        view {
+            Column {
+                Panel(margin: 8) { Text("a") }
+                Panel(margin: 8) { Text("b") }
+                Panel(margin: 2, id: "other") { Text("c") }
+                for item in items {
+                    Panel(id: item) { Text(item) }
+                }
+            }
+        }
+    });
+    assert_eq!(kotlin.matches("private fun ColumnScope.SPanel").count(), 2, "{kotlin}");
+    assert_eq!(swift.matches("private struct SPanel").count(), 2, "{swift}");
+    assert!(kotlin.contains("testTag(item)"), "{kotlin}");
 }

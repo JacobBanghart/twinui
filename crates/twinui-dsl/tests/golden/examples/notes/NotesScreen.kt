@@ -226,7 +226,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -239,11 +239,10 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     Text(
                         text = "Notes",
                         style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -286,7 +285,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     modifier = Modifier.fillMaxWidth().testTag("notes-focus-length"),
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -312,7 +311,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -336,7 +335,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

@@ -270,7 +270,7 @@ twinui::screen! {
     }
 
     component AddButtons(add_tag, import_tag) {
-        Row(gap: sm) {
+        Row(gap: sm, fill: true) {
             Card(action: add, id: add_tag, background: primary, padding: lg) {
                 Row(gap: sm, justify: center) {
                     Icon("plus", size: 20, color: on_primary, decorative: true)
@@ -294,7 +294,7 @@ twinui::screen! {
                 Scroll(gap: 0, padding: lg, background: background) {
                     Text(form_title, style: headline, color: text)
                     Spacer(size: xl)
-                    FormField(label: t("contacts:form.nameLabel"), value: form.name, hint: t("contacts:form.namePlaceholder"),
+                    FormField(heading: t("contacts:form.nameLabel"), value: form.name, hint: t("contacts:form.namePlaceholder"),
                               tag: "contacts-form-name")
                     Column {
                         Text(t("contacts:form.phoneLabel"), style: body_bold, color: text)
@@ -304,9 +304,9 @@ twinui::screen! {
                                   on_change: format_phone)
                         Spacer(size: md)
                     }
-                    FormField(label: t("contacts:form.relationshipLabel"), value: form.relationship,
+                    FormField(heading: t("contacts:form.relationshipLabel"), value: form.relationship,
                               hint: t("contacts:form.relationshipPlaceholder"), tag: "contacts-form-relationship")
-                    FormArea(label: t("contacts:form.addressLabel"), value: form.address, hint: t("contacts:form.addressPlaceholder"),
+                    FormArea(heading: t("contacts:form.addressLabel"), value: form.address, hint: t("contacts:form.addressPlaceholder"),
                              tag: "contacts-form-address")
                     Text(t("contacts:form.roleLabel"), style: body_bold, color: text)
                     Spacer(size: xs)
@@ -329,7 +329,7 @@ twinui::screen! {
                     Card(action: toggle_notify, id: "contacts-form-notify", background: input_background,
                          border: input_border, padding: md) {
                         Row(gap: md) {
-                            Column(gap: xxs) {
+                            Column(gap: xxs, fill: true) {
                                 Text(t("contacts:notifyInEmergency"), style: body_large, weight: medium, color: text)
                                 Text(t("contacts:notifyHint"), style: caption, color: text_secondary)
                             }
@@ -337,7 +337,7 @@ twinui::screen! {
                         }
                     }
                     Spacer(size: lg)
-                    FormArea(label: t("contacts:form.notesLabel"), value: form.notes, hint: t("contacts:form.notesPlaceholder"),
+                    FormArea(heading: t("contacts:form.notesLabel"), value: form.notes, hint: t("contacts:form.notesPlaceholder"),
                              tag: "contacts-form-notes")
                     if editing.is_some() {
                         DeleteButton(words: t("contacts:deleteModal.title"), tag: "contacts-form-delete", tap: delete)
@@ -350,9 +350,9 @@ twinui::screen! {
                     if contacts.is_empty() {
                         // 60 above and below (xxl here + 28), md between, sm more under the circle
                         // and above the buttons.
-                        Column(padding: xxl, align: center) {
+                        Column(padding: xxl, align: center, fill: true) {
                             Spacer(size: 28)
-                            Card(size: 88, radius: round, background: primary_light, padding: 0) {
+                            Card(frame: 88, radius: round, background: primary_light, padding: 0) {
                                 Icon("person.2.fill", size: 40, color: primary, decorative: true)
                             }
                             Spacer(size: 20)
@@ -369,23 +369,23 @@ twinui::screen! {
                         // md to the first card, less the 10 its badge rises above it.
                         Spacer(size: xxs)
                         for contact, index in contacts, reorder: move_contact {
-                            Stack(align: top_end) {
+                            Box(align: top_end) {
                                 Column {
                                     Spacer(size: 10)
                                     Card(padding: 17) {
                                         Row(gap: 0) {
-                                            Column {
+                                            Column(fill: true) {
                                                 Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
                                                      id: format!("contacts-item-{index}-name"))
                                                 Spacer(size: xs)
                                                 Text(contact.detail, style: caption, color: text_secondary, lines: 1)
                                             }
                                             Spacer(size: md)
-                                            CircleAction(symbol: "phone.fill", fill: success, tap: call(index),
-                                                         tag: format!("contacts-item-{index}-call"), label: t("contacts:actions.call"))
+                                            CircleAction(symbol: "phone.fill", tone: success, tap: call(index),
+                                                         tag: format!("contacts-item-{index}-call"), heading: t("contacts:actions.call"))
                                             Spacer(size: sm)
-                                            CircleAction(symbol: "pencil", fill: primary, tap: edit(index),
-                                                         tag: format!("contacts-item-{index}-edit"), label: t("common:edit"))
+                                            CircleAction(symbol: "pencil", tone: primary, tap: edit(index),
+                                                         tag: format!("contacts-item-{index}-edit"), heading: t("common:edit"))
                                         }
                                         Spacer(size: sm)
                                     }
@@ -393,7 +393,7 @@ twinui::screen! {
                                 if contact.alert {
                                     Row(gap: 0) {
                                         Card(radius: radius_md, background: primary_light, border: primary, padding_x: sm,
-                                             padding_y: 3, rigid: true) {
+                                             padding_y: 3, fill: false) {
                                             Row(gap: xs) {
                                                 Icon("checkmark.circle.fill", size: 11, color: primary, decorative: true)
                                                 Text(t("contacts:alertCircleBadge"), style: badge, color: primary)

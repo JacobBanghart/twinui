@@ -97,7 +97,6 @@ struct WelcomeScreen: View {
                     .frame(maxWidth: .infinity, alignment: .center)
             }
                 .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -190,7 +189,6 @@ private struct WelcomePart1: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

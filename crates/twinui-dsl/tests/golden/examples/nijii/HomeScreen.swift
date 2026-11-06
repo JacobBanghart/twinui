@@ -394,7 +394,6 @@ private struct HomePart4: View {
                             .twinFont(Tokens.body)
                             .lineLimit(2)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }

@@ -382,7 +382,7 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
     ) {
         if (store.showForm) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 PlacesPart1(store)
@@ -467,7 +467,7 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
 @Composable
 private fun ColumnScope.PlacesPart2(store: PlacesStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -531,7 +531,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
         )
         Spacer(Modifier.height(24.dp))
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -601,7 +601,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -615,7 +615,6 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
                         text = translated("destinations:waterWarning"),
                         style = Tokens.caption,
                         color = Tokens.warning,
-                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -623,7 +622,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
         if (store.formCategoryIsOther) {
             Spacer(Modifier.height(8.dp))
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
@@ -660,7 +659,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
         PlacesPart2(store)
         Spacer(Modifier.height(16.dp))
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -687,7 +686,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
             Spacer(Modifier.height(12.dp))
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -714,7 +713,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
             Spacer(Modifier.height(12.dp))
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -741,7 +740,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
             Spacer(Modifier.height(12.dp))
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -769,7 +768,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
         }
         if (store.exprEditingIsSome) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(12.dp))
@@ -806,11 +805,11 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
 @Composable
 private fun ColumnScope.PlacesPart4(store: PlacesStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -862,7 +861,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore) {
     ) {
         Column(
             modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
@@ -922,13 +921,13 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(
                         modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple600A82),
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
@@ -949,7 +948,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
                     )
                     Column(
                         modifier = Modifier.size(40.dp).testTag(place.exprFormatDestinationsItemIndexEdit).clip(RoundedCornerShape(8.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.edit(index.toUInt()) },
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
@@ -961,7 +960,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
                     }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1022,7 +1021,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -1038,7 +1037,6 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
                                 color = Tokens.palettePurple700,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
@@ -1062,7 +1060,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1076,7 +1074,6 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                     text = translated("destinations:searchTip"),
                     style = Tokens.caption,
                     color = Tokens.text,
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -1133,13 +1130,13 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple600A82),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
@@ -1172,7 +1169,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1198,7 +1195,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
         }
         if (store.hasDetailDistance) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1223,7 +1220,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
         }
         if (store.hasDetailReason) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1248,7 +1245,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
         }
         if (!store.exprSelfDetailNotesIsEmpty) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1272,7 +1269,7 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

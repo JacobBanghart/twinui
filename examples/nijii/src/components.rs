@@ -7,7 +7,7 @@ twinui::components! {
     component ScreenHeader(heading, tag, back_tag) {
         Column(padding: md) {
             Row(gap: 0) {
-                Card(action: back, id: back_tag, background: clear, padding: 0, radius: 0, rigid: true) {
+                Card(action: back, id: back_tag, background: clear, padding: 0, radius: 0, fill: false) {
                     Row(gap: 0) {
                         Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
                         Spacer(size: 22)
@@ -33,10 +33,10 @@ twinui::components! {
     }
 
     // ListItem: a caption over a body value, sm above and below, a 1 dp rule under it.
-    component ListItem(label, value) {
+    component ListItem(heading, value) {
         Column {
             Spacer(size: sm)
-            Text(label, style: caption, color: text_secondary)
+            Text(heading, style: caption, color: text_secondary)
             Spacer(size: xxs)
             Text(value, color: text)
             Spacer(size: sm)
@@ -45,10 +45,10 @@ twinui::components! {
     }
 
     // A tappable ListItem, with test IDs on the row and its value.
-    component TappableListItem(label, value, tag, value_tag, tap) {
+    component TappableListItem(heading, value, tag, value_tag, tap) {
         Card(action: tap, id: tag, background: clear, padding: 0, radius: 0) {
             Spacer(size: sm)
-            Text(label, style: caption, color: text_secondary)
+            Text(heading, style: caption, color: text_secondary)
             Spacer(size: xxs)
             Text(value, color: text, id: value_tag)
             Spacer(size: sm)
@@ -57,9 +57,9 @@ twinui::components! {
     }
 
     // The 44 dp colored circles with a white icon (Contacts' call and edit).
-    component CircleAction(symbol, fill, tap, tag, label) {
-        Card(action: tap, id: tag, size: 44, radius: round, background: fill, padding: 0) {
-            Icon(symbol, size: 16, color: on_primary, label: label)
+    component CircleAction(symbol, tone, tap, tag, heading) {
+        Card(action: tap, id: tag, frame: 44, radius: round, background: tone, padding: 0) {
+            Icon(symbol, size: 16, color: on_primary, label: heading)
         }
     }
 
@@ -68,7 +68,7 @@ twinui::components! {
     component StepHeader(w1, c1, w2, c2, w3, c3, w4, c4) {
         Column {
             Row(gap: 0) {
-                Card(action: back, size: 44, background: clear, padding: 0, radius: 0) {
+                Card(action: back, frame: 44, background: clear, padding: 0, radius: 0) {
                     Icon("chevron.left", size: 20, color: tint, label: t("common:back"))
                 }
                 Row(gap: sm, justify: center) {
@@ -130,20 +130,20 @@ twinui::components! {
     // whole width, Save on the right.
     component SaveHeader(heading, tag, back_tag, save_words, save_tag, save) {
         Column(padding: md) {
-            Stack(align: center, fill: true) {
+            Box(align: center, fill: true) {
                 Row(gap: 0, justify: center) {
                     Text(heading, style: title, color: text, lines: 1, id: tag)
                 }
-                Row(gap: 0) {
-                    Card(action: back, id: back_tag, background: clear, padding: 0, radius: 0, rigid: true) {
+                Row(gap: 0, fill: true) {
+                    Card(action: back, id: back_tag, background: clear, padding: 0, radius: 0, fill: false) {
                         Row(gap: 0) {
                             Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
                             Spacer(size: 22)
                         }
                     }
                     Spacer()
-                    Card(action: save, id: save_tag, rigid: true, radius: radius_md, background: tint, padding_x: md,
-                         padding_y: xs, min_width: 72, align: center) {
+                    Card(action: save, id: save_tag, radius: radius_md, background: tint, padding_x: md,
+                         padding_y: xs, min_width: 72, align: center, fill: false) {
                         Text(save_words, style: body_bold, color: on_primary, lines: 1)
                     }
                 }
@@ -152,9 +152,9 @@ twinui::components! {
     }
 
     // FormTextInput: a bold label, xs, a 44 field (radius md, 1 dp border), md below.
-    component FormField(label, value, hint, tag) {
+    component FormField(heading, value, hint, tag) {
         Column {
-            Text(label, style: body_bold, color: text)
+            Text(heading, style: body_bold, color: text)
             Spacer(size: xs)
             TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
                       height: 44, capitalize: sentences)
@@ -163,9 +163,9 @@ twinui::components! {
     }
 
     // A FormTextInput text area (80 tall at least).
-    component FormArea(label, value, hint, tag) {
+    component FormArea(heading, value, hint, tag) {
         Column {
-            Text(label, style: body_bold, color: text)
+            Text(heading, style: body_bold, color: text)
             Spacer(size: xs)
             TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
                       lines: 4, capitalize: sentences)
@@ -176,7 +176,7 @@ twinui::components! {
     // OptionChip: an icon and a caption (500) in a bordered pill; filled with `fill` when chosen.
     component Chip(symbol, words, tag, chosen, tap) {
         Card(action: tap, id: tag, radius: radius_md, background: if chosen { primary } else { input_background },
-             border: if chosen { primary } else { input_border }, padding_x: md, padding_y: sm, rigid: true) {
+             border: if chosen { primary } else { input_border }, padding_x: md, padding_y: sm, fill: false) {
             Row(gap: 6) {
                 Icon(symbol, size: 14, color: if chosen { on_primary } else { icon }, decorative: true)
                 Text(words, style: caption, weight: medium, color: if chosen { on_primary } else { text })

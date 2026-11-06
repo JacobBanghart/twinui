@@ -298,9 +298,9 @@ twinui::screen! {
         }
     }
 
-    component Field(label, value, hint, tag) {
+    component Field(heading, value, hint, tag) {
         Column {
-            Text(label, style: body_bold, color: text)
+            Text(heading, style: body_bold, color: text)
             Spacer(size: xs)
             TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
                       height: 44, capitalize: sentences)
@@ -308,9 +308,9 @@ twinui::screen! {
         }
     }
 
-    component Area(label, value, hint, tag) {
+    component Area(heading, value, hint, tag) {
         Column {
-            Text(label, style: body_bold, color: text)
+            Text(heading, style: body_bold, color: text)
             Spacer(size: xs)
             TextField(value, placeholder: hint, id: tag, background: input_background, border: input_border,
                       lines: 4, capitalize: sentences)
@@ -318,17 +318,17 @@ twinui::screen! {
         }
     }
 
-    component RiskChoice(words, tag, chosen, tap, fill) {
-        Card(action: tap, id: tag, radius: radius_md, background: if chosen { fill } else { clear }, border: fill, border_width: 2,
+    component RiskChoice(words, tag, chosen, tap, tone) {
+        Card(action: tap, id: tag, radius: radius_md, background: if chosen { tone } else { clear }, border: tone, border_width: 2,
              padding_x: 0, padding_y: md, gap: 0, align: center) {
-            Text(words, weight: semibold, color: if chosen { on_primary } else { fill })
+            Text(words, weight: semibold, color: if chosen { on_primary } else { tone })
         }
     }
 
-    component Detail(symbol, label, value) {
+    component Detail(symbol, heading, value) {
         Row(gap: sm) {
             Icon(symbol, size: 14, color: text_secondary, decorative: true)
-            Text(label, style: caption, color: text_secondary)
+            Text(heading, style: caption, color: text_secondary, fill: true)
             Text(value, color: text)
         }
     }
@@ -343,7 +343,7 @@ twinui::screen! {
                     Spacer(size: sm)
                     Text(t("destinations:form.hint"), color: text_secondary)
                     Spacer(size: xl)
-                    Field(label: t("destinations:form.nameLabel"), value: form.name, hint: t("destinations:form.namePlaceholder"),
+                    Field(heading: t("destinations:form.nameLabel"), value: form.name, hint: t("destinations:form.namePlaceholder"),
                           tag: "destinations-form-name")
                     Text(t("destinations:form.categoryLabel"), style: body_bold, color: text)
                     Spacer(size: xs)
@@ -353,7 +353,7 @@ twinui::screen! {
                             Card(action: choose_category(index), id: category.tag, radius: radius_md,
                                  background: if !category.chosen { input_background } else if category.water { warning } else { accent },
                                  border: if !category.chosen { input_border } else if category.water { warning } else { accent },
-                                 padding_x: md, padding_y: sm, rigid: true) {
+                                 padding_x: md, padding_y: sm, fill: false) {
                                 Row(gap: 6) {
                                     Icon(category.icon, size: 14, color: if category.chosen { on_primary } else { icon }, decorative: true)
                                     Text(category.words, style: caption, weight: medium, color: if category.chosen { on_primary } else { text })
@@ -372,7 +372,7 @@ twinui::screen! {
                     }
                     if form.category == "other" {
                         Spacer(size: sm)
-                        Field(label: t("destinations:form.otherCategoryLabel"), value: form.other_label,
+                        Field(heading: t("destinations:form.otherCategoryLabel"), value: form.other_label,
                               hint: t("destinations:form.otherCategoryPlaceholder"), tag: "destinations-form-other-category")
                     }
                     Spacer(size: lg)
@@ -380,20 +380,20 @@ twinui::screen! {
                     Spacer(size: xs)
                     Row(gap: md) {
                         RiskChoice(words: t("destinations:riskLevels.high"), tag: "destinations-form-risk-high",
-                                   chosen: form.risk == "high", tap: set(form.risk, "high"), fill: error)
+                                   chosen: form.risk == "high", tap: set(form.risk, "high"), tone: error)
                         RiskChoice(words: t("destinations:riskLevels.medium"), tag: "destinations-form-risk-medium",
-                                   chosen: form.risk == "medium", tap: set(form.risk, "medium"), fill: warning)
+                                   chosen: form.risk == "medium", tap: set(form.risk, "medium"), tone: warning)
                         RiskChoice(words: t("destinations:riskLevels.low"), tag: "destinations-form-risk-low",
-                                   chosen: form.risk == "low", tap: set(form.risk, "low"), fill: success)
+                                   chosen: form.risk == "low", tap: set(form.risk, "low"), tone: success)
                     }
                     Spacer(size: lg)
-                    Area(label: t("destinations:form.addressLabel"), value: form.address, hint: t("destinations:form.addressPlaceholder"),
+                    Area(heading: t("destinations:form.addressLabel"), value: form.address, hint: t("destinations:form.addressPlaceholder"),
                          tag: "destinations-form-address")
-                    Field(label: t("destinations:form.distanceLabel"), value: form.distance,
+                    Field(heading: t("destinations:form.distanceLabel"), value: form.distance,
                           hint: t("destinations:form.distancePlaceholder"), tag: "destinations-form-distance")
-                    Area(label: t("destinations:form.whyLabel"), value: form.reason, hint: t("destinations:form.whyPlaceholder"),
+                    Area(heading: t("destinations:form.whyLabel"), value: form.reason, hint: t("destinations:form.whyPlaceholder"),
                          tag: "destinations-form-reason")
-                    Area(label: t("destinations:form.notesLabel"), value: form.notes, hint: t("destinations:form.notesPlaceholder"),
+                    Area(heading: t("destinations:form.notesLabel"), value: form.notes, hint: t("destinations:form.notesPlaceholder"),
                          tag: "destinations-form-notes")
                     if editing.is_some() {
                         DeleteButton(words: t("destinations:deleteModal.title"), tag: "destinations-form-delete", tap: delete)
@@ -411,14 +411,14 @@ twinui::screen! {
                     }
                     Spacer(size: lg)
                     if places.is_empty() {
-                        Column(gap: md, padding: xxl, align: center) {
-                            Card(size: 88, radius: round, background: primary_light, padding: 0) {
+                        Column(gap: md, padding: xxl, align: center, fill: true) {
+                            Card(frame: 88, radius: round, background: primary_light, padding: 0) {
                                 Icon("mappin.and.ellipse", size: 40, color: primary, decorative: true)
                             }
                             Text(t("destinations:noDestinations.title"), style: title, color: text, align: center)
                             Text(empty_body, color: text_secondary, align: center)
                             Card(action: add, id: "destinations-empty-add", background: primary,
-                                 padding_x: lg, padding_y: md, rigid: true) {
+                                 padding_x: lg, padding_y: md, fill: false) {
                                 Row(gap: sm) {
                                     Icon("plus", size: 18, color: on_primary, decorative: true)
                                     Text(t("destinations:noDestinations.button"), style: body_bold, color: on_primary)
@@ -436,32 +436,31 @@ twinui::screen! {
                                     Card(look: category_tile) {
                                         Icon(place.icon, size: 16, color: accent, decorative: true)
                                     }
-                                    Text(place.name, style: body_large, weight: semibold, color: text, lines: 1, id: format!("destinations-item-{index}-name"))
-                                    Card(action: edit(index), id: format!("destinations-item-{index}-edit"), size: 40, radius: radius_md, background: clear, padding: 0) {
+                                    Text(place.name, style: body_large, weight: semibold, color: text, lines: 1, id: format!("destinations-item-{index}-name"), fill: true)
+                                    Card(action: edit(index), id: format!("destinations-item-{index}-edit"), frame: 40, radius: radius_md, background: clear, padding: 0) {
                                         Icon("pencil", size: 18, color: accent, label: t("common:edit"))
                                     }
                                 }
                                 Row(gap: xs) {
                                     if place.high {
                                         Card(look: risk_high, padding_x: sm,
-                                             padding_y: xxs, rigid: true) {
+                                             padding_y: xxs, fill: false) {
                                             Text(place.risk, style: small, weight: semibold, color: error)
                                         }
                                     }
                                     if place.medium {
                                         Card(look: risk_medium, padding_x: sm,
-                                             padding_y: xxs, rigid: true) {
+                                             padding_y: xxs, fill: false) {
                                             Text(place.risk, style: small, weight: semibold, color: warning)
                                         }
                                     }
                                     if place.low {
                                         Card(look: risk_low, padding_x: sm,
-                                             padding_y: xxs, rigid: true) {
+                                             padding_y: xxs, fill: false) {
                                             Text(place.risk, style: small, weight: semibold, color: success)
                                         }
                                     }
-                                    Card(radius: radius_sm, background: surface_variant, border: border, padding_x: sm, padding_y: xxs,
-                                         rigid: true) {
+                                    Card(radius: radius_sm, background: surface_variant, border: border, padding_x: sm, padding_y: xxs, fill: false) {
                                         Text(place.category, style: small, weight: medium, color: text_secondary)
                                     }
                                 }
@@ -493,7 +492,7 @@ twinui::screen! {
                         Card(look: category_tile) {
                             Icon(detail_icon, size: 18, color: accent, decorative: true)
                         }
-                        Column(gap: xs) {
+                        Column(gap: xs, fill: true) {
                             Text(detail_name, style: headline, color: text)
                             Text(detail_category, style: small, weight: medium, color: text_secondary)
                         }
@@ -501,17 +500,17 @@ twinui::screen! {
                     if has_detail_address {
                         Card(action: maps_viewed, id: "destinations-detail-maps", background: clear, radius: 0,
                              padding: 0) {
-                            Detail(symbol: "location", label: t("destinations:detail.address"), value: detail_address)
+                            Detail(symbol: "location", heading: t("destinations:detail.address"), value: detail_address)
                         }
                     }
                     if has_detail_distance {
-                        Detail(symbol: "figure.walk", label: t("destinations:detail.distance"), value: detail_distance)
+                        Detail(symbol: "figure.walk", heading: t("destinations:detail.distance"), value: detail_distance)
                     }
                     if has_detail_reason {
-                        Detail(symbol: "questionmark.circle", label: t("destinations:detail.why"), value: detail_reason)
+                        Detail(symbol: "questionmark.circle", heading: t("destinations:detail.why"), value: detail_reason)
                     }
                     if !self.detail_notes().is_empty() {
-                        Detail(symbol: "note.text", label: t("destinations:detail.notes"), value: detail_notes)
+                        Detail(symbol: "note.text", heading: t("destinations:detail.notes"), value: detail_notes)
                     }
                     Row(gap: md) {
                         Card(action: close_detail, id: "destinations-detail-close", radius: radius_md,

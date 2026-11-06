@@ -138,7 +138,7 @@ twinui::screen! {
             }
             Row(gap: 8) {
                 Button("Race", action: race, id: "feed-race")
-                Text(count, id: "feed-count")
+                Text(count, id: "feed-count", fill: true)
                 Button("HTTP", action: open_posts, style: plain, id: "feed-http")
             }
             Text(status, style: caption, id: "feed-status")

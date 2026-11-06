@@ -228,7 +228,7 @@ fun PostsScreen(modifier: Modifier = Modifier, store: PostsStore = PostsStore.sh
                     Switch(checked = store.platform, onCheckedChange = null)
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

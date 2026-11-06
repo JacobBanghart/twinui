@@ -356,8 +356,8 @@ twinui::screen! {
     }
 
     // A modal's full-width button.
-    component ModalButton(words, tag, fill, tap) {
-        Card(action: tap, id: tag, look: dialog_button, background: fill) {
+    component ModalButton(words, tag, tone, tap) {
+        Card(action: tap, id: tag, look: dialog_button, background: tone) {
             Text(words, style: body_bold, color: on_primary)
         }
     }
@@ -366,12 +366,12 @@ twinui::screen! {
         Column(background: background, id: "emergency-screen") {
             // ScreenHeader with the warning icon before the title.
             Column(padding: md) {
-                Stack(align: center, fill: true) {
+                Box(align: center, fill: true) {
                     Row(gap: xs, justify: center) {
                         Icon("exclamationmark.triangle.fill", size: 18, color: error, decorative: true)
                         Text(t("emergency:screenTitle"), style: title, color: text, lines: 1, id: "emergency-title")
                     }
-                    Row(gap: 0) {
+                    Row(gap: 0, fill: true) {
                         Card(action: ask_to_leave, id: "emergency-back", look: tap) {
                             Row(gap: 0) {
                                 Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
@@ -439,7 +439,7 @@ twinui::screen! {
                 // The search protocol.
                 Column(gap: sm) {
                     Row(gap: 0) {
-                        Text(t("emergency:checklist.title"), style: title, color: text)
+                        Text(t("emergency:checklist.title"), style: title, color: text, fill: true)
                         Text(format!("{}/{}", self.steps_done(), steps.len()), style: body_bold, color: text_secondary)
                     }
                     for step, index in steps {
@@ -450,7 +450,7 @@ twinui::screen! {
                                     Card(look: badge, background: accent) {
                                         Icon("checkmark", size: 14, color: on_primary, decorative: true)
                                     }
-                                    Column(gap: xs) {
+                                    Column(gap: xs, fill: true) {
                                         Text(step.title, style: body_bold, color: text_secondary, strike: true)
                                         Text(step.description, style: step_text, color: text_secondary)
                                     }
@@ -466,12 +466,12 @@ twinui::screen! {
                                          border: if step.urgent { error } else { step_number_bg }, border_width: if step.urgent { 1.5 } else { 1 }) {
                                         Text(step.number, style: caption, weight: bold, color: if step.urgent { error } else { step_number })
                                     }
-                                    Column(gap: xs) {
+                                    Column(gap: xs, fill: true) {
                                         if step.urgent {
                                             Row(gap: sm) {
-                                                Text(step.title, style: body_bold, color: text)
+                                                Text(step.title, style: body_bold, color: text, fill: true)
                                                 Card(radius: radius_sm, background: error, padding_x: sm,
-                                                     padding_y: xxs, rigid: true) {
+                                                     padding_y: xxs, fill: false) {
                                                     Text(t("emergency:checklist.priority"), style: small, weight: bold,
                                                          tracking: 0.5, color: on_primary)
                                                 }
@@ -510,10 +510,10 @@ twinui::screen! {
                         Icon("checkmark.circle.fill", size: 40, color: success, decorative: true)
                     }
                 }
-                ModalButton(words: t("common:ok"), tag: "emergency-modal-found-ok", fill: success, tap: dismiss)
+                ModalButton(words: t("common:ok"), tag: "emergency-modal-found-ok", tone: success, tap: dismiss)
             }
             Dialog(shown: modal == LEAVE, heading: t("emergency:modal.leave.title"), message: t("emergency:modal.leave.message")) {
-                Row(gap: md) {
+                Row(gap: md, fill: true) {
                     Card(action: dismiss, id: "emergency-modal-leave-stay", look: dialog_button, background: clear, border: border) {
                         Text(t("emergency:modal.leave.stay"), style: body_bold, color: text)
                     }
@@ -528,10 +528,10 @@ twinui::screen! {
             Dialog(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, heading: self.catch_up_text("title"),
                    message: self.catch_up_text("body")) {
                 ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok",
-                            fill: if modal == CATCH_UP_EXPIRED { error } else { primary }, tap: dismiss)
+                            tone: if modal == CATCH_UP_EXPIRED { error } else { primary }, tap: dismiss)
             }
             Dialog(shown: modal == NO_CONTACTS || modal == SMS_ERROR, heading: info_title, message: info_message) {
-                ModalButton(words: t("common:ok"), tag: "emergency-modal-info-ok", fill: primary, tap: dismiss)
+                ModalButton(words: t("common:ok"), tag: "emergency-modal-info-ok", tone: primary, tap: dismiss)
             }
         }
     }

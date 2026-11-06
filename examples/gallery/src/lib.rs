@@ -1,5 +1,5 @@
 //! The coverage app: every element, attribute and keyword value `screen!` accepts, used at least
-//! once, in the parents that change what the emitters write (a Column, a Row, a rigid Card, a
+//! once, in the parents that change what the emitters write (a Column, a Row, a Card that keeps its natural size, a
 //! List row, a Modal). It's not a demo: it exists so that `twinui build android` (Gradle) and
 //! `twinui build ios` (xcodebuild) compile every construct the Kotlin and Swift emitters can
 //! produce. crates/twinui-dsl/tests/coverage.rs fails when the checker learns an attribute this
@@ -160,27 +160,27 @@ twinui::screen! {
             if !scrolled { Caption(words: "Scroll for more", lines: 2) }
 
             Caption(words: "Rows, stacks and flows")
-            Row(gap: sm, justify: start, id: "gallery-row") {
-                Text("Fills the row")
+            Row(gap: sm, justify: start, id: "gallery-row", fill: true) {
+                Text("Fills the row", fill: true)
                 Text("Natural width", style: caption)
-                TextField(name, placeholder: "In a row")
+                TextField(name, placeholder: "In a row", fill: false)
                 Divider(color: muted, thickness: 2, id: "gallery-vertical-rule")
                 Spacer()
             }
             Row(gap: 0, justify: center) { Text("Centered") }
             Row(align: top) {
-                Text("Top")
-                Column(gap: 2, padding: 4, align: center, background: card, id: "gallery-column") {
+                Text("Top", fill: true)
+                Column(gap: 2, padding: 4, align: center, background: card, id: "gallery-column", fill: true) {
                     Text("A")
                     Text("B")
                 }
-                Column(align: start) { Text("C") }
+                Column(align: start, fill: true) { Text("C") }
             }
-            Stack(align: center, id: "gallery-stack") { Image(asset: "swatch.png", decorative: true) Text("Center") }
-            Stack(align: top_start) { Text("Top start") }
-            Stack(align: top_end) { Text("Top end") }
-            Stack(align: bottom_start) { Text("Bottom start") }
-            Stack(align: bottom_end, fill: true) { Text("Bottom end, filling") }
+            Box(align: center, id: "gallery-stack") { Image(asset: "swatch.png", decorative: true) Text("Center") }
+            Box(align: top_start) { Text("Top start") }
+            Box(align: top_end) { Text("Top end") }
+            Box(align: bottom_start) { Text("Bottom start") }
+            Box(align: bottom_end, fill: true) { Text("Bottom end, filling") }
             Flow(gap: sm, id: "gallery-flow") {
                 for word, index in words {
                     Pill(words: "Chip", tap: set(role, "chip"), chosen: role == "chip", id: "gallery-chip")
@@ -196,12 +196,12 @@ twinui::screen! {
                 Text("Card")
             }
             Row {
-                Card(size: 64, radius: 32, border_style: dashed, padding: 0, rigid: true, label: "Dashed",
+                Card(frame: 64, radius: 32, border_style: dashed, padding: 0, label: "Dashed",
                      progress: progress) {
                     Icon("camera.fill", size: 24, color: muted, decorative: true)
                 }
                 Card(width: 100, align: center) { Text("Fixed width") }
-                Card(rigid: true, label: t("gallery:card")) { Text("Rigid") }
+                Card(label: t("gallery:card"), fill: false) { Text("Rigid") }
             }
 
             Caption(words: "Inputs")
@@ -266,7 +266,7 @@ twinui::screen! {
                 Spacer(size: if open { lg } else { 0 })
             }
             // Numbers from Rust expressions.
-            Card(width: self.progress() * 200.0, height: 4.0 + ratio, rigid: true) { Spacer(size: 0) }
+            Card(width: self.progress() * 200.0, height: 4.0 + ratio) { Spacer(size: 0) }
             Progress(ratio * 0.5)
             Caption(words: "The box model: one set of attributes, on every element")
             // From the outside in: margin, size, shadow, clip, background, border, padding, content.
@@ -281,15 +281,15 @@ twinui::screen! {
             Image(asset: "swatch.png", decorative: true, margin: 2, padding: 2, border: accent, action: show, id: "gallery-boxed-image")
             Photo(photo, decorative: true, margin_y: 2, opacity: 0.5, action: show, shadow: 1)
             Row(gap: if open { lg } else { sm }, padding: sm, margin_bottom: 4, radius: if strict { 16 } else { 8 }, background: accent,
-                action: show, label: "A tappable row", id: "gallery-boxed-row") {
-                Text("On its fill's color", lines: if open { 1 } else { 2 }, tracking: if strict { 1.5 } else { 0 })
+                action: show, label: "A tappable row", id: "gallery-boxed-row", fill: true) {
+                Text("On its fill's color", lines: if open { 1 } else { 2 }, tracking: if strict { 1.5 } else { 0 }, fill: true)
                 Icon("chevron.right", decorative: true)
             }
-            Column(gap: self.progress() * 8.0, padding: 2, border_width: 1, radius: ratio * 8.0, height: 60.0 + ratio, min_width: 50, opacity: 0.9) {
+            Column(gap: self.progress() * 8.0, padding: 2, border_width: 1, radius: ratio * 8.0, height: 60.0 + ratio, min_width: 50, opacity: 0.9, fill: true) {
                 Text("A")
                 Text("B")
             }
-            Stack(align: bottom_end, width: 120, height: 48, background: card, radius: 8, margin_x: sm, padding: 2, action: show) { Text("Boxed") }
+            Box(align: bottom_end, width: 120, height: 48, background: card, radius: 8, margin_x: sm, padding: 2, action: show) { Text("Boxed") }
             Flow(gap: if open { 2 } else { 4 }, background: card, radius: 8, padding: sm, margin_y: 2, action: show) { Text("Flow") }
             TextField(name, placeholder: "Boxed", margin_y: 4, shadow: 1, opacity: 0.9, padding: 8, padding_x: 12, border_width: 2, height: 40, id: "gallery-boxed-field")
             Toggle("Boxed toggle", bind: on, margin_top: 4, min_width: 120, opacity: 0.9)
@@ -318,15 +318,15 @@ twinui::screen! {
             Caption(words: "Rows of records")
             if has_tiles {
                 for tile, index in tiles, reorder: moved {
-                    Row(id: tile.title) {
-                        Text(tile.title)
+                    Row(id: tile.title, fill: true) {
+                        Text(tile.title, fill: true)
                         Text(tile.note)
                         Text(tile.score)
                         Text(tile.weight)
                         if tile.done { Icon("checkmark", label: "Done") }
                         Button("✕", action: remove(index), style: plain, label: "Remove")
                         Native("GalleryRowMark", text: tile.title, tap: remove(index))
-                        if tile.score > 5 && index > 0 { Text("High") }
+                        if tile.score > 5 && index > 0 { Text("High", fill: true) }
                         Text(format!("{}. {}", index + 1, tile.title), id: format!("gallery-tile-{index}"))
                         Text("Done?", color: if tile.done { accent } else if tile.score > 5 { muted } else { accent })
                     }
@@ -389,10 +389,10 @@ twinui::screen! {
                 Text(picked)
                 Button("Keyed rows", action: keyed, style: plain, id: "rows-keyed")
             }
-            Text(item, id: item)
+            Text(item, id: item, fill: true)
             Button("Pick", action: pick(index), style: plain)
             Native("GalleryRowMark", text: item, tap: pick(index))
-            if index % 2 == 0 { Text(item.to_uppercase(), id: format!("rows-even-{index}")) }
+            if index % 2 == 0 { Text(item.to_uppercase(), id: format!("rows-even-{index}"), fill: true) }
         }
     }
 }
@@ -430,7 +430,7 @@ twinui::screen! {
                 Button("‹ Back", action: back, style: plain)
                 Button("Add above", action: prepend, style: plain)
             }
-            Text(entry.title, id: entry.title)
+            Text(entry.title, id: entry.title, fill: true)
             Text(entry.id)
         }
     }
