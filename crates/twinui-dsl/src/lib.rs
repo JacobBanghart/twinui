@@ -21,6 +21,7 @@ mod check;
 mod expr;
 pub mod i18n;
 pub mod kotlin;
+pub mod lower;
 pub mod reference;
 pub mod rust;
 pub mod swift;

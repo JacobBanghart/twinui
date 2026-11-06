@@ -2,6 +2,7 @@
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
+use crate::lower::{self, Fill, Parent};
 use crate::text::{Code, camel, comment, kotlin_str, local, num, pascal, reindent, row_locals};
 
 /// Where the generated Kotlin lives and what it links to.
@@ -276,17 +277,6 @@ fn piece(code: &mut Code, parent: Parent, what: &str, emit: impl FnOnce(&mut Cod
         format!("{name}(store{args})")
     });
     code.line(call);
-}
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Parent {
-    Root,
-    Column,
-    Row,
-    /// In a Box: what fills takes its width, and nothing takes a share of it.
-    Box,
-    /// In a Flow: each child at its natural size.
-    Flow,
 }
 
 /// Whether an element ends at the bottom with a scroll (or list): itself, or every branch of an
@@ -876,26 +866,30 @@ fn leaf(style: &Modifiers) -> String {
     format!("{}{wrap}", boxed(style))
 }
 
-/// The modifier an element starts from: the screen's own at the root (`root`: how it fills that),
-/// and where it says `fill`, a share of a Row or all of a Column's width.
-fn base(parent: Parent, style: &Modifiers, root: &str) -> String {
-    match parent {
-        Parent::Root => format!("modifier{root}"),
-        Parent::Row if style.fill => "Modifier.weight(1f)".to_string(),
-        Parent::Column | Parent::Box if style.fill => "Modifier.fillMaxWidth()".to_string(),
-        _ => "Modifier".to_string(),
+/// [`Fill`] as modifiers.
+fn filling(fill: Fill) -> &'static str {
+    match fill {
+        Fill::Natural => "",
+        Fill::Width => ".fillMaxWidth()",
+        Fill::Share => ".weight(1f)",
+        Fill::Rest => ".fillMaxWidth().weight(1f)",
+        Fill::All => ".fillMaxSize()",
     }
 }
 
-/// [`base`] for what scrolls: it takes what's left of a Column's height too.
-fn scrolling(parent: Parent) -> String {
+/// The modifier an element starts from: the screen's own at the root (`root`: how it fills that),
+/// and what it takes of its parent.
+fn base(parent: Parent, style: &Modifiers, root: &str) -> String {
     match parent {
-        Parent::Root => "modifier.fillMaxSize()".to_string(),
-        Parent::Column => "Modifier.fillMaxWidth().weight(1f)".to_string(),
-        Parent::Row => "Modifier.weight(1f)".to_string(),
-        Parent::Box => "Modifier.fillMaxSize()".to_string(),
-        Parent::Flow => "Modifier".to_string(),
+        Parent::Root => format!("modifier{root}"),
+        _ => format!("Modifier{}", filling(lower::fill(parent, style))),
     }
+}
+
+/// [`base`] for what scrolls.
+fn scrolling(parent: Parent) -> String {
+    let start = if parent == Parent::Root { "modifier" } else { "Modifier" };
+    format!("{start}{}", filling(lower::scroll_fill(parent)))
 }
 
 fn element(code: &mut Code, element: &Element, parent: Parent) {
@@ -1448,12 +1442,8 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
         }
         Element::Spacer => {
             let tag = around(style);
-            match parent {
-                Parent::Root => code.line(format!("Spacer(modifier{tag})")),
-                Parent::Column | Parent::Row => code.line(format!("Spacer(Modifier.weight(1f){tag})")),
-                // Nothing there shares its space out.
-                Parent::Box | Parent::Flow => code.line(format!("Spacer(Modifier{tag})")),
-            }
+            let start = if parent == Parent::Root { "modifier" } else { "Modifier" };
+            code.line(format!("Spacer({start}{}{tag})", filling(lower::spacer_fill(parent))));
         }
     }
 }
