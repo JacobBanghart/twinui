@@ -119,20 +119,20 @@ twinui::screen! {
     }
 
     component ThemeOption(symbol, name, tag, chosen, tap) {
-        Card(action: tap, id: tag, background: if chosen { primary_light } else { clear }, border: if chosen { tint } else { border },
-             border_width: 2, padding_x: 0, padding_y: lg, gap: 0, align: center) {
+        Card(action: tap, id: tag, background: if chosen { primary_light } else { clear },
+             border: if chosen { tint } else { border }, border_width: 2, padding_x: 0, padding_y: lg, gap: xs,
+             align: center) {
             Text(symbol, style: emoji_large)
-            Spacer(size: xs)
             Text(name, style: option, color: if chosen { tint } else { text }, weight: if chosen { semibold } else { regular })
         }
     }
 
     // Option without a symbol (the developer tools' languages).
     component LanguageOption(name, tag, chosen, tap) {
-        Card(action: tap, id: tag, background: if chosen { primary_light } else { clear }, border: if chosen { tint } else { border },
-             border_width: 2, padding_x: 0, padding_y: lg, gap: 0, align: center) {
-            Text(name, style: option, color: if chosen { tint } else { text }, weight: if chosen { semibold } else { regular })
-        }
+        Text(name, look: card, style: option, color: if chosen { tint } else { text },
+             weight: if chosen { semibold } else { regular }, action: tap, id: tag,
+             background: if chosen { primary_light } else { clear }, border: if chosen { tint } else { border },
+             border_width: 2, padding_x: 0, padding_y: lg, align: center)
     }
 
     // AppCard: lg inside its 1 dp border (17 here), its header and what it's about over what
@@ -140,8 +140,7 @@ twinui::screen! {
     component SettingsCard(symbol, symbol_color, heading, words) {
         Card(padding: 17) {
             SectionHeader(symbol: symbol, symbol_color: symbol_color, heading: heading)
-            Text(words, color: text_secondary)
-            Spacer(size: lg)
+            Text(words, color: text_secondary, margin_bottom: lg)
             children
         }
     }
@@ -149,9 +148,10 @@ twinui::screen! {
     view(on_enter: appeared) {
         Column(background: background) {
             ScreenHeader(heading: t("settings:screenTitle"), tag: "settings-title", back_tag: "settings-back")
-            Scroll(gap: 0, padding: xl, background: background) {
-                SettingsCard(symbol: "paintbrush.fill", symbol_color: text, heading: t("settings:sections.appearance.title"),
-                             words: t("settings:sections.appearance.description")) {
+            Scroll(gap: 0, padding: xl, background: background, padding_bottom: 36) {
+                SettingsCard(symbol: "paintbrush.fill", symbol_color: text,
+                             heading: t("settings:sections.appearance.title"),
+                             words: t("settings:sections.appearance.description"), margin_bottom: 28) {
                     Row(gap: md) {
                         ThemeOption(symbol: "📱", name: t("settings:themeOptions.system"), tag: "settings-theme-system",
                                     chosen: theme == "system", tap: choose_system)
@@ -161,31 +161,27 @@ twinui::screen! {
                                     chosen: theme == "dark", tap: choose_dark)
                     }
                 }
-                Spacer(size: 28)
                 SettingsCard(symbol: "trash.fill", symbol_color: error, heading: t("settings:sections.deleteAccount.title"),
                              words: t("settings:sections.deleteAccount.description")) {
-                    Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error, padding_x: 20, padding_y: 14, dimmed: deleting) {
-                        Row(gap: sm, justify: center) {
-                            Icon("trash.fill", size: 18, color: on_primary, decorative: true)
-                            Text(delete_words, style: body_bold, color: on_primary)
-                        }
+                    Row(gap: sm, justify: center, action: delete_account, id: "settings-delete-account",
+                        radius: radius_md, background: error, padding_x: 20, padding_y: 14, dimmed: deleting) {
+                        Icon("trash.fill", size: 18, color: on_primary, decorative: true)
+                        Text(delete_words, style: body_bold, color: on_primary)
                     }
                 }
                 if dev_mode {
-                    Spacer(size: 28)
-                    SettingsCard(symbol: "wrench.fill", symbol_color: text, heading: t("settings:sections.devTools.title"),
-                                 words: t("settings:sections.devTools.description")) {
+                    SettingsCard(symbol: "wrench.fill", symbol_color: text,
+                                 heading: t("settings:sections.devTools.title"),
+                                 words: t("settings:sections.devTools.description"), margin_top: 28) {
                         SectionHeader(symbol: "globe", symbol_color: text, heading: t("settings:languageSection.title"))
-                        Text(t("settings:languageSection.description"), color: text_secondary)
-                        Spacer(size: lg)
+                        Text(t("settings:languageSection.description"), color: text_secondary, margin_bottom: lg)
                         Row(gap: md) {
                             LanguageOption(name: "English", tag: "settings-language-en", chosen: language == "en", tap: choose_english)
                             LanguageOption(name: "Español", tag: "settings-language-es", chosen: language == "es", tap: choose_spanish)
                         }
                     }
                 }
-                Spacer(size: 28)
-                Card(padding: 17) {
+                Card(padding: 17, margin_top: 28) {
                     Text(t("settings:sections.about.title"), style: subtitle, color: text)
                     // The app's label (twinui.toml `name`, the same key).
                     ListItem(heading: t("settings:sections.about.app"), value: t("home:appTitle"))
@@ -199,7 +195,6 @@ twinui::screen! {
                     TappableListItem(heading: t("settings:sections.about.deviceId"), value: device_id, tag: "settings-device-id",
                                      value_tag: "settings-device-id-value", tap: copy_device_id)
                 }
-                Spacer(size: md)
             }
         }
     }

@@ -156,24 +156,45 @@ fun CompleteScreen(modifier: Modifier = Modifier, store: CompleteStore = Complet
         modifier = modifier.fillMaxSize().background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        CompletePart2(store)
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 60.dp, end = 24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-complete-home").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.goHome() }.padding(vertical = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = translated("onboarding:complete.goHome"),
-                    style = Tokens.button,
+                    text = translated("onboarding:complete.icon"),
+                    style = Tokens.iconLarge,
                     color = Tokens.onPrimary,
+                    modifier = Modifier.padding(bottom = 32.dp).size(100.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).wrapContentSize(),
+                )
+                Text(
+                    text = translated("onboarding:complete.title"),
+                    style = Tokens.display,
+                    color = Tokens.text,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                )
+                Text(
+                    text = translated("onboarding:complete.description"),
+                    style = Tokens.body,
+                    color = Tokens.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            CompletePart1(store)
         }
+        Text(
+            text = translated("onboarding:complete.goHome"),
+            style = Tokens.button,
+            color = Tokens.onPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 32.dp).testTag("onboarding-complete-home").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.goHome() }.padding(vertical = 16.dp),
+        )
     }
 }
 
@@ -189,139 +210,72 @@ private fun ColumnScope.CompletePart1(store: CompleteStore) {
             text = translated("onboarding:complete.addMoreLater"),
             style = Tokens.title,
             color = Tokens.text,
+            modifier = Modifier.padding(bottom = 8.dp),
         )
-        Spacer(Modifier.height(0.dp))
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             VerticalDivider(Modifier, thickness = 3.dp, color = Tokens.border)
-            Column(
-                modifier = Modifier.weight(1f).padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = translated("onboarding:complete.nextSteps.details"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.textSecondary,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            VerticalDivider(Modifier, thickness = 3.dp, color = Tokens.border)
-            Column(
-                modifier = Modifier.weight(1f).padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = translated("onboarding:complete.nextSteps.deescalation"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.textSecondary,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            VerticalDivider(Modifier, thickness = 3.dp, color = Tokens.border)
-            Column(
-                modifier = Modifier.weight(1f).padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = translated("onboarding:complete.nextSteps.destinations"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.textSecondary,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            VerticalDivider(Modifier, thickness = 3.dp, color = Tokens.border)
-            Column(
-                modifier = Modifier.weight(1f).padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = translated("onboarding:complete.nextSteps.contacts"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.textSecondary,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            VerticalDivider(Modifier, thickness = 3.dp, color = Tokens.border)
-            Column(
-                modifier = Modifier.weight(1f).padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = translated("onboarding:complete.nextSteps.checklist"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.textSecondary,
-                )
-            }
-        }
-    }
-}
-
-/** CompleteScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.CompletePart2(store: CompleteStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Spacer(Modifier.height(60.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(
-                modifier = Modifier.size(100.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.success),
-                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("onboarding:complete.icon"),
-                    style = Tokens.iconLarge,
-                    color = Tokens.onPrimary,
-                )
-            }
-            Spacer(Modifier.height(32.dp))
             Text(
-                text = translated("onboarding:complete.title"),
-                style = Tokens.display,
-                color = Tokens.text,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = translated("onboarding:complete.description"),
-                style = Tokens.body,
+                text = translated("onboarding:complete.nextSteps.details"),
+                style = Tokens.bodyBold,
                 color = Tokens.textSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f).padding(8.dp),
             )
-            Spacer(Modifier.height(32.dp))
         }
-        CompletePart1(store)
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VerticalDivider(Modifier, thickness = 3.dp, color = Tokens.border)
+            Text(
+                text = translated("onboarding:complete.nextSteps.deescalation"),
+                style = Tokens.bodyBold,
+                color = Tokens.textSecondary,
+                modifier = Modifier.weight(1f).padding(8.dp),
+            )
+        }
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VerticalDivider(Modifier, thickness = 3.dp, color = Tokens.border)
+            Text(
+                text = translated("onboarding:complete.nextSteps.destinations"),
+                style = Tokens.bodyBold,
+                color = Tokens.textSecondary,
+                modifier = Modifier.weight(1f).padding(8.dp),
+            )
+        }
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VerticalDivider(Modifier, thickness = 3.dp, color = Tokens.border)
+            Text(
+                text = translated("onboarding:complete.nextSteps.contacts"),
+                style = Tokens.bodyBold,
+                color = Tokens.textSecondary,
+                modifier = Modifier.weight(1f).padding(8.dp),
+            )
+        }
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VerticalDivider(Modifier, thickness = 3.dp, color = Tokens.border)
+            Text(
+                text = translated("onboarding:complete.nextSteps.checklist"),
+                style = Tokens.bodyBold,
+                color = Tokens.textSecondary,
+                modifier = Modifier.weight(1f).padding(8.dp),
+            )
+        }
     }
 }

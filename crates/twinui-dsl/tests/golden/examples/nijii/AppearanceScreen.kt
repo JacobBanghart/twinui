@@ -176,51 +176,62 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
         modifier = modifier,
         heading = translated("onboarding:appearance.title"),
         dots = {
-            Column(
-                modifier = Modifier,
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            Row(
+                modifier = Modifier.padding(bottom = 32.dp).padding(end = 44.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                AppearancePart2(store)
-                Spacer(Modifier.height(32.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = translated("common:back"),
+                    tint = Tokens.tint,
+                    modifier = Modifier.size(44.dp).clickable(role = Role.Button) { store.model.back() }.wrapContentSize().size(20.dp),
+                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary), contentAlignment = Alignment.Center) {
+                    }
+                    Box(modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary), contentAlignment = Alignment.Center) {
+                    }
+                    Box(modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary), contentAlignment = Alignment.Center) {
+                    }
+                    Box(modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border), contentAlignment = Alignment.Center) {
+                    }
+                }
             }
         },
         footer = {
-            Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("onboarding:appearance.skip"),
-                    style = Tokens.body,
-                    color = Tokens.textDisabled,
-                )
-            }
-            Column(
+            Text(
+                text = translated("onboarding:appearance.skip"),
+                style = Tokens.body,
+                color = Tokens.textDisabled,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-skip").clickable(role = Role.Button) { store.model.skip() }.padding(vertical = 8.dp),
+            )
+            Text(
+                text = translated("onboarding:appearance.continue"),
+                style = Tokens.button,
+                color = Tokens.onPrimary,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag("onboarding-appearance-continue").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.save() }.padding(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("onboarding:appearance.continue"),
-                    style = Tokens.button,
-                    color = Tokens.onPrimary,
-                )
-            }
+            )
         },
         content = {
             Text(
                 text = translated("onboarding:appearance.subtitle"),
                 style = Tokens.body,
                 color = Tokens.textSecondaryDim,
+                modifier = Modifier.padding(bottom = 32.dp),
             )
-            Spacer(Modifier.height(32.dp))
             Column(
-                modifier = Modifier,
+                modifier = Modifier.padding(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
+                AppearancePart2(store)
                 AppearancePart3(store)
-                AppearancePart4(store)
                 Column(
                     modifier = Modifier,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -246,7 +257,6 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
                     )
                 }
             }
-            Spacer(Modifier.height(20.dp))
         },
     )
 }
@@ -267,17 +277,16 @@ private fun AppearanceOnboardingStep(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 20.dp, end = 24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Spacer(Modifier.height(20.dp))
             dots()
             Text(
                 text = heading,
                 style = Tokens.title,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-            Spacer(Modifier.height(8.dp))
             content()
         }
         Column(
@@ -289,65 +298,10 @@ private fun AppearanceOnboardingStep(
     }
 }
 
-/** AppearanceScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
-    Row(
-        modifier = Modifier,
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
-            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = translated("common:back"),
-                tint = Tokens.tint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-            Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-            Column(
-                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-            Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-        }
-        Spacer(Modifier.width(44.dp))
-    }
-}
-
 /** AppearanceScreen's piece with `onboarding-appearance-height`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
+private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -413,7 +367,7 @@ private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
 /** AppearanceScreen's piece with `onboarding-appearance-hair`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
+private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

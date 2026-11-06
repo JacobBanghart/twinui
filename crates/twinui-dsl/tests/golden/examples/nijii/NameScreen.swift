@@ -64,17 +64,48 @@ struct NameScreen: View {
             store: store,
             heading: translated("onboarding:name.title"),
             dots: {
-                VStack(alignment: .leading, spacing: 0) {
-                    NamePart2(store: store)
-                    Color.clear.frame(height: 32)
+                HStack(spacing: 0) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 20))
+                        .foregroundStyle(Tokens.tint)
+                        .accessibilityLabel(translated("common:back"))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                        .onTapGesture { store.model.back() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                    HStack(spacing: 8) {
+                        ZStack(alignment: .center) {
+                        }
+                            .frame(width: 24, height: 8, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                        ZStack(alignment: .center) {
+                        }
+                            .frame(width: 8, height: 8, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                        ZStack(alignment: .center) {
+                        }
+                            .frame(width: 8, height: 8, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                        ZStack(alignment: .center) {
+                        }
+                            .frame(width: 8, height: 8, alignment: .center)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
             },
             footer: {
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("onboarding:name.continue"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyLarge, weight: .semibold)
-                }
+                Text(translated("onboarding:name.continue"))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.bodyLarge, weight: .semibold)
+                    .multilineTextAlignment(.center)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
@@ -91,11 +122,11 @@ struct NameScreen: View {
                 Text(translated("onboarding:name.subtitle"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
-                Color.clear.frame(height: 32)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
                 Text(translated("onboarding:name.nameLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translated("onboarding:name.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.input)
@@ -107,11 +138,11 @@ struct NameScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-name-input")
-                Color.clear.frame(height: 24)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
                 Text(translated("onboarding:name.nicknameLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 TextField("", text: Binding(get: { store.nickname }, set: { store.model.setNickname(value: $0) }), prompt: Text(translated("onboarding:name.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.input)
@@ -123,7 +154,7 @@ struct NameScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-name-nickname")
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 Text(translated("onboarding:name.nicknameHint"))
                     .foregroundStyle(Tokens.textDisabled)
                     .twinFont(Tokens.body)
@@ -152,15 +183,14 @@ private struct NameOnboardingStep<DotsContent: View, FooterContent: View, Conten
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 20)
                     dots
                     Text(heading)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.title)
-                    Color.clear.frame(height: 8)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                     content
                 }
-                    .padding(.horizontal, 24)
+                    .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
                 .background(Tokens.background)
@@ -171,56 +201,5 @@ private struct NameOnboardingStep<DotsContent: View, FooterContent: View, Conten
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
-    }
-}
-
-/// NameScreen's piece.
-private struct NamePart2: View {
-    var store: NameStore
-
-    var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .center, spacing: 0) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Tokens.tint)
-                    .accessibilityLabel(translated("common:back"))
-            }
-                .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .clipShape(RoundedRectangle(cornerRadius: 0))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
-                .onTapGesture { store.model.back() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .frame(width: 24, height: 8, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .frame(width: 8, height: 8, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .frame(width: 8, height: 8, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
-                }
-                    .frame(width: 8, height: 8, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-            }
-                .frame(maxWidth: .infinity, alignment: .center)
-            Color.clear.frame(width: 44)
-        }
     }
 }

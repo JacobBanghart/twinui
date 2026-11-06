@@ -262,12 +262,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
         modifier = modifier.fillMaxSize().testTag("emergency-screen").background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            EmergencyPart1(store)
-        }
+        EmergencyPart1(store)
         EmergencyPart5(store)
         EmergencyDialog(
             store = store,
@@ -275,51 +270,70 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
             heading = translated("emergency:modal.found.title"),
             message = translated("emergency:modal.found.message"),
             top = {
-                Column(
-                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteGreen500A125),
-                    verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        tint = Tokens.success,
-                        modifier = Modifier.size(40.dp),
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = Tokens.success,
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteGreen500A125).wrapContentSize().size(40.dp),
+                )
             },
             content = {
-                Column(
+                Text(
+                    text = translated("common:ok"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().testTag("emergency-modal-found-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = translated("common:ok"),
-                        style = Tokens.bodyBold,
-                        color = Tokens.onPrimary,
-                    )
-                }
+                )
             },
         )
-        EmergencyPart8(store)
+        EmergencyDialog2(
+            store = store,
+            shown = store.exprModalEqLeave,
+            heading = translated("emergency:modal.leave.title"),
+            message = translated("emergency:modal.leave.message"),
+            content = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = translated("emergency:modal.leave.stay"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.text,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f).testTag("emergency-modal-leave-stay").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                    Text(
+                        text = translated("emergency:modal.leave.leave"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.onPrimary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f).testTag("emergency-modal-leave-leave").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.leave() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+                Text(
+                    text = translated("emergency:modal.leave.end"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.error,
+                    modifier = Modifier.testTag("emergency-modal-leave-end").clickable(role = Role.Button) { store.model.end() }.padding(vertical = 12.dp),
+                )
+            },
+        )
         EmergencyDialog2(
             store = store,
             shown = store.exprModalEqCatchUpWarningOrModalEq,
             heading = store.exprSelfCatchUpTextTitle,
             message = store.exprSelfCatchUpTextBody,
             content = {
-                Column(
+                Text(
+                    text = translated("common:ok"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background((if (store.exprModalEqCatchUpExpired) Tokens.error else Tokens.primary)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = translated("common:ok"),
-                        style = Tokens.bodyBold,
-                        color = Tokens.onPrimary,
-                    )
-                }
+                )
             },
         )
         EmergencyDialog2(
@@ -328,17 +342,13 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
             heading = store.infoTitle,
             message = store.infoMessage,
             content = {
-                Column(
+                Text(
+                    text = translated("common:ok"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().testTag("emergency-modal-info-ok").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = translated("common:ok"),
-                        style = Tokens.bodyBold,
-                        color = Tokens.onPrimary,
-                    )
-                }
+                )
             },
         )
     }
@@ -348,7 +358,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.EmergencyPart1(store: EmergencyStore) {
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -374,23 +384,17 @@ private fun ColumnScope.EmergencyPart1(store: EmergencyStore) {
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier.testTag("emergency-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.askToLeave() },
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            Row(
+                modifier = Modifier.testTag("emergency-back").clickable(role = Role.Button) { store.model.askToLeave() }.padding(end = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translated("common:back"),
-                        tint = Tokens.tint,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(Modifier.width(22.dp))
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = translated("common:back"),
+                    tint = Tokens.tint,
+                    modifier = Modifier.size(22.dp),
+                )
             }
             Spacer(Modifier.weight(1f))
         }
@@ -438,16 +442,12 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Spacer(Modifier.weight(1f))
-            Column(
-                modifier = Modifier.testTag("emergency-wearing-dismiss").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.dismissWearing() }.padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = translated("emergency:wearing.dismiss"),
-                    style = Tokens.caption,
-                    color = Tokens.textSecondary,
-                )
-            }
+            Text(
+                text = translated("emergency:wearing.dismiss"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
+                modifier = Modifier.testTag("emergency-wearing-dismiss").clickable(role = Role.Button) { store.model.dismissWearing() }.padding(vertical = 4.dp),
+            )
         }
     }
 }
@@ -460,66 +460,49 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
         modifier = Modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth().testTag("emergency-found").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.found() }.padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.CheckCircle,
-                    contentDescription = null,
-                    tint = Tokens.onPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-                Text(
-                    text = translated("emergency:actions.foundSafe"),
-                    style = Tokens.action,
-                    color = Tokens.onPrimary,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth().testTag("emergency-call-911").shadow((if (store.expired) 2.dp else 0.dp), RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background((if (store.expired) Tokens.error else Tokens.clear)).border((if (store.expired) 1.dp else 2.dp), Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.call() }.padding(horizontal = 24.dp, vertical = (if (store.expired) 16.dp else 18.dp)),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+            Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = null,
+                tint = Tokens.onPrimary,
+                modifier = Modifier.size(22.dp),
+            )
             Text(
-                text = translated("emergency:actions.call911"),
+                text = translated("emergency:actions.foundSafe"),
                 style = Tokens.action,
-                color = (if (store.expired) Tokens.onPrimary else Tokens.error),
+                color = Tokens.onPrimary,
             )
         }
+        Text(
+            text = translated("emergency:actions.call911"),
+            style = Tokens.action,
+            color = (if (store.expired) Tokens.onPrimary else Tokens.error),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().testTag("emergency-call-911").shadow((if (store.expired) 2.dp else 0.dp), RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background((if (store.expired) Tokens.error else Tokens.clear)).border((if (store.expired) 1.dp else 2.dp), Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.call() }.padding(horizontal = 24.dp, vertical = (if (store.expired) 16.dp else 18.dp)),
+        )
         Row(
             modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
+            Text(
+                text = translated("emergency:actions.infoSheet"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).testTag("emergency-readout").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.readout() }.padding(13.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("emergency:actions.infoSheet"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                )
-            }
-            Column(
+            )
+            Text(
+                text = translated("emergency:actions.alertCircle"),
+                style = Tokens.bodyBold,
+                color = Tokens.text,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).testTag("emergency-alert-contacts").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.alertCircle() }.padding(13.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("emergency:actions.alertCircle"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                )
-            }
+            )
         }
     }
 }
@@ -530,134 +513,108 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
 private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
     store.steps.forEachIndexed { index, step ->
         if (step.checked) {
-            Column(
+            Row(
                 modifier = Modifier.fillMaxWidth().testTag(step.exprFormatEmergencyStepStepId).alpha(0.75f).clip(RoundedCornerShape(12.dp)).background(Tokens.stepDone).border(1.dp, Tokens.palettePurple300, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(13.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top,
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = Tokens.onPrimary,
+                    modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.accent).wrapContentSize().size(14.dp),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.accent),
-                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = null,
-                            tint = Tokens.onPrimary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = step.title,
-                            style = Tokens.bodyBold,
-                            color = Tokens.textSecondary,
-                            textDecoration = TextDecoration.LineThrough,
-                        )
-                        Text(
-                            text = step.description,
-                            style = Tokens.stepText,
-                            color = Tokens.textSecondary,
-                        )
-                    }
+                    Text(
+                        text = step.title,
+                        style = Tokens.bodyBold,
+                        color = Tokens.textSecondary,
+                        textDecoration = TextDecoration.LineThrough,
+                    )
+                    Text(
+                        text = step.description,
+                        style = Tokens.stepText,
+                        color = Tokens.textSecondary,
+                    )
                 }
             }
         } else {
-            Column(
+            Row(
                 modifier = Modifier.fillMaxWidth().testTag(step.exprFormatEmergencyStepStepId).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border((if (step.urgent) 2.dp else 1.dp), (if (step.urgent) Tokens.error else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding((if (step.urgent) 14.dp else 13.dp)),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top,
+                Text(
+                    text = step.number,
+                    style = Tokens.caption,
+                    color = (if (step.urgent) Tokens.error else Tokens.stepNumber),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background((if (step.urgent) Tokens.urgentWash else Tokens.stepNumberBg)).border((if (step.urgent) 1.5.dp else 1.dp), (if (step.urgent) Tokens.error else Tokens.stepNumberBg), RoundedCornerShape(9999.dp)).wrapContentSize(),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background((if (step.urgent) Tokens.urgentWash else Tokens.stepNumberBg)).border((if (step.urgent) 1.5.dp else 1.dp), (if (step.urgent) Tokens.error else Tokens.stepNumberBg), RoundedCornerShape(9999.dp)),
-                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = step.number,
-                            style = Tokens.caption,
-                            color = (if (step.urgent) Tokens.error else Tokens.stepNumber),
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        if (step.urgent) {
-                            Row(
-                                modifier = Modifier,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = step.title,
-                                    style = Tokens.bodyBold,
-                                    color = Tokens.text,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Column(
-                                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.error).padding(horizontal = 8.dp, vertical = 2.dp),
-                                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                                ) {
-                                    Text(
-                                        text = translated("emergency:checklist.priority"),
-                                        style = Tokens.small,
-                                        color = Tokens.onPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.5.sp,
-                                    )
-                                }
-                            }
-                        } else {
+                    if (step.urgent) {
+                        Row(
+                            modifier = Modifier,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
                                 text = step.title,
                                 style = Tokens.bodyBold,
                                 color = Tokens.text,
+                                modifier = Modifier.weight(1f),
                             )
-                        }
-                        Text(
-                            text = step.description,
-                            style = Tokens.stepText,
-                            color = Tokens.textSecondary,
-                        )
-                        if (!step.exprStepHintIsEmpty) {
                             Text(
-                                text = step.hint,
-                                style = Tokens.caption,
-                                color = Tokens.accent,
-                                fontStyle = FontStyle.Italic,
-                            )
-                        }
-                        if (step.exprStepIdEqFamiliarPlacesAndNotPlaces) {
-                            Spacer(Modifier.height(4.dp))
-                            HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
-                            Text(
-                                text = translated("emergency:checklist.savedPlaces").uppercase(),
+                                text = translated("emergency:checklist.priority"),
                                 style = Tokens.small,
-                                color = Tokens.textSecondary,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.4.sp,
-                            )
-                            Text(
-                                text = step.places,
-                                style = Tokens.caption,
-                                color = Tokens.accent,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                                color = Tokens.onPrimary,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp,
+                                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.error).padding(horizontal = 8.dp, vertical = 2.dp),
                             )
                         }
+                    } else {
+                        Text(
+                            text = step.title,
+                            style = Tokens.bodyBold,
+                            color = Tokens.text,
+                        )
+                    }
+                    Text(
+                        text = step.description,
+                        style = Tokens.stepText,
+                        color = Tokens.textSecondary,
+                    )
+                    if (!step.exprStepHintIsEmpty) {
+                        Text(
+                            text = step.hint,
+                            style = Tokens.caption,
+                            color = Tokens.accent,
+                            fontStyle = FontStyle.Italic,
+                        )
+                    }
+                    if (step.exprStepIdEqFamiliarPlacesAndNotPlaces) {
+                        HorizontalDivider(Modifier.padding(top = 8.dp), thickness = 1.dp, color = Tokens.border)
+                        Text(
+                            text = translated("emergency:checklist.savedPlaces").uppercase(),
+                            style = Tokens.small,
+                            color = Tokens.textSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.4.sp,
+                        )
+                        Text(
+                            text = step.places,
+                            style = Tokens.caption,
+                            color = Tokens.accent,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -670,7 +627,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
 @Composable
 private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(
@@ -697,9 +654,8 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                 style = Tokens.body,
                 color = Tokens.onPrimary90,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             )
-            Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Tokens.onPrimary25)) {
                 Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.onPrimary))
             }
@@ -767,7 +723,6 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.height(32.dp))
     }
 }
 
@@ -857,56 +812,4 @@ private fun ColumnScope.EmergencyDialog2(
             }
         }
     }
-}
-
-/** EmergencyScreen's piece with `emergency-modal-leave-stay`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.EmergencyPart8(store: EmergencyStore) {
-    EmergencyDialog2(
-        store = store,
-        shown = store.exprModalEqLeave,
-        heading = translated("emergency:modal.leave.title"),
-        message = translated("emergency:modal.leave.message"),
-        content = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f).testTag("emergency-modal-leave-stay").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = translated("emergency:modal.leave.stay"),
-                        style = Tokens.bodyBold,
-                        color = Tokens.text,
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f).testTag("emergency-modal-leave-leave").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.leave() }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = translated("emergency:modal.leave.leave"),
-                        style = Tokens.bodyBold,
-                        color = Tokens.onPrimary,
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.testTag("emergency-modal-leave-end").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.end() }.padding(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = translated("emergency:modal.leave.end"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.error,
-                )
-            }
-        },
-    )
 }

@@ -148,12 +148,9 @@ twinui::screen! {
         // 17 = lg + nijii's 1 dp border, which takes space there (RN) and is drawn inside here.
         Card(action: tap, id: tag, radius: radius_lg, background: card, border: border, padding: 17,
              gap: 0, align: center) {
-            Card(frame: 44, radius: round, background: primary_light, border: primary_light, padding: 0) {
-                Text(symbol, style: emoji)
-            }
-            Spacer(size: sm)
-            Text(heading, style: body_bold, color: text)
-            Spacer(size: xs)
+            Text(symbol, style: emoji, frame: 44, radius: round, background: primary_light, border: primary_light,
+                 margin_bottom: sm)
+            Text(heading, style: body_bold, color: text, margin_bottom: xs)
             Text(detail, style: caption, color: text_secondary)
         }
     }
@@ -161,27 +158,23 @@ twinui::screen! {
     component EmergencyButton(tone) {
         // gap: nijii's active button sweeps a lighter tone across as the search window runs out
         // (a partial-width background); twinui has no such tone.
-        Card(action: open_emergency, id: "home-start-emergency", radius: radius_xl, background: tone,
-             border: tone, shadow: 4, padding_x: xl, padding_y: lg) {
-            Row(gap: md) {
-                Card(frame: 44, radius: round, background: on_primary_wash, border: on_primary_wash, padding: 0) {
-                    Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true)
-                }
-                Column(gap: 2, fill: true) {
-                    Text(button_title, style: body_bold, color: on_primary)
-                    Text(button_subtitle, style: caption, color: on_primary_soft)
-                }
-                Icon("chevron.right", size: 20, color: on_primary_faint, decorative: true)
+        Row(look: card, gap: md, action: open_emergency, id: "home-start-emergency", radius: radius_xl,
+            background: tone, border: tone, shadow: 4, padding_x: xl, padding_y: lg) {
+            Icon("exclamationmark.triangle.fill", size: 28, color: on_primary, decorative: true, frame: 44,
+                 radius: round, background: on_primary_wash, border: on_primary_wash)
+            Column(gap: 2, fill: true) {
+                Text(button_title, style: body_bold, color: on_primary)
+                Text(button_subtitle, style: caption, color: on_primary_soft)
             }
+            Icon("chevron.right", size: 20, color: on_primary_faint, decorative: true)
         }
     }
 
     view(on_enter: appeared) {
         // nijii's Home spaces its sections with bottom padding (xl under the header, lg under
         // the rest), so the column has no spacing of its own.
-        Scroll(gap: 0, padding: lg, background: background) {
-            Spacer(size: xs)
-            Row(gap: md) {
+        Scroll(gap: 0, padding: lg, background: background, padding_top: 20) {
+            Row(gap: md, margin_bottom: xl) {
                 Column(gap: xxs, fill: true) {
                     if has_profile {
                         Text("Caring for", style: caption, color: text_secondary, weight: semibold, upper: true,
@@ -191,40 +184,32 @@ twinui::screen! {
                 }
                 // gap: the profile photo (a file path).
                 Box(id: "home-profile", align: bottom_end) {
-                    Card(action: open_profile, frame: 56, radius: round, background: primary_light, border: border,
-                         padding: 0) {
-                        Icon("person.fill", size: 28, color: text_secondary, label: "Profile")
-                    }
-                    Card(frame: 20, radius: round, background: tint, border: on_primary, border_width: 2, padding: 0) {
-                        Icon("pencil", size: 10, color: on_primary, decorative: true)
-                    }
+                    Icon("person.fill", size: 28, color: text_secondary, label: "Profile", action: open_profile,
+                         frame: 56, radius: round, background: primary_light, border: border)
+                    Icon("pencil", size: 10, color: on_primary, decorative: true, frame: 20, radius: round,
+                         background: tint, border: on_primary, border_width: 2)
                 }
             }
-            Spacer(size: xl)
             if emergency {
                 EmergencyButton(tone: emergency_active)
             } else {
                 EmergencyButton(tone: emergency_idle)
             }
-            Spacer(size: lg)
-            Row(gap: md) {
+            Row(gap: md, margin_top: lg, margin_bottom: lg) {
                 QuickAction(symbol: "📞", heading: "Contacts", detail: contacts_subtitle, tap: open_contacts,
                             tag: "home-contacts")
                 QuickAction(symbol: "📍", heading: "Places", detail: "Likely spots", tap: open_places,
                             tag: "home-places")
             }
-            Spacer(size: lg)
             if has_profile {
-                Card(action: open_readout, id: "home-readout", radius: radius_lg, background: card,
-                     border: border, padding: 17, gap: md) {
+                Card(action: open_readout, id: "home-readout", radius: radius_lg, background: card, border: border,
+                     padding: 17, gap: md, margin_bottom: lg) {
                     Row(gap: xxs) {
                         Text("Emergency Info", style: body_bold, color: text, fill: true)
-                        Card(radius: radius_md, background: primary_light, border: primary_light, padding_x: sm,
-                             padding_y: xs, fill: false) {
-                            Row(gap: xxs) {
-                                Text("911 Script", style: caption, color: tint, weight: semibold)
-                                Icon("chevron.right", size: 14, color: tint, decorative: true)
-                            }
+                        Row(gap: xxs, radius: radius_md, background: primary_light, border: primary_light,
+                            padding_x: sm, padding_y: xs) {
+                            Text("911 Script", style: caption, color: tint, weight: semibold)
+                            Icon("chevron.right", size: 14, color: tint, decorative: true)
                         }
                     }
                     if has_info {
@@ -238,15 +223,12 @@ twinui::screen! {
                         }
                     }
                 }
-                Spacer(size: lg)
             }
-            Card(action: open_settings, id: "home-settings", radius: radius_lg, background: card,
-                 border: border, padding: lg) {
-                Row(gap: sm) {
-                    Icon("gearshape", size: 18, color: text_secondary, decorative: true)
-                    Text("Settings", style: body, color: text, fill: true)
-                    Icon("chevron.right", size: 16, color: text_secondary, decorative: true)
-                }
+            Row(look: card, gap: sm, action: open_settings, id: "home-settings", radius: radius_lg, background: card,
+                border: border, padding: lg) {
+                Icon("gearshape", size: 18, color: text_secondary, decorative: true)
+                Text("Settings", style: body, color: text, fill: true)
+                Icon("chevron.right", size: 16, color: text_secondary, decorative: true)
             }
         }
     }
@@ -323,35 +305,27 @@ twinui::screen! {
     }
 
     component SectionHeader(symbol, symbol_color, heading) {
-        Column(gap: 0) {
-            Row(gap: sm) {
-                Icon(symbol, size: 20, color: symbol_color, decorative: true)
-                Text(heading, style: subtitle, color: text)
-            }
-            Spacer(size: sm)
+        Row(gap: sm, margin_bottom: sm) {
+            Icon(symbol, size: 20, color: symbol_color, decorative: true)
+            Text(heading, style: subtitle, color: text)
         }
     }
 
     component Description(words) {
-        Column(gap: 0) {
-            Text(words, style: body, color: text_secondary)
-            Spacer(size: lg)
-        }
+        Text(words, style: body, color: text_secondary, margin_bottom: lg)
     }
 
     component ThemeOption(symbol, name, tag, chosen, tap) {
         if chosen {
             Card(action: tap, id: tag, radius: radius_lg, background: primary_light, border: tint, border_width: 2,
-                 padding_x: 0, padding_y: lg, gap: 0, align: center) {
+                 padding_x: 0, padding_y: lg, gap: xs, align: center) {
                 Text(symbol, style: emoji_large)
-                Spacer(size: xs)
                 Text(name, style: option, color: tint, weight: semibold)
             }
         } else {
             Card(action: tap, id: tag, radius: radius_lg, background: clear, border: border, border_width: 2,
-                 padding_x: 0, padding_y: lg, gap: 0, align: center) {
+                 padding_x: 0, padding_y: lg, gap: xs, align: center) {
                 Text(symbol, style: emoji_large)
-                Spacer(size: xs)
                 Text(name, style: option, color: text)
             }
         }
@@ -359,24 +333,18 @@ twinui::screen! {
 
     // nijii's ListItem: a caption over a body value, sm above and below, a 1 dp rule under it.
     component ListItem(heading, value) {
-        Column(gap: 0) {
-            Spacer(size: sm)
-            Text(heading, style: caption, color: text_secondary)
-            Spacer(size: xxs)
-            Text(value, style: body, color: text)
-            Spacer(size: sm)
+        Column(gap: 0, padding_top: sm) {
+            Text(heading, style: caption, color: text_secondary, margin_bottom: xxs)
+            Text(value, style: body, color: text, margin_bottom: sm)
             Divider(color: border)
         }
     }
 
     // A tappable ListItem, with test IDs on the row and its value.
     component TappableListItem(heading, value, tag, value_tag, tap) {
-        Card(action: tap, id: tag, background: clear, border: clear, padding: 0, radius: 0, gap: 0) {
-            Spacer(size: sm)
-            Text(heading, style: caption, color: text_secondary)
-            Spacer(size: xxs)
-            Text(value, style: body, color: text, id: value_tag)
-            Spacer(size: sm)
+        Column(action: tap, id: tag, gap: 0, padding_top: sm, fill: true) {
+            Text(heading, style: caption, color: text_secondary, margin_bottom: xxs)
+            Text(value, style: body, color: text, id: value_tag, margin_bottom: sm)
             Divider(color: border)
         }
     }
@@ -384,9 +352,9 @@ twinui::screen! {
     view(on_enter: appeared) {
         Column(gap: 0, background: background) {
             ScreenHeader(heading: "Settings", tag: "settings-title", back_tag: "settings-back")
-            Scroll(gap: 0, padding: xl, background: background) {
+            Scroll(gap: 0, padding: xl, background: background, padding_bottom: 36) {
                 // nijii's AppCard: lg inside its 1 dp border (17 here), md below it.
-                Card(radius: radius_lg, background: card, border: border, padding: 17, gap: 0) {
+                Card(radius: radius_lg, background: card, border: border, padding: 17, gap: 0, margin_bottom: 28) {
                     // gap: nijii's paintbrush isn't in Material's core icons (the pencil stands in).
                     SectionHeader(symbol: "pencil", symbol_color: text, heading: "Appearance")
                     Description(words: "Choose your preferred color theme.")
@@ -399,20 +367,16 @@ twinui::screen! {
                                     tap: choose_dark)
                     }
                 }
-                Spacer(size: 28)
                 // nijii's AppCard: lg inside its 1 dp border (17 here), md below it.
-                Card(radius: radius_lg, background: card, border: border, padding: 17, gap: 0) {
+                Card(radius: radius_lg, background: card, border: border, padding: 17, gap: 0, margin_bottom: 28) {
                     SectionHeader(symbol: "trash.fill", symbol_color: error, heading: "Delete Account")
                     Description(words: "Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
-                    Card(action: delete_account, id: "settings-delete-account", radius: radius_md, background: error,
-                         border: error, padding_x: 20, padding_y: 14, gap: 0) {
-                        Row(gap: sm, justify: center) {
-                            Icon("trash.fill", size: 18, color: on_primary, decorative: true)
-                            Text("Delete Account", style: body_bold, color: on_primary)
-                        }
+                    Row(gap: sm, justify: center, action: delete_account, id: "settings-delete-account",
+                        radius: radius_md, background: error, border: error, padding_x: 20, padding_y: 14) {
+                        Icon("trash.fill", size: 18, color: on_primary, decorative: true)
+                        Text("Delete Account", style: body_bold, color: on_primary)
                     }
                 }
-                Spacer(size: 28)
                 // nijii's AppCard: lg inside its 1 dp border (17 here), md below it.
                 Card(radius: radius_lg, background: card, border: border, padding: 17, gap: 0) {
                     Text("About", style: subtitle, color: text)
@@ -425,7 +389,6 @@ twinui::screen! {
                     TappableListItem(heading: "Device ID", value: device_id, tag: "settings-device-id",
                                      value_tag: "settings-device-id-value", tap: copy_device_id)
                 }
-                Spacer(size: md)
             }
         }
     }
@@ -486,41 +449,32 @@ twinui::screen! {
     }
 
     component ScreenHeader(heading, tag, back_tag) {
-        Column(gap: 0, padding: md) {
-            Row(gap: 0) {
-                Card(action: back, id: back_tag, background: clear, border: clear, padding: 0, radius: 0, fill: false) {
-                    Row(gap: 0) {
-                        Icon("chevron.left", size: 22, color: tint, label: "Back")
-                        Spacer(size: 22)
-                    }
-                }
-                Row(gap: 0, justify: center) {
-                    Text(heading, style: title, color: text, lines: 1, id: tag)
-                }
-                Spacer(size: 44)
+        Row(gap: 0, padding_end: 44, margin: md) {
+            Row(gap: 0, padding_end: 22, action: back, id: back_tag) {
+                Icon("chevron.left", size: 22, color: tint, label: "Back")
+            }
+            Row(gap: 0, justify: center) {
+                Text(heading, style: title, color: text, lines: 1, id: tag)
             }
         }
     }
 
     component CircleAction(symbol, tone, tap, tag, heading) {
-        Card(action: tap, id: tag, frame: 44, radius: round, background: tone, border: tone, padding: 0) {
-            Icon(symbol, size: 16, color: on_primary, label: heading)
-        }
+        Icon(symbol, size: 16, color: on_primary, label: heading, action: tap, id: tag, frame: 44, radius: round,
+             background: tone, border: tone)
     }
 
     component AddButtons(add_tag, import_tag) {
         Row(gap: sm, fill: true) {
-            Card(action: add, id: add_tag, radius: radius_lg, background: primary, border: primary, padding: lg, gap: 0) {
-                Row(gap: sm, justify: center) {
-                    Icon("plus", size: 20, color: on_primary, decorative: true)
-                    Text("Add Contact", style: body_bold, color: on_primary, lines: 1)
-                }
+            Row(gap: sm, justify: center, action: add, id: add_tag, radius: radius_lg, background: primary,
+                border: primary, padding: lg) {
+                Icon("plus", size: 20, color: on_primary, decorative: true)
+                Text("Add Contact", style: body_bold, color: on_primary, lines: 1)
             }
-            Card(action: import, id: import_tag, radius: radius_lg, background: card, border: border, padding: 17, gap: 0) {
-                Row(gap: sm, justify: center) {
-                    Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
-                    Text("Import", style: body_bold, color: text, lines: 1)
-                }
+            Row(gap: sm, justify: center, action: import, id: import_tag, radius: radius_lg, background: card,
+                border: border, padding: 17) {
+                Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
+                Text("Import", style: body_bold, color: text, lines: 1)
             }
         }
     }
@@ -528,72 +482,52 @@ twinui::screen! {
     view(on_enter: appeared) {
         Column(gap: 0, background: background) {
             ScreenHeader(heading: "Contacts", tag: "contacts-title", back_tag: "contacts-back")
-            Scroll(gap: 0, padding: lg, background: background) {
+            Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
                 if empty {
                     // nijii: 60 above and below (xxl here + 28), md between, sm more under the circle
                     // and above the buttons.
-                    Column(gap: 0, padding: xxl, align: center, fill: true) {
-                        Spacer(size: 28)
-                        Card(frame: 88, radius: round, background: primary_light, border: primary_light, padding: 0) {
-                            Icon("person.2.fill", size: 40, color: primary, decorative: true)
-                        }
-                        Spacer(size: 20)
-                        Text("No Emergency Contacts", style: title, color: text, align: center)
-                        Spacer(size: md)
-                        Text("Add people to call or text when they wander.", style: body, color: text_secondary, align: center)
-                        Spacer(size: 20)
+                    Column(gap: 0, padding: xxl, align: center, fill: true, padding_top: 60) {
+                        Icon("person.2.fill", size: 40, color: primary, decorative: true, frame: 88, radius: round,
+                             background: primary_light, border: primary_light, margin_bottom: 20)
+                        Text("No Emergency Contacts", style: title, color: text, align: center, margin_bottom: md)
+                        Text("Add people to call or text when they wander.", style: body, color: text_secondary,
+                             align: center, margin_bottom: 20)
                         AddButtons(add_tag: "contacts-empty-add", import_tag: "contacts-empty-import")
                     }
                 } else {
-                    Text(count, style: body, color: text_secondary)
-                    Spacer(size: xxs)
+                    Text(count, style: body, color: text_secondary, margin_bottom: xxs)
                     Text("Press and hold any contact card to reorder emergency priority.", style: caption,
-                         color: text_secondary)
+                         color: text_secondary, margin_bottom: xxs)
                     // md to the first card, less the 10 its badge rises above it.
-                    Spacer(size: xxs)
                     for contact in contacts {
-                        Box(align: top_end) {
-                            Column(gap: 0) {
-                                Spacer(size: 10)
-                                Card(radius: radius_lg, background: card, border: border, padding: 17, gap: 0) {
-                                    Row(gap: 0) {
-                                        Column(gap: 0, fill: true) {
-                                            Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
-                                                 id: contact.name_id)
-                                            Spacer(size: xs)
-                                            Text(contact.detail, style: caption, color: text_secondary, lines: 1)
-                                        }
-                                        Spacer(size: md)
-                                        // gap: call and edit by row (an indexed action needs a List row).
-                                        CircleAction(symbol: "phone.fill", tone: success, tap: add, tag: contact.call_id,
-                                                     heading: "Call")
-                                        Spacer(size: sm)
-                                        CircleAction(symbol: "pencil", tone: primary, tap: add, tag: contact.edit_id,
-                                                     heading: "Edit")
-                                    }
-                                    Spacer(size: sm)
+                        Box(align: top_end, margin_bottom: xxs) {
+                            Row(look: card, gap: 0, radius: radius_lg, background: card, border: border, padding: 17,
+                                padding_bottom: 25, margin_top: 10) {
+                                Column(gap: xs, fill: true, margin_end: md) {
+                                    Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
+                                         id: contact.name_id)
+                                    Text(contact.detail, style: caption, color: text_secondary, lines: 1)
                                 }
+                                // gap: call and edit by row (an indexed action needs a List row).
+                                CircleAction(symbol: "phone.fill", tone: success, tap: add,
+                                             tag: contact.call_id, heading: "Call", margin_end: sm)
+                                CircleAction(symbol: "pencil", tone: primary, tap: add, tag: contact.edit_id,
+                                             heading: "Edit")
                             }
                             if contact.alert {
-                                Row(gap: 0) {
-                                    Card(radius: radius_md, background: primary_light, border: primary, padding_x: sm,
-                                         padding_y: 3, fill: false) {
-                                        Row(gap: xs) {
-                                            Icon("checkmark.circle.fill", size: 11, color: primary, decorative: true)
-                                            Text("IN ALERT CIRCLE", style: badge, color: primary)
-                                        }
+                                Row(gap: 0, padding_end: md) {
+                                    Row(gap: xs, radius: radius_md, background: primary_light, border: primary,
+                                        padding_x: sm, padding_y: 3) {
+                                        Icon("checkmark.circle.fill", size: 11, color: primary, decorative: true)
+                                        Text("IN ALERT CIRCLE", style: badge, color: primary)
                                     }
-                                    Spacer(size: md)
                                 }
                             }
                         }
-                        Spacer(size: 2)
                     }
                     // The last card's md, then sm above the buttons (less the 2 already below it).
-                    Spacer(size: 18)
-                    AddButtons(add_tag: "contacts-add", import_tag: "contacts-import")
+                    AddButtons(add_tag: "contacts-add", import_tag: "contacts-import", margin_top: 18)
                 }
-                Spacer(size: 40)
             }
         }
     }

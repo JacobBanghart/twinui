@@ -237,24 +237,16 @@ struct ProfileScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                ProfilePart1(store: store)
-            }
-                .padding(12)
+            ProfilePart1(store: store)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ProfilePart2(store: store)
-                    ProfilePart7(store: store)
-                    Color.clear.frame(height: 12)
-                    ProfilePart10(store: store)
-                    Color.clear.frame(height: 12)
-                    ProfilePart12(store: store)
-                    Color.clear.frame(height: 12)
-                    ProfilePart14(store: store)
-                    Color.clear.frame(height: 12)
-                    Color.clear.frame(height: 40)
+                    ProfilePart6(store: store)
+                    ProfilePart9(store: store)
+                    ProfilePart11(store: store)
+                    ProfilePart13(store: store)
                 }
-                    .padding(16)
+                    .padding(EdgeInsets(top: 16, leading: 16, bottom: 68, trailing: 16))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
                 .background(Tokens.background)
@@ -284,29 +276,23 @@ private struct ProfilePart1: View {
             }
                 .frame(maxWidth: .infinity, alignment: .center)
             HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 0) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 22))
-                            .foregroundStyle(Tokens.tint)
-                            .accessibilityLabel(translated("common:back"))
-                        Color.clear.frame(width: 22)
-                    }
+                HStack(spacing: 0) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 22))
+                        .foregroundStyle(Tokens.tint)
+                        .accessibilityLabel(translated("common:back"))
                 }
-                    .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                    .clipShape(RoundedRectangle(cornerRadius: 0))
-                    .contentShape(RoundedRectangle(cornerRadius: 0))
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                    .contentShape(Rectangle())
                     .onTapGesture { store.model.back() }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("profile-back")
                 Spacer()
-                VStack(alignment: .center, spacing: 0) {
-                    Text(translated("profile:save"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                        .lineLimit(1)
-                }
+                Text(translated("profile:save"))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.bodyBold)
+                    .lineLimit(1)
                     .padding(.horizontal, 12).padding(.vertical, 4)
                     .frame(minWidth: 72)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
@@ -320,6 +306,7 @@ private struct ProfilePart1: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, alignment: .center)
+            .padding(12)
     }
 }
 
@@ -334,24 +321,19 @@ private struct ProfilePart2: View {
                     .accessibilityIdentifier("profile-photo")
             }
             if !store.hasPhoto {
-                VStack(alignment: .center, spacing: 0) {
-                    Image(systemName: "camera.fill")
-                        .font(.system(size: 38))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .accessibilityHidden(true)
-                }
+                Image(systemName: "camera.fill")
+                    .font(.system(size: 38))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .accessibilityHidden(true)
                     .frame(width: 120, height: 120)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.surface))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
             }
-            Color.clear.frame(height: 12)
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("profile:takePhoto"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                }
+                Text(translated("profile:takePhoto"))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.bodyBold)
                     .padding(.horizontal, 16).padding(.vertical, 8)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -360,11 +342,9 @@ private struct ProfilePart2: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("profile-photo-take")
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("profile:choosePhoto"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                }
+                Text(translated("profile:choosePhoto"))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.bodyBold)
                     .padding(.horizontal, 16).padding(.vertical, 8)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -375,8 +355,9 @@ private struct ProfilePart2: View {
                     .accessibilityIdentifier("profile-photo-library")
             }
                 .frame(maxWidth: .infinity, alignment: .center)
-            Color.clear.frame(height: 24)
+                .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
         }
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
             .frame(maxWidth: .infinity, alignment: .center)
     }
 }
@@ -401,32 +382,26 @@ private struct ProfileSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: symbol)
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    Text(heading)
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: (store.expandedIsPersonal ? "chevron.up" : "chevron.down"))
-                        .font(.system(size: 16))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .accessibilityHidden(true)
-                }
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.primary)
+                    .accessibilityHidden(true)
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                Text(heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.bodyBold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: (store.expandedIsPersonal ? "chevron.up" : "chevron.down"))
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .accessibilityHidden(true)
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .clipShape(RoundedRectangle(cornerRadius: 0))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .contentShape(Rectangle())
                 .onTapGesture { tap() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
@@ -442,63 +417,12 @@ private struct ProfileSection<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-}
-
-/// ProfileScreen's piece with `profile-field-dateOfBirth`.
-private struct ProfilePart4: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(translated("profile:fields.dateOfBirth"))
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.bodyBold)
-            Color.clear.frame(height: 4)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    TextField("", text: Binding(get: { store.formDateOfBirth }, set: { store.model.setFormDateOfBirth(value: $0) }), prompt: Text("MM/DD/YYYY").foregroundStyle(Tokens.inputPlaceholder))
-                        .textFieldStyle(.plain)
-                        .twinFont(Tokens.field)
-                        .foregroundStyle(Tokens.text)
-                        .keyboardType(.numberPad)
-                        .onChange(of: store.formDateOfBirth) { store.model.formatDob() }
-                        .frame(height: 42)
-                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                        .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.border, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 0))
-                        .accessibilityIdentifier("profile-field-dateOfBirth")
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 0) {
-                            Color.clear.frame(width: 8)
-                            Image(systemName: "calendar")
-                                .font(.system(size: 18))
-                                .foregroundStyle(Tokens.textSecondary)
-                                .accessibilityLabel(translated("profile:dateModal.title"))
-                            Color.clear.frame(width: 8)
-                        }
-                    }
-                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                        .clipShape(RoundedRectangle(cornerRadius: 0))
-                        .contentShape(RoundedRectangle(cornerRadius: 0))
-                        .onTapGesture { store.model.pickDob() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("profile-dob-calendar")
-                }
-            }
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-            Color.clear.frame(height: 16)
-        }
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
     }
 }
 
 /// ProfileScreen's piece with `profile-field-height`.
-private struct ProfilePart5: View {
+private struct ProfilePart4: View {
     var store: ProfileStore
 
     var body: some View {
@@ -507,7 +431,7 @@ private struct ProfilePart5: View {
                 Text(translated("profile:fields.height"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                Color.clear.frame(height: 4)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                 TextField("", text: Binding(get: { store.formHeight }, set: { store.model.setFormHeight(value: $0) }), prompt: Text(translated("profile:fields.heightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.field)
@@ -520,14 +444,14 @@ private struct ProfilePart5: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("profile-field-height")
-                Color.clear.frame(height: 16)
             }
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Text(translated("profile:fields.weight"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                Color.clear.frame(height: 4)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                 TextField("", text: Binding(get: { store.formWeight }, set: { store.model.setFormWeight(value: $0) }), prompt: Text(translated("profile:fields.weightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.field)
@@ -540,15 +464,15 @@ private struct ProfilePart5: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("profile-field-weight")
-                Color.clear.frame(height: 16)
             }
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
 
 /// ProfileScreen's piece with `profile-field-hairColor`.
-private struct ProfilePart6: View {
+private struct ProfilePart5: View {
     var store: ProfileStore
 
     var body: some View {
@@ -557,7 +481,7 @@ private struct ProfilePart6: View {
                 Text(translated("profile:fields.hairColor"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                Color.clear.frame(height: 4)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                 TextField("", text: Binding(get: { store.formHairColor }, set: { store.model.setFormHairColor(value: $0) }), prompt: Text(translated("profile:fields.hairColorPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.field)
@@ -569,14 +493,14 @@ private struct ProfilePart6: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("profile-field-hairColor")
-                Color.clear.frame(height: 16)
             }
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Text(translated("profile:fields.eyeColor"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                Color.clear.frame(height: 4)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                 TextField("", text: Binding(get: { store.formEyeColor }, set: { store.model.setFormEyeColor(value: $0) }), prompt: Text(translated("profile:fields.eyeColorPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.field)
@@ -588,15 +512,15 @@ private struct ProfilePart6: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("profile-field-eyeColor")
-                Color.clear.frame(height: 16)
             }
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
 
 /// ProfileScreen's piece with `profile-field-name`.
-private struct ProfilePart7: View {
+private struct ProfilePart6: View {
     var store: ProfileStore
 
     var body: some View {
@@ -611,7 +535,7 @@ private struct ProfilePart7: View {
                     Text(translated("profile:fields.name"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translated("profile:fields.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -623,14 +547,14 @@ private struct ProfilePart7: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-name")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.nickname"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formNickname }, set: { store.model.setFormNickname(value: $0) }), prompt: Text(translated("profile:fields.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -642,21 +566,58 @@ private struct ProfilePart7: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-nickname")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                     .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translated("profile:fields.dateOfBirth"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.bodyBold)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    HStack(spacing: 0) {
+                        TextField("", text: Binding(get: { store.formDateOfBirth }, set: { store.model.setFormDateOfBirth(value: $0) }), prompt: Text("MM/DD/YYYY").foregroundStyle(Tokens.inputPlaceholder))
+                            .textFieldStyle(.plain)
+                            .twinFont(Tokens.field)
+                            .foregroundStyle(Tokens.text)
+                            .keyboardType(.numberPad)
+                            .onChange(of: store.formDateOfBirth) { store.model.formatDob() }
+                            .padding(.horizontal, 12)
+                            .frame(height: 42)
+                            .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                            .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.border, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 0))
+                            .accessibilityIdentifier("profile-field-dateOfBirth")
+                        HStack(spacing: 0) {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 18))
+                                .foregroundStyle(Tokens.textSecondary)
+                                .accessibilityLabel(translated("profile:dateModal.title"))
+                        }
+                            .padding(.horizontal, 8)
+                            .contentShape(Rectangle())
+                            .onTapGesture { store.model.pickDob() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("profile-dob-calendar")
+                    }
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 ProfilePart4(store: store)
                 ProfilePart5(store: store)
-                ProfilePart6(store: store)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.identifyingMarks"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.identifyingMarksHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), prompt: Text(translated("profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -668,8 +629,8 @@ private struct ProfilePart7: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-identifyingMarks")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
             }
         )
     }
@@ -695,32 +656,26 @@ private struct ProfileSection2<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: symbol)
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    Text(heading)
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: (store.expandedIsMedical ? "chevron.up" : "chevron.down"))
-                        .font(.system(size: 16))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .accessibilityHidden(true)
-                }
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.primary)
+                    .accessibilityHidden(true)
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                Text(heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.bodyBold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: (store.expandedIsMedical ? "chevron.up" : "chevron.down"))
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .accessibilityHidden(true)
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .clipShape(RoundedRectangle(cornerRadius: 0))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .contentShape(Rectangle())
                 .onTapGesture { tap() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
@@ -736,20 +691,20 @@ private struct ProfileSection2<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
     }
 }
 
 /// ProfileScreen's piece with `profile-hand-left`.
-private struct ProfilePart9: View {
+private struct ProfilePart8: View {
     var store: ProfileStore
 
     var body: some View {
         HStack(spacing: 8) {
-            VStack(alignment: .center, spacing: 0) {
-                Text(translated("profile:fields.dominantHandLeft"))
-                    .foregroundStyle((store.formDominantHandIsLeft ? Tokens.onPrimary : Tokens.text))
-                    .twinFont(Tokens.body, weight: .medium)
-            }
+            Text(translated("profile:fields.dominantHandLeft"))
+                .foregroundStyle((store.formDominantHandIsLeft ? Tokens.onPrimary : Tokens.text))
+                .twinFont(Tokens.body, weight: .medium)
+                .multilineTextAlignment(.center)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsLeft ? Tokens.tint : Tokens.clear)))
@@ -760,11 +715,10 @@ private struct ProfilePart9: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("profile-hand-left")
-            VStack(alignment: .center, spacing: 0) {
-                Text(translated("profile:fields.dominantHandRight"))
-                    .foregroundStyle((store.formDominantHandIsRight ? Tokens.onPrimary : Tokens.text))
-                    .twinFont(Tokens.body, weight: .medium)
-            }
+            Text(translated("profile:fields.dominantHandRight"))
+                .foregroundStyle((store.formDominantHandIsRight ? Tokens.onPrimary : Tokens.text))
+                .twinFont(Tokens.body, weight: .medium)
+                .multilineTextAlignment(.center)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsRight ? Tokens.tint : Tokens.clear)))
@@ -775,11 +729,10 @@ private struct ProfilePart9: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("profile-hand-right")
-            VStack(alignment: .center, spacing: 0) {
-                Text(translated("profile:fields.dominantHandUnknown"))
-                    .foregroundStyle((store.formDominantHandIsUnknown ? Tokens.onPrimary : Tokens.text))
-                    .twinFont(Tokens.body, weight: .medium)
-            }
+            Text(translated("profile:fields.dominantHandUnknown"))
+                .foregroundStyle((store.formDominantHandIsUnknown ? Tokens.onPrimary : Tokens.text))
+                .twinFont(Tokens.body, weight: .medium)
+                .multilineTextAlignment(.center)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 8).fill((store.formDominantHandIsUnknown ? Tokens.tint : Tokens.clear)))
@@ -795,7 +748,7 @@ private struct ProfilePart9: View {
 }
 
 /// ProfileScreen's piece with `profile-field-medicalConditions`.
-private struct ProfilePart10: View {
+private struct ProfilePart9: View {
     var store: ProfileStore
 
     var body: some View {
@@ -810,7 +763,7 @@ private struct ProfilePart10: View {
                     Text(translated("profile:fields.medicalConditions"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), prompt: Text(translated("profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -822,14 +775,14 @@ private struct ProfilePart10: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-medicalConditions")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.medications"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), prompt: Text(translated("profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -841,14 +794,14 @@ private struct ProfilePart10: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-medications")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.allergies"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), prompt: Text(translated("profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -860,18 +813,18 @@ private struct ProfilePart10: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-allergies")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.cognitiveStatus"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.cognitiveStatusHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), prompt: Text(translated("profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -883,32 +836,30 @@ private struct ProfilePart10: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-cognitiveStatus")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.dominantHand"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.dominantHandHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
-                    ProfilePart9(store: store)
-                    Color.clear.frame(height: 16)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    ProfilePart8(store: store)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.mobilityLevel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TwinFlow(spacing: 8) {
                         ForEach(Array(store.mobilityOptions.enumerated()), id: \.offset) { index, option in
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(option.words)
-                                    .foregroundStyle((option.chosen ? Tokens.onPrimary : Tokens.text))
-                                    .twinFont(Tokens.body, weight: .medium)
-                            }
+                            Text(option.words)
+                                .foregroundStyle((option.chosen ? Tokens.onPrimary : Tokens.text))
+                                .twinFont(Tokens.body, weight: .medium)
                                 .padding(.horizontal, 12).padding(.vertical, 4)
                                 .background(RoundedRectangle(cornerRadius: 9999).fill((option.chosen ? Tokens.tint : Tokens.clear)))
                                 .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((option.chosen ? Tokens.tint : Tokens.border), lineWidth: 1))
@@ -921,7 +872,6 @@ private struct ProfilePart10: View {
                         }
                     }
                     if store.exprMobilityContainsOtherToString {
-                        Color.clear.frame(height: 8)
                         TextField("", text: Binding(get: { store.mobilityOther }, set: { store.model.setMobilityOther(value: $0) }), prompt: Text(translated("profile:fields.mobilityOtherPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                             .textFieldStyle(.plain)
                             .twinFont(Tokens.field)
@@ -933,9 +883,10 @@ private struct ProfilePart10: View {
                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .accessibilityIdentifier("profile-mobility-other-text")
+                            .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
                     }
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
             }
         )
     }
@@ -961,32 +912,26 @@ private struct ProfileSection3<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: symbol)
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    Text(heading)
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: (store.expandedIsCommunication ? "chevron.up" : "chevron.down"))
-                        .font(.system(size: 16))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .accessibilityHidden(true)
-                }
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.primary)
+                    .accessibilityHidden(true)
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                Text(heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.bodyBold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: (store.expandedIsCommunication ? "chevron.up" : "chevron.down"))
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .accessibilityHidden(true)
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .clipShape(RoundedRectangle(cornerRadius: 0))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .contentShape(Rectangle())
                 .onTapGesture { tap() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
@@ -1002,11 +947,12 @@ private struct ProfileSection3<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
     }
 }
 
 /// ProfileScreen's piece with `profile-field-communicationPreference`.
-private struct ProfilePart12: View {
+private struct ProfilePart11: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1021,7 +967,7 @@ private struct ProfilePart12: View {
                     Text(translated("profile:fields.communicationPreference"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), prompt: Text(translated("profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1033,18 +979,18 @@ private struct ProfilePart12: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-communicationPreference")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.escalationSigns"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.escalationSignsHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), prompt: Text(translated("profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1056,17 +1002,17 @@ private struct ProfilePart12: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-escalationSigns")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.deescalationTechniques"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.deescalationTechniquesHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), prompt: Text(translated("profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1078,13 +1024,13 @@ private struct ProfilePart12: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-deescalationTechniques")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.approachGuidance"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), prompt: Text(translated("profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1096,18 +1042,18 @@ private struct ProfilePart12: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-approachGuidance")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.likes"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.likesHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), prompt: Text(translated("profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1119,17 +1065,17 @@ private struct ProfilePart12: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-likes")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.dislikesTriggers"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.dislikesTriggersHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), prompt: Text(translated("profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1141,17 +1087,17 @@ private struct ProfilePart12: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-dislikesTriggers")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.safeWord"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.safeWordHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formSafeWord }, set: { store.model.setFormSafeWord(value: $0) }), prompt: Text(translated("profile:fields.safeWordPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1163,8 +1109,8 @@ private struct ProfilePart12: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-safeWord")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
             }
         )
     }
@@ -1190,32 +1136,26 @@ private struct ProfileSection4<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: symbol)
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.primary)
-                            .accessibilityHidden(true)
-                    }
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    Text(heading)
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: (store.expandedIsDevices ? "chevron.up" : "chevron.down"))
-                        .font(.system(size: 16))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .accessibilityHidden(true)
-                }
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.primary)
+                    .accessibilityHidden(true)
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                Text(heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.bodyBold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: (store.expandedIsDevices ? "chevron.up" : "chevron.down"))
+                    .font(.system(size: 16))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .accessibilityHidden(true)
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                .clipShape(RoundedRectangle(cornerRadius: 0))
-                .contentShape(RoundedRectangle(cornerRadius: 0))
+                .contentShape(Rectangle())
                 .onTapGesture { tap() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
@@ -1235,7 +1175,7 @@ private struct ProfileSection4<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-locativeDeviceInfo`.
-private struct ProfilePart14: View {
+private struct ProfilePart13: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1250,11 +1190,11 @@ private struct ProfilePart14: View {
                     Text(translated("profile:fields.locativeDeviceInfo"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.locativeDeviceInfoHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), prompt: Text(translated("profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1266,17 +1206,17 @@ private struct ProfilePart14: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-locativeDeviceInfo")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.idBracelets"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.idBraceletsHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), prompt: Text(translated("profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1288,13 +1228,13 @@ private struct ProfilePart14: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-idBracelets")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.medicAlertId"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formMedicAlertId }, set: { store.model.setFormMedicAlertId(value: $0) }), prompt: Text(translated("profile:fields.medicAlertIdPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1307,18 +1247,18 @@ private struct ProfilePart14: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-medicAlertId")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.medicAlertHotline"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     Text(translated("profile:fields.medicAlertHotlineHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                    Color.clear.frame(height: 4)
+                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                     TextField("", text: Binding(get: { store.formMedicAlertHotline }, set: { store.model.setFormMedicAlertHotline(value: $0) }), prompt: Text(translated("profile:fields.medicAlertHotlinePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1331,8 +1271,8 @@ private struct ProfilePart14: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-medicAlertHotline")
-                    Color.clear.frame(height: 16)
                 }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
             }
         )
     }

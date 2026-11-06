@@ -170,41 +170,56 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
         modifier = modifier,
         heading = translated("onboarding:name.title"),
         dots = {
-            Column(
-                modifier = Modifier,
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            Row(
+                modifier = Modifier.padding(bottom = 32.dp).padding(end = 44.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                NamePart2(store)
-                Spacer(Modifier.height(32.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = translated("common:back"),
+                    tint = Tokens.tint,
+                    modifier = Modifier.size(44.dp).clickable(role = Role.Button) { store.model.back() }.wrapContentSize().size(20.dp),
+                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary), contentAlignment = Alignment.Center) {
+                    }
+                    Box(modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border), contentAlignment = Alignment.Center) {
+                    }
+                    Box(modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border), contentAlignment = Alignment.Center) {
+                    }
+                    Box(modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border), contentAlignment = Alignment.Center) {
+                    }
+                }
             }
         },
         footer = {
-            Column(
+            Text(
+                text = translated("onboarding:name.continue"),
+                style = Tokens.bodyLarge,
+                color = Tokens.onPrimary,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag("onboarding-name-continue").alpha(if (store.exprNotNameTrimIsEmpty) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(enabled = store.exprNotNameTrimIsEmpty, role = Role.Button) { store.model.save() }.padding(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = translated("onboarding:name.continue"),
-                    style = Tokens.bodyLarge,
-                    color = Tokens.onPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+            )
         },
         content = {
             Text(
                 text = translated("onboarding:name.subtitle"),
                 style = Tokens.body,
                 color = Tokens.textSecondary,
+                modifier = Modifier.padding(bottom = 32.dp),
             )
-            Spacer(Modifier.height(32.dp))
             Text(
                 text = translated("onboarding:name.nameLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-            Spacer(Modifier.height(8.dp))
             BasicTextField(
                 value = store.name,
                 onValueChange = { store.model.setName(it) },
@@ -212,7 +227,7 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
                 textStyle = Tokens.input.copy(color = Tokens.text),
                 cursorBrush = SolidColor(Tokens.text),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-name-input").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp).height(48.dp).testTag("onboarding-name-input").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.name.isEmpty()) Text(translated("onboarding:name.namePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
@@ -220,13 +235,12 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
                     }
                 }
             )
-            Spacer(Modifier.height(24.dp))
             Text(
                 text = translated("onboarding:name.nicknameLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-            Spacer(Modifier.height(8.dp))
             BasicTextField(
                 value = store.nickname,
                 onValueChange = { store.model.setNickname(it) },
@@ -234,7 +248,7 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
                 textStyle = Tokens.input.copy(color = Tokens.text),
                 cursorBrush = SolidColor(Tokens.text),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-name-nickname").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).height(48.dp).testTag("onboarding-name-nickname").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.nickname.isEmpty()) Text(translated("onboarding:name.nicknamePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
@@ -242,7 +256,6 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
                     }
                 }
             )
-            Spacer(Modifier.height(8.dp))
             Text(
                 text = translated("onboarding:name.nicknameHint"),
                 style = Tokens.body,
@@ -268,17 +281,16 @@ private fun NameOnboardingStep(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 20.dp, end = 24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Spacer(Modifier.height(20.dp))
             dots()
             Text(
                 text = heading,
                 style = Tokens.title,
                 color = Tokens.text,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-            Spacer(Modifier.height(8.dp))
             content()
         }
         Column(
@@ -287,60 +299,5 @@ private fun NameOnboardingStep(
         ) {
             footer()
         }
-    }
-}
-
-/** NameScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.NamePart2(store: NameStore) {
-    Row(
-        modifier = Modifier,
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
-            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = translated("common:back"),
-                tint = Tokens.tint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-            Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-            Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-            Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Spacer(Modifier.height(0.dp))
-            }
-        }
-        Spacer(Modifier.width(44.dp))
     }
 }

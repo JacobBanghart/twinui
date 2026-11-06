@@ -151,13 +151,6 @@ gap = 0
 
 # Looks: what an element written `look: name` gets, unless it says otherwise; with several
 # (`look: [panel, tips]`), the later wins.
-# A transparent tap target (a back chevron, a text link).
-[look.tap]
-background = "clear"
-radius = 0
-padding = 0
-fill = false
-
 # The emergency's dialogs: the overlay behind them, 340 at most, xl from the edges; only their
 # own buttons close them.
 [look.dialog]

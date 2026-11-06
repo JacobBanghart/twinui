@@ -345,7 +345,7 @@ twinui::screen! {
     // A dialog (nijii's modal): heading and message over what it's given (its buttons); `top`
     // above the heading.
     component Dialog(shown, heading, message, top?) {
-        Modal(shown: shown, on_dismiss: dismiss, look: dialog) {
+        Modal(look: dialog, shown: shown, on_dismiss: dismiss) {
             Card(look: dialog_card) {
                 top
                 Text(heading, look: dialog_title)
@@ -357,39 +357,32 @@ twinui::screen! {
 
     // A modal's full-width button.
     component ModalButton(words, tag, tone, tap) {
-        Card(action: tap, id: tag, look: dialog_button, background: tone) {
-            Text(words, style: body_bold, color: on_primary)
-        }
+        Text(words, look: [card, dialog_button], style: body_bold, color: on_primary, action: tap, id: tag,
+             background: tone)
     }
 
     view(on_enter: entered, on_start: shown, on_stop: left, every_second: tick, on_back: ask_to_leave) {
         Column(background: background, id: "emergency-screen") {
             // ScreenHeader with the warning icon before the title.
-            Column(padding: md) {
-                Box(align: center, fill: true) {
-                    Row(gap: xs, justify: center) {
-                        Icon("exclamationmark.triangle.fill", size: 18, color: error, decorative: true)
-                        Text(t("emergency:screenTitle"), style: title, color: text, lines: 1, id: "emergency-title")
+            Box(align: center, fill: true, margin: md) {
+                Row(gap: xs, justify: center) {
+                    Icon("exclamationmark.triangle.fill", size: 18, color: error, decorative: true)
+                    Text(t("emergency:screenTitle"), style: title, color: text, lines: 1, id: "emergency-title")
+                }
+                Row(gap: 0, fill: true) {
+                    Row(gap: 0, padding_end: 22, action: ask_to_leave, id: "emergency-back") {
+                        Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
                     }
-                    Row(gap: 0, fill: true) {
-                        Card(action: ask_to_leave, id: "emergency-back", look: tap) {
-                            Row(gap: 0) {
-                                Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
-                                Spacer(size: 22)
-                            }
-                        }
-                        Spacer()
-                    }
+                    Spacer()
                 }
             }
-            Scroll(gap: lg, padding: lg, background: background) {
+            Scroll(gap: lg, padding: lg, background: background, padding_bottom: xxxl) {
                 // The timer card: red when time's up.
                 Card(look: timer, background: if expired { error } else { timer }) {
                     Text(timer_label, style: caption, weight: semibold, tracking: 1, upper: true, color: on_primary_75,
                          id: "emergency-timer-label")
                     Text(timer, style: countdown, color: on_primary, id: "emergency-timer")
-                    Text(timer_hint, color: on_primary_90, align: center)
-                    Spacer(size: sm)
+                    Text(timer_hint, color: on_primary_90, align: center, margin_bottom: md)
                     Progress(progress, height: 6, radius: 3, color: on_primary, track: on_primary_25)
                     Text(t("emergency:timer.stepsProgress", checked: self.steps_done(), total: steps.len()), style: caption, color: on_primary_90, align: center, id: "emergency-progress")
                 }
@@ -407,33 +400,29 @@ twinui::screen! {
                                   padding_x: 13, lines: 3, height: 64, capitalize: sentences, on_change: wearing_changed)
                         Row(gap: 0) {
                             Spacer()
-                            Card(action: dismiss_wearing, id: "emergency-wearing-dismiss", look: tap, padding_y: xs) {
-                                Text(t("emergency:wearing.dismiss"), style: caption, color: text_secondary)
-                            }
+                            Text(t("emergency:wearing.dismiss"), style: caption, color: text_secondary,
+                                 action: dismiss_wearing, id: "emergency-wearing-dismiss", padding_y: xs)
                         }
                     }
                 }
                 // The actions.
                 Column(gap: sm) {
-                    Card(action: found, id: "emergency-found", look: big_action, background: success) {
-                        Row(gap: sm, justify: center) {
-                            Icon("checkmark.circle.fill", size: 22, color: on_primary, decorative: true)
-                            Text(t("emergency:actions.foundSafe"), style: action, color: on_primary)
-                        }
+                    Row(look: [card, big_action], gap: sm, justify: center, action: found, id: "emergency-found",
+                        background: success) {
+                        Icon("checkmark.circle.fill", size: 22, color: on_primary, decorative: true)
+                        Text(t("emergency:actions.foundSafe"), style: action, color: on_primary)
                     }
                     // Outlined until time's up, then filled (big_action's shadow and padding).
-                    Card(action: call, id: "emergency-call-911", background: if expired { error } else { clear }, border: error,
+                    Text(t("emergency:actions.call911"), look: card, style: action,
+                         color: if expired { on_primary } else { error }, action: call, id: "emergency-call-911",
+                         background: if expired { error } else { clear }, border: error,
                          border_width: if expired { 1 } else { 2 }, shadow: if expired { 2 } else { 0 }, padding_x: xl,
-                         padding_y: if expired { lg } else { 18 }, gap: 0, align: center) {
-                        Text(t("emergency:actions.call911"), style: action, color: if expired { on_primary } else { error })
-                    }
+                         padding_y: if expired { lg } else { 18 }, align: center)
                     Row(gap: sm) {
-                        Card(action: readout, id: "emergency-readout", look: tile, align: center) {
-                            Text(t("emergency:actions.infoSheet"), style: body_bold, color: text)
-                        }
-                        Card(action: alert_circle, id: "emergency-alert-contacts", look: tile, align: center) {
-                            Text(t("emergency:actions.alertCircle"), style: body_bold, color: text)
-                        }
+                        Text(t("emergency:actions.infoSheet"), look: [card, tile], style: body_bold, color: text,
+                             action: readout, id: "emergency-readout", align: center)
+                        Text(t("emergency:actions.alertCircle"), look: [card, tile], style: body_bold, color: text,
+                             action: alert_circle, id: "emergency-alert-contacts", align: center)
                     }
                 }
                 // The search protocol.
@@ -444,53 +433,48 @@ twinui::screen! {
                     }
                     for step, index in steps {
                         if step.checked {
-                            Card(action: toggle(index), id: format!("emergency-step-{}", step.id), look: [tile, step_done],
-                                 opacity: 0.75) {
-                                Row(gap: md, align: top) {
-                                    Card(look: badge, background: accent) {
-                                        Icon("checkmark", size: 14, color: on_primary, decorative: true)
-                                    }
-                                    Column(gap: xs, fill: true) {
-                                        Text(step.title, style: body_bold, color: text_secondary, strike: true)
-                                        Text(step.description, style: step_text, color: text_secondary)
-                                    }
+                            Row(look: [card, tile, step_done], gap: md, align: top, action: toggle(index),
+                                id: format!("emergency-step-{}", step.id), opacity: 0.75) {
+                                Icon("checkmark", look: [card, badge], size: 14, color: on_primary, decorative: true,
+                                     background: accent)
+                                Column(gap: xs, fill: true) {
+                                    Text(step.title, style: body_bold, color: text_secondary, strike: true)
+                                    Text(step.description, style: step_text, color: text_secondary)
                                 }
                             }
                         } else {
                             // Urgent: a red border, a red number and a PRIORITY badge.
-                            Card(action: toggle(index), id: format!("emergency-step-{}", step.id), look: tile,
-                                 border: if step.urgent { error } else { border }, border_width: if step.urgent { 2 } else { 1 },
-                                 padding: if step.urgent { 14 } else { 13 }) {
-                                Row(gap: md, align: top) {
-                                    Card(look: badge, background: if step.urgent { urgent_wash } else { step_number_bg },
-                                         border: if step.urgent { error } else { step_number_bg }, border_width: if step.urgent { 1.5 } else { 1 }) {
-                                        Text(step.number, style: caption, weight: bold, color: if step.urgent { error } else { step_number })
+                            Row(look: [card, tile], gap: md, align: top, action: toggle(index),
+                                id: format!("emergency-step-{}", step.id),
+                                border: if step.urgent { error } else { border },
+                                border_width: if step.urgent { 2 } else { 1 },
+                                padding: if step.urgent { 14 } else { 13 }) {
+                                Text(step.number, look: [card, badge], style: caption, weight: bold,
+                                     color: if step.urgent { error } else { step_number },
+                                     background: if step.urgent { urgent_wash } else { step_number_bg },
+                                     border: if step.urgent { error } else { step_number_bg },
+                                     border_width: if step.urgent { 1.5 } else { 1 })
+                                Column(gap: xs, fill: true) {
+                                    if step.urgent {
+                                        Row(gap: sm) {
+                                            Text(step.title, style: body_bold, color: text, fill: true)
+                                            Text(t("emergency:checklist.priority"), style: small, weight: bold,
+                                                 tracking: 0.5, color: on_primary, radius: radius_sm,
+                                                 background: error, padding_x: sm, padding_y: xxs)
+                                        }
+                                    } else {
+                                        Text(step.title, style: body_bold, color: text)
                                     }
-                                    Column(gap: xs, fill: true) {
-                                        if step.urgent {
-                                            Row(gap: sm) {
-                                                Text(step.title, style: body_bold, color: text, fill: true)
-                                                Card(radius: radius_sm, background: error, padding_x: sm,
-                                                     padding_y: xxs, fill: false) {
-                                                    Text(t("emergency:checklist.priority"), style: small, weight: bold,
-                                                         tracking: 0.5, color: on_primary)
-                                                }
-                                            }
-                                        } else {
-                                            Text(step.title, style: body_bold, color: text)
-                                        }
-                                        Text(step.description, style: step_text, color: text_secondary)
-                                        if !step.hint.is_empty() {
-                                            Text(step.hint, style: caption, italic: true, color: accent)
-                                        }
-                                        // "Check familiar places" with saved places: lists them.
-                                        if step.id == "familiar_places" && !places.is_empty() {
-                                            Spacer(size: xs)
-                                            Divider(color: border)
-                                            Text(t("emergency:checklist.savedPlaces"), style: small, weight: semibold,
-                                                 tracking: 0.4, upper: true, color: text_secondary)
-                                            Text(step.places, style: caption, color: accent, lines: 2)
-                                        }
+                                    Text(step.description, style: step_text, color: text_secondary)
+                                    if !step.hint.is_empty() {
+                                        Text(step.hint, style: caption, italic: true, color: accent)
+                                    }
+                                    // "Check familiar places" with saved places: lists them.
+                                    if step.id == "familiar_places" && !places.is_empty() {
+                                        Divider(color: border, margin_top: sm)
+                                        Text(t("emergency:checklist.savedPlaces"), style: small, weight: semibold,
+                                             tracking: 0.4, upper: true, color: text_secondary)
+                                        Text(step.places, style: caption, color: accent, lines: 2)
                                     }
                                 }
                             }
@@ -502,28 +486,22 @@ twinui::screen! {
                     Text(t("emergency:tips.title"), style: body_bold, color: tips_title)
                     Text(tips, style: tips, color: tips_text, lines: 5)
                 }
-                Spacer(size: xxl)
             }
             Dialog(shown: modal == FOUND, heading: t("emergency:modal.found.title"), message: t("emergency:modal.found.message")) {
                 top {
-                    Card(look: found) {
-                        Icon("checkmark.circle.fill", size: 40, color: success, decorative: true)
-                    }
+                    Icon("checkmark.circle.fill", look: [card, found], size: 40, color: success, decorative: true)
                 }
                 ModalButton(words: t("common:ok"), tag: "emergency-modal-found-ok", tone: success, tap: dismiss)
             }
             Dialog(shown: modal == LEAVE, heading: t("emergency:modal.leave.title"), message: t("emergency:modal.leave.message")) {
                 Row(gap: md, fill: true) {
-                    Card(action: dismiss, id: "emergency-modal-leave-stay", look: dialog_button, background: clear, border: border) {
-                        Text(t("emergency:modal.leave.stay"), style: body_bold, color: text)
-                    }
-                    Card(action: leave, id: "emergency-modal-leave-leave", look: dialog_button, background: primary) {
-                        Text(t("emergency:modal.leave.leave"), style: body_bold, color: on_primary)
-                    }
+                    Text(t("emergency:modal.leave.stay"), look: [card, dialog_button], style: body_bold, color: text,
+                         action: dismiss, id: "emergency-modal-leave-stay", background: clear, border: border)
+                    Text(t("emergency:modal.leave.leave"), look: [card, dialog_button], style: body_bold,
+                         color: on_primary, action: leave, id: "emergency-modal-leave-leave", background: primary)
                 }
-                Card(action: end, id: "emergency-modal-leave-end", look: tap, padding_y: md) {
-                    Text(t("emergency:modal.leave.end"), style: body_bold, color: error)
-                }
+                Text(t("emergency:modal.leave.end"), style: body_bold, color: error, action: end,
+                     id: "emergency-modal-leave-end", padding_y: md)
             }
             Dialog(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, heading: self.catch_up_text("title"),
                    message: self.catch_up_text("body")) {

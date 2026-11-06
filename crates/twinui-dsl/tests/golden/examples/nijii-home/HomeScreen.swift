@@ -103,32 +103,63 @@ struct HomeScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: 4)
-                HomePart1(store: store)
-                Color.clear.frame(height: 24)
-                HomePart2(store: store)
-                Color.clear.frame(height: 16)
-                HomePart3(store: store)
-                Color.clear.frame(height: 16)
-                if store.hasProfile {
-                    HomePart4(store: store)
-                    Color.clear.frame(height: 16)
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                        Text("Settings")
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if store.hasProfile {
+                            Text("Caring for")
+                                .foregroundStyle(Tokens.textSecondary)
+                                .twinFont(Tokens.caption, weight: .semibold, tracking: 0.8)
+                                .textCase(.uppercase)
+                        }
+                        Text(store.title)
                             .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.body)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
+                            .twinFont(Tokens.headline)
+                            .lineLimit(1)
                     }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ZStack(alignment: .bottomTrailing) {
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 28))
+                            .foregroundStyle(Tokens.textSecondary)
+                            .accessibilityLabel("Profile")
+                            .frame(width: 56, height: 56)
+                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 9999))
+                            .contentShape(RoundedRectangle(cornerRadius: 9999))
+                            .onTapGesture { store.model.openProfile() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                        Image(systemName: "pencil")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Tokens.onPrimary)
+                            .accessibilityHidden(true)
+                            .frame(width: 20, height: 20)
+                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.tint))
+                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
+                            .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    }
+                        .accessibilityIdentifier("home-profile")
+                }
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+                HomePart1(store: store)
+                HomePart2(store: store)
+                if store.hasProfile {
+                    HomePart3(store: store)
+                }
+                HStack(spacing: 8) {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
+                    Text("Settings")
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.body)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
                 }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,7 +172,7 @@ struct HomeScreen: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("home-settings")
             }
-                .padding(16)
+                .padding(EdgeInsets(top: 20, leading: 16, bottom: 16, trailing: 16))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
             .background(Tokens.background)
@@ -152,88 +183,34 @@ struct HomeScreen: View {
     }
 }
 
-/// HomeScreen's piece with `home-profile`.
+/// HomeScreen's piece with `home-start-emergency`.
 private struct HomePart1: View {
     var store: HomeStore
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                if store.hasProfile {
-                    Text("Caring for")
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.caption, weight: .semibold, tracking: 0.8)
-                        .textCase(.uppercase)
-                }
-                Text(store.title)
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.headline)
-                    .lineLimit(1)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ZStack(alignment: .bottomTrailing) {
-                VStack(alignment: .center, spacing: 0) {
-                    Image(systemName: "person.fill")
-                        .font(.system(size: 28))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .accessibilityLabel("Profile")
-                }
-                    .frame(width: 56, height: 56)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    .contentShape(RoundedRectangle(cornerRadius: 9999))
-                    .onTapGesture { store.model.openProfile() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                VStack(alignment: .center, spacing: 0) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .accessibilityHidden(true)
-                }
-                    .frame(width: 20, height: 20)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.tint))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
-                    .clipShape(RoundedRectangle(cornerRadius: 9999))
-            }
-                .accessibilityIdentifier("home-profile")
-        }
-    }
-}
-
-/// HomeScreen's piece with `home-start-emergency`.
-private struct HomePart2: View {
-    var store: HomeStore
-
-    var body: some View {
         if store.emergency {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 28))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .accessibilityHidden(true)
-                    }
-                        .frame(width: 44, height: 44)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(store.buttonTitle)
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                        Text(store.buttonSubtitle)
-                            .foregroundStyle(Tokens.onPrimarySoft)
-                            .twinFont(Tokens.caption)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Tokens.onPrimaryFaint)
-                        .accessibilityHidden(true)
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 28))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .accessibilityHidden(true)
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.buttonTitle)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.bodyBold)
+                    Text(store.buttonSubtitle)
+                        .foregroundStyle(Tokens.onPrimarySoft)
+                        .twinFont(Tokens.caption)
                 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.onPrimaryFaint)
+                    .accessibilityHidden(true)
             }
                 .padding(.horizontal, 24).padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -247,32 +224,28 @@ private struct HomePart2: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("home-start-emergency")
         } else {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .center, spacing: 0) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 28))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .accessibilityHidden(true)
-                    }
-                        .frame(width: 44, height: 44)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(store.buttonTitle)
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                        Text(store.buttonSubtitle)
-                            .foregroundStyle(Tokens.onPrimarySoft)
-                            .twinFont(Tokens.caption)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Tokens.onPrimaryFaint)
-                        .accessibilityHidden(true)
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 28))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .accessibilityHidden(true)
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.onPrimaryWash))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimaryWash, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.buttonTitle)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.bodyBold)
+                    Text(store.buttonSubtitle)
+                        .foregroundStyle(Tokens.onPrimarySoft)
+                        .twinFont(Tokens.caption)
                 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Tokens.onPrimaryFaint)
+                    .accessibilityHidden(true)
             }
                 .padding(.horizontal, 24).padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -290,26 +263,24 @@ private struct HomePart2: View {
 }
 
 /// HomeScreen's piece with `home-contacts`.
-private struct HomePart3: View {
+private struct HomePart2: View {
     var store: HomeStore
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .center, spacing: 0) {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("📞")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emoji)
-                }
+                Text("📞")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.emoji)
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 Text("Contacts")
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                Color.clear.frame(height: 4)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                 Text(store.contactsSubtitle)
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
@@ -325,20 +296,18 @@ private struct HomePart3: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("home-contacts")
             VStack(alignment: .center, spacing: 0) {
-                VStack(alignment: .center, spacing: 0) {
-                    Text("📍")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.emoji)
-                }
+                Text("📍")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.emoji)
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
-                Color.clear.frame(height: 8)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 Text("Places")
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                Color.clear.frame(height: 4)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                 Text("Likely spots")
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
@@ -354,11 +323,12 @@ private struct HomePart3: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("home-places")
         }
+            .padding(.vertical, 16)
     }
 }
 
 /// HomeScreen's piece with `home-readout`.
-private struct HomePart4: View {
+private struct HomePart3: View {
     var store: HomeStore
 
     var body: some View {
@@ -368,16 +338,14 @@ private struct HomePart4: View {
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 2) {
-                        Text("911 Script")
-                            .foregroundStyle(Tokens.tint)
-                            .twinFont(Tokens.caption, weight: .semibold)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 14))
-                            .foregroundStyle(Tokens.tint)
-                            .accessibilityHidden(true)
-                    }
+                HStack(spacing: 2) {
+                    Text("911 Script")
+                        .foregroundStyle(Tokens.tint)
+                        .twinFont(Tokens.caption, weight: .semibold)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Tokens.tint)
+                        .accessibilityHidden(true)
                 }
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
@@ -410,5 +378,6 @@ private struct HomePart4: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("home-readout")
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
     }
 }
