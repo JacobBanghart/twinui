@@ -128,8 +128,6 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 As of 2026-11-05, on the `nijii-port` branch, proven on Android only: iOS has been parsed and
 typechecked, never compiled (M2). The decisions above are built, except:
 
-- **D2 is half built:** rust-analyzer support ships, but the editor probe doesn't run in CI.
-  `tests/editor.rs` checks the tokens the macro emits and never starts rust-analyzer.
 - **C4 is half built:** big views are split, list rows aren't. Rows stay inline in both emitters.
 - **D9 differs:** elements take the attributes in the table for what they have, not all of them.
   Button and Toggle are native, so they take size, margin and opacity; Spacer takes `size` and `id`;

@@ -1,6 +1,8 @@
 [tools]
-# Rust with the Android (device, emulator) and iOS (device, simulator) targets.
-rust = { version = "1.99.0", targets = "aarch64-linux-android,x86_64-linux-android,aarch64-apple-ios,aarch64-apple-ios-sim" }
+# Rust with the Android (device, emulator) and iOS (device, simulator) targets, and the
+# rust-analyzer scripts/editor-check holds to the view (its version and its proc-macro server are
+# the toolchain's, so this one line pins all three).
+rust = { version = "1.99.0", components = "rust-analyzer,rust-src", targets = "aarch64-linux-android,x86_64-linux-android,aarch64-apple-ios,aarch64-apple-ios-sim" }
 # The example's Gradle build (examples/notes/android).
 java = "temurin-17.0.20+101"
 android-sdk = "23.0"
