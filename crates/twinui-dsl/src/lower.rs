@@ -2,7 +2,7 @@
 //! checker says what was written; kotlin.rs and swift.rs print what's here, so they can't come
 //! to different answers.
 
-use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, FieldLook, Modifiers, NativeArg, Num, ParamKind, Screen, Shape, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
+use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, FieldLook, Modifiers, NativeArg, Num, PLATFORM_ACCENT, ParamKind, Screen, Shape, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
 use crate::text::comment;
 use syn::Ident;
 
@@ -120,9 +120,9 @@ pub enum Kind {
     Row { gap: Num, center: bool, top: bool, rule: bool, children: Vec<Node> },
     Box { align: BoxAlign, children: Vec<Node> },
     Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, children: Vec<Node> },
-    Progress { value: Ident, color: Option<Color>, track: Option<Color> },
+    Progress { value: Ident, color: Color, track: Option<Color> },
     Flow { gap: Num, children: Vec<Node> },
-    Text { source: TextSource, style: TextStyle, options: TextOptions },
+    Text { source: TextSource, style: TextStyle, ink: Ink, options: TextOptions },
     If { test: Test, then: Branch, otherwise: Branch },
     /// `item`, `index`: the row's locals (`_`: no index).
     For { field: Ident, item: String, index: String, reorder: Option<Ident>, children: Vec<Node> },
@@ -156,6 +156,31 @@ pub struct Function {
     /// Each slot's parameter, with the parent its children have there.
     pub slots: Vec<(String, Parent)>,
     pub body: Node,
+}
+
+/// The color of a Text.
+///
+/// The checker works out what a Text on a fill gets (the fill's `on` role, the theme's `text`),
+/// because a component's use depends on it: what its body reads goes in the use's key, and a
+/// parameter that chooses a fill can't be one. What it leaves open is decided here.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Ink {
+    /// A theme color, or one chosen by the state.
+    Named(Color),
+    /// The platform's text color for what's secondary: a caption in an app with no role for it.
+    Secondary,
+    /// The platform's text color.
+    Platform,
+}
+
+impl Ink {
+    fn of(color: Option<&Color>, style: &TextStyle) -> Ink {
+        match (color, style) {
+            (Some(color), _) => Ink::Named(color.clone()),
+            (None, TextStyle::Caption) => Ink::Secondary,
+            (None, _) => Ink::Platform,
+        }
+    }
 }
 
 /// A place in a screen's overlay.
@@ -304,9 +329,9 @@ impl Lowering {
                 dismiss_outside: *dismiss_outside,
                 children: self.nodes(children, Parent::Column),
             },
-            Element::Progress { value, color, track } => Kind::Progress { value: value.clone(), color: color.clone(), track: track.clone() },
+            Element::Progress { value, color, track } => Kind::Progress { value: value.clone(), color: color.clone().unwrap_or(Chosen::Fixed(PLATFORM_ACCENT.into())), track: track.clone() },
             Element::Flow { gap, children } => Kind::Flow { gap: gap.clone(), children: self.nodes(children, Parent::Flow) },
-            Element::Text { source, style, options } => Kind::Text { source: source.clone(), style: style.clone(), options: options.clone() },
+            Element::Text { source, style, color, options } => Kind::Text { source: source.clone(), style: style.clone(), ink: Ink::of(color.as_ref(), style), options: options.clone() },
             Element::If { test, then, otherwise } => {
                 let (not, condition) = (if test.negated { "!" } else { "" }, &test.condition);
                 let then = Branch { what: format!("`if {not}{condition}`: {}", landmark(then)), nodes: self.nodes(then, parent) };

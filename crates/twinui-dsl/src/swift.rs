@@ -2,7 +2,7 @@
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
-use crate::lower::{self, Axis, Branch, Fill, Kind, Lowered, Node, Overlay, Parent};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Node, Overlay, Parent};
 use crate::text::{Code, camel, local, num, pascal, reindent, row_locals, swift_str};
 
 thread_local! {
@@ -831,7 +831,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
             });
         }
         Kind::Progress { value, color, track } => {
-            let color = color.as_ref().map_or("Color.accentColor".into(), paint);
+            let color = paint(color);
             let track = track.as_ref().map_or("Color(.systemFill)".into(), paint);
             let fraction = format!("min(max({}, 0), 1)", state(value));
             let radius = style.radius.as_ref().map_or("0".to_string(), number);
@@ -860,7 +860,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
             });
             dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), ..Frame::default() });
         }
-        Kind::Text { source, style: text_style, options } => {
+        Kind::Text { source, style: text_style, ink, options } => {
             match source {
                 TextSource::Literal(text) => code.line(format!("Text({})", swift_str(text))),
                 source => code.line(format!("Text({})", words(source))),
@@ -870,17 +870,14 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                     TextStyle::Title => code.line(".font(.title.bold())"),
                     TextStyle::Headline => code.line(".font(.headline)"),
                     TextStyle::Body => {}
-                    TextStyle::Caption => {
-                        code.line(".font(.caption)");
-                        if options.color.is_none() {
-                            code.line(".foregroundStyle(.secondary)");
-                        }
-                    }
+                    TextStyle::Caption => code.line(".font(.caption)"),
                     // A theme style: after the Text's own modifiers, as it's a view's.
                     TextStyle::Token(_) => {}
                 }
-                if let Some(color) = &options.color {
-                    code.line(format!(".foregroundStyle({})", paint(color)));
+                match ink {
+                    Ink::Named(color) => code.line(format!(".foregroundStyle({})", paint(color))),
+                    Ink::Secondary => code.line(".foregroundStyle(.secondary)"),
+                    Ink::Platform => {}
                 }
                 let weight = options.weight.as_ref().map(|weight| {
                     let weight = chosen(weight, &|w| {

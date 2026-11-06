@@ -2,7 +2,7 @@
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
-use crate::lower::{self, Axis, Branch, Fill, Kind, Lowered, Node, Parent};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Node, Parent};
 use crate::text::{Code, camel, kotlin_str, local, num, pascal, reindent, row_locals};
 
 /// Where the generated Kotlin lives and what it links to.
@@ -969,7 +969,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
         }
         Kind::Progress { value, color, track } => {
             let shape = style.radius.as_ref().map_or("RoundedCornerShape(0.dp)".to_string(), |r| format!("RoundedCornerShape({})", dp(r)));
-            let color = color.as_ref().map_or("MaterialTheme.colorScheme.primary".into(), paint);
+            let color = paint(color);
             let track = track.as_ref().map_or("MaterialTheme.colorScheme.surfaceVariant".into(), paint);
             let fraction = format!("store.{}.toFloat().coerceIn(0f, 1f)", camel(&value.to_string()));
             code.block(format!("Box({}{}.background({track}))", base(node, ".fillMaxWidth()"), boxed(style)), "", |code| {
@@ -997,7 +997,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
             code.indent(|code| each(code, lowered, children));
             code.line("}");
         }
-        Kind::Text { source, style: text_style, options } => {
+        Kind::Text { source, style: text_style, ink, options } => {
             let text = match (source, options.upper) {
                 (TextSource::Literal(text), true) => kotlin_str(&text.to_uppercase()),
                 (source, true) => format!("{}.uppercase()", words(source)),
@@ -1010,16 +1010,13 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                     TextStyle::Title => code.line("style = MaterialTheme.typography.headlineMedium,"),
                     TextStyle::Headline => code.line("style = MaterialTheme.typography.titleMedium,"),
                     TextStyle::Body => code.line("style = MaterialTheme.typography.bodyLarge,"),
-                    TextStyle::Caption => {
-                        code.line("style = MaterialTheme.typography.bodySmall,");
-                        if options.color.is_none() {
-                            code.line("color = MaterialTheme.colorScheme.onSurfaceVariant,");
-                        }
-                    }
+                    TextStyle::Caption => code.line("style = MaterialTheme.typography.bodySmall,"),
                     TextStyle::Token(token) => code.line(format!("style = Tokens.{},", camel(token))),
                 }
-                if let Some(color) = &options.color {
-                    code.line(format!("color = {},", paint(color)));
+                match ink {
+                    Ink::Named(color) => code.line(format!("color = {},", paint(color))),
+                    Ink::Secondary => code.line("color = MaterialTheme.colorScheme.onSurfaceVariant,"),
+                    Ink::Platform => {}
                 }
                 if let Some(weight) = &options.weight {
                     let weight = chosen(weight, &|w| {
