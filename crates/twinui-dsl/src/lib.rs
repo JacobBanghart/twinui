@@ -1,6 +1,7 @@
 //! The `screen!` language. One parser and checker, shared by the proc macro (which emits the
 //! Rust/UniFFI side at compile time) and `twinui-gen` (which emits SwiftUI and Compose), so the
-//! three outputs always come from the same checked tree.
+//! three outputs always come from the same checked tree. SwiftUI and Compose print
+//! [`lower::Lowered`], made from it, so what they'd each decide is decided once.
 //!
 //! ```text
 //! screen! {
