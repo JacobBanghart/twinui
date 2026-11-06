@@ -308,6 +308,14 @@ impl<T> Chosen<T> {
         }
     }
 
+    /// What it depends on.
+    fn tests(&self) -> Vec<&Test> {
+        match self {
+            Chosen::If(test, then, otherwise) => std::iter::once(test).chain(then.tests()).chain(otherwise.tests()).collect(),
+            Chosen::Fixed(_) | Chosen::Bound(_) => Vec::new(),
+        }
+    }
+
     /// The value, when it doesn't depend on the state.
     pub fn fixed(&self) -> Option<&T> {
         match self {
@@ -1271,6 +1279,8 @@ struct Checker<'a> {
     /// While a component's body is checked as a function for every use (see [`Use`]): its
     /// parameters, each standing for itself.
     generic: Option<Vec<GenericParam>>,
+    /// While a component's body is checked as a function: the fills around each slot it met.
+    slot_content: Vec<(usize, Vec<Color>)>,
 }
 
 /// A component's parameter while its body is checked as a function.
@@ -1334,6 +1344,7 @@ impl<'a> Checker<'a> {
             catalog: None,
             content: Vec::new(),
             generic: None,
+            slot_content: Vec::new(),
         }
     }
 
@@ -2500,6 +2511,12 @@ impl<'a> Checker<'a> {
             return self.expand(node, &component);
         }
         if let Some(index) = kind.strip_prefix(SLOT).and_then(|i| i.parse().ok()) {
+            // What's put here sits on the fills around it, but is written where the use is, where
+            // the function's parameters aren't: a parameter that chooses a fill is written in.
+            for test in self.content.iter().flat_map(Chosen::tests).cloned().collect::<Vec<_>>() {
+                self.reject_param(&test.condition);
+            }
+            self.slot_content.push((index, self.content.clone()));
             return Element::Slot(index);
         }
         // A use's child, put in its component's body: checked as where the use is.
@@ -3487,6 +3504,10 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
     /// can't be one (a slot in a Row, a Modal below the root…): the use is then inline.
     fn generic_use(&mut self, component: &crate::ast::Component, args: &[(String, Value)], shared: &[(Ident, Value)], fills: &[(Ident, Option<Vec<Node>>)]) -> Option<Use> {
         let name = component.name.to_string();
+        // A function has no row to read: a fill chosen by one keeps what's on it in the row.
+        if self.content.iter().flat_map(Chosen::tests).any(|t| t.field.is_some()) {
+            return None;
+        }
         let filled: Vec<(&Ident, &Vec<Node>)> = fills.iter().filter_map(|(slot, given)| given.as_ref().filter(|g| !g.is_empty()).map(|g| (slot, g))).collect();
         let slot_names: Vec<String> = filled.iter().map(|(slot, _)| slot_param(slot)).collect();
         // Parameters that stand for themselves, unless the body uses them where Rust reads them
@@ -3543,6 +3564,7 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
                 .collect();
             // The body reads only its parameters: not the rows around the use.
             let scopes = std::mem::take(&mut self.scopes);
+            self.slot_content.clear();
             self.generic = Some(params);
             self.expanding.push(name.clone());
             let body = self.element(&on_root(component.body.substitute(&substituted).fill_slots(&markers), shared));
@@ -3574,7 +3596,16 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
                 let value = &args.iter().find(|(p, _)| param == p).expect("an argument").1;
                 passed.extend(self.call_arg(value, *kind));
             }
-            let slots: Vec<(Ident, Vec<Element>)> = filled.iter().map(|(slot, nodes)| ((*slot).clone(), nodes.iter().map(|n| self.element(n)).collect())).collect();
+            // Each child on the fills around its slot, as it's checked written out.
+            let mut slots: Vec<(Ident, Vec<Element>)> = Vec::new();
+            for (at, (slot, nodes)) in filled.iter().enumerate() {
+                let content = self.slot_content.iter().find(|(index, _)| *index == at).map(|(_, content)| content.clone());
+                let outer = content.map(|content| std::mem::replace(&mut self.content, content));
+                slots.push(((*slot).clone(), nodes.iter().map(|n| self.element(n)).collect()));
+                if let Some(outer) = outer {
+                    self.content = outer;
+                }
+            }
             let made_now = (self.exprs.len(), self.compares.len(), self.assigns.len(), self.canvases.len());
             let ok = passed.len() == used.len() && self.errors.len() == snapshot.errors && made_now == made;
             self.rollback(&snapshot);
@@ -3597,6 +3628,8 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
                 key.push_str(&format!("{attribute}: {}, ", value_key(value)));
             }
             key.push_str(&format!("{{ {} }}", slot_names.join(", ")));
+            // What's in its body reads the fill the use sits on.
+            key.push_str(&format!(" on {}", self.content.last().map_or("nothing".to_string(), color_key)));
             return Some(Use { component: component.name.clone(), key, params: used, args: passed, slots, body });
         }
         self.rollback(&snapshot);
@@ -4205,6 +4238,15 @@ fn slots_in_place(body: &Element, count: usize) -> bool {
     let ok = walk(body, false, true, &mut seen);
     seen.sort();
     ok && seen == (0..count).collect::<Vec<_>>()
+}
+
+/// A color as it's checked, to tell two uses apart.
+fn color_key(color: &Color) -> String {
+    match color {
+        Chosen::Fixed(token) => token.clone(),
+        Chosen::If(test, then, otherwise) => format!("if {}{} {{ {} }} else {{ {} }}", if test.negated { "!" } else { "" }, test.condition, color_key(then), color_key(otherwise)),
+        Chosen::Bound(getter) => getter.to_string(),
+    }
 }
 
 /// A value as it's written, to tell two uses apart.
