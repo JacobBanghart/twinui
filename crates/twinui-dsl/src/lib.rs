@@ -30,15 +30,39 @@ use std::path::Path;
 
 use proc_macro2::TokenStream;
 
-pub use check::{Animate, ELEMENTS, Hooks, Screen, ViewRef, validate_shader, vocabulary};
+pub use check::{Animate, ELEMENTS, Hooks, Screen, ViewRef, inline_components, validate_shader, vocabulary};
 pub use kotlin::KotlinOptions;
 
 /// Prepended to every Canvas shader: the uniforms and the full-canvas vertex shader.
 pub const SHADER_PRELUDE: &str = include_str!("prelude.wgsl");
 
-/// The body of a `components! { … }`, checked for syntax (screen! checks each use).
+/// The body of a `components! { … }`, checked for syntax and the use of its slots (screen!
+/// checks each use).
 pub fn parse_components(tokens: TokenStream) -> syn::Result<()> {
-    syn::parse2::<ast::SharedComponents>(tokens).map(|_| ())
+    let shared = syn::parse2::<ast::SharedComponents>(tokens)?;
+    let mut errors = shared.0.iter().flat_map(ast::definition_errors);
+    match errors.next() {
+        Some(mut first) => {
+            errors.for_each(|e| first.combine(e));
+            Err(first)
+        }
+        None => Ok(()),
+    }
+}
+
+/// What `components! { … }` expands to: nothing for the compiler; for the editor, each
+/// component's name where it's declared and the docs of what its body writes (see
+/// [`rust::components_editor`]); or its errors.
+pub fn expand_components(tokens: TokenStream) -> TokenStream {
+    let shared = match syn::parse2::<ast::SharedComponents>(tokens.clone()) {
+        Ok(shared) => shared,
+        Err(error) => return error.to_compile_error(),
+    };
+    let mut out = rust::components_editor(&shared.0);
+    if let Err(error) = parse_components(tokens) {
+        out.extend(error.to_compile_error());
+    }
+    out
 }
 
 /// What `screen!` expands to: the Rust side of a checked screen; or its errors, with what the

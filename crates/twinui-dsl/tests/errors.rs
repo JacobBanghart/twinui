@@ -916,3 +916,113 @@ fn roles_reach_the_platform() {
     let bare = twinui_dsl::theme::emit_kotlin(&theme_at("platform-bare", "[spacing]\nsm = 8\n").unwrap(), "p");
     assert!(bare.contains("const val DYNAMIC_COLOR = true") && bare.contains("fun colorScheme(base: ColorScheme): ColorScheme = base\n"), "{bare}");
 }
+
+/// A component that takes children, a named slot and an optional one, for the slot errors.
+fn with_slots(view: proc_macro2::TokenStream) -> String {
+    errors(quote! {
+        struct S { name: String, shown: bool }
+        impl S { fn close(&mut self) {} }
+        component Heading(words) { Text(words) }
+        component Section(title) { Column { Text(title) children } }
+        component Dialog(title, top, foot?) {
+            Column { top Text(title) children foot }
+        }
+        view { Column { #view } }
+    })
+}
+
+#[test]
+fn children_for_a_component_without_a_slot() {
+    let message = with_slots(quote! { Heading(words: "Hi") { Text(name) } });
+    assert!(message.contains("Heading takes no children: its body has no `children`"), "{message}");
+}
+
+#[test]
+fn a_component_needs_its_children() {
+    let message = with_slots(quote! { Section(title: "A") });
+    assert!(message.contains("Section needs children") && message.contains("`children?`"), "{message}");
+}
+
+#[test]
+fn a_named_slot_left_empty() {
+    let message = with_slots(quote! { Dialog(title: "A") { Text(name) } });
+    assert!(message.contains("Dialog needs `top { … }`") && message.contains("`top?`"), "{message}");
+    assert!(!message.contains("foot"), "foot is optional: {message}");
+}
+
+#[test]
+fn a_slot_that_isnt_there() {
+    let message = with_slots(quote! { Dialog(title: "A") { topp { Text(name) } Text(name) } });
+    assert!(message.contains("Dialog has no slot `topp`; did you mean `top`?") && message.contains("its slots: top, foot"), "{message}");
+}
+
+#[test]
+fn a_parameter_given_as_a_block_or_a_slot_as_an_argument() {
+    let message = with_slots(quote! { Dialog(title: "A", top: name) { title { Text(name) } } });
+    assert!(message.contains("`top` is Dialog's slot: give it as a block"), "{message}");
+    assert!(message.contains("`title` is a parameter of Dialog, not a slot: pass it as `title: …`"), "{message}");
+}
+
+#[test]
+fn a_slot_filled_twice() {
+    let message = with_slots(quote! { Dialog(title: "A") { top { Text(name) } top { Text(name) } Text(name) } });
+    assert!(message.contains("`top { … }` is given twice"), "{message}");
+}
+
+#[test]
+fn children_outside_a_component() {
+    let message = with_slots(quote! { children });
+    assert!(message.contains("`children` goes in a component's body"), "{message}");
+}
+
+#[test]
+fn a_component_with_children_given_no_children_slot() {
+    let message = errors(quote! {
+        struct S { name: String }
+        component Frame(top) { Column { top } }
+        view { Frame { top { Text(name) } Text(name) } }
+    });
+    assert!(message.contains("Frame has no `children`; its children go in its slots: `top { … }`"), "{message}");
+}
+
+#[test]
+fn slots_misused_in_the_definition() {
+    let message = errors(quote! {
+        struct S { name: String }
+        component Twice(title) { Column { children Text(title) children } }
+        component Valued(top) { Column { top Text(top) } }
+        component Dressed() { Column { children(spacing: 4) } }
+        component Bare() { children }
+        view { Text(name) }
+    });
+    assert!(message.contains("`children` is in Twice twice: a slot's children go in one place"), "{message}");
+    assert!(message.contains("`top` is Valued's slot (it's written as an element in the body), so it can't be a value too"), "{message}");
+    assert!(message.contains("`children` is Dressed's slot: write it alone (`children`)"), "{message}");
+    assert!(message.contains("Bare's root can't be its slot `children`"), "{message}");
+}
+
+#[test]
+fn shared_components_report_their_slot_mistakes() {
+    let error = twinui_dsl::parse_components(quote! {
+        component Twice() { Column { children children } }
+    })
+    .unwrap_err();
+    assert!(error.to_string().contains("`children` is in Twice twice"), "{error}");
+}
+
+#[test]
+fn components_rs_is_a_module_of_the_crate() {
+    let dir = std::env::temp_dir().join(format!("twinui-loose-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(dir.join("src/components.rs"), "twinui::components! {\n    component Heading(words) { Text(words) }\n}\n").unwrap();
+    std::fs::write(dir.join("src/lib.rs"), "mod screens;\n").unwrap();
+    let screen = || twinui_dsl::parse_screen(quote! { struct S { n: i32 } view { Heading(words: "x") } }, Some(&dir));
+    let message = match screen() {
+        Ok(_) => panic!("expected an error"),
+        Err(e) => e.to_string(),
+    };
+    assert!(message.contains("src/components.rs isn't a module of the crate: add `mod components;` to src/lib.rs"), "{message}");
+    std::fs::write(dir.join("src/lib.rs"), "mod screens;\npub(crate) mod components;\n").unwrap();
+    assert!(screen().is_ok());
+    std::fs::remove_dir_all(&dir).ok();
+}

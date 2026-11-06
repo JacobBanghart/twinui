@@ -190,6 +190,12 @@ fn theme_section() -> String {
     out
 }
 
+/// The reference's words on `if` and `for`.
+const CONTROL: &str = "## `if` and `for`\n\n- `if cond { … } else { … }`: `cond` is a bool field or `&self -> bool` method, `!` to negate, `field == \"value\"` on a String field, a row's `item.field`, or a Rust expression. SwiftUI `if`, Compose `if`.\n- `for item in items { … }` (or `for item, index in items`): the children once per item of a `Vec<String>` or `Vec` of records field, laid out by the parent; not lazy (a long list is a List). `for item, index in items, reorder: moved { … }`: long-press a row and drag it; `fn moved(&mut self, from: u32, to: u32)` gets where it went. SwiftUI `ForEach`, Compose `forEach`.\n\n";
+
+/// The reference's words on components.
+const COMPONENTS: &str = "## Components\n\n`component Name(param, …) { … }`, between a screen's impl and its view, is a piece of view used as `Name(param: value, …)`: its body with each parameter replaced by the value given. A parameter written `param?` may be left out; the attributes it's given in the body are then left out too. Components every screen in a crate uses go in `twinui::components! { … }` in its `src/components.rs`, which must be a module of the crate (`mod components;` in src/lib.rs).\n\nA component takes children where its body says `children`: `component Section(heading) { Card { Text(heading) children } }`, used as `Section(heading: t(\"profile:medical\")) { … }`. The children are the screen's: its fields, actions, expressions and the rows around the use. A parameter written alone as an element is a named slot, filled at the use by a block of that name among the children (`Dialog(…) { top { Icon(…) } Button(…) }`); `children?` or `top?` makes a slot optional. Children for a component without a slot, a slot left empty, an unknown slot or one given twice are errors.\n\nA use of a component with children is generated as a function of its own: a `@Composable` taking `content: @Composable ColumnScope.() -> Unit` (the slot's scope), and a SwiftUI View generic over `Content: View` with a `@ViewBuilder` init. Words, test IDs, actions, bools and icon names it's given are the function's parameters; other values (tokens, numbers, and a literal shown as Text, which SwiftUI reads as a localized key) are written into it, so uses that differ in those get a function each. A slot in a Row, a `for` or a List, a Modal below the component's root, or an `id:` on the use keeps the use written in place. A component that's a Modal is drawn where SwiftUI draws Modals, the screen's overlay.\n\n";
+
 /// The view's own arguments, `view(on_enter: …, every_second: …) { … }`: (name, what it does).
 pub const HOOKS: &[(&str, &str)] = &[
     ("on_enter", "The screen comes to the top of the navigation stack: pushed, uncovered by a pop, or the first screen at launch. Not the app coming back to the foreground. Load what it shows here."),
@@ -210,6 +216,8 @@ pub fn markdown(vocabulary: &[Vocabulary]) -> String {
     out.push_str("Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` role. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`, or several, `look: [tile, warning]`: attributes it gets unless it gives them, a later look's over an earlier's); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.\n\n");
     out.push_str(&theme_section());
     out.push_str(EXPRESSIONS);
+    out.push_str(CONTROL);
+    out.push_str(COMPONENTS);
     out.push_str("## The view's arguments\n\n`view(on_enter: load, every_second: tick) { … }`: each takes a `fn(&mut self)` action. Per screen they come in order and in pairs (enter, start, resume … pause, stop, exit); rotation calls none. `on_appear` and `on_leave` are gone: the checker says which to use.\n\n| argument | when |\n|---|---|\n");
     for (name, what) in HOOKS {
         out.push_str(&format!("| `{name}` | {what} |\n"));

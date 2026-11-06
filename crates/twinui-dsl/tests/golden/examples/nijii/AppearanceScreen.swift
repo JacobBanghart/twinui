@@ -70,31 +70,17 @@ struct AppearanceScreen: View {
     var store: AppearanceStore = .shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ScrollView {
+        AppearanceOnboardingStep(
+            store: store,
+            heading: translated("onboarding:appearance.title"),
+            dots: {
                 VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 20)
-                    VStack(alignment: .leading, spacing: 0) {
-                        AppearancePart1(store: store)
-                        Color.clear.frame(height: 32)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(translated("onboarding:appearance.title"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.title)
-                    Color.clear.frame(height: 8)
-                    Text(translated("onboarding:appearance.subtitle"))
-                        .foregroundStyle(Tokens.textSecondaryDim)
-                        .twinFont(Tokens.body)
-                    Color.clear.frame(height: 32)
                     AppearancePart2(store: store)
-                    Color.clear.frame(height: 20)
+                    Color.clear.frame(height: 32)
                 }
-                    .padding(.horizontal, 24).padding(.vertical, 0)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }
-                .background(Tokens.background)
-            VStack(alignment: .leading, spacing: 12) {
+            },
+            footer: {
                 VStack(alignment: .center, spacing: 0) {
                     Text(translated("onboarding:appearance.skip"))
                         .foregroundStyle(Tokens.textDisabled)
@@ -121,6 +107,53 @@ struct AppearanceScreen: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("onboarding-appearance-continue")
+            },
+            content: {
+                Text(translated("onboarding:appearance.subtitle"))
+                    .foregroundStyle(Tokens.textSecondaryDim)
+                    .twinFont(Tokens.body)
+                Color.clear.frame(height: 32)
+                AppearancePart3(store: store)
+                Color.clear.frame(height: 20)
+            }
+        )
+    }
+}
+
+/// The `OnboardingStep` component, as AppearanceScreen uses it.
+private struct AppearanceOnboardingStep<DotsContent: View, FooterContent: View, Content: View>: View {
+    var store: AppearanceStore
+    var heading: String
+    var dots: DotsContent
+    var footer: FooterContent
+    var content: Content
+
+    init(store: AppearanceStore, heading: String, @ViewBuilder dots: () -> DotsContent, @ViewBuilder footer: () -> FooterContent, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.dots = dots()
+        self.footer = footer()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 20)
+                    dots
+                    Text(heading)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.title)
+                    Color.clear.frame(height: 8)
+                    content
+                }
+                    .padding(.horizontal, 24).padding(.vertical, 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+                .background(Tokens.background)
+            VStack(alignment: .leading, spacing: 12) {
+                footer
             }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -131,7 +164,7 @@ struct AppearanceScreen: View {
 }
 
 /// AppearanceScreen's piece.
-private struct AppearancePart1: View {
+private struct AppearancePart2: View {
     var store: AppearanceStore
 
     var body: some View {
@@ -182,7 +215,7 @@ private struct AppearancePart1: View {
 }
 
 /// AppearanceScreen's piece with `onboarding-appearance-height`.
-private struct AppearancePart2: View {
+private struct AppearancePart3: View {
     var store: AppearanceStore
 
     var body: some View {

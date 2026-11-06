@@ -173,15 +173,20 @@ class ContactStore(val model: ContactModel) : ContactObserver {
 fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactStore.shared) {
     @Suppress("NAME_SHADOWING")
     val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-    Column(
-        modifier = modifier.fillMaxSize().background(Tokens.background),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        ContactPart3(store)
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    ContactOnboardingStep(
+        store = store,
+        modifier = modifier,
+        heading = translated("onboarding:contact.title"),
+        dots = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                ContactPart2(store)
+                Spacer(Modifier.height(32.dp))
+            }
+        },
+        footer = {
             Column(
                 modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(horizontal = 0.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -204,6 +209,71 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
                     color = Tokens.onPrimary,
                 )
             }
+        },
+        content = {
+            Text(
+                text = translated("onboarding:contact.subtitle"),
+                style = Tokens.body,
+                color = Tokens.textSecondary,
+            )
+            Spacer(Modifier.height(32.dp))
+            ContactPart3(store)
+            Spacer(Modifier.height(24.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                Text(
+                    text = translated("onboarding:contact.infoBox.title"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.text,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = translated("onboarding:contact.infoBox.body"),
+                    style = Tokens.info,
+                    color = Tokens.textSecondary,
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+        },
+    )
+}
+
+/** The `OnboardingStep` component, as ContactScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ContactOnboardingStep(
+    store: ContactStore,
+    modifier: Modifier,
+    heading: String,
+    dots: @Composable ColumnScope.() -> Unit,
+    footer: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxSize().background(Tokens.background),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Spacer(Modifier.height(20.dp))
+            dots()
+            Text(
+                text = heading,
+                style = Tokens.title,
+                color = Tokens.text,
+            )
+            Spacer(Modifier.height(8.dp))
+            content()
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            footer()
         }
     }
 }
@@ -211,7 +281,7 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
 /** ContactScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactPart1(store: ContactStore) {
+private fun ColumnScope.ContactPart2(store: ContactStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(0.dp),
@@ -266,7 +336,7 @@ private fun ColumnScope.ContactPart1(store: ContactStore) {
 /** ContactScreen's piece with `onboarding-contact-name`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactPart2(store: ContactStore) {
+private fun ColumnScope.ContactPart3(store: ContactStore) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -355,55 +425,5 @@ private fun ColumnScope.ContactPart2(store: ContactStore) {
                 color = Tokens.error,
             )
         }
-    }
-}
-
-/** ContactScreen's piece with `onboarding-contact-name`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ContactPart3(store: ContactStore) {
-    Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Spacer(Modifier.height(20.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            ContactPart1(store)
-            Spacer(Modifier.height(32.dp))
-        }
-        Text(
-            text = translated("onboarding:contact.title"),
-            style = Tokens.title,
-            color = Tokens.text,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = translated("onboarding:contact.subtitle"),
-            style = Tokens.body,
-            color = Tokens.textSecondary,
-        )
-        Spacer(Modifier.height(32.dp))
-        ContactPart2(store)
-        Spacer(Modifier.height(24.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = translated("onboarding:contact.infoBox.title"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = translated("onboarding:contact.infoBox.body"),
-                style = Tokens.info,
-                color = Tokens.textSecondary,
-            )
-        }
-        Spacer(Modifier.height(20.dp))
     }
 }
