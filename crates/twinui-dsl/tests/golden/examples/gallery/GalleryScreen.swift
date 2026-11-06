@@ -1196,6 +1196,7 @@ struct GalleryScreen: View {
                                 .buttonStyle(.borderedProminent)
                         }
                             .frame(maxWidth: 340)
+                            .accessibilityIdentifier("gallery-modal")
                             .padding(16)
                     }
                 }
