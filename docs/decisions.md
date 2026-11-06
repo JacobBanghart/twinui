@@ -136,8 +136,6 @@ typechecked, never compiled (M2). The decisions above are built, except:
 - **D12 differs:** seven of nijii's centered buttons stay `Row(justify: center) { Text }` rather than
   a flattened leaf. `Text(align: center)` rounds differently, 1 px off, and pixel parity (D11c)
   outranked flatter code.
-- **M4:** the workaround stays, but nothing checks for the keyword when an app generates. Only
-  `scripts/swift-check-linux` would catch it.
 - **D13g, D13h:** `_zero` plurals and translated iOS permission prompts wait for keys in
   nijii-rust's catalog, read-only here (D13b). The app's name is in the catalog.
 - **L2, L3, C3, M6, M7:** later or not now, as decided.
