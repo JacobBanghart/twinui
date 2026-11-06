@@ -156,7 +156,7 @@ impl Column {
     pub const padding_end: Attribute = Attribute;
 }
 
-/// Children side by side, centered vertically; the first Text or TextField fills the space (SwiftUI `HStack`, Compose `Row`).
+/// Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 ///
 /// Attributes: `id`, `gap`, `align`, `justify`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Row;
@@ -223,6 +223,142 @@ impl Row {
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const min_width: Attribute = Attribute;
     /// Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. With `justify: center` it does unless it says `fill: false`.
+    ///
+    /// Takes true or false.
+    pub const fill: Attribute = Attribute;
+    /// Elevation in points.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const shadow: Attribute = Attribute;
+    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const radius: Attribute = Attribute;
+    /// A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const border: Attribute = Attribute;
+    /// Edge width in points. Default 1 where there's an edge; giving it gives one.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const border_width: Attribute = Attribute;
+    /// `dashed`: 6-point dashes, 6 apart.
+    ///
+    /// Takes solid | dashed.
+    pub const border_style: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+    /// Tapping calls it; it's read as one element, as a button.
+    ///
+    /// Takes an action.
+    pub const action: Attribute = Attribute;
+    /// What screen readers and UI tests read for the whole of it, instead of its children's words.
+    ///
+    /// Takes words or a String binding.
+    pub const label: Attribute = Attribute;
+    /// Dimmed to half while true, but still tappable.
+    ///
+    /// Takes a bool field or method.
+    pub const dimmed: Attribute = Attribute;
+    /// Tappable only while true; dimmed to half otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space inside, all round. Default 0; the `card` look's is 16.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding: Attribute = Attribute;
+    /// Space inside at the sides, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_x: Attribute = Attribute;
+    /// Space inside above and below, where it differs from `padding`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_y: Attribute = Attribute;
+    /// Space inside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_top: Attribute = Attribute;
+    /// Space inside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_bottom: Attribute = Attribute;
+    /// Space inside before the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_start: Attribute = Attribute;
+    /// Space inside after the content.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const padding_end: Attribute = Attribute;
+}
+
+/// Children layered on each other, each at its natural size (SwiftUI `ZStack`, Compose `Box`). Without children, a shape: a dot, a knob.
+///
+/// Attributes: `id`, `align`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+pub struct Box;
+
+impl Box {
+    /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
+    ///
+    /// Takes "literal", a String binding, or a Rust expression.
+    pub const id: Attribute = Attribute;
+    /// Where the children sit. Default center.
+    ///
+    /// Takes center | top_start | top_end | bottom_start | bottom_end.
+    pub const align: Attribute = Attribute;
+    /// Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed square, its content centered (a circle with `radius: round`).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const frame: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead.
     ///
     /// Takes true or false.
     pub const fill: Attribute = Attribute;
@@ -548,7 +684,7 @@ impl Scroll {
     pub const padding_end: Attribute = Attribute;
 }
 
-/// A rounded column on the theme's surface, edged unless it names its own fill; with `action:`, tappable and read as one element.
+/// `Column(look: card, …)`: a rounded column on the theme's surface, edged unless it names its own fill, filling across, flush, 16 inside. The `card` look goes on anything: `Row(look: card)`, `Text(look: card)`. `[look.card]` in theme.toml adds to it.
 ///
 /// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Card;

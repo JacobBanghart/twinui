@@ -41,6 +41,35 @@ stops when they differ: another version, or another checkout for a path dependen
 - Android no longer takes the wallpaper's colors when the theme sets colors;
   `[platform] dynamic_color = true` brings them back under the theme's roles.
 
+### The box model (one set of attributes on every element)
+
+An old name is an error that says what to write. In the order that's easiest:
+
+- `spacing:` is `gap:`, in views and in theme.toml's looks and defaults. A List's `header(spacing:)`
+  too.
+- `Stack` is `Box`, and `[defaults.Stack]` is `[defaults.Box]`.
+- A Card's `size:` is `frame:`, in looks too; `size:` stays on Icon, Image, Photo and Spacer.
+- `[defaults.Card]` is `[look.card]`. A Card is `Column(look: card)`, and the look goes on anything.
+- A Modal's `padding:` is `margin:` (`margin_x:` for the sides alone).
+- A component's parameter named like a shared attribute is an error: rename it (nijii's `label`
+  became `heading`, `fill` became `tone`). A use may then give the shared attribute itself, and it
+  goes on the component's root.
+- `rigid: true` goes, and on a Card it's `fill: false`. Nothing fills by being a container or the
+  first Text in a Row any more:
+  - A Text that took a row's free space says `fill: true`, as does a Column or a Row that took a
+    share of a Row. A TextField, Canvas, Progress, Toggle or Flow still takes the space; the second
+    TextField in a Row used to keep its natural width, and now says `fill: false`.
+  - A Column or Row in a Column says `fill: true` where its width shows: a background, a border, an
+    action, a test ID (its bounds), or `align: center`, which centers across its own width.
+  - Without any of those it hugs what's in it, and looks the same.
+
+Then flatten what the new attributes make unnecessary, as examples/nijii did: `Card { Row { … } }`
+is `Row(look: card, …) { … }`, `Card { Text(…) }` is `Text(…, look: card)`, and `Card { Spacer(size:
+0) }` a childless `Box`. A Spacer at the start or end of a container is its padding, one between
+siblings `gap:` if they're all alike and a `margin_*` on a neighbour if not (a Spacer sat between
+two gaps, so a margin counts them too). `background: clear, padding: 0, radius: 0` on a tap target
+is nothing to write: put `action:` on what it held.
+
 If the app's own Rust core uses UniFFI (nijii-core does), it must be on the same UniFFI minor
 version as twinui: one library, one set of bindings. `twinui doctor` fails on two.
 

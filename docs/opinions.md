@@ -6,10 +6,29 @@ it here first.
 
 - **One spelling per meaning.** On a Row, `align` is across the row and `justify` is along it.
   The old `align: center` on a Row is an error that names `justify: center`; it will not become a
-  no-op. (D5)
+  no-op. (D5) `Stack` is an error that names `Box`, `spacing` one that names `gap`, and a Card's
+  `size:` one that names `frame:` (`size:` is an Icon's, an Image's, a Photo's and a Spacer's).
+  (D9e, D9h)
 - **Code lives where the editor can see it.** A screen's components go in a real module
   (`mod components;`), not a loose file the macro reads; a loose `src/components.rs` is an error
   that names the line to add. (D6)
+- **One box model.** Every element has the same box, in one order from the outside in: margin,
+  size, shadow, the fill, border and clip on one `radius`, padding, content. There's no chained
+  `.padding()` and no ordering to get right: Compose and SwiftUI read their modifier chains in
+  opposite directions, so an order written in a view would mean something else on one of them.
+  Each emitter writes the box once, whatever the element. The platform's own Button and Toggle
+  take the size and margin parts, and asking one for a `background:` is an error: chrome on a
+  control is a tappable Text. (D9a, D9b)
+- **What fills says so.** Nothing fills because of where it sits: an element keeps its natural
+  size unless it says `fill: true`, which is the width of a Column and a share of a Row. What has
+  no size of its own takes the space it's given, and what's centered along its own width takes
+  the width it's centered in; `fill: false` turns either off. `fill: true` beside a fixed `width:`
+  and `fill:` on a Flow's child are errors, and the old `rigid` is an error that says all this.
+  (D9d)
+- **Shared names are reserved.** `margin`, `action`, `label` and the rest mean one thing on every
+  element, so a use of a component can set them on its root: `Detail(value: x, margin_top: md)`.
+  A component's parameter named like one is an error, not a meaning that depends on the
+  component. (D9c)
 - **Chrome is written once.** What repeats around content (a section card, a dialog) is a
   component that takes children, not a copy: its body says `children` where they go, and a
   parameter written alone is a named slot. A use means what it shows, so children given to a
@@ -23,7 +42,7 @@ it here first.
   color, or says to add one, so re-theming an app is editing theme.toml, not its views. Looks and
   defaults, which live in theme.toml, may name the palette. (D11g)
 - **Say nothing, get the app's theme, not the platform's.** What a view leaves out comes from
-  the app's roles: a Card is `surface` edged in `border`, a Text is `text` (or the `on` role of
+  the app's roles: a Card (a Column in twinui's `card` look, D9f) is `surface` edged in `border`, a Text is `text` (or the `on` role of
   the fill it sits on), a Text with no style is `body`. The roles also become Material's color
   scheme and iOS's tint, so native controls wear the app's colors. A Card that names its own
   fill has no edge unless it names one. The wallpaper's colors (Material You) stay out once a

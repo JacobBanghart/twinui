@@ -18,6 +18,14 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   takes `on_enter`/`on_exit` (top of the navigation stack), `on_start`/`on_stop` (showing),
   `on_resume`/`on_pause` (interactive), `every_second` and `on_back`, with one meaning on both
   platforms (C1; docs/reference/elements.md, "The view's arguments"). 5be5b76
+- **The box model (D9, D12, M5):** one set of attributes on every element, in one order; each old
+  name is an error that says what to write, and docs/upgrading.md walks through it.
+  - `spacing:` is `gap:`; `Stack` is `Box`; a Card's `size:` is `frame:` (`size:` stays on Icon,
+    Image, Photo and Spacer); a Modal's `padding:` is `margin:`; `[defaults.Card]` is `[look.card]`.
+  - Fill is explicit (D9d): `rigid` is gone, and containers and a Row's first Text no longer fill
+    by themselves. `fill: true` says so; a Card's look does, and `fill: false` turns that off. What
+    has no size of its own (TextField, Canvas, Progress, Toggle, Flow) takes the space anyway.
+  - A component's parameter named like a shared attribute is an error (D9c).
 - **Row:** `align` is across the row and `justify` along it; `Row(align: center)` is an error
   that names `justify: center` (D5). 2879e91
 - **Reserved names:** a screen method named `close`, `destroy`, `to_string` or `hash_code` is an
@@ -39,6 +47,14 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   twinui-photos), and `Native("Name", …)`: the app's own @Composable and SwiftUI View for what no
   element does, the one sanctioned exit from "the app holds only Rust" (C2). 72094d9, 6b1d422,
   924e6ce, 253c01e
+- **Shared attributes:** margin (`margin`, `_x`, `_y`, `_top`, `_bottom`, `_start`, `_end`), the same
+  for `padding`, `frame`, `width`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`,
+  `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `enabled` and `dimmed`, on
+  every element that has the part (docs/reference/elements.md lists each), and given at a
+  component's use they go on its root (D9c). A childless `Box` is a shape (D9e), the `card` look goes
+  on anything (D9f), and a slot may sit in a Row or a Flow.
+- **Numbers:** `gap`, `radius`, `lines`, `tracking`, `thickness`, `max_width` and every other number
+  take `if` and Rust expressions, as `padding` did.
 - **Attributes:** Card `enabled`, `size`, `border_style: dashed`, `progress`/`progress_color`;
   `Scroll(padding:, scrolled:)`; styled TextFields; Row `align: top`; `List(key:)` for row
   identity (opt-in, L1); and more, all in the generated reference
@@ -79,6 +95,11 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 
 ### Generated code
 
+- The shared attributes are one chain: `around` and `boxed` in kotlin.rs, `dress` in swift.rs. A
+  Card is a Column; `Card { Text }` flattened in an app's view is one node in the generated code.
+  SwiftUI clips to `radius:` as Compose does, and `.padding(0)` is gone.
+- iOS: an `action:` is a plain Button around the element (`.twinTappable`, a new runtime file), so
+  a press shows, as Android's ripple does (D9i). A List's `on_select:` row too.
 - Every screen's Compose and SwiftUI changed with the hooks, splitting, splices and expressions
   above: diff `crates/twinui-dsl/tests/golden/examples/` between the tags for each example app.
 - Compose stores refresh on the main thread (4ca4e17); test IDs show as resource-ids inside
@@ -106,6 +127,9 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 - `scripts/swift-check-linux` (parse all Swift, typecheck bindings and stores on Linux),
   `scripts/semver-check` (cargo-semver-checks on the runtime and capabilities),
   `scripts/release`, `scripts/nijii-flows`, `scripts/flow-emulator`, `scripts/emulator-memory`.
+- The attributes are one table, attributes.rs: each with what it takes, the elements that take
+  it and its words (M5). The checker reads an element's attributes from it, and the reference,
+  `twinui::view` (the editor's completion and hover) and tests/coverage.rs are made from it.
 - CI (.github/workflows/ci.yml): tests, goldens, the Linux Swift check and every example's
   Gradle build; the macOS job waits for the owner's Mac (M2).
 - docs: decisions.md, opinions.md, versioning.md, releasing.md, using-twinui.md, upgrading.md,
