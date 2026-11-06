@@ -34,6 +34,18 @@ pub struct Project {
     pub uniffi: Vec<String>,
 }
 
+/// Kotlin or Swift without its comments, so a comment naming a view doesn't declare it.
+fn code_of(source: &str) -> String {
+    let (mut code, mut rest) = (String::new(), source);
+    while let Some(at) = rest.find("//").into_iter().chain(rest.find("/*")).min() {
+        code.push_str(&rest[..at]);
+        let end = if rest[at..].starts_with("//") { "\n" } else { "*/" };
+        rest = rest[at..].find(end).map_or("", |to| &rest[at + to + end.len()..]);
+        code.push('\n');
+    }
+    code + rest
+}
+
 /// A package as cargo resolved it for the app.
 pub struct Resolved {
     pub name: String,
@@ -398,7 +410,7 @@ impl Project {
             crate::util::files(&root, &mut files).map_err(|e| format!("{}: {e}", root.display()))?;
         }
         for file in files {
-            sources.push_str(&std::fs::read_to_string(&file).unwrap_or_default());
+            sources.push_str(&code_of(&std::fs::read_to_string(&file).unwrap_or_default()));
         }
         let declared = |name: &str| {
             sources.match_indices(&format!("{declares} {name}")).any(|(at, m)| {
@@ -786,5 +798,15 @@ mod tests {
         assert_eq!(checkout_commit(Path::new("/home/u/src/twinui/crates/twinui-cli")), None);
         let dsl = resolved("twinui-dsl", "0.2.0", "git+https://github.com/o/twinui?tag=v0.2.0#0123abcd");
         assert_eq!(matching_cli(&dsl), "`cargo install --locked --git https://github.com/o/twinui --tag v0.2.0 twinui-cli`");
+    }
+}
+
+#[cfg(test)]
+mod code_of_tests {
+    #[test]
+    fn a_comment_declares_nothing() {
+        let code = super::code_of("// fun Old(\n/* fun Older(\n */ fun New(a: Int) {} // end\nfun Last(");
+        assert!(!code.contains("Old"), "{code}");
+        assert!(code.contains("fun New(a: Int)") && code.contains("fun Last("), "{code}");
     }
 }
