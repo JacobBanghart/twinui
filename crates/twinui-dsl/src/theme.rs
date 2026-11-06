@@ -136,7 +136,8 @@ impl Theme {
             value
                 .as_float()
                 .or_else(|| value.as_integer().map(|i| i as f64))
-                .ok_or_else(|| format!("{file}: [{section}] {key} is a number"))
+                .filter(|n| n.is_finite() && n.abs() <= 1_000_000.0)
+                .ok_or_else(|| format!("{file}: [{section}] {key} is a number, at most 1000000"))
         };
         // The palette first: the roles name it.
         let mut palette = BTreeMap::new();
@@ -222,8 +223,8 @@ impl Theme {
                         let tracking = t.get("tracking").map(|v| number("text", key, v)).transpose()?;
                         let font_padding = t.get("font_padding").and_then(|v| v.as_bool()).unwrap_or(false);
                         let max_scale = t.get("max_scale").map(|v| number("text", key, v)).transpose()?;
-                        if max_scale.is_some_and(|m| m < 1.0) {
-                            return Err(format!("{file}: text.{key}.max_scale is 1 or more (1: never scaled)"));
+                        if max_scale.is_some_and(|m| m <= 1.0) {
+                            return Err(format!("{file}: text.{key}.max_scale is more than 1: a style caps how far text grows with the user's text size, and can't turn that off"));
                         }
                         if let Some(extra) = t.keys().find(|k| !["size", "line", "weight", "tracking", "font_padding", "max_scale"].contains(&k.as_str())) {
                             return Err(format!("{file}: text.{key}.{extra}: a text style is {{ size, line, weight, tracking, font_padding, max_scale }}"));
