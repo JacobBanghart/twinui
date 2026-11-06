@@ -1844,6 +1844,10 @@ private fun ColumnScope.GalleryPart6(store: GalleryStore) {
                     modifier = Modifier.testTag(tile.exprFormatGalleryTileIndex),
                 )
                 Text(
+                    text = tile.tGalleryRow,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
                     text = "Done?",
                     style = MaterialTheme.typography.bodyLarge,
                     color = (if (tile.done) Tokens.accent else (if (tile.exprTileScoreGt5) Tokens.muted else Tokens.accent)),

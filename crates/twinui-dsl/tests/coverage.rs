@@ -227,6 +227,7 @@ fn the_gallery_uses_looks_defaults_and_every_place_an_expression_goes() {
         ("`dimmed:`", kotlin.iter().any(|k| k.contains("alpha(if (store.expr"))),
         ("`if` in a for row", kotlin.iter().any(|k| row(k, "if ("))),
         ("Text in a for row", kotlin.iter().any(|k| row(k, "text = "))),
+        ("a t() of a row, in a for row", kotlin.iter().any(|k| k.contains("text = tile.tGalleryRow,"))),
         ("`id:` in a for row", kotlin.iter().any(|k| row(k, ".testTag("))),
         ("a String list's row record", kotlin.iter().any(|k| k.contains("text = word.value"))),
         ("`if` in a List row", lists.iter().any(|k| row(k, "if ("))),
