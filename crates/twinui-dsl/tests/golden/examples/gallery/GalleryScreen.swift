@@ -741,13 +741,13 @@ struct GalleryScreen: View {
                 ForEach(Array(store.words.enumerated()), id: \.offset) { index, word in
                     GalleryPanel3(
                         store: store,
-                        heading: word,
+                        heading: word.value,
                         symbol: "globe",
-                        tag: word,
+                        tag: word.value,
                         tap: { store.model.remove(index: UInt32(index)) },
                         open: word.exprIndexEq0,
                         content: {
-                            Text(word)
+                            Text(word.value)
                                 .accessibilityIdentifier(word.exprFormatGalleryPanelIndex)
                         }
                     )

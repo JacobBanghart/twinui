@@ -1021,14 +1021,14 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         store.words.forEachIndexed { index, word ->
             GalleryPanel3(
                 store = store,
-                heading = word,
+                heading = word.value,
                 symbol = Icons.Filled.Language,
-                tag = word,
+                tag = word.value,
                 tap = { store.model.remove(index.toUInt()) },
                 open = word.exprIndexEq0,
                 content = {
                     Text(
-                        text = word,
+                        text = word.value,
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.testTag(word.exprFormatGalleryPanelIndex),
                     )
