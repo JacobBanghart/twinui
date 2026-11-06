@@ -2,69 +2,38 @@
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
-use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Node, Overlay, Parent, Style};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Style};
 use crate::text::{Code, camel, local, num, pascal, reindent, row_locals, swift_str};
 
-thread_local! {
-    /// The screen's Modals are drawn over its root (an overlay), not where they sit in the layout.
-    static IN_OVERLAY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    /// While a screen's view is emitted: the pieces of it moved into views of their own.
-    static SPLIT: std::cell::RefCell<Option<Split>> = const { std::cell::RefCell::new(None) };
-}
-
-/// From this many lines of Swift, a piece of the view (an element, or an `if` branch) is a
-/// private View of its own instead of inline in the screen's body: the type checker works on
-/// smaller expressions, and with the @Observable store, a change re-renders only the views
-/// whose body read it. As Compose's (kotlin.rs).
-const SPLIT_LINES: usize = 40;
-
-thread_local! {
-    static SPLIT_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(SPLIT_LINES) };
-}
-
-/// For tests: split from `lines` lines instead (`usize::MAX`: never).
-#[doc(hidden)]
-pub fn split_at(lines: usize) {
-    SPLIT_AT.with(|c| c.set(lines));
-}
-
-struct Split {
-    screen: String,
-    /// In a component's View, whose parameters a piece would need passed: nothing moves out.
-    in_component: usize,
+/// A screen's view as it's written.
+struct Emitter<'a> {
+    lowered: &'a Lowered<'a>,
+    /// Whether this is the overlay: the screen's Modals are drawn over its root, not where they
+    /// sit in the layout.
+    in_overlay: bool,
     /// The locals of the rows around this point, outermost first, by name and type.
     rows: Vec<(String, String)>,
     /// The type of each list's items, by the list's field.
     items: Vec<(String, String)>,
-    views: Vec<String>,
-    /// The components with children written so far (see [`component`]).
-    components: Vec<Component>,
-}
-
-/// A component with children, written as a View of its own.
-#[derive(Clone)]
-struct Component {
-    /// Its place in [`Lowered::functions`].
-    function: usize,
-    name: String,
+    /// What's been moved into views of their own.
+    moved: Moved,
 }
 
 /// A use of a component with children: its View, written once per screen for each key and
 /// parent (`private struct ProfileSection<Content: View>: View`, the children a
 /// `@ViewBuilder` closure), and constructed where the use is.
-fn component(code: &mut Code, lowered: &Lowered, index: usize, args: &[Arg], children: &[Vec<Node>]) {
+fn component(e: &mut Emitter, code: &mut Code, index: usize, args: &[Arg], children: &[Vec<Node>]) {
+    let lowered = e.lowered;
     let function = &lowered.functions[index];
-    let existing = SPLIT.with(|s| s.borrow().as_ref().and_then(|s| s.components.iter().find(|c| c.function == index).cloned()));
-    let name = match existing {
-        Some(component) => component.name,
+    let name = match e.moved.function(index) {
+        Some(name) => name,
         None => {
-            let screen = SPLIT.with(|s| s.borrow().as_ref().map(|s| s.screen.clone())).unwrap_or_default();
-            let taken = |name: &str| SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.components.iter().any(|c| c.name == name)));
+            let screen = lowered.screen.name.to_string();
             let component = &function.component;
-            let name = lower::function_name(&screen, component, &taken);
+            let name = e.moved.name(&screen, component);
             // The body, inline throughout (a piece moved out would need the parameters).
             let mut body = code.nested();
-            in_component(|| styled(&mut body, lowered, &function.body));
+            element(e, &mut body, &function.body);
             let slots = &function.slots;
             // `content` is `Content`; `top` is `TopContent`.
             let generic = |slot: &str| if slot == "content" { "Content".to_string() } else { format!("{}Content", crate::text::pascal(slot)) };
@@ -105,12 +74,7 @@ fn component(code: &mut Code, lowered: &Lowered, index: usize, args: &[Arg], chi
                 v.line("");
                 v.block("var body: some View", "", |v| v.raw(&reindent(&body.finish(), code.depth(), 2)));
             });
-            SPLIT.with(|s| {
-                if let Some(s) = s.borrow_mut().as_mut() {
-                    s.views.push(v.finish());
-                    s.components.push(Component { function: index, name: name.clone() });
-                }
-            });
+            e.moved.add_function(index, name.clone(), v.finish());
             name
         }
     };
@@ -131,7 +95,7 @@ fn component(code: &mut Code, lowered: &Lowered, index: usize, args: &[Arg], chi
             code.line(format!("{arg}{}", if i + 1 < passed.len() || last > 0 { "," } else { "" }));
         }
         for (i, ((slot, _), children)) in function.slots.iter().zip(children).enumerate() {
-            code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| each(code, lowered, children));
+            code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| each(e, code, children));
         }
     });
     code.line(")");
@@ -146,66 +110,50 @@ fn state(name: &syn::Ident) -> String {
     }
 }
 
-/// Emits a component's body, where nothing moves out.
-fn in_component(body: impl FnOnce()) {
-    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_component += 1));
-    body();
-    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.in_component -= 1));
-}
-
 /// Emits the body of a row of the list `field` (`for`, a List row), with its item and index (`_`:
 /// none) in scope for the pieces in it.
-fn in_row(field: &syn::Ident, item: &str, index: &str, body: impl FnOnce()) {
-    let depth = SPLIT.with(|s| {
-        let mut s = s.borrow_mut();
-        let s = s.as_mut()?;
-        let depth = s.rows.len();
-        let ty = s.items.iter().find(|(list, _)| field == list).map(|(_, ty)| ty.clone()).expect("a row's list is a field of the state");
-        s.rows.push((item.to_string(), ty));
-        if index != "_" {
-            s.rows.push((index.to_string(), "Int".to_string()));
-        }
-        Some(depth)
-    });
-    body();
-    SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.rows.truncate(depth.unwrap_or_default())));
+fn in_row(e: &mut Emitter, field: &syn::Ident, item: &str, index: &str, body: impl FnOnce(&mut Emitter)) {
+    let depth = e.rows.len();
+    let ty = e.items.iter().find(|(list, _)| field == list).map(|(_, ty)| ty.clone()).expect("a row's list is a field of the state");
+    e.rows.push((item.to_string(), ty));
+    if index != "_" {
+        e.rows.push((index.to_string(), "Int".to_string()));
+    }
+    body(e);
+    e.rows.truncate(depth);
 }
 
-/// Emits a piece of view in place, or, if it's big (see [`SPLIT_LINES`]), as a private View of
-/// its own over the same store, passed the row locals it reads.
-fn piece(code: &mut Code, what: &str, emit: impl FnOnce(&mut Code)) {
-    if !SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.in_component == 0)) {
-        return emit(code);
+/// Emits a piece of view in place, or, if it's big (see [`lower::SPLIT_LINES`]), as a private
+/// View of its own over the same store, passed the row locals it reads.
+fn piece(e: &mut Emitter, code: &mut Code, movable: bool, what: &str, emit: impl FnOnce(&mut Emitter, &mut Code)) {
+    if !movable {
+        return emit(e, code);
     }
     let mut body = code.nested();
-    emit(&mut body);
-    if body.line_count() < SPLIT_AT.with(|c| c.get()) {
+    emit(e, &mut body);
+    if !e.lowered.splits(body.line_count()) {
         code.raw(&body.finish());
         return;
     }
-    let call = SPLIT.with(|s| {
-        let mut s = s.borrow_mut();
-        let s = s.as_mut().expect("splitting");
-        let name = format!("{}Part{}", s.screen, s.views.len() + 1);
-        let body = body.finish();
-        let locals = row_locals(&s.rows, &body);
-        let mut v = Code::default();
-        v.line(format!("/// {}Screen's {what}.", s.screen));
-        v.line(format!("private struct {name}: View {{"));
-        v.line(format!("    var store: {}Store", s.screen));
-        for (local, ty) in &locals {
-            v.line(format!("    var {local}: {ty}"));
-        }
-        v.line("");
-        v.line("    var body: some View {");
-        v.raw(&reindent(&body, code.depth(), 2));
-        v.line("    }");
-        v.line("}");
-        s.views.push(v.finish());
-        let args: String = locals.iter().map(|(local, _)| format!(", {local}: {local}")).collect();
-        format!("{name}(store: store{args})")
-    });
-    code.line(call);
+    let screen = e.lowered.screen.name.to_string();
+    let name = e.moved.part(&screen);
+    let body = body.finish();
+    let locals = row_locals(&e.rows, &body);
+    let mut v = Code::default();
+    v.line(format!("/// {screen}Screen's {what}."));
+    v.line(format!("private struct {name}: View {{"));
+    v.line(format!("    var store: {screen}Store"));
+    for (local, ty) in &locals {
+        v.line(format!("    var {local}: {ty}"));
+    }
+    v.line("");
+    v.line("    var body: some View {");
+    v.raw(&reindent(&body, code.depth(), 2));
+    v.line("    }");
+    v.line("}");
+    e.moved.sources.push(v.finish());
+    let args: String = locals.iter().map(|(local, _)| format!(", {local}: {local}")).collect();
+    code.line(format!("{name}(store: store{args})"));
 }
 
 pub fn emit(screen: &Screen) -> String {
@@ -221,6 +169,7 @@ pub fn print(lowered: &Lowered) -> String {
     let observer = pascal(&format!("{name}Observer"));
     let canvas = pascal(&format!("{name}Canvas"));
     let store = format!("{name}Store");
+    let mut emitter = Emitter { lowered, in_overlay: false, rows: vec![], items: vec![], moved: Moved::default() };
     let mut code = Code::default();
     code.line(format!("// Generated by twinui-gen from the `screen!` for {name}. Do not edit."));
     code.line("");
@@ -346,18 +295,17 @@ pub fn print(lowered: &Lowered) -> String {
         code.line(format!("var store: {store} = .shared"));
         code.line("");
         code.block("var body: some View", "", |code| {
-            let items = screen.fields.iter().filter_map(|field| Some((field.name.to_string(), item_type(field.ty, screen)?))).collect();
-            SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), in_component: 0, rows: vec![], items, views: vec![], components: vec![] }));
-            // The root in place (a piece of it may not be); a big modal in the overlay is a view of its own.
-            styled(code, lowered, &lowered.root);
+            emitter.items = screen.fields.iter().filter_map(|field| Some((field.name.to_string(), item_type(field.ty, screen)?))).collect();
+            // A big modal in the overlay is a view of its own.
+            element(&mut emitter, code, &lowered.root);
             // Modals over the whole screen, as Compose's Dialog window (in place they'd sit in
             // the layout, sharing its height).
             if !lowered.overlay.is_empty() {
                 code.indent(|code| {
                     code.block(".overlay", "", |code| {
-                        IN_OVERLAY.with(|c| c.set(true));
-                        overlay(code, lowered, &lowered.overlay);
-                        IN_OVERLAY.with(|c| c.set(false));
+                        emitter.in_overlay = true;
+                        overlay(&mut emitter, code, &lowered.overlay);
+                        emitter.in_overlay = false;
                     });
                 });
             }
@@ -382,7 +330,7 @@ pub fn print(lowered: &Lowered) -> String {
             }
         });
     });
-    for view in SPLIT.with(|s| s.borrow_mut().take()).map(|s| s.views).unwrap_or_default() {
+    for view in emitter.moved.sources {
         code.line("");
         code.raw(&view);
     }
@@ -390,17 +338,17 @@ pub fn print(lowered: &Lowered) -> String {
 }
 
 /// A screen's overlay, as [`lower`] has it.
-fn overlay(code: &mut Code, lowered: &Lowered, places: &[Overlay]) {
+fn overlay(e: &mut Emitter, code: &mut Code, places: &[Overlay]) {
     for place in places {
         match place {
-            Overlay::Drawn(node) => element(code, lowered, node),
-            Overlay::Shown { shown, inner } => code.block(format!("if {}", state(shown)), "", |code| overlay(code, lowered, inner)),
+            Overlay::Drawn(node) => element(e, code, node),
+            Overlay::Shown { shown, inner } => code.block(format!("if {}", state(shown)), "", |code| overlay(e, code, inner)),
             Overlay::If { test: t, then, otherwise } => {
                 code.line(format!("if {} {{", test(t)));
-                code.indent(|code| overlay(code, lowered, then));
+                code.indent(|code| overlay(e, code, then));
                 if !otherwise.is_empty() {
                     code.line("} else {");
-                    code.indent(|code| overlay(code, lowered, otherwise));
+                    code.indent(|code| overlay(e, code, otherwise));
                 }
                 code.line("}");
             }
@@ -721,25 +669,25 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
     });
 }
 
-fn each(code: &mut Code, lowered: &Lowered, nodes: &[Node]) {
-    nodes.iter().for_each(|node| element(code, lowered, node));
+fn each(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
+    nodes.iter().for_each(|node| element(e, code, node));
 }
 
-fn element(code: &mut Code, lowered: &Lowered, node: &Node) {
-    piece(code, &node.what, |code| styled(code, lowered, node));
+fn element(e: &mut Emitter, code: &mut Code, node: &Node) {
+    piece(e, code, node.movable, &node.what, |e, code| styled(e, code, node));
 }
 
-fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
+fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
     let (parent, style) = (node.parent, &node.style);
     match &node.kind {
         // A Modal-rooted component is drawn in the screen's overlay, as a Modal is.
-        Kind::Use { modal: true, .. } if !IN_OVERLAY.with(|c| c.get()) => {}
-        Kind::Use { function, args, slots, .. } => component(code, lowered, *function, args, slots),
+        Kind::Use { modal: true, .. } if !e.in_overlay => {}
+        Kind::Use { function, args, slots, .. } => component(e, code, *function, args, slots),
         Kind::Slot(slot) => code.line(slot),
         Kind::If { test: t, then, otherwise } => {
             // Each branch is a piece: a big one is a view of its own.
-            let branch = |code: &mut Code, branch: &Branch| {
-                code.indent(|code| piece(code, &branch.what, |code| each(code, lowered, &branch.nodes)));
+            let mut branch = |code: &mut Code, branch: &Branch| {
+                code.indent(|code| piece(e, code, branch.movable, &branch.what, |e, code| each(e, code, &branch.nodes)));
             };
             code.line(format!("if {} {{", test(t)));
             branch(code, then);
@@ -753,13 +701,13 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
             // Long-press and drag a row; each row's elements stack in a column of their own.
             let moved = format!("store.model.{}(from: UInt32(from), to: UInt32(to))", camel(&reorder.to_string()));
             code.lambda(format!("TwinReorderable(items: store.{}, onMove: {{ from, to in {moved} }}) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| in_row(field, item, index, || each(code, lowered, children)));
+                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| in_row(e, field, item, index, |e| each(e, code, children)));
             });
             dress(code, style, Frame::default());
         }
         Kind::For { field, item, index, reorder: None, children } => {
             code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                in_row(field, item, index, || each(code, lowered, children));
+                in_row(e, field, item, index, |e| each(e, code, children));
             });
             dress(code, style, Frame::default());
         }
@@ -783,7 +731,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
         Kind::Column { gap, center, children } => {
             let across = if *center { ".center" } else { ".leading" };
             code.block(format!("VStack(alignment: {across}, spacing: {})", number(gap)), "", |code| {
-                each(code, lowered, children);
+                each(e, code, children);
             });
             let fixed = fixed_at(style, ".topLeading");
             if parent == Parent::Root {
@@ -795,12 +743,12 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
         Kind::Row { gap, center, top, children, .. } => {
             let alignment = if *top { "alignment: .top, " } else { "" };
             code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| {
-                each(code, lowered, children);
+                each(e, code, children);
             });
             dress(code, style, Frame { fill: fills(node, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), ..Frame::default() });
         }
         // In the layout, nothing: the screen draws it in its overlay.
-        Kind::Modal { .. } if !IN_OVERLAY.with(|c| c.get()) => {}
+        Kind::Modal { .. } if !e.in_overlay => {}
         Kind::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children } => {
             // Over the screen, dimmed, as RN's transparent Modal.
             let shown = state(shown);
@@ -812,11 +760,11 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                 code.block("ZStack", "", |code| {
                     code.line(format!("{dim}.ignoresSafeArea().onTapGesture {{ {dismiss} }}"));
                     // A Modal in it isn't drawn in it: [`overlay`] puts it beside this one.
-                    IN_OVERLAY.with(|c| c.set(false));
+                    e.in_overlay = false;
                     code.block("VStack(spacing: 0)", "", |code| {
-                        each(code, lowered, children);
+                        each(e, code, children);
                     });
-                    IN_OVERLAY.with(|c| c.set(true));
+                    e.in_overlay = true;
                     code.indent(|code| {
                         if let Some(width) = max_width {
                             code.line(format!(".frame(maxWidth: {})", number(width)));
@@ -842,7 +790,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
         }
         Kind::Flow { gap, children } => {
             code.block(format!("TwinFlow(spacing: {})", number(gap)), "", |code| {
-                each(code, lowered, children);
+                each(e, code, children);
             });
             dress(code, style, Frame::default());
         }
@@ -855,7 +803,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                 BoxAlign::BottomEnd => ".bottomTrailing",
             };
             code.block(format!("ZStack(alignment: {align})"), "", |code| {
-                each(code, lowered, children);
+                each(e, code, children);
             });
             dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), ..Frame::default() });
         }
@@ -1001,7 +949,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
             let across = if *center { "center" } else { "leading" };
             code.block("ScrollView", "", |code| {
                 code.block(format!("VStack(alignment: .{across}, spacing: {})", number(gap)), "", |code| {
-                    each(code, lowered, children);
+                    each(e, code, children);
                 });
                 code.indent(|code| {
                     padding(code, &style.padding);
@@ -1028,7 +976,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                 if !header.is_empty() {
                     // The header is the list's first row, so it scrolls with the others.
                     code.block(format!("VStack(alignment: .leading, spacing: {})", number(header_gap)), "", |code| {
-                        each(code, lowered, header);
+                        each(e, code, header);
                     });
                     code.indent(|code| {
                         code.line(".listRowSeparator(.hidden)");
@@ -1039,7 +987,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                 let id = key.as_ref().map_or("offset".to_string(), |key| format!("element.{}", camel(&key.to_string())));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
                     code.block(format!("HStack(spacing: {})", number(&lower::ROW_GAP)), "", |code| {
-                        in_row(field, item, index, || each(code, lowered, children));
+                        in_row(e, field, item, index, |e| each(e, code, children));
                     });
                     code.indent(|code| {
                         insets(code, number(&lower::ROW_PADDING), number(&lower::ROW_PADDING));
