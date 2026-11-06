@@ -24,8 +24,20 @@ it here first.
   size unless it says `fill: true`, which is the width of a Column and a share of a Row. What has
   no size of its own takes the space it's given, and what's centered along its own width takes
   the width it's centered in; `fill: false` turns either off. `fill: true` beside a fixed `width:`
-  and `fill:` on a Flow's child are errors, and the old `rigid` is an error that says all this.
-  (D9d)
+  and `fill:` on a Flow's child are errors, in an `if` or a `for` in the Flow too, whether the view
+  says it or a look or default does; twinui's own `card` look is the one exception, since asking
+  for a Card doesn't say `fill:`. The old `rigid` is an error that says all this. (D9d)
+- **An attribute means the same on both platforms, or it's an error.** What one platform would
+  drop or do differently doesn't compile: `color:`, `placeholder_color:` and `padding:` on the
+  platform's own TextField; `enabled:` without an `action:`, or around something that takes taps of
+  its own, which iOS would stop and Android not; a Native's argument it can't pass. (`id:` on a
+  `for` goes on each row, on both.)
+- **A literal Android would throw on is an error.** A negative `margin:`, `padding:` or size,
+  `lines:` under 1, `opacity:` past 1, a number past 1,000,000, a Scroll in a Scroll or a List. A
+  number Rust computes can't be checked here, so the generated Compose keeps it in range. A Modal
+  is a window of its own, so a Scroll or List in one starts again.
+- **A Modal is over the screen.** It obeys the `if`s around it on both platforms, and it isn't in
+  a `for` or a List row: that's an error, since iOS's overlay has no row. (D9j)
 - **Shared names are reserved.** `margin`, `action`, `label` and the rest mean one thing on every
   element, so a use of a component can set them on its root: `Detail(value: x, margin_top: md)`.
   A component's parameter named like one is an error, not a meaning that depends on the
@@ -49,14 +61,15 @@ it here first.
   fill has no edge unless it names one. The wallpaper's colors (Material You) stay out once a
   theme sets colors, unless it opts in with `[platform] dynamic_color = true`. (D11b, D11d–f)
 - **Text follows the user's text size**, on both platforms; a style may cap it (`max_scale`),
-  for display text that has to fit, never turn it off. (D11a, D11i)
+  for display text that has to fit, never turn it off: `max_scale` is more than 1. (D11a, D11i)
 - **The app holds only Rust, unless it opts in.** `Native("Name", …)` is the one sanctioned exit:
   the app writes that piece once per platform in its own `android/` and `ios/`, and its state
   stays in Rust. A screen says so where it's used, nothing else adds Kotlin or Swift to an app, and
   a Native that's missing on a platform is an error. (C2)
 - **A view holds one expression.** Any single Rust expression goes in a view, compiled into a
   hidden method so rustc checks it; a closure, block or statement is an error that says to move it
-  into a `fn`, `t()` arguments included. (D10a)
+  into a `fn`, `t()` arguments included, and inside a macro's arguments too (a `matches!` guard, a
+  `vec!`'s length). (D10a)
 - **A panic is a crash, with its line.** A view expression that panics logs the screen, the
   expression and its view line, then the app crashes, in debug and release alike; no fallback
   value hides it. (D10b)
@@ -66,7 +79,16 @@ it here first.
 - **Looks live in the theme.** Per-element defaults and named looks come from theme.toml, and a
   view may leave them out. With several looks, later ones win, and an attribute written on the
   element beats every look. (D3, D4)
-- **Action names can't clash with the generated code.** `close`, `destroy`, `to_string` and
-  `hash_code` are errors, because UniFFI's Kotlin and Swift objects already use them.
+- **Names can't clash with the generated code.** What the view exports is compared as UniFFI
+  writes it, so `item_1` beside `item1` is an error. `close`, `destroy`, `to_string`, `hash_code`,
+  `notify`, `notify_all`, `wait`, `get_class` and `finalize` belong to UniFFI's objects and the
+  JVM's; `new`, `observe`, `update`, `with_state` and `shared` to the model; `model` and `pending`
+  to its stores. A field, method or theme token that's a Kotlin or Swift keyword is an error too,
+  when the view uses it; a raw identifier is its plain name (`r#type` is `type`). A row's item and
+  index are written around what's taken (`for store in stores` is `store_`), and `__twinui_` names
+  are twinui's own.
+- **A component's parameter is replaced wherever it's read,** or it's an error: after `..`, in a
+  format string's capture, in a call. An argument an expression can't read (a `t()`, an action),
+  and a parameter left out where nothing can go instead, say so.
 - **A type name is exported once.** Two crates exporting the same type name is an error,
   because iOS compiles every crate's bindings into one module.

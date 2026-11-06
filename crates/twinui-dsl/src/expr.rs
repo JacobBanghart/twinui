@@ -297,6 +297,16 @@ impl<'a> Visit<'a> for NotOne {
 
     // format!(…), vec![…; n], matches!(x, p if guard): what a macro holds, piece by piece.
     fn visit_macro(&mut self, mac: &'a syn::Macro) {
+        // Whole first: a closure's own commas aren't the macro's.
+        if let Ok(args) = mac.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated) {
+            for arg in &args {
+                match named_argument(arg) {
+                    Some((_, value)) => self.visit_expr(&value.clone()),
+                    None => self.visit_expr(&arg.clone()),
+                }
+            }
+            return;
+        }
         for piece in pieces(mac.tokens.clone()) {
             self.piece(piece);
         }

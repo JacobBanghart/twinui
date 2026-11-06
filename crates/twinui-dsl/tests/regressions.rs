@@ -286,6 +286,7 @@ fn a_block_in_a_macro_is_a_block() {
         ("a guard's block", quote! { struct S { count: i32 } view { if matches!(count, n if { let y = n; y > 0 }) { Text("x") } } }),
         ("a guard's closure", quote! { struct S { count: i32 } view { if matches!(count, n if (|| n > 0)()) { Text("x") } } }),
         ("a vec's length", quote! { struct S { count: i32 } view { Text(vec![count; { let a = 1; a }].len()) } }),
+        ("a closure with two parameters", quote! { struct S { count: i32 } view { Text(vec![|a: i32, b: i32| a + b].len()) } }),
     ] {
         let message = errors(tokens);
         assert!(message.contains("can't go in a view expression"), "{name}: {message}");
@@ -687,4 +688,13 @@ fn max_scale_caps_text_and_cant_turn_scaling_off() {
     let dir = crate_with_theme("max-scale", "[text]\nfixed = { size = 12, max_scale = 1 }\n");
     let message = twinui_dsl::theme::Theme::load(&dir).err().expect("an error");
     assert!(message.contains("max_scale is more than 1"), "{message}");
+}
+
+#[test]
+fn a_raw_identifier_goes_everywhere_a_name_does() {
+    let kotlin = kotlin(quote! {
+        struct S { r#type: String }
+        view { Column { if r#type == "a" { Text("x") } Text(r#type.to_uppercase()) Button("y", action: set(r#type, "b")) } }
+    });
+    assert!(kotlin.contains("store.typeIsA") && kotlin.contains("store.model.setTypeToB()"), "{kotlin}");
 }
