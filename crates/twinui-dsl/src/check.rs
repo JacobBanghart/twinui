@@ -490,7 +490,8 @@ pub enum Element {
     Progress { value: Ident, color: Option<Color>, track: Option<Color> },
     /// Children in rows that wrap (chips), each at its natural size.
     Flow { gap: Num, children: Vec<Element> },
-    Text { source: TextSource, style: TextStyle, options: TextOptions },
+    /// `color`: its own, or what it gets where it sits (the checker's content color).
+    Text { source: TextSource, style: TextStyle, color: Option<Color>, options: TextOptions },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method, a row item's bool
     /// field, a comparison or a Rust expression.
     If { test: Test, then: Vec<Element>, otherwise: Vec<Element> },
@@ -695,8 +696,6 @@ pub struct Asset {
 
 #[derive(Clone, Default)]
 pub struct TextOptions {
-    /// A color from theme.toml.
-    pub color: Option<Color>,
     pub weight: Option<Chosen<Weight>>,
     pub upper: bool,
     /// At most this many lines, ending in an ellipsis.
@@ -2991,7 +2990,7 @@ impl<'a> Checker<'a> {
                 let italic = a.flag("italic");
                 let strike = a.flag("strike");
                 self.no_children(node);
-                Element::Text { source, style: text_style, options: TextOptions { color, weight, upper, lines, tracking, center, italic, strike } }
+                Element::Text { source, style: text_style, color, options: TextOptions { weight, upper, lines, tracking, center, italic, strike } }
             }
             "TextField" => {
                 let field = match args.positional(self, "the String field it edits") {
