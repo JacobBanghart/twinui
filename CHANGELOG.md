@@ -16,7 +16,7 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 
 - **Translations:** `t("ns:key")` in a view and `t!` in Rust are errors in a crate with no `[i18n]`
   in twinui.toml, which used to compile and show the key. Add `[i18n]` and a catalog (D13);
-  `set_translator` no longer stands in for one.
+  `set_translator` no longer stands in for one. 323d578
 - **Lifecycle hooks:** `view(on_appear:)` is gone, an error that names its replacement. A view
   takes `on_enter`/`on_exit` (top of the navigation stack), `on_start`/`on_stop` (showing),
   `on_resume`/`on_pause` (interactive), `every_second` and `on_back`, with one meaning on both
@@ -52,7 +52,7 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 - **iOS:** two crates exporting one type name is a `twinui generate ios` error (iOS compiles
   every crate's bindings into one module). 01f4936
 - **`with_foreign` methods:** one named with a Swift keyword (`open`) is a `twinui generate` error
-  on both platforms (M4): UniFFI's C header can't hold it, and only Xcode used to say so.
+  on both platforms (M4): UniFFI's C header can't hold it, and only Xcode used to say so. e320950
 - **twinui-links:** the platform trait's `open` is `open_url`, and it gains `compose_text`
   (texts to several people): a test fake of `LinksPlatform` changes. 30db9f1, 4be2b8e
 - **twinui-notifications:** `request_permission` takes a callback with the answer, and
@@ -164,7 +164,7 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   list's update costs its change, not its length (docs/spikes/lists.md). 1725111, 8913ee0
 - **Big views are split** into composables and Views of their own (over 40 lines, a list's rows
   too: a row's piece takes the row's item and index), under the JVM's method-size and ART's compile
-  limits (C4). 1f0d852
+  limits (C4). 1f0d852, 3428c5a
 
 ### Generated code
 
@@ -239,7 +239,7 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 - `scripts/editor-check`, the `editor` stage of scripts/verify and CI (D2): starts the toolchain's
   rust-analyzer on the gallery and holds its hover, go to definition and completion inside
   `view { }` to scripts/editor-probes.json, with a deadline, so a change in rust-analyzer or in
-  `rust::view_refs` fails the build instead of quietly costing the editor.
+  `rust::view_refs` fails the build instead of quietly costing the editor. 766ab4f
 - The attributes are one table, attributes.rs: each with what it takes, the elements that take
   it and its words (M5). The checker reads an element's attributes from it, and the reference,
   `twinui::view` (the editor's completion and hover) and tests/coverage.rs are made from it.
