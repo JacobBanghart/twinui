@@ -2,7 +2,7 @@
 //! checker says what was written; kotlin.rs and swift.rs print what's here, so they can't come
 //! to different answers.
 
-use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, FieldLook, Modifiers, NativeArg, Num, PLATFORM_ACCENT, ParamKind, Screen, Shape, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
+use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, ParamKind, Screen, Shape, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
 use crate::text::comment;
 use syn::Ident;
 
@@ -61,6 +61,15 @@ pub fn spacer_fill(parent: Parent) -> Fill {
     }
 }
 
+/// Between a List's rows' children.
+pub const ROW_GAP: f64 = 8.0;
+/// Above and below a List's rows.
+pub const ROW_PADDING: f64 = 4.0;
+/// Between a List's header and its first row.
+pub const HEADER_BELOW: f64 = 8.0;
+/// The corners of a `shape: rounded` picture.
+pub const ROUNDED: f64 = 12.0;
+
 /// Which way a rule or a fixed gap runs through what it sits in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Axis {
@@ -99,11 +108,86 @@ pub struct Node {
     pub parent: Parent,
     /// What it takes of the space `parent` gives it.
     pub fill: Fill,
-    pub style: Modifiers,
+    pub style: Style,
     /// What it's called if it's moved into a function of its own: the first test ID in it, to
     /// find it by.
     pub what: String,
     pub kind: Kind,
+}
+
+/// The box model (decision D9a), as [`Modifiers`] with `fill` gone into [`Node::fill`] and the
+/// border into [`Style::edge`], so an emitter can't read them as written.
+#[derive(Clone, Default)]
+pub struct Style {
+    pub id: Option<TextSource>,
+    pub margin: Edges,
+    pub frame: Option<Num>,
+    pub width: Option<Num>,
+    pub height: Option<Num>,
+    pub min_width: Option<Num>,
+    pub min_height: Option<Num>,
+    pub shadow: Option<Num>,
+    pub radius: Option<Num>,
+    pub background: Option<Color>,
+    pub progress: Option<(Ident, Color)>,
+    pub edge: Option<Edge>,
+    pub enabled: Option<Ident>,
+    pub dimmed: Option<Ident>,
+    pub opacity: Option<Num>,
+    pub action: Option<ActionRef>,
+    pub label: Option<TextSource>,
+    pub padding: Edges,
+}
+
+impl Style {
+    /// Every field by name, so a new one doesn't compile until it's here.
+    fn of(modifiers: &Modifiers) -> Style {
+        let Modifiers { id, margin, fill: _, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = modifiers.clone();
+        let edge = border.and_then(|color| Edge::drawn(color, border_width, dashed));
+        Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, padding }
+    }
+
+    /// The same without its padding: what goes around a scroll's content, or into a field's.
+    pub fn without_padding(&self) -> Style {
+        Style { padding: Edges::default(), ..self.clone() }
+    }
+}
+
+/// A border that's drawn.
+#[derive(Clone)]
+pub struct Edge {
+    pub color: Color,
+    pub width: Num,
+    /// In 6-point dashes, 6 apart.
+    pub dashed: bool,
+}
+
+impl Edge {
+    /// An edge is a point wide unless it says; a solid one of no width isn't there.
+    fn drawn(color: Color, width: Option<Num>, dashed: bool) -> Option<Edge> {
+        let width = width.unwrap_or(Chosen::Fixed(1.0));
+        (dashed || width.fixed().is_none_or(|w| *w > 0.0)).then_some(Edge { color, width, dashed })
+    }
+}
+
+/// A TextField drawn the app's way (its box is its [`Style`]).
+#[derive(Clone)]
+pub struct FieldLook {
+    pub style: Option<String>,
+    pub color: Option<Color>,
+    pub placeholder_color: Option<Color>,
+    pub capitalize: Option<String>,
+    pub keyboard: Option<String>,
+    pub on_change: Option<ActionRef>,
+    /// A text area that grows, rather than one line.
+    pub multiline: bool,
+}
+
+impl FieldLook {
+    fn of(look: &crate::check::FieldLook) -> FieldLook {
+        let crate::check::FieldLook { style, color, placeholder_color, capitalize, keyboard, on_change, lines } = look.clone();
+        FieldLook { style, color, placeholder_color, capitalize, keyboard, on_change, multiline: lines.fixed().is_none_or(|n| *n > 1.0) }
+    }
 }
 
 /// One branch of an `if`, which is a piece as an element is.
@@ -293,7 +377,7 @@ impl Lowering {
     fn node(&mut self, element: &Element, parent: Parent) -> Node {
         let what = landmark(std::slice::from_ref(element));
         // What's written on it is its box, whatever's inside.
-        let (style, inner) = match element {
+        let (modifiers, inner) = match element {
             Element::Styled { style, inner } => ((**style).clone(), &**inner),
             other => (Modifiers::default(), other),
         };
@@ -304,10 +388,10 @@ impl Lowering {
         let fill = match inner {
             Element::Scroll { .. } | Element::List { .. } => scroll_fill(parent),
             Element::Spacer => spacer_fill(parent),
-            _ => fill(parent, &style),
+            _ => fill(parent, &modifiers),
         };
         let kind = self.kind(inner, parent);
-        Node { parent, fill, style, what, kind }
+        Node { parent, fill, style: Style::of(&modifiers), what, kind }
     }
 
     fn kind(&mut self, element: &Element, parent: Parent) -> Kind {
@@ -344,7 +428,7 @@ impl Lowering {
                 Kind::For { field: field.clone(), item: crate::text::local(item), index: index.as_ref().map_or("_".to_string(), crate::text::local), reorder: reorder.clone(), children: self.nodes(children, inside) }
             }
             Element::Icon { symbol, bound, size, color, label } => Kind::Icon { symbol: symbol.clone(), bound: bound.clone(), size: size.clone(), color: color.clone(), label: label.clone() },
-            Element::TextField { field, placeholder, on_submit, look } => Kind::TextField { field: field.clone(), placeholder: placeholder.clone(), on_submit: on_submit.clone(), look: look.clone() },
+            Element::TextField { field, placeholder, on_submit, look } => Kind::TextField { field: field.clone(), placeholder: placeholder.clone(), on_submit: on_submit.clone(), look: look.as_ref().map(FieldLook::of) },
             Element::Button { title, action, style, label } => Kind::Button { title: title.clone(), action: action.clone(), style: *style, label: label.clone() },
             Element::Toggle { title, field } => Kind::Toggle { title: title.clone(), field: field.clone() },
             Element::Scroll { gap, center, scrolled, children } => Kind::Scroll { gap: gap.clone(), center: *center, scrolled: scrolled.clone(), children: self.nodes(children, Parent::Column) },

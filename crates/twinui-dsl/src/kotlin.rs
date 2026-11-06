@@ -1,8 +1,8 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
-use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Node, Parent};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Node, Parent, Style};
 use crate::text::{Code, camel, kotlin_str, local, num, pascal, reindent, row_locals};
 
 /// Where the generated Kotlin lives and what it links to.
@@ -721,7 +721,7 @@ fn padding(edges: &Edges) -> String {
 /// outermost, so outside in): margin, size, test ID, opacity, shadow, clip, background, border,
 /// and the tap, which takes the whole box. The ID is inside the margin, so a test's bounds are the
 /// box's. The one place the shared attributes turn into Compose (decision D9a).
-fn around(style: &Modifiers) -> String {
+fn around(style: &Style) -> String {
     let mut out = padding(&style.margin);
     let shape = style.radius.as_ref().map(|radius| format!("RoundedCornerShape({})", dp(radius)));
     if let Some(frame) = &style.frame {
@@ -766,13 +766,12 @@ fn around(style: &Modifiers) -> String {
     if let Some((progress, color)) = &style.progress {
         out.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.sweep({}.toFloat(), {}))", state(progress), paint(color)));
     }
-    if let Some(border) = &style.border {
-        let width = style.border_width.as_ref().cloned().unwrap_or(Chosen::Fixed(1.0));
-        let edge = shape.clone().unwrap_or("androidx.compose.ui.graphics.RectangleShape".into());
-        if style.dashed {
-            out.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.dashedBorder({}, {}, {edge}))", dp(&width), paint(border)));
-        } else if width.fixed().is_none_or(|w| *w > 0.0) {
-            out.push_str(&format!(".border({}, {}, {edge})", dp(&width), paint(border)));
+    if let Some(edge) = &style.edge {
+        let shape = shape.clone().unwrap_or("androidx.compose.ui.graphics.RectangleShape".into());
+        if edge.dashed {
+            out.push_str(&format!(".then(dev.twinui.runtime.TwinDraw.dashedBorder({}, {}, {shape}))", dp(&edge.width), paint(&edge.color)));
+        } else {
+            out.push_str(&format!(".border({}, {}, {shape})", dp(&edge.width), paint(&edge.color)));
         }
     }
     match (&style.action, &style.label) {
@@ -792,13 +791,13 @@ fn around(style: &Modifiers) -> String {
 }
 
 /// The whole box model: [`around`] and the padding.
-fn boxed(style: &Modifiers) -> String {
+fn boxed(style: &Style) -> String {
     format!("{}{}", around(style), padding(&style.padding))
 }
 
 /// [`boxed`] for a leaf with a size of its own (an Icon, a picture) or of no fixed size (Text):
 /// in a fixed box it's centered, or at the start of a fixed width or height.
-fn leaf(style: &Modifiers) -> String {
+fn leaf(style: &Style) -> String {
     let wrap = match (&style.frame, &style.width, &style.height) {
         (Some(_), _, _) => ".wrapContentSize()",
         (None, None, None) => "",
@@ -1057,7 +1056,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
             let value = format!("store.{}", camel(&field.to_string()));
             let text_style = look.style.as_ref().map_or("LocalTextStyle.current".into(), |s| format!("Tokens.{}", camel(s)));
             let color = look.color.as_ref().map_or("MaterialTheme.colorScheme.onSurface".into(), paint);
-            let multiline = look.lines.fixed().is_none_or(|n| *n > 1.0);
+            let multiline = look.multiline;
             // Its padding is inside the decoration box: all of it takes a tap, and clips nothing.
             let modifier = format!("{}{}", base(node, ".fillMaxWidth()"), around(style));
             let mut keyboard = Vec::new();
@@ -1246,7 +1245,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                     code.block("item", "", |code| {
                         code.line("Column(");
                         code.indent(|code| {
-                            code.line("modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),");
+                            code.line(format!("modifier = Modifier.fillMaxWidth().padding(bottom = {}),", dp(&lower::HEADER_BELOW)));
                             code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(header_gap)));
                         });
                         code.block(")", "", |code| {
@@ -1258,8 +1257,8 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
                 code.lambda(format!("itemsIndexed(store.{}{key}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
                     code.line("Row(");
                     code.indent(|code| {
-                        code.line(format!("modifier = Modifier.fillMaxWidth(){}.padding(vertical = 4.dp),", select.clone().unwrap_or_default()));
-                        code.line("horizontalArrangement = Arrangement.spacedBy(8.dp),");
+                        code.line(format!("modifier = Modifier.fillMaxWidth(){}.padding(vertical = {}),", select.clone().unwrap_or_default(), dp(&lower::ROW_PADDING)));
+                        code.line(format!("horizontalArrangement = Arrangement.spacedBy({}),", dp(&lower::ROW_GAP)));
                         code.line("verticalAlignment = Alignment.CenterVertically,");
                     });
                     code.block(")", "", |code| {
@@ -1315,7 +1314,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
         Kind::Image { asset, label, size, shape } => {
             let clip = match shape {
                 crate::check::Shape::Square => String::new(),
-                crate::check::Shape::Rounded => ".clip(RoundedCornerShape(12.dp))".into(),
+                crate::check::Shape::Rounded => format!(".clip(RoundedCornerShape({}))", dp(&lower::ROUNDED)),
                 crate::check::Shape::Circle => ".clip(CircleShape)".into(),
             };
             code.line("Image(");
@@ -1331,7 +1330,7 @@ fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
         Kind::Photo { source, label, size, shape } => {
             let clip = match shape {
                 crate::check::Shape::Square => ".clipToBounds()".to_string(),
-                crate::check::Shape::Rounded => ".clip(RoundedCornerShape(12.dp))".into(),
+                crate::check::Shape::Rounded => format!(".clip(RoundedCornerShape({}))", dp(&lower::ROUNDED)),
                 crate::check::Shape::Circle => ".clip(CircleShape)".into(),
             };
             code.line("TwinPhoto(");
