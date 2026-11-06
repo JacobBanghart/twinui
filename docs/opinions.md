@@ -1,7 +1,8 @@
 # twinui's opinions
 
-Rules twinui enforces on purpose. Each one is a compile error rather than a warning or a silent
-fallback, because an app that builds should mean what it says. When an opinion changes, change
+Rules twinui enforces on purpose. Each one is an error, when the crate compiles or when the CLI
+generates the app, rather than a warning or a silent fallback, because an app that builds should
+mean what it says. When an opinion changes, change
 it here first.
 
 - **One spelling per meaning.** On a Row, `align` is across the row and `justify` is along it.

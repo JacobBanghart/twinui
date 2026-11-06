@@ -2182,7 +2182,7 @@ impl Native {
     pub const id: Attribute = Attribute;
 }
 
-/// A List's header: `header(spacing: …) { … }` before its row, scrolling with the rows, laid out as a column.
+/// A List's header: `header(gap: …) { … }` before its row, scrolling with the rows, laid out as a column.
 ///
 /// Attributes: `gap`.
 pub struct header;
