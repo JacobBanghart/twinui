@@ -72,8 +72,8 @@ pub fn emit(screen: &Screen) -> TokenStream {
             let site = site(name, "getter", getter);
             quote!(#getter: { #site #value },)
         }));
-    // What a change of language re-sends: every shown value but the lists, whose rows are data
-    // (a row expression is a getter, so it's in).
+    // What a change of language re-sends: every shown value, and each list whose rows it changed
+    // (a row expression's value is in its row, so the shadow finds it).
     let all_names: Vec<String> = snapshot_fields.clone().map(|(field, _)| field.to_string()).collect();
     // In the order they're declared, fields then getters, as the stores are told.
     let snapshot_diffs = screen
@@ -96,6 +96,15 @@ pub fn emit(screen: &Screen) -> TokenStream {
                 }
             }
         });
+    let list_refreshes = list_fields.iter().map(|f| {
+        let (field, label) = (&f.name, f.name.to_string());
+        let rows = rows_of(screen, field, &f.path);
+        quote! {
+            if lists.#field.sync(&#rows) {
+                names.push(::std::string::String::from(#label));
+            }
+        }
+    });
     let list_decls = list_fields.iter().map(|f| {
         let (field, ty) = (&f.name, list_item_type(f.ty, screen));
         quote!(#field: ::twinui::list::Shadow<#ty>,)
@@ -449,13 +458,19 @@ pub fn emit(screen: &Screen) -> TokenStream {
         }
 
         impl #private::Refresh for #model {
+            #[allow(unused_mut, unused_variables)]
             fn refresh(&self) {
                 // In one of its own actions (one that chose a language) this thread is changing
                 // the state: that action's own change tells the stores.
                 if #private::is_writing(self as *const Self as usize) {
                     return;
                 }
-                let names: ::std::vec::Vec<::std::string::String> = ::std::vec![#(::std::string::String::from(#all_names)),*];
+                let mut names: ::std::vec::Vec<::std::string::String> = ::std::vec![#(::std::string::String::from(#all_names)),*];
+                {
+                    let state = self.__twinui_lock();
+                    let mut lists = self.lists.lock().unwrap_or_else(#private::PoisonError::into_inner);
+                    #(#list_refreshes)*
+                }
                 let observers = self.observers.lock().unwrap_or_else(#private::PoisonError::into_inner).clone();
                 for observer in observers {
                     observer.changed(names.clone());
