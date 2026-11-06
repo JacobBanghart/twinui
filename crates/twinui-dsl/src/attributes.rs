@@ -104,7 +104,7 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("align", Keyword(&["top"]), &["Row"], "Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.)"),
     attr("align", Keyword(&["center", "top_start", "top_end", "bottom_start", "bottom_end"]), &["Box"], "Where the children sit. Default center."),
     attr("align", Keyword(&["start", "center"]), &["Text"], "`center`: centered across the available width (the text's own alignment)."),
-    attr("justify", Keyword(&["start", "center"]), &["Row"], "Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills)."),
+    attr("justify", Keyword(&["start", "center"]), &["Row"], "Along the row: `center`: the children centered in its width. Default start."),
     attr("scrolled", Own("a bool field"), &["Scroll"], "Set true while the content is scrolled past its top (by more than 10 points)."),
     attr("progress", Fraction, &["Column", "Card"], "That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content."),
     attr("progress_color", Color, &["Column", "Card"], "The `progress:` fill. Default the theme's `primary`."),
