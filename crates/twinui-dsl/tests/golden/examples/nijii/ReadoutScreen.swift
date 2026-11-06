@@ -304,7 +304,7 @@ struct ReadoutScreen: View {
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                    .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("readout-back")
                 HStack(spacing: 0) {
@@ -316,7 +316,7 @@ struct ReadoutScreen: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .center)
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
+                .padding(.trailing, 44)
                 .padding(12)
             ReadoutPart10(store: store)
         }
@@ -369,7 +369,7 @@ private struct ReadoutPart1: View {
                         .foregroundStyle(Tokens.warning)
                         .twinFont(Tokens.caption)
                         .accessibilityIdentifier("readout-script-missing")
-                        .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
+                        .padding(.top, 12)
                 }
             } else {
                 Text(translated("readout:sections.script.collapsed"))
@@ -523,23 +523,23 @@ private struct ReadoutPart4: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.paletteAmber500A82))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.paletteAmber500A25, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
+                        .padding(.top, 12)
                 }
                 ForEach(Array(store.marks.enumerated()), id: \.offset) { _, row in
                     VStack(alignment: .leading, spacing: 0) {
                         Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                            .padding(.bottom, 8)
                         Text(row.label)
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.infoLabel)
                             .textCase(.uppercase)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                            .padding(.bottom, 2)
                         Text(row.value)
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.modalText)
                             .lineLimit(4)
                     }
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                        .padding(.bottom, 8)
                 }
             }
         )
@@ -596,35 +596,35 @@ private struct ReadoutPart6: View {
                 ForEach(Array(store.devices.enumerated()), id: \.offset) { _, row in
                     VStack(alignment: .leading, spacing: 0) {
                         Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                            .padding(.bottom, 8)
                         Text(row.label)
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.infoLabel)
                             .textCase(.uppercase)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                            .padding(.bottom, 2)
                         Text(row.value)
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.modalText)
                             .lineLimit(4)
                     }
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                        .padding(.bottom, 8)
                 }
                 if store.hasHotline {
                     VStack(alignment: .leading, spacing: 0) {
                         VStack(alignment: .leading, spacing: 0) {
                             Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                                .padding(.bottom, 8)
                             Text(translated("readout:sections.devices.medicAlertHotline"))
                                 .foregroundStyle(Tokens.textSecondary)
                                 .twinFont(Tokens.infoLabel)
                                 .textCase(.uppercase)
-                                .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                                .padding(.bottom, 2)
                             Text(store.hotline)
                                 .foregroundStyle(Tokens.text)
                                 .twinFont(Tokens.modalText)
                                 .lineLimit(4)
                         }
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                            .padding(.bottom, 8)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .twinTappable(in: Rectangle()) { store.model.callHotline() }
@@ -685,7 +685,7 @@ private struct ReadoutPart8: View {
                 content: {
                     ForEach(Array(store.contacts.enumerated()), id: \.offset) { index, contact in
                         Rectangle().fill(Tokens.border).frame(height: 1)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                            .padding(.bottom, 12)
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(contact.name)
@@ -809,18 +809,18 @@ private struct ReadoutPart10: View {
                         content: {
                             VStack(alignment: .leading, spacing: 0) {
                                 Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                                    .padding(.bottom, 8)
                                 Text(translated("readout:sections.location.time"))
                                     .foregroundStyle(Tokens.textSecondary)
                                     .twinFont(Tokens.infoLabel)
                                     .textCase(.uppercase)
-                                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                                    .padding(.bottom, 2)
                                 Text(store.lastSeen ?? "")
                                     .foregroundStyle(Tokens.text)
                                     .twinFont(Tokens.modalText)
                                     .lineLimit(4)
                             }
-                                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                                .padding(.bottom, 8)
                         }
                     )
                 }
@@ -850,18 +850,18 @@ private struct ReadoutPart10: View {
                             ForEach(Array(store.medical.enumerated()), id: \.offset) { _, row in
                                 VStack(alignment: .leading, spacing: 0) {
                                     Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                                        .padding(.bottom, 8)
                                     Text(row.label)
                                         .foregroundStyle(Tokens.textSecondary)
                                         .twinFont(Tokens.infoLabel)
                                         .textCase(.uppercase)
-                                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                                        .padding(.bottom, 2)
                                     Text(row.value)
                                         .foregroundStyle(Tokens.text)
                                         .twinFont(Tokens.modalText)
                                         .lineLimit(4)
                                 }
-                                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                                    .padding(.bottom, 8)
                             }
                         }
                     )
@@ -875,18 +875,18 @@ private struct ReadoutPart10: View {
                             ForEach(Array(store.communication.enumerated()), id: \.offset) { _, row in
                                 VStack(alignment: .leading, spacing: 0) {
                                     Rectangle().fill(Tokens.paletteGrayA15).frame(height: 1)
-                                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                                        .padding(.bottom, 8)
                                     Text(row.label)
                                         .foregroundStyle(Tokens.textSecondary)
                                         .twinFont(Tokens.infoLabel)
                                         .textCase(.uppercase)
-                                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                                        .padding(.bottom, 2)
                                     Text(row.value)
                                         .foregroundStyle(Tokens.text)
                                         .twinFont(Tokens.modalText)
                                         .lineLimit(4)
                                 }
-                                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                                    .padding(.bottom, 8)
                             }
                         }
                     )

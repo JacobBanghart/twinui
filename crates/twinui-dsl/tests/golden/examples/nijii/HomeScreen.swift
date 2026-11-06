@@ -162,7 +162,7 @@ struct HomeScreen: View {
                     .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.openEmergency() }
                     .accessibilityLabel(store.exprFormatSelfButtonTitleSelf)
                     .accessibilityIdentifier("home-start-emergency")
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 HomePart2(store: store)
                 if store.hasProfile {
                     HomePart3(store: store)
@@ -252,7 +252,7 @@ private struct HomePart1: View {
             }
                 .accessibilityIdentifier("home-profile")
         }
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+            .padding(.bottom, 24)
     }
 }
 
@@ -269,11 +269,11 @@ private struct HomePart2: View {
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Text(translated("home:quickActions.contacts"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 Text(store.contactsSubtitle)
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
@@ -292,11 +292,11 @@ private struct HomePart2: View {
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Text(translated("home:quickActions.places"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 Text(translated("home:quickActions.placesSubtitle"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
@@ -309,7 +309,7 @@ private struct HomePart2: View {
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openPlaces() }
                 .accessibilityIdentifier("home-places")
         }
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+            .padding(.bottom, 16)
     }
 }
 
@@ -360,6 +360,6 @@ private struct HomePart3: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openReadout() }
             .accessibilityIdentifier("home-readout")
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+            .padding(.bottom, 16)
     }
 }

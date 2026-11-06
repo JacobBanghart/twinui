@@ -253,7 +253,7 @@ struct ProfileScreen: View {
                             .foregroundStyle(Tokens.tint)
                             .accessibilityLabel(translated("common:back"))
                     }
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                        .padding(.trailing, 22)
                         .twinTappable(in: Rectangle()) { store.model.back() }
                         .accessibilityIdentifier("profile-back")
                     Spacer()
@@ -336,7 +336,7 @@ private struct ProfileSection<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+            .padding(.bottom, 12)
     }
 }
 
@@ -350,7 +350,7 @@ private struct ProfilePart2: View {
                 Text(translated("profile:fields.height"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 TextField("", text: Binding(get: { store.formHeight }, set: { store.model.setFormHeight(value: $0) }), prompt: Text(translated("profile:fields.heightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.field)
@@ -364,13 +364,13 @@ private struct ProfilePart2: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("profile-field-height")
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                .padding(.bottom, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Text(translated("profile:fields.weight"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 TextField("", text: Binding(get: { store.formWeight }, set: { store.model.setFormWeight(value: $0) }), prompt: Text(translated("profile:fields.weightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.field)
@@ -384,7 +384,7 @@ private struct ProfilePart2: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("profile-field-weight")
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                .padding(.bottom, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -400,7 +400,7 @@ private struct ProfilePart3: View {
                 Text(translated("profile:fields.hairColor"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 TextField("", text: Binding(get: { store.formHairColor }, set: { store.model.setFormHairColor(value: $0) }), prompt: Text(translated("profile:fields.hairColorPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.field)
@@ -413,13 +413,13 @@ private struct ProfilePart3: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("profile-field-hairColor")
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                .padding(.bottom, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Text(translated("profile:fields.eyeColor"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .padding(.bottom, 4)
                 TextField("", text: Binding(get: { store.formEyeColor }, set: { store.model.setFormEyeColor(value: $0) }), prompt: Text(translated("profile:fields.eyeColorPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.field)
@@ -432,7 +432,7 @@ private struct ProfilePart3: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("profile-field-eyeColor")
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                .padding(.bottom, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -454,7 +454,7 @@ private struct ProfilePart4: View {
                     Text(translated("profile:fields.name"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formName }, set: { store.model.setFormName(value: $0) }), prompt: Text(translated("profile:fields.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -467,13 +467,13 @@ private struct ProfilePart4: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-name")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.nickname"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formNickname }, set: { store.model.setFormNickname(value: $0) }), prompt: Text(translated("profile:fields.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -486,13 +486,13 @@ private struct ProfilePart4: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-nickname")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.dateOfBirth"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     HStack(spacing: 0) {
                         TextField("", text: Binding(get: { store.formDateOfBirth }, set: { store.model.setFormDateOfBirth(value: $0) }), prompt: Text("MM/DD/YYYY").foregroundStyle(Tokens.inputPlaceholder))
                             .textFieldStyle(.plain)
@@ -522,18 +522,18 @@ private struct ProfilePart4: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 ProfilePart2(store: store)
                 ProfilePart3(store: store)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.identifyingMarks"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.identifyingMarksHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), prompt: Text(translated("profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -546,7 +546,7 @@ private struct ProfilePart4: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-identifyingMarks")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
             }
         )
     }
@@ -604,7 +604,7 @@ private struct ProfileSection2<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+            .padding(.bottom, 12)
     }
 }
 
@@ -617,11 +617,11 @@ private struct ProfilePart6: View {
             Text(translated("profile:fields.dominantHand"))
                 .foregroundStyle(Tokens.text)
                 .twinFont(Tokens.bodyBold)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                .padding(.bottom, 4)
             Text(translated("profile:fields.dominantHandHint"))
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.caption)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                .padding(.bottom, 4)
             HStack(spacing: 8) {
                 Text(translated("profile:fields.dominantHandLeft"))
                     .foregroundStyle((store.formDominantHandIsLeft ? Tokens.onPrimary : Tokens.text))
@@ -658,7 +658,7 @@ private struct ProfilePart6: View {
                     .accessibilityIdentifier("profile-hand-unknown")
             }
         }
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+            .padding(.bottom, 16)
     }
 }
 
@@ -678,7 +678,7 @@ private struct ProfilePart7: View {
                     Text(translated("profile:fields.medicalConditions"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), prompt: Text(translated("profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -691,13 +691,13 @@ private struct ProfilePart7: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-medicalConditions")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.medications"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), prompt: Text(translated("profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -710,13 +710,13 @@ private struct ProfilePart7: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-medications")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.allergies"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), prompt: Text(translated("profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -729,17 +729,17 @@ private struct ProfilePart7: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-allergies")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.cognitiveStatus"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.cognitiveStatusHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), prompt: Text(translated("profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -752,13 +752,13 @@ private struct ProfilePart7: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-cognitiveStatus")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 ProfilePart6(store: store)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.mobilityLevel"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TwinFlow(spacing: 8) {
                         ForEach(Array(store.mobilityOptions.enumerated()), id: \.offset) { index, option in
                             Text(option.words)
@@ -784,10 +784,10 @@ private struct ProfilePart7: View {
                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .accessibilityIdentifier("profile-mobility-other-text")
-                            .padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                            .padding(.top, 8)
                     }
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
             }
         )
     }
@@ -845,7 +845,7 @@ private struct ProfileSection3<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+            .padding(.bottom, 12)
     }
 }
 
@@ -865,7 +865,7 @@ private struct ProfilePart9: View {
                     Text(translated("profile:fields.communicationPreference"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), prompt: Text(translated("profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -878,17 +878,17 @@ private struct ProfilePart9: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-communicationPreference")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.escalationSigns"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.escalationSignsHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), prompt: Text(translated("profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -901,16 +901,16 @@ private struct ProfilePart9: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-escalationSigns")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.deescalationTechniques"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.deescalationTechniquesHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), prompt: Text(translated("profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -923,12 +923,12 @@ private struct ProfilePart9: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-deescalationTechniques")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.approachGuidance"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), prompt: Text(translated("profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -941,17 +941,17 @@ private struct ProfilePart9: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-approachGuidance")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.likes"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.likesHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), prompt: Text(translated("profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -964,16 +964,16 @@ private struct ProfilePart9: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-likes")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.dislikesTriggers"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.dislikesTriggersHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), prompt: Text(translated("profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -986,16 +986,16 @@ private struct ProfilePart9: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-dislikesTriggers")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.safeWord"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.safeWordHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formSafeWord }, set: { store.model.setFormSafeWord(value: $0) }), prompt: Text(translated("profile:fields.safeWordPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1008,7 +1008,7 @@ private struct ProfilePart9: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-safeWord")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
             }
         )
     }
@@ -1085,11 +1085,11 @@ private struct ProfilePart11: View {
                     Text(translated("profile:fields.locativeDeviceInfo"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.locativeDeviceInfoHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), prompt: Text(translated("profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1102,16 +1102,16 @@ private struct ProfilePart11: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-locativeDeviceInfo")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.idBracelets"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.idBraceletsHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), prompt: Text(translated("profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1124,12 +1124,12 @@ private struct ProfilePart11: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-idBracelets")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.medicAlertId"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formMedicAlertId }, set: { store.model.setFormMedicAlertId(value: $0) }), prompt: Text(translated("profile:fields.medicAlertIdPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1143,17 +1143,17 @@ private struct ProfilePart11: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-medicAlertId")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.medicAlertHotline"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     Text(translated("profile:fields.medicAlertHotlineHint"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.bottom, 4)
                     TextField("", text: Binding(get: { store.formMedicAlertHotline }, set: { store.model.setFormMedicAlertHotline(value: $0) }), prompt: Text(translated("profile:fields.medicAlertHotlinePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                         .textFieldStyle(.plain)
                         .twinFont(Tokens.field)
@@ -1167,7 +1167,7 @@ private struct ProfilePart11: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier("profile-field-medicAlertHotline")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                    .padding(.bottom, 16)
             }
         )
     }
@@ -1214,9 +1214,9 @@ private struct ProfilePart12: View {
                             .accessibilityIdentifier("profile-photo-library")
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
+                        .padding(.top, 12)
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+                    .padding(.bottom, 24)
                     .frame(maxWidth: .infinity, alignment: .center)
                 ProfilePart4(store: store)
                 ProfilePart7(store: store)

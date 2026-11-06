@@ -95,8 +95,8 @@ struct NameScreen: View {
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
+                    .padding(.trailing, 44)
+                    .padding(.bottom, 32)
             },
             footer: {
                 Text(translated("onboarding:name.continue"))
@@ -116,11 +116,11 @@ struct NameScreen: View {
                 Text(translated("onboarding:name.subtitle"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
+                    .padding(.bottom, 32)
                 Text(translated("onboarding:name.nameLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translated("onboarding:name.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.input)
@@ -132,11 +132,11 @@ struct NameScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-name-input")
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+                    .padding(.bottom, 24)
                 Text(translated("onboarding:name.nicknameLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 TextField("", text: Binding(get: { store.nickname }, set: { store.model.setNickname(value: $0) }), prompt: Text(translated("onboarding:name.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.input)
@@ -148,7 +148,7 @@ struct NameScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-name-nickname")
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .padding(.bottom, 8)
                 Text(translated("onboarding:name.nicknameHint"))
                     .foregroundStyle(Tokens.textDisabled)
                     .twinFont(Tokens.body)
@@ -181,7 +181,7 @@ private struct NameOnboardingStep<DotsContent: View, FooterContent: View, Conten
                     Text(heading)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.title)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                        .padding(.bottom, 8)
                     content
                 }
                     .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))

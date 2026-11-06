@@ -75,13 +75,13 @@ struct WelcomeScreen: View {
                             .frame(width: 180, height: 180)
                             .clipped()
                             .accessibilityHidden(true)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0))
+                            .padding(.bottom, 24)
                         Text(translated("onboarding:welcome.title"))
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.welcomeTitle)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
+                            .padding(.bottom, 16)
                         Text(translated("onboarding:welcome.description"))
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.bodyLarge)
@@ -89,13 +89,13 @@ struct WelcomeScreen: View {
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
+                        .padding(.bottom, 32)
                     WelcomePart1(store: store)
                     Text(translated("onboarding:welcome.themeLabel"))
                         .foregroundStyle(Tokens.textDisabled)
                         .twinFont(Tokens.caption, weight: .semibold, tracking: 1)
                         .textCase(.uppercase)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                        .padding(.bottom, 12)
                     WelcomePart2(store: store)
                 }
                     .padding(EdgeInsets(top: 48, leading: 24, bottom: 24, trailing: 24))
@@ -210,7 +210,7 @@ private struct WelcomePart1: View {
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.featureBg))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 32, trailing: 0))
+            .padding(.bottom, 32)
     }
 }
 

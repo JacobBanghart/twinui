@@ -84,7 +84,7 @@ struct ContactsScreen: View {
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel("Back")
                 }
-                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 22))
+                    .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("contacts-back")
                 HStack(spacing: 0) {
@@ -96,7 +96,7 @@ struct ContactsScreen: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .center)
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 44))
+                .padding(.trailing, 44)
                 .padding(12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -134,19 +134,19 @@ private struct ContactsPart1: View {
                 .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                 .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 9999))
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 0))
+                .padding(.bottom, 20)
             Text("No Emergency Contacts")
                 .foregroundStyle(Tokens.text)
                 .twinFont(Tokens.title)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                .padding(.bottom, 12)
             Text("Add people to call or text when they wander.")
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.body)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 0))
+                .padding(.bottom, 20)
             HStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Image(systemName: "plus")
@@ -210,7 +210,7 @@ private struct ContactsPart2: View {
                             .lineLimit(1)
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 12))
+                        .padding(.trailing, 12)
                     Image(systemName: "phone.fill")
                         .font(.system(size: 16))
                         .foregroundStyle(Tokens.onPrimary)
@@ -221,7 +221,7 @@ private struct ContactsPart2: View {
                         .clipShape(RoundedRectangle(cornerRadius: 9999))
                         .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.add() }
                         .accessibilityIdentifier(contact.callId)
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 8))
+                        .padding(.trailing, 8)
                     Image(systemName: "pencil")
                         .font(.system(size: 16))
                         .foregroundStyle(Tokens.onPrimary)
@@ -238,7 +238,7 @@ private struct ContactsPart2: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .padding(EdgeInsets(top: 10, leading: 0, bottom: 0, trailing: 0))
+                    .padding(.top, 10)
                 if contact.alert {
                     HStack(spacing: 0) {
                         HStack(spacing: 4) {
@@ -255,10 +255,10 @@ private struct ContactsPart2: View {
                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                     }
-                        .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 12))
+                        .padding(.trailing, 12)
                 }
             }
-                .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                .padding(.bottom, 2)
         }
     }
 }
@@ -271,11 +271,11 @@ private struct ContactsPart3: View {
         Text(store.count)
             .foregroundStyle(Tokens.textSecondary)
             .twinFont(Tokens.body)
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+            .padding(.bottom, 2)
         Text("Press and hold any contact card to reorder emergency priority.")
             .foregroundStyle(Tokens.textSecondary)
             .twinFont(Tokens.caption)
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+            .padding(.bottom, 2)
         ContactsPart2(store: store)
         HStack(spacing: 8) {
             HStack(spacing: 8) {
@@ -314,6 +314,6 @@ private struct ContactsPart3: View {
                 .accessibilityIdentifier("contacts-import")
         }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(EdgeInsets(top: 18, leading: 0, bottom: 0, trailing: 0))
+            .padding(.top, 18)
     }
 }
