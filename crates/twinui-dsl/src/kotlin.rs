@@ -50,6 +50,24 @@ struct Split {
     functions: Vec<String>,
     /// The components with children written so far (see [`component`]).
     components: Vec<Component>,
+    /// The names [`once`] has given.
+    locals: Vec<String>,
+}
+
+/// A local's name, once in a screen: two fields on one binding each have theirs.
+fn once(name: String) -> String {
+    SPLIT.with(|s| {
+        let mut s = s.borrow_mut();
+        let Some(s) = s.as_mut() else { return name.clone() };
+        let mut unique = name.clone();
+        let mut n = 1;
+        while s.locals.contains(&unique) {
+            n += 1;
+            unique = format!("{name}{n}");
+        }
+        s.locals.push(unique.clone());
+        unique
+    })
 }
 
 /// A component with children, written as a composable of its own.
@@ -560,7 +578,7 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
             code.line("@Suppress(\"NAME_SHADOWING\")");
             code.line("val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))");
         }
-        SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), scopes: vec![], in_row: 0, functions: vec![], components: vec![] }));
+        SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), scopes: vec![], in_row: 0, functions: vec![], components: vec![], locals: vec![] }));
         element(code, &screen.root, Parent::Root);
     });
     for function in SPLIT.with(|s| s.borrow_mut().take()).map(|s| s.functions).unwrap_or_default() {
@@ -703,9 +721,15 @@ fn float(n: &impl AsNum) -> String {
     chosen(&n.as_num(), &|n| format!("{}f", num(*n)), &|s| format!("{s}.toFloat()"))
 }
 
-/// A whole number (lines).
+/// A whole number (lines): Compose throws on less than one.
 fn whole(n: &Num) -> String {
-    chosen(n, &|n| num(n.trunc()), &|s| format!("{s}.toInt()"))
+    chosen(n, &|n| num(n.trunc()), &|s| format!("{s}.toInt().coerceAtLeast(1)"))
+}
+
+/// A padding's length: Compose throws on a negative one, which only Rust's numbers can be (the
+/// checker has seen the rest).
+fn side(length: &Num) -> String {
+    chosen(length, &|n| format!("{}.dp", num(*n)), &|s| format!("{s}.coerceAtLeast(0.0).dp"))
 }
 
 /// `.padding(…)` for `edges`, or nothing for none.
@@ -713,15 +737,15 @@ fn padding(edges: &Edges) -> String {
     let [top, bottom, start, end] = edges.sides();
     if top == bottom && start == end {
         return match (start, top) {
-            (Some(x), Some(y)) if x == y => format!(".padding({})", dp(x)),
-            (Some(x), Some(y)) => format!(".padding(horizontal = {}, vertical = {})", dp(x), dp(y)),
-            (Some(x), None) => format!(".padding(horizontal = {})", dp(x)),
-            (None, Some(y)) => format!(".padding(vertical = {})", dp(y)),
+            (Some(x), Some(y)) if x == y => format!(".padding({})", side(x)),
+            (Some(x), Some(y)) => format!(".padding(horizontal = {}, vertical = {})", side(x), side(y)),
+            (Some(x), None) => format!(".padding(horizontal = {})", side(x)),
+            (None, Some(y)) => format!(".padding(vertical = {})", side(y)),
             (None, None) => String::new(),
         };
     }
     let sides = [("start", start), ("top", top), ("end", end), ("bottom", bottom)];
-    let sides: Vec<String> = sides.iter().filter_map(|(name, side)| side.map(|side| format!("{name} = {}", dp(side)))).collect();
+    let sides: Vec<String> = sides.iter().filter_map(|(name, length)| length.map(|length| format!("{name} = {}", side(length)))).collect();
     format!(".padding({})", sides.join(", "))
 }
 
@@ -1106,7 +1130,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             // A field Rust reformats as it's typed: the text comes back different, and the cursor
             // must go to its end (or the next keystroke lands mid-number), so the field keeps its
             // own selection and follows Rust's text.
-            let tracked = format!("{}Field", camel(&field.to_string()));
+            let tracked = if look.on_change.is_some() { once(format!("{}Field", camel(&field.to_string()))) } else { String::new() };
             if look.on_change.is_some() {
                 code.line(format!("var {tracked} by remember {{ mutableStateOf(TextFieldValue({value}, TextRange({value}.length))) }}"));
                 code.line(format!("if ({tracked}.text != {value}) {tracked} = TextFieldValue({value}, TextRange({value}.length))"));
@@ -1224,7 +1248,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             match scrolled {
                 // The bool field follows the scroll: true past 10 px.
                 Some(field) => {
-                    let state = format!("{}Scroll", camel(&field.to_string()));
+                    let state = once(format!("{}Scroll", camel(&field.to_string())));
                     code.line(format!("val {state} = rememberScrollState()"));
                     code.line(format!(
                         "LaunchedEffect({state}) {{ androidx.compose.runtime.snapshotFlow {{ {state}.value > 10 }}.collect {{ store.model.{}(it) }} }}",

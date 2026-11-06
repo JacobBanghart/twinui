@@ -536,3 +536,155 @@ fn fill_beside_a_fixed_width_is_an_error_however_it_gets_there() {
     // A Card's own look fills; its width says otherwise, and that's what a Card with one means.
     screen(quote! { struct S { a: bool } view { Column { Card(width: 10) { Text("x") } Column(look: card, frame: 10) { Text("y") } } } });
 }
+
+#[test]
+fn enabled_is_about_its_own_action() {
+    let message = errors(quote! {
+        struct S { ok: bool }
+        view { Column(enabled: ok) { Text("x") } }
+    });
+    assert!(message.contains("`enabled:` says whether its own `action:`"), "{message}");
+    let message = errors(quote! {
+        struct S { ok: bool }
+        impl S { fn go(&mut self) {} }
+        view { Column(enabled: ok, action: go) { Button("x", action: go) } }
+    });
+    assert!(message.contains("only on iOS"), "{message}");
+    let message = errors(quote! {
+        struct S { ok: bool, a: String }
+        impl S { fn go(&mut self) {} }
+        view { Column(enabled: ok, action: go) { Row { TextField(a) } } }
+    });
+    assert!(message.contains("only on iOS"), "{message}");
+    screen(quote! {
+        struct S { ok: bool }
+        impl S { fn go(&mut self) {} }
+        view { Column(enabled: ok, action: go) { Text("x") } }
+    });
+}
+
+#[test]
+fn lengths_are_lengths() {
+    for (tokens, what) in [
+        (quote! { struct S { n: i32 } view { Text("x", margin: -4) } }, "`margin:` can't be negative"),
+        (quote! { struct S { n: i32 } view { Text("x", padding_top: -1.5) } }, "`padding_top:` can't be negative"),
+        (quote! { struct S { n: i32 } view { Text("x", width: -1) } }, "`width:` can't be negative"),
+        (quote! { struct S { n: i32 } view { Column(gap: 3000000000) { Text("x") } } }, "`gap: 3000000000` is too big"),
+        (quote! { struct S { n: i32 } view { Text("x", tracking: 1e400) } }, "`tracking:"),
+        (quote! { struct S { n: i32 } view { Text("x", opacity: 2) } }, "`opacity:` is 0 to 1"),
+        (quote! { struct S { n: i32 } view { Text("x", lines: 0) } }, "`lines:` is at least 1"),
+        (quote! { struct S { n: i32 } view { Native("F", a: 1e400) } }, "too big"),
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains(what), "{what}: {message}");
+    }
+    let kotlin = kotlin(quote! { struct S { n: i32 } view { Text("x", tracking: -0.5, margin: 0) } });
+    assert!(kotlin.contains("letterSpacing = -0.5.sp,"), "{kotlin}");
+}
+
+#[test]
+fn what_the_state_computes_stays_in_range_on_android() {
+    let kotlin = kotlin(quote! {
+        struct S { n: f64 }
+        view { Text("x", lines: n + 1.0, margin: n - 4.0) }
+    });
+    assert!(kotlin.contains("maxLines = store.exprNPlus1.toInt().coerceAtLeast(1),"), "{kotlin}");
+    assert!(kotlin.contains(".padding(store.exprNMinus4.coerceAtLeast(0.0).dp)"), "{kotlin}");
+}
+
+#[test]
+fn a_scroll_cant_be_in_a_scroll() {
+    for tokens in [
+        quote! { struct S { n: i32 } view { Scroll { Scroll { Text("x") } } } },
+        quote! { struct S { xs: Vec<String> } view { List(xs) |x| { Scroll { Text(x) } } } },
+        quote! { struct S { xs: Vec<String> } view { List(xs) |x| { header { Scroll { Text("y") } } Text(x) } } },
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains("a Scroll can't be inside a Scroll or a List"), "{message}");
+    }
+    // A Modal is a window of its own.
+    screen(quote! { struct S { b: bool, xs: Vec<String> } view { Scroll { Modal(shown: b) { Scroll { Text("x") } } Modal(shown: b) { List(xs) |x| { Text(x) } } } } });
+}
+
+#[test]
+fn a_spacer_shares_space_only_where_space_is_shared() {
+    let kotlin = kotlin(quote! {
+        struct S { n: i32 }
+        view { Column { Box { Spacer() } Flow { Spacer() } Row { Spacer() } Spacer() } }
+    });
+    assert_eq!(kotlin.matches("Spacer(Modifier.weight(1f))").count(), 2, "{kotlin}");
+    assert_eq!(kotlin.matches("Spacer(Modifier)").count(), 2, "{kotlin}");
+}
+
+#[test]
+fn literals_and_comments_hold_anything() {
+    let kotlin_text = kotlin(quote! { struct S { n: i32 } view { Text("a\rb\tc") } });
+    assert!(kotlin_text.contains(r#"text = "a\u000db\u0009c","#), "{kotlin_text}");
+    let swift_text = swift(quote! { struct S { n: i32 } view { Text("a\rb") } });
+    assert!(swift_text.contains(r#"Text("a\u{d}b")"#), "{swift_text}");
+    let texts = (0..50).map(|i| format!("t{i}"));
+    let big = quote! {
+        struct S { n: i32 }
+        view { Column { Column(id: "x/*y*/z") { #(Text(#texts))* } } }
+    };
+    let (kotlin, swift) = (kotlin(big.clone()), swift(big));
+    assert!(kotlin.contains("/** SScreen's piece with `x/ *y* /z`. */"), "{kotlin}");
+    assert!(swift.contains("/// SScreen's piece with `x/ *y* /z`."), "{swift}");
+}
+
+#[test]
+fn two_fields_on_one_binding_each_keep_their_cursor() {
+    let kotlin = kotlin(quote! {
+        struct S { a: String, top: bool }
+        impl S { fn go(&mut self) {} }
+        view { Column {
+            TextField(a, border_width: 1, on_change: go)
+            TextField(a, border_width: 1, on_change: go)
+        } }
+    });
+    assert!(kotlin.contains("var aField by") && kotlin.contains("var aField2 by"), "{kotlin}");
+}
+
+#[test]
+fn a_for_over_what_isnt_a_list_is_an_error() {
+    for tokens in [
+        quote! { struct S { form: F } struct F { a: String } component Rows(items) { Column { for x in items { Text(x) } } } view { Rows(items: form.a) } },
+        quote! { struct S { n: i32 } component Rows(items) { Column { for x in items { Text(x) } } } view { Rows(items: "x") } },
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains("`for` goes over"), "{message}");
+    }
+}
+
+#[test]
+fn twinuis_own_names_cant_be_written() {
+    for tokens in [
+        quote! { struct S { n: i32 } view { Column { __twinui_fill_a_b { Text("x") } } } },
+        quote! { struct S { n: i32 } view { Column { __twinui_slot_0 } } },
+        quote! { struct S { xs: Vec<String> } view { Column { for __twinui_x in xs { Text("x") } } } },
+        quote! { struct S { n: i32 } component __twinui_c() { Text("x") } view { Text("y") } },
+        quote! { struct S { n: i32 } component C(__twinui_param_p) { Text("x") } view { Text("y") } },
+        quote! { struct S { __twinui_param_x: String } view { Text(__twinui_param_x) } },
+        quote! { struct S { n: i32 } impl S { fn __twinui_param_x(&mut self) {} } view { Button("x", action: __twinui_param_x) } },
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains("`__twinui_` names are twinui's own"), "{message}");
+    }
+}
+
+#[test]
+fn an_attribute_given_twice_says_so() {
+    let dir = crate_with_theme("twice", "[colors]\na = \"#112233\"\nb = \"#112233\"\n");
+    let message = match twinui_dsl::parse_screen(quote! { struct S { n: i32 } view { Text("x", color: a, color: b) } }, Some(&dir)) {
+        Ok(_) => panic!("expected an error"),
+        Err(error) => error.to_string(),
+    };
+    assert!(message.contains("`color` is given twice") && !message.contains("did you mean"), "{message}");
+}
+
+#[test]
+fn max_scale_caps_text_and_cant_turn_scaling_off() {
+    let dir = crate_with_theme("max-scale", "[text]\nfixed = { size = 12, max_scale = 1 }\n");
+    let message = twinui_dsl::theme::Theme::load(&dir).err().expect("an error");
+    assert!(message.contains("max_scale is more than 1"), "{message}");
+}

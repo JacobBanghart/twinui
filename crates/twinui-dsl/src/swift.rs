@@ -608,12 +608,12 @@ fn half(n: &impl AsNum) -> String {
     }
 }
 
-/// A whole number (lines).
+/// A whole number (lines), at least one.
 fn whole(n: &Num) -> String {
     match n {
         Chosen::Fixed(n) => num(n.trunc()),
         Chosen::If(t, then, otherwise) => format!("({} ? {} : {})", test(t), whole(then), whole(otherwise)),
-        Chosen::Bound(getter) => format!("Int(store.{})", camel(&getter.to_string())),
+        Chosen::Bound(getter) => format!("max(Int(store.{}), 1)", camel(&getter.to_string())),
     }
 }
 
