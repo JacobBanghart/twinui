@@ -2032,7 +2032,7 @@ impl<'a> Checker<'a> {
         let base = format!("t_{}", snake_words(&key.value()));
         match self.expression_named(&expr, Want::Text, what, true, Some(base))? {
             (name, None) => Some(TextSource::Bound(Binding::Getter(name, ValueType::String))),
-            (name, Some(item)) => Some(TextSource::Bound(Binding::ItemField(item, name, ValueType::String))),
+            (item, Some(field)) => Some(TextSource::Bound(Binding::ItemField(item, field, ValueType::String))),
         }
     }
 
