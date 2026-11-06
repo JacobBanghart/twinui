@@ -4,6 +4,8 @@
 
 Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` role. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`, or several, `look: [tile, warning]`: attributes it gets unless it gives them, a later look's over an earlier's); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.
 
+Every element has one box, written the same on each: from the outside in, `margin*`, the size (`frame:`, `width:`, `height:`, `min_width:`, `fill:`), `shadow:`, then the `background:` and `border:` clipped to one `radius:`, then `padding*`, then the content. The order is the box model's, not the order written. What the platform draws itself (Button, Toggle) takes the size and margin parts, and a Spacer is only space; a Native view's attributes are its own, but for `id:`. Nothing fills unless it says `fill: true`: in a Column it's as wide as the column, in a Row it takes a share of what's free. What has no size of its own (TextField, Canvas, Progress, Toggle, Flow, Scroll, List, Divider) takes the space anyway, and so does what's centered along its own width (`Row(justify: center)`, `Text(align: center)`); `fill: false` says otherwise.
+
 ## The theme
 
 An app's theme.toml, next to its Cargo.toml: `[spacing]` and `[radius]` (lengths), `[palette]` (raw colors: `white = "#FFFFFF"`, `purple = { 700 = "#785AB0" }`), `[colors]` (roles: a palette name, one at an alpha, `"white@75%"`, or a hex; once or `{ light, dark }`; `on = "role"` names the color of content on it), `[text]` (`{ size, line, weight, tracking, font_padding, max_scale }`), `[defaults.Element]`, `[look.name]`, and `[platform] dynamic_color` (Android's wallpaper colors under the theme's; on only for a theme without colors).
@@ -65,7 +67,9 @@ Where an element takes words, `t("ns:key")` shows the message `key` of the catal
 
 A component takes children where its body says `children`: `component Section(heading) { Card { Text(heading) children } }`, used as `Section(heading: t("profile:medical")) { … }`. The children are the screen's: its fields, actions, expressions and the rows around the use. A parameter written alone as an element is a named slot, filled at the use by a block of that name among the children (`Dialog(…) { top { Icon(…) } Button(…) }`); `children?` or `top?` makes a slot optional. Children for a component without a slot, a slot left empty, an unknown slot or one given twice are errors.
 
-A use of a component with children is generated as a function of its own: a `@Composable` taking `content: @Composable ColumnScope.() -> Unit` (the slot's scope), and a SwiftUI View generic over `Content: View` with a `@ViewBuilder` init. Words, test IDs, actions, bools and icon names it's given are the function's parameters; other values (tokens, numbers, and a literal shown as Text, which SwiftUI reads as a localized key) are written into it, so uses that differ in those get a function each. A slot in a Row, a `for` or a List, a Modal below the component's root, or an `id:` on the use keeps the use written in place. A component that's a Modal is drawn where SwiftUI draws Modals, the screen's overlay.
+The shared attributes (the box model's, and `id`, `look`, `action`, `label`, `enabled`, `dimmed`, `opacity`, `gap`, `align`, `justify`) are reserved: a parameter can't be named like one, and one given at a use goes on the component's root, over what its body says, on each branch of an `if` at the root: `Detail(value: x, margin_top: md, action: open)`.
+
+A use of a component with children is generated as a function of its own: a `@Composable` taking `content: @Composable ColumnScope.() -> Unit` (the slot's scope), and a SwiftUI View generic over `Content: View` with a `@ViewBuilder` init. Words, test IDs, actions, bools and icon names it's given are the function's parameters; other values (tokens, numbers, and a literal shown as Text, which SwiftUI reads as a localized key) are written into it, so uses that differ in those get a function each. A slot in a `for` or a List, a Modal below the component's root, or a shared attribute at the use that reads a row keeps the use written in place. A component that's a Modal is drawn where SwiftUI draws Modals, the screen's overlay.
 
 ## The view's arguments
 
@@ -125,7 +129,7 @@ Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 
 ## Row
 
-Children side by side, centered vertically; the first Text or TextField fills the space (SwiftUI `HStack`, Compose `Row`).
+Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 
 | attribute | takes | |
 |---|---|---|
@@ -144,6 +148,44 @@ Children side by side, centered vertically; the first Text or TextField fills th
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. With `justify: center` it does unless it says `fill: false`. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0; the `card` look's is 16. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
+
+## Box
+
+Children layered on each other, each at its natural size (SwiftUI `ZStack`, Compose `Box`). Without children, a shape: a dot, a knob.
+
+| attribute | takes | |
+|---|---|---|
+| `align` | center \| top_start \| top_end \| bottom_start \| bottom_end | Where the children sit. Default center. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
 | `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
@@ -235,7 +277,7 @@ A vertically scrolling column.
 
 ## Card
 
-A rounded column on the theme's surface, edged unless it names its own fill; with `action:`, tappable and read as one element.
+`Column(look: card, …)`: a rounded column on the theme's surface, edged unless it names its own fill, filling across, flush, 16 inside. The `card` look goes on anything: `Row(look: card)`, `Text(look: card)`. `[look.card]` in theme.toml adds to it.
 
 | attribute | takes | |
 |---|---|---|

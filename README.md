@@ -92,7 +92,7 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 Every element, every attribute it takes, `if`, `for`, expressions and components are in
 [docs/reference/elements.md](docs/reference/elements.md). It's generated from the checker, so
 it's complete and current (the editor shows the same words when hovering a view). The
-elements: Column, Row, Stack, Flow, Scroll, Card, Modal, Text, TextField, Button, Toggle, List,
+elements: Column, Row, Box, Flow, Scroll, Card, Modal, Text, TextField, Button, Toggle, List,
 Canvas, Image, Photo, Icon, Progress, Spacer, Divider and Native.
 
 A screen can declare `component Name(param, …) { … }` pieces between its impl and its view, used
@@ -162,8 +162,22 @@ an iOS accessibilityIdentifier.
 A binding is a field, a `&self` method, a List item, or a field of a List item's record
 (`note.text`). Text shows String, `Option<String>` (None as nothing), i32 and f64. Records are
 structs declared in the `screen!` after the state struct; their fields are String,
-`Option<String>`, bool, i32 or f64. In a Row, the first Text or TextField fills the space. Actions are
-`fn(&mut self)` or `fn(&mut self, index: u32)`.
+`Option<String>`, bool, i32 or f64. Actions are `fn(&mut self)` or `fn(&mut self, index: u32)`.
+
+Every element has one box, in one order from the outside in, whatever order it's written in:
+margin, size, shadow, the fill and border on one `radius`, padding, content. A Card is a Column in
+the `card` look, which goes on anything, so a tappable pill is the Text, not a wrapper around it:
+
+```rust
+Text(place.risk, style: small, color: error, radius: radius_sm, background: risk_wash, padding_x: sm,
+     margin_bottom: xs, action: open(index), id: place.tag)
+Row(look: card, gap: sm, action: open_settings) {
+    Icon("gearshape", size: 18, decorative: true)
+    Text(t("home:settings"), fill: true)        // nothing fills unless it says
+    Icon("chevron.right", size: 16, decorative: true)
+}
+Box(frame: 8, radius: round, background: success)    // a dot
+```
 
 Canvas shaders get a prelude (`crates/twinui-dsl/src/prelude.wgsl`) with
 `twin.resolution`, `twin.time` and `twin.user` (the `uniforms` method's `[f32; 4]`, read every

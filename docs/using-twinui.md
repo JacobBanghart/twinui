@@ -154,7 +154,7 @@ lifecycle hooks (`view(on_enter: load, every_second: tick) { … }`) are in the 
 (rust-analyzer sees inside `view { }`) and list what's accepted.
 
 A `theme.toml` beside `twinui.toml` holds design tokens (`[spacing]`, `[radius]`, `[colors]` with
-`dark`, `[text]`), what elements get by default (`[defaults.Card]`) and named looks
+`dark`, `[text]`), what elements get by default (`[defaults.Text]`) and named looks (`[look.card]` is what every Card gets)
 (`[look.tile]`, used as `look: tile`). examples/nijii/theme.toml is a full one.
 
 What twinui doesn't have, you can write once per platform with `Native("Name", …)`: your own

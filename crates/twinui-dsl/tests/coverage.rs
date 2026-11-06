@@ -192,6 +192,10 @@ fn the_gallery_uses_looks_defaults_and_every_place_an_expression_goes() {
         ("a core role (`primary`: Material's color scheme, iOS's tint)", theme.contains("\nprimary =")),
         ("a core type role (`label`: Material's typography)", theme.contains("\nlabel =")),
         ("[platform] dynamic_color", theme.contains("\n[platform]")),
+        ("the `card` look on a Row", source.contains("Row(look: card")),
+        ("the `card` look on a leaf", source.contains("Text(\"A Text in it\", look: card")),
+        ("a childless Box", source.contains("Box(frame: 8")),
+        ("a shared attribute at a component's use", source.contains("Caption(words: \"Shared attributes at a component's use\", margin_top:")),
     ] {
         if !ok {
             missing.push(what.to_string());
@@ -228,6 +232,10 @@ fn the_gallery_uses_looks_defaults_and_every_place_an_expression_goes() {
         ("`if` in a List row", lists.iter().any(|k| row(k, "if ("))),
         ("Text in a List row", lists.iter().any(|k| row(k, "text = "))),
         ("`id:` in a List row", lists.iter().any(|k| row(k, ".testTag("))),
+        ("a gap chosen by the state", kotlin.iter().any(|k| k.contains("spacedBy((if ("))),
+        ("a gap from an expression", kotlin.iter().any(|k| k.contains("spacedBy(store.expr"))),
+        ("a radius chosen by the state", kotlin.iter().any(|k| k.contains("RoundedCornerShape((if ("))),
+        ("a radius from an expression", kotlin.iter().any(|k| k.contains("RoundedCornerShape(store.expr"))),
         ("a color chosen by the state", kotlin.iter().any(|k| k.contains(") Tokens.") && k.contains("(if (store."))),
         ("a color chosen in a row", kotlin.iter().any(|k| row(k, "(if ("))),
         ("a length chosen by the state", kotlin.iter().any(|k| k.contains(".dp else "))),
