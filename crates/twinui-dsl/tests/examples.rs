@@ -4,6 +4,8 @@
 //! read what changed in its generated code. `TWINUI_BLESS=1 cargo test -p twinui-dsl` rewrites
 //! them after an intended change; say why in the commit.
 
+mod common;
+
 use std::path::{Path, PathBuf};
 
 use syn::visit::Visit;
@@ -42,7 +44,7 @@ fn screens(app: &Path) -> Vec<twinui_dsl::Screen> {
         let mut finder = Finder::default();
         finder.visit_file(&syntax);
         for tokens in finder.0 {
-            screens.push(twinui_dsl::parse_screen(tokens, Some(app)).unwrap_or_else(|e| panic!("{}: {e}", file.display())));
+            screens.push(twinui_dsl::parse_screen(tokens, Some(&common::app_root(app))).unwrap_or_else(|e| panic!("{}: {e}", file.display())));
         }
     }
     screens

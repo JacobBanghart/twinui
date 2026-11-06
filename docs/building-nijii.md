@@ -48,6 +48,7 @@ it fail), and `scripts/swift-check-linux` leaves nijii out.
   differences and fails on UniFFI's, which nijii-core and twinui must share.
 - **Goldens:** nijii's generated Compose, SwiftUI and tokens are held by twinui's workspace tests
   (`crates/twinui-dsl/tests/examples.rs`, and `emit.rs`'s splitting test), which read only its
-  screens' source and theme.toml, so they run without nijii-rust.
+  screens' source and theme.toml, so they run without nijii-rust. Its catalog is checked when
+  nijii-rust is beside the checkout; without it, the tests read the screens without checking keys.
 - **SQLite:** examples/nijii/.cargo/config.toml trims SQLite the way nijii-core's own config does
   (cargo reads it from the directory the CLI runs cargo in: the app's).
