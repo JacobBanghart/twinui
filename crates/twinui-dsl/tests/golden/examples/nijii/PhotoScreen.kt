@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -182,7 +183,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
         },
         footer = {
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(horizontal = 0.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-skip").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.skip() }.padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -193,7 +194,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-continue").alpha(if (store.exprNotPhotoIsEmptyAndNotSaving) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(enabled = store.exprNotPhotoIsEmptyAndNotSaving, role = Role.Button) { store.model.keep() }.padding(horizontal = 0.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-continue").alpha(if (store.exprNotPhotoIsEmptyAndNotSaving) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(enabled = store.exprNotPhotoIsEmptyAndNotSaving, role = Role.Button) { store.model.keep() }.padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -220,12 +221,12 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                     TwinPhoto(
                         path = store.photo,
                         contentDescription = null,
-                        modifier = Modifier.size(200.dp).testTag("onboarding-photo-preview").clip(CircleShape),
+                        modifier = Modifier.testTag("onboarding-photo-preview").size(200.dp).clip(CircleShape),
                     )
                 }
                 if (store.exprPhotoIsEmpty) {
                     Column(
-                        modifier = Modifier.size(200.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.surfaceVariant).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))).padding(0.dp),
+                        modifier = Modifier.size(200.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.surfaceVariant).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -249,7 +250,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-take").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.take() }.padding(horizontal = 0.dp, vertical = 15.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-take").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.take() }.padding(vertical = 15.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -260,7 +261,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                     )
                 }
                 Column(
-                    modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-library").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.choose() }.padding(horizontal = 0.dp, vertical = 15.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("onboarding-photo-library").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.primary, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.choose() }.padding(vertical = 15.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -300,7 +301,7 @@ private fun PhotoOnboardingStep(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 0.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(20.dp))
@@ -332,7 +333,7 @@ private fun ColumnScope.PhotoPart2(store: PhotoStore) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -349,25 +350,25 @@ private fun ColumnScope.PhotoPart2(store: PhotoStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary).padding(0.dp),
+                modifier = Modifier.width(24.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.primary),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border).padding(0.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))
             }
             Column(
-                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border).padding(0.dp),
+                modifier = Modifier.width(8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.border),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Spacer(Modifier.height(0.dp))

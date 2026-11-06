@@ -169,6 +169,7 @@ struct HomeScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.openSettings() }
                     .accessibilityElement(children: .combine)
@@ -198,9 +199,9 @@ private struct HomePart1: View {
                     TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: nil)
                         .accessibilityIdentifier("home-photo")
                 }
-                    .padding(0)
                     .frame(width: 56, height: 56)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.clear))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
                     .contentShape(RoundedRectangle(cornerRadius: 9999))
                     .onTapGesture { store.model.openProfile() }
                     .accessibilityElement(children: .combine)
@@ -213,10 +214,10 @@ private struct HomePart1: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                 }
-                    .padding(0)
                     .frame(width: 56, height: 56)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
                     .contentShape(RoundedRectangle(cornerRadius: 9999))
                     .onTapGesture { store.model.openProfile() }
                     .accessibilityElement(children: .combine)
@@ -228,10 +229,10 @@ private struct HomePart1: View {
                     .foregroundStyle(Tokens.onPrimary)
                     .accessibilityHidden(true)
             }
-                .padding(0)
                 .frame(width: 20, height: 20)
                 .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.tint))
                 .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 9999))
         }
             .accessibilityIdentifier("home-profile")
     }
@@ -250,9 +251,9 @@ private struct HomePart2: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
                 }
-                    .padding(0)
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhiteA20))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.buttonTitle)
                         .foregroundStyle(Tokens.onPrimary)
@@ -277,6 +278,7 @@ private struct HomePart2: View {
                 }
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }
+            .clipShape(RoundedRectangle(cornerRadius: 16))
             .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
             .contentShape(RoundedRectangle(cornerRadius: 16))
             .onTapGesture { store.model.openEmergency() }
@@ -299,9 +301,9 @@ private struct HomePart3: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.emoji)
                 }
-                    .padding(0)
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
                 Color.clear.frame(height: 8)
                 Text(translated("home:quickActions.contacts"))
                     .foregroundStyle(Tokens.text)
@@ -315,6 +317,7 @@ private struct HomePart3: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.openContacts() }
                 .accessibilityElement(children: .combine)
@@ -326,9 +329,9 @@ private struct HomePart3: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.emoji)
                 }
-                    .padding(0)
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
                 Color.clear.frame(height: 8)
                 Text(translated("home:quickActions.places"))
                     .foregroundStyle(Tokens.text)
@@ -342,6 +345,7 @@ private struct HomePart3: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { store.model.openPlaces() }
                 .accessibilityElement(children: .combine)
@@ -375,6 +379,7 @@ private struct HomePart4: View {
                 }
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             if !store.exprInfoIsEmpty {
                 Rectangle().fill(Tokens.border).frame(height: 1)
@@ -397,6 +402,7 @@ private struct HomePart4: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
             .contentShape(RoundedRectangle(cornerRadius: 12))
             .onTapGesture { store.model.openReadout() }
             .accessibilityElement(children: .combine)

@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -214,7 +215,7 @@ private fun ColumnScope.SettingsPart1(store: SettingsStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                modifier = Modifier.testTag("settings-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() }.padding(0.dp),
+                modifier = Modifier.testTag("settings-back").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.back() },
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
@@ -261,7 +262,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
     ) {
         if (store.themeSystem) {
             Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                modifier = Modifier.weight(1f).testTag("settings-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -280,7 +281,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
             }
         } else {
             Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                modifier = Modifier.weight(1f).testTag("settings-theme-system").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -299,7 +300,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
         }
         if (store.themeLight) {
             Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                modifier = Modifier.weight(1f).testTag("settings-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -318,7 +319,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
             }
         } else {
             Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                modifier = Modifier.weight(1f).testTag("settings-theme-light").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -337,7 +338,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
         }
         if (store.themeDark) {
             Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                modifier = Modifier.weight(1f).testTag("settings-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).border(2.dp, Tokens.tint, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -356,7 +357,7 @@ private fun ColumnScope.SettingsPart2(store: SettingsStore) {
             }
         } else {
             Column(
-                modifier = Modifier.weight(1f).testTag("settings-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(horizontal = 0.dp, vertical = 16.dp),
+                modifier = Modifier.weight(1f).testTag("settings-theme-dark").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(2.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -524,7 +525,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("settings-version").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.versionTapped() }.padding(0.dp),
+            modifier = Modifier.fillMaxWidth().testTag("settings-version").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.versionTapped() },
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))
@@ -582,7 +583,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("settings-device-id").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.copyDeviceId() }.padding(0.dp),
+            modifier = Modifier.fillMaxWidth().testTag("settings-device-id").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)).clickable(role = Role.Button) { store.model.copyDeviceId() },
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))

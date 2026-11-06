@@ -86,9 +86,10 @@ struct AppearanceScreen: View {
                         .foregroundStyle(Tokens.textDisabled)
                         .twinFont(Tokens.body)
                 }
-                    .padding(.horizontal, 0).padding(.vertical, 8)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                    .clipShape(RoundedRectangle(cornerRadius: 0))
                     .contentShape(RoundedRectangle(cornerRadius: 0))
                     .onTapGesture { store.model.skip() }
                     .accessibilityElement(children: .combine)
@@ -99,9 +100,10 @@ struct AppearanceScreen: View {
                         .foregroundStyle(Tokens.onPrimary)
                         .twinFont(Tokens.button)
                 }
-                    .padding(.horizontal, 0).padding(.vertical, 12)
+                    .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                     .onTapGesture { store.model.save() }
                     .accessibilityElement(children: .combine)
@@ -148,7 +150,7 @@ private struct AppearanceOnboardingStep<DotsContent: View, FooterContent: View, 
                     Color.clear.frame(height: 8)
                     content
                 }
-                    .padding(.horizontal, 24).padding(.vertical, 0)
+                    .padding(.horizontal, 24)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
                 .background(Tokens.background)
@@ -175,9 +177,9 @@ private struct AppearancePart2: View {
                     .foregroundStyle(Tokens.tint)
                     .accessibilityLabel(translated("common:back"))
             }
-                .padding(0)
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                .clipShape(RoundedRectangle(cornerRadius: 0))
                 .contentShape(RoundedRectangle(cornerRadius: 0))
                 .onTapGesture { store.model.back() }
                 .accessibilityElement(children: .combine)
@@ -186,29 +188,29 @@ private struct AppearancePart2: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 8, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 8, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 24, height: 8)
+                    .frame(width: 24, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
                 }
-                    .padding(0)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 8, height: 8, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.border))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
             }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .center)
             Color.clear.frame(width: 44)
         }
     }
@@ -235,6 +237,7 @@ private struct AppearancePart3: View {
                         .frame(height: 48)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .accessibilityIdentifier("onboarding-appearance-height")
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -252,6 +255,7 @@ private struct AppearancePart3: View {
                         .frame(height: 48)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .accessibilityIdentifier("onboarding-appearance-weight")
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -269,6 +273,7 @@ private struct AppearancePart3: View {
                         .frame(height: 48)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .accessibilityIdentifier("onboarding-appearance-hair")
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -284,6 +289,7 @@ private struct AppearancePart3: View {
                         .frame(height: 48)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .accessibilityIdentifier("onboarding-appearance-eyes")
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -296,11 +302,11 @@ private struct AppearancePart3: View {
                     .textFieldStyle(.plain)
                     .twinFont(Tokens.inputSmall)
                     .foregroundStyle(Tokens.text)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
                     .frame(minHeight: 80, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-appearance-marks")
             }
                 .frame(maxWidth: .infinity, alignment: .leading)

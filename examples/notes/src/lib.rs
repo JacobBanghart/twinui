@@ -156,12 +156,12 @@ twinui::screen! {
         // One scrolling list: everything above the notes is its header, so nothing is cut
         // off in landscape.
         List(notes, padding: lg, on_select: open) |note, index| {
-            header(spacing: md) {
-                Row(spacing: 12) {
+            header(gap: md) {
+                Row(gap: 12) {
                     Image(asset: "icon.png", label: "Notes icon", size: 40, shape: rounded)
                     Text("Notes", style: title)
                 }
-                Row(spacing: 8) {
+                Row(gap: 8) {
                     TextField(draft, placeholder: "New note", on_submit: add, id: "notes-draft")
                     Button("Add", action: add, id: "notes-add")
                 }
@@ -170,19 +170,19 @@ twinui::screen! {
                 Toggle("Pause orbits", bind: paused)
                 Native("FocusSlider", minutes: bind(focus_minutes), longest: 30, label: "Focus length",
                        id: "notes-focus-length")
-                Row(spacing: 0) {
+                Row(gap: 0) {
                     Button("Remind in 10 s", action: remind, style: plain)
                     Button("Focus", action: focus, style: plain)
                     Button("Stop", action: stop_focus, style: plain)
                     Button("Call", action: call, style: plain)
                 }
-                Row(spacing: 8) {
+                Row(gap: 8) {
                     Text(status_line, style: caption, upper: true, id: "notes-status")
                     Button("Clear", action: clear, style: destructive, id: "notes-clear")
                 }
                 if has_notes {
-                    Card(action: open_latest, id: "notes-latest", radius: card, spacing: sm, shadow: 4) {
-                        Row(spacing: sm) {
+                    Card(action: open_latest, id: "notes-latest", radius: card, gap: sm, shadow: 4) {
+                        Row(gap: sm) {
                             Text("Newest note", style: overline, color: primary, upper: true)
                             Icon("chevron.right", size: 16, color: primary, decorative: true)
                         }
@@ -230,7 +230,7 @@ twinui::screen! {
     }
 
     view {
-        Column(spacing: 16, padding: 16) {
+        Column(gap: 16, padding: 16) {
             Button("‹ Notes", action: back, style: plain)
             Text(text, style: title)
             Text(added, style: caption)

@@ -235,6 +235,7 @@ pub enum TokenKind {
 }
 
 /// Something shown as text, with its type (the emitters turn numbers and options into text).
+#[derive(Clone)]
 pub enum Binding {
     Field(Ident, ValueType),
     Getter(Ident, ValueType),
@@ -245,6 +246,7 @@ pub enum Binding {
     ItemField(Ident, Ident, ValueType),
 }
 
+#[derive(Clone)]
 pub enum TextSource {
     Literal(String),
     Bound(Binding),
@@ -252,6 +254,7 @@ pub enum TextSource {
     Translated(String),
 }
 
+#[derive(Clone)]
 pub enum ActionRef {
     Plain(Ident),
     /// `remove(index)`: called with the enclosing List row's index, bound as `index`.
@@ -351,67 +354,140 @@ pub struct Symbol {
     pub material: &'static str,
 }
 
+/// The space on an element's four sides: `margin*` or `padding*`, as written, the most specific
+/// name winning (`padding_top` over `padding_y` over `padding`).
+#[derive(Clone, Default, PartialEq)]
+pub struct Edges {
+    pub top: Option<Num>,
+    pub bottom: Option<Num>,
+    pub start: Option<Num>,
+    pub end: Option<Num>,
+}
+
+impl Edges {
+    /// Every side the same length.
+    pub fn all(length: Num) -> Edges {
+        Edges { top: Some(length.clone()), bottom: Some(length.clone()), start: Some(length.clone()), end: Some(length) }
+    }
+
+    /// No space on any side, whatever the state.
+    pub fn is_zero(&self) -> bool {
+        [&self.top, &self.bottom, &self.start, &self.end].into_iter().flatten().all(|n| n.fixed().is_some_and(|n| *n == 0.0))
+    }
+
+    /// (top, bottom, start, end), a side of no length as none.
+    pub fn sides(&self) -> [Option<&Num>; 4] {
+        [&self.top, &self.bottom, &self.start, &self.end].map(|side| side.as_ref().filter(|n| n.fixed() != Some(&0.0)))
+    }
+
+    /// With `length` on the sides that say nothing.
+    fn or(self, length: Num) -> Edges {
+        let side = |side: Option<Num>| side.or_else(|| Some(length.clone()));
+        Edges { top: side(self.top), bottom: side(self.bottom), start: side(self.start), end: side(self.end) }
+    }
+}
+
+/// The shared attributes: one box model on every element, written once per emitter (decision
+/// D9a). From the outside in: margin, size, shadow, clip, background, border (with one `radius`
+/// for them all), padding, content.
+#[derive(Clone, Default)]
+pub struct Modifiers {
+    /// A test ID (Compose testTag, iOS accessibilityIdentifier): a literal, or a String bound
+    /// per row (`id: contact.name_id`).
+    pub id: Option<TextSource>,
+    pub margin: Edges,
+    /// A fixed square, its content centered.
+    pub frame: Option<Num>,
+    pub width: Option<Num>,
+    pub height: Option<Num>,
+    pub min_width: Option<Num>,
+    /// At least this tall: a text area, which grows from it.
+    pub min_height: Option<Num>,
+    /// Elevation in points.
+    pub shadow: Option<Num>,
+    pub radius: Option<Num>,
+    pub background: Option<Color>,
+    /// That much of the width filled with this color from the leading edge, behind the content.
+    pub progress: Option<(Ident, Color)>,
+    pub border: Option<Color>,
+    pub border_width: Option<Num>,
+    /// The border in 6-point dashes, 6 apart.
+    pub dashed: bool,
+    /// Tappable only while this bool is true; dimmed to half otherwise.
+    pub enabled: Option<Ident>,
+    /// Dimmed to half while this is true, but still tappable (a tap can say what's missing).
+    pub dimmed: Option<Ident>,
+    /// Always drawn at this opacity (0 to 1).
+    pub opacity: Option<Num>,
+    /// Tappable as a whole, and read as one element.
+    pub action: Option<ActionRef>,
+    /// What TalkBack, VoiceOver and UI tests read for it, instead of its children's words.
+    pub label: Option<TextSource>,
+    pub padding: Edges,
+}
+
+impl Modifiers {
+    /// Whether it says nothing at all.
+    fn is_empty(&self) -> bool {
+        self.id.is_none()
+            && self.margin == Edges::default()
+            && self.frame.is_none()
+            && self.width.is_none()
+            && self.height.is_none()
+            && self.min_width.is_none()
+            && self.min_height.is_none()
+            && self.shadow.is_none()
+            && self.radius.is_none()
+            && self.background.is_none()
+            && self.progress.is_none()
+            && self.border.is_none()
+            && self.border_width.is_none()
+            && !self.dashed
+            && self.enabled.is_none()
+            && self.dimmed.is_none()
+            && self.opacity.is_none()
+            && self.action.is_none()
+            && self.label.is_none()
+            && self.padding == Edges::default()
+    }
+
+    /// The same without its padding: what goes around a scroll's content, or into a field's.
+    pub fn without_padding(&self) -> Modifiers {
+        Modifiers { padding: Edges::default(), ..self.clone() }
+    }
+}
+
+/// A color no theme role gives: the platform's own, where the app has none.
+pub const PLATFORM_SURFACE: &str = "__platform_surface";
+pub const PLATFORM_EDGE: &str = "__platform_edge";
+pub const PLATFORM_ACCENT: &str = "__platform_accent";
+
 pub enum Element {
-    Column { spacing: f64, padding: f64, look: Look, children: Vec<Element> },
+    Column { gap: Num, center: bool, children: Vec<Element> },
     /// With `center`, the children keep their natural widths and sit in the middle.
     /// `center`: the children centered across the row; `top`: lined up at the top, not the middle.
-    Row { spacing: f64, center: bool, top: bool, children: Vec<Element> },
+    Row { gap: Num, center: bool, top: bool, children: Vec<Element> },
     /// Children layered on each other (a badge over a picture), each at its natural size and
     /// placed by `align`; as big as the largest.
     Stack { align: StackAlign, fill: bool, children: Vec<Element> },
     /// The app's own modal: its children on a dimmed window over the screen while `shown` is
     /// true; back (or a tap outside) calls `on_dismiss`.
     /// `scrim`: a theme color dimming the screen (the platform's own dimming without it);
-    /// `max_width`: the most the content takes; `padding`: at least this much on each side;
+    /// `max_width`: the most the content takes; `margin`: at least this much on each side;
     /// `dismiss_outside: false`: a tap outside does nothing (only back, or the content's own buttons).
-    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<f64>, padding: f64, dismiss_outside: bool, children: Vec<Element> },
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, children: Vec<Element> },
     /// A bar filled to `value` (an f64 field or method, 0 to 1) of its width: a progress bar.
-    Progress { value: Ident, height: f64, radius: f64, color: Option<Color>, track: Option<Color> },
+    Progress { value: Ident, color: Option<Color>, track: Option<Color> },
     /// Children in rows that wrap (chips), each at its natural size.
-    Flow { spacing: f64, children: Vec<Element> },
+    Flow { gap: Num, children: Vec<Element> },
     Text { source: TextSource, style: TextStyle, options: TextOptions },
     /// A rounded, bordered container; with an action, tappable and read as one element.
     Card {
-        spacing: f64,
-        padding: Num,
-        radius: f64,
-        action: Option<ActionRef>,
-        /// Colors from theme.toml; the platform's own without them.
-        background: Option<Color>,
-        border: Option<Color>,
-        /// The border's width in points.
-        border_width: Num,
-        /// `border_style: dashed`: the border in 6-point dashes, 6 apart.
-        dashed: bool,
-        /// `progress:` an f64 field or method (0 to 1): that much of the width, from the
-        /// leading edge, filled with `progress_color` behind the content.
-        progress: Option<Ident>,
-        progress_color: Option<Color>,
-        /// Elevation in points; none without it.
-        shadow: Option<Num>,
+        gap: Num,
         /// Its natural size in a Row, instead of a share of the width.
         rigid: bool,
         /// Children centered across (otherwise leading).
         center: bool,
-        /// Horizontal and vertical padding, where they differ from `padding`.
-        padding_x: Num,
-        padding_y: Num,
-        /// A fixed square (circles: with `radius: round`), its content centered.
-        size: Option<Num>,
-        /// A fixed width and height (either), at the card's natural size otherwise.
-        width: Option<Num>,
-        /// At least this wide.
-        min_width: Option<Num>,
-        height: Option<Num>,
-        /// Tappable only while this bool field or method is true; dimmed to half otherwise.
-        enabled: Option<Ident>,
-        /// Dimmed to half while this is true, but still tappable (a tap can say what's missing).
-        dimmed: Option<Ident>,
-        /// Always drawn at this opacity (0 to 1).
-        opacity: Option<Num>,
-        /// What TalkBack, VoiceOver and UI tests read for the whole card, instead of its
-        /// children's words.
-        label: Option<TextSource>,
         children: Vec<Element>,
     },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method, a row item's bool
@@ -426,27 +502,24 @@ pub enum Element {
     /// among every mapped icon. Otherwise `symbol` is as written, or chosen by the state
     /// (`Icon(if open { "chevron.up" } else { "chevron.down" })`).
     Icon { symbol: Chosen<Symbol>, bound: Option<Binding>, size: Num, color: Option<Color>, label: Option<TextSource> },
-    /// An element with a test ID (Compose testTag, iOS accessibilityIdentifier).
-    /// `id:` is a literal, or a String bound per row (`id: contact.name_id`).
-    Tagged { id: TextSource, inner: Box<Element> },
+    /// An element in its box model. An element that writes none of it isn't in one.
+    Styled { style: Box<Modifiers>, inner: Box<Element> },
     /// With a `look`, drawn the app's way (its colors, border, radius, height); without, the
     /// platform's own outlined field.
     TextField { field: Ident, placeholder: TextSource, on_submit: Option<ActionRef>, look: Option<FieldLook> },
     Button { title: TextSource, action: ActionRef, style: ButtonStyle, label: Option<TextSource> },
     Toggle { title: TextSource, field: Ident },
-    /// A vertically scrolling column.
-    /// `padding` all round, or `padding_x` / `padding_y` where they differ.
+    /// A vertically scrolling column; its padding is around the content, inside the scroll.
     /// `scrolled`: a bool field, true while the content is scrolled past its top (by more than
     /// 10 points; Android: pixels, as nijii's).
-    Scroll { spacing: f64, padding: f64, padding_x: f64, padding_y: f64, look: Look, scrolled: Option<Ident>, children: Vec<Element> },
+    Scroll { gap: Num, center: bool, scrolled: Option<Ident>, children: Vec<Element> },
     /// Rows for each item; the header scrolls with them, laid out as a column.
     List {
         field: Ident,
         item: Ident,
         index: Option<Ident>,
-        padding: f64,
         header: Vec<Element>,
-        header_spacing: f64,
+        header_gap: Num,
         /// Tapping a row calls this action with the row's index.
         on_select: Option<Ident>,
         /// `key: id`: a String or i32 field of the record that names each row for good (Compose
@@ -454,7 +527,7 @@ pub enum Element {
         key: Option<Ident>,
         children: Vec<Element>,
     },
-    Canvas { index: usize, height: f64, label: String, value: Option<Binding> },
+    Canvas { index: usize, label: String, value: Option<Binding> },
     /// `Native("Sparkline", values: points, on_tap: open)`: a view the app writes itself, a
     /// @Composable in its crate's android/kotlin/ and a SwiftUI View in its ios/, for what no
     /// element does. Each argument is passed by its name (camelCased), in the order written.
@@ -463,7 +536,7 @@ pub enum Element {
     /// A fixed gap: its height in a column, its width in a row.
     Gap(Num),
     /// A hairline rule across a column (down a row); the platform's color without `color:`.
-    Divider { color: Option<Color>, thickness: f64 },
+    Divider { color: Option<Color>, thickness: Num },
     /// A picture from the app crate's assets/ directory.
     Image { asset: Asset, label: Option<TextSource>, size: Num, shape: Shape },
     /// A picture from a file (a path or a file:// URI) named by a String: a photo the user
@@ -578,27 +651,21 @@ pub enum NativeArg {
     Number(f64),
 }
 
-/// A TextField drawn the app's way.
+/// A TextField drawn the app's way (its box is its [`Modifiers`]).
 pub struct FieldLook {
     /// A text style from theme.toml, for the text and the placeholder.
     pub style: Option<String>,
     /// Colors from theme.toml.
     pub color: Option<Color>,
     pub placeholder_color: Option<Color>,
-    pub background: Option<Color>,
-    pub border: Option<Color>,
-    pub radius: f64,
-    pub height: f64,
-    pub padding_x: f64,
     /// `words` or `sentences`: the keyboard's capitalization.
     pub capitalize: Option<String>,
     /// `number`, `phone` or `email`: the keyboard.
     pub keyboard: Option<String>,
     /// Called after every change (to reformat what was typed).
     pub on_change: Option<ActionRef>,
-    /// More than one: a text area that grows, from `area_height` (`height:`, or 80) tall.
-    pub lines: u32,
-    pub area_height: f64,
+    /// More than one: a text area that grows.
+    pub lines: Num,
 }
 
 /// Where a Stack places its children.
@@ -619,14 +686,6 @@ pub struct Asset {
     pub resource: String,
 }
 
-/// How a column-like container looks: children centered across, a background color.
-#[derive(Clone, Default)]
-pub struct Look {
-    pub center: bool,
-    /// A color from theme.toml, behind the container and its padding.
-    pub background: Option<Color>,
-}
-
 #[derive(Clone, Default)]
 pub struct TextOptions {
     /// A color from theme.toml.
@@ -634,9 +693,9 @@ pub struct TextOptions {
     pub weight: Option<Chosen<Weight>>,
     pub upper: bool,
     /// At most this many lines, ending in an ellipsis.
-    pub lines: Option<u32>,
+    pub lines: Option<Num>,
     /// Extra space between letters, in points.
-    pub tracking: Option<f64>,
+    pub tracking: Option<Num>,
     /// Centered across the available width.
     pub center: bool,
     pub italic: bool,
@@ -656,7 +715,7 @@ impl Element {
     /// The element itself, without its test ID.
     pub fn untagged(&self) -> &Element {
         match self {
-            Element::Tagged { inner, .. } => inner.untagged(),
+            Element::Styled { inner, .. } => inner.untagged(),
             // What a component with children is laid out as: its body's root.
             Element::Use(used) => used.body.untagged(),
             other => other,
@@ -704,8 +763,13 @@ impl Element {
                 return;
             }
             Element::Text { source: s, .. } => source(s),
-            Element::Tagged { id, inner } => {
-                source(id);
+            Element::Styled { style, inner } => {
+                if let Some(id) = &mut style.id {
+                    source(id);
+                }
+                if let Some(label) = &mut style.label {
+                    source(label);
+                }
                 inner.rows_of_strings(lists, items);
                 return;
             }
@@ -725,7 +789,6 @@ impl Element {
             }
             Element::Image { label: Some(l), .. } => source(l),
             Element::Canvas { value: Some(b), .. } => fix(b),
-            Element::Card { label: Some(l), .. } => source(l),
             Element::Button { title, label, .. } => {
                 source(title);
                 if let Some(l) = label {
@@ -779,7 +842,7 @@ impl Element {
             | Element::Scroll { children, .. }
             | Element::Card { children, .. }
             | Element::For { children, .. } => children.iter().for_each(|c| c.visit(f)),
-            Element::Tagged { inner, .. } => inner.visit(f),
+            Element::Styled { inner, .. } => inner.visit(f),
             Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| c.visit(f)),
             Element::List { header, children, .. } => header.iter().chain(children).for_each(|c| c.visit(f)),
             Element::Use(used) => {
@@ -1346,10 +1409,20 @@ impl<'a> Checker<'a> {
         self.content.last().cloned().or_else(|| self.role("text"))
     }
 
-    /// The node's children, inside `fill`: what they name no color for is the fill's `on`. Where
-    /// the state chooses the fill it chooses that too, and a choice with no `on` keeps what the
-    /// fill sits on.
+    /// The node's children, inside `fill`: what they name no color for is the fill's `on`.
     fn children_on(&mut self, node: &Node, fill: Option<&Color>) -> Vec<Element> {
+        let on = self.enter_fill(fill);
+        let children = self.children(node);
+        if on {
+            self.content.pop();
+        }
+        children
+    }
+
+    /// What's read from here on sits on `fill`, if it says what goes on it (then true: pop
+    /// [`Self::content`] after). Where the state chooses the fill it chooses that too, and a choice
+    /// with no `on` keeps what the fill sits on.
+    fn enter_fill(&mut self, fill: Option<&Color>) -> bool {
         fn on(theme: &crate::theme::Theme, fill: &Color, outer: &Color) -> Color {
             match fill {
                 Chosen::Fixed(fill) => theme.on(fill).map_or_else(|| outer.clone(), Chosen::Fixed),
@@ -1357,12 +1430,31 @@ impl<'a> Checker<'a> {
                 Chosen::Bound(_) => outer.clone(),
             }
         }
-        let Some(fill) = fill.filter(|f| f.values().iter().any(|f| self.theme.on(f).is_some())) else { return self.children(node) };
-        let Some(outer) = self.content_color() else { return self.children(node) };
+        let Some(fill) = fill.filter(|f| f.values().iter().any(|f| self.theme.on(f).is_some())) else { return false };
+        let Some(outer) = self.content_color() else { return false };
         self.content.push(on(&self.theme, fill, &outer));
-        let children = self.children(node);
-        self.content.pop();
-        children
+        true
+    }
+
+    /// The color a leaf (a Text, an Icon) that names none gets, on `fill` if it has its own.
+    fn leaf_color(&mut self, fill: Option<&Color>) -> Option<Color> {
+        let on = self.enter_fill(fill);
+        let color = self.content_color();
+        if on {
+            self.content.pop();
+        }
+        color
+    }
+
+    /// The shared attributes as written. Naming an edge's width or style gives it an edge, and
+    /// naming its color gives it a width.
+    fn modifiers(&mut self, a: &mut Read) -> Modifiers {
+        let mut style = a.style();
+        if style.border.is_some() || style.border_width.is_some() || style.dashed {
+            style.border = style.border.or_else(|| Some(self.role("border").unwrap_or_else(|| Chosen::Fixed(PLATFORM_EDGE.into()))));
+            style.border_width = style.border_width.or(Some(Chosen::Fixed(1.0)));
+        }
+        style
     }
 
     /// Every theme token, with its values: the editor's hover, and its completion where a token
@@ -2434,6 +2526,7 @@ impl<'a> Checker<'a> {
         args.from_theme = std::mem::take(&mut self.from_theme);
         // Any element can carry a test ID, for UI tests (Maestro, Espresso, XCUITest).
         let id = args.named("id").and_then(|value| self.test_id(&value));
+        let mut style = Modifiers::default();
         let element = match kind.as_str() {
             "if" => {
                 let (negated, value) = node.condition.clone().expect("if has a condition");
@@ -2515,10 +2608,11 @@ impl<'a> Checker<'a> {
                     None => (none(), None),
                 };
                 let mut a = args.read(self);
-                let size = a.chosen_number("size").unwrap_or(Chosen::Fixed(20.0));
-                let color = a.color("color").or_else(|| self.content_color());
-                let decorative = a.flag("decorative");
                 let label = a.words("label");
+                style = self.modifiers(&mut a);
+                let size = a.number("size").unwrap_or(Chosen::Fixed(20.0));
+                let color = a.color("color").or_else(|| self.leaf_color(style.background.as_ref()));
+                let decorative = a.flag("decorative");
                 if label.is_none() && !decorative {
                     self.error(node.kind.span(), "Icon needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
@@ -2527,54 +2621,41 @@ impl<'a> Checker<'a> {
             }
             "Card" => {
                 let mut a = args.read(self);
+                style = self.modifiers(&mut a);
                 // Flush unless it says (decisions D3), like the theme's other containers.
-                let spacing = a.number("spacing").unwrap_or(0.0);
-                let padding = a.chosen_number("padding").unwrap_or(Chosen::Fixed(16.0));
-                let radius = a.number("radius").unwrap_or(12.0);
-                let action = a.action("action");
-                let background = a.color("background");
-                let border = a.color("border");
-                let border_width = a.chosen_number("border_width");
-                let dashed = a.keyword("border_style").as_deref() == Some("dashed");
+                let gap = a.number("gap").unwrap_or(Chosen::Fixed(0.0));
+                style.padding = std::mem::take(&mut style.padding).or(Chosen::Fixed(16.0));
+                style.radius = style.radius.or(Some(Chosen::Fixed(12.0)));
                 // A Card that names its fill has no edge unless it names one too (decisions
                 // D11f); one that doesn't is the theme's `surface`, edged in its `border`.
-                let edged = border.is_some() || border_width.is_some() || dashed || background.is_none();
-                let border_width = if edged { border_width.unwrap_or(Chosen::Fixed(1.0)) } else { Chosen::Fixed(0.0) };
-                let background = background.or_else(|| self.role("surface"));
-                let border = border.or_else(|| self.role("border").filter(|_| edged));
+                if style.background.is_none() {
+                    style.background = Some(self.role("surface").unwrap_or_else(|| Chosen::Fixed(PLATFORM_SURFACE.into())));
+                    style.border = style.border.or_else(|| Some(self.role("border").unwrap_or_else(|| Chosen::Fixed(PLATFORM_EDGE.into()))));
+                    style.border_width = style.border_width.or(Some(Chosen::Fixed(1.0)));
+                }
                 let progress = a.fraction("progress");
-                let progress_color = a.color("progress_color").or_else(|| self.role("primary"));
-                let shadow = a.chosen_number("shadow");
+                let progress_color = a.color("progress_color").or_else(|| self.role("primary")).unwrap_or_else(|| Chosen::Fixed(PLATFORM_ACCENT.into()));
+                style.progress = progress.map(|p| (p, progress_color));
                 let rigid = a.flag("rigid");
                 let center = a.keyword("align").as_deref() == Some("center");
-                let padding_x = a.chosen_number("padding_x").unwrap_or_else(|| padding.clone());
-                let padding_y = a.chosen_number("padding_y").unwrap_or_else(|| padding.clone());
-                let size = a.chosen_number("size");
-                let width = a.chosen_number("width");
-                let min_width = a.chosen_number("min_width");
-                let height = a.chosen_number("height");
-                let opacity = a.chosen_number("opacity");
-                let label = a.label("label");
-                let dimmed = a.condition("dimmed");
-                let enabled = a.condition("enabled");
-                let children = self.children_on(node, background.as_ref());
-                Element::Card { spacing, padding: padding.clone(), radius, action, background, border, border_width, dashed, progress, progress_color, shadow, rigid: rigid || size.is_some() || width.is_some(), center: center || size.is_some(), padding_x, padding_y, size, width, min_width, height, enabled, dimmed, opacity, label, children }
+                style.frame = a.number("size");
+                let (rigid, center) = (rigid || style.frame.is_some() || style.width.is_some(), center || style.frame.is_some());
+                let children = self.children_on(node, style.background.as_ref());
+                Element::Card { gap, rigid, center, children }
             }
             "Column" => {
                 let mut a = args.read(self);
-                let spacing = a.number("spacing").unwrap_or(8.0);
-                let padding = a.number("padding").unwrap_or(0.0);
-                let look = Look { center: a.keyword("align").as_deref() == Some("center"), background: a.color("background") };
-                let children = self.children_on(node, look.background.as_ref());
-                Element::Column { spacing, padding, look, children }
+                style = self.modifiers(&mut a);
+                let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
+                let center = a.keyword("align").as_deref() == Some("center");
+                let children = self.children_on(node, style.background.as_ref());
+                Element::Column { gap, center, children }
             }
             "Scroll" => {
                 let mut a = args.read(self);
-                let spacing = a.number("spacing").unwrap_or(8.0);
-                let padding = a.number("padding").unwrap_or(0.0);
-                let padding_x = a.number("padding_x").unwrap_or(padding);
-                let padding_y = a.number("padding_y").unwrap_or(padding);
-                let look = Look { center: a.keyword("align").as_deref() == Some("center"), background: a.color("background") };
+                style = self.modifiers(&mut a);
+                let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
+                let center = a.keyword("align").as_deref() == Some("center");
                 let scrolled = match a.own("scrolled") {
                     Some(Value::Ident(field)) => {
                         self.bind_field(&field, ValueType::Bool, true, "Scroll");
@@ -2587,9 +2668,9 @@ impl<'a> Checker<'a> {
                     None => None,
                 };
                 self.scrolls += 1;
-                let children = self.children_on(node, look.background.as_ref());
+                let children = self.children_on(node, style.background.as_ref());
                 self.scrolls -= 1;
-                Element::Scroll { spacing, padding, padding_x, padding_y, look, scrolled, children }
+                Element::Scroll { gap, center, scrolled, children }
             }
             "Row" => {
                 // `align:` is across, as on every other element (a row's children: top, or the
@@ -2601,15 +2682,17 @@ impl<'a> Checker<'a> {
                     args.named("align");
                 }
                 let mut a = args.read(self);
-                let spacing = a.number("spacing").unwrap_or(8.0);
+                style = self.modifiers(&mut a);
+                let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
                 let align = a.keyword("align");
                 let justify = a.keyword("justify");
                 let (center, top) = (justify.as_deref() == Some("center"), align.as_deref() == Some("top"));
-                let children = self.children(node);
-                Element::Row { spacing, center, top, children }
+                let children = self.children_on(node, style.background.as_ref());
+                Element::Row { gap, center, top, children }
             }
             "Stack" => {
                 let mut a = args.read(self);
+                style = self.modifiers(&mut a);
                 let align = match a.keyword("align").as_deref() {
                     Some("top_start") => StackAlign::TopStart,
                     Some("top_end") => StackAlign::TopEnd,
@@ -2620,11 +2703,17 @@ impl<'a> Checker<'a> {
                 // With `fill: true`, the stack is as wide as its parent and so are its children (a
                 // header whose title stays centered whatever sits at its ends).
                 let fill = a.flag("fill");
-                let children = self.children(node);
+                let children = self.children_on(node, style.background.as_ref());
                 Element::Stack { align, fill, children }
             }
             "Modal" => {
                 let mut a = args.read(self);
+                style = self.modifiers(&mut a);
+                // At least this far from the screen's sides, unless it says.
+                let mut margin = std::mem::take(&mut style.margin);
+                if margin == Edges::default() {
+                    margin = Edges { start: Some(Chosen::Fixed(20.0)), end: Some(Chosen::Fixed(20.0)), ..Edges::default() };
+                }
                 let shown = match a.own("shown") {
                     Some(value) if self.param_ref(&value, ParamKind::Bool).is_some() => self.param_ref(&value, ParamKind::Bool).expect("a parameter"),
                     Some(value) => self.condition(&value, "`shown:`", false).map_or_else(|| node.kind.clone(), |(name, _)| name),
@@ -2636,10 +2725,9 @@ impl<'a> Checker<'a> {
                 let on_dismiss = a.action("on_dismiss");
                 let scrim = a.color("scrim");
                 let max_width = a.number("max_width");
-                let padding = a.number("padding").unwrap_or(20.0);
                 let dismiss_outside = a.flag_or("dismiss_outside", true);
                 let children = self.children(node);
-                Element::Modal { shown, on_dismiss, scrim, max_width, padding, dismiss_outside, children }
+                Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children }
             }
             "Progress" => {
                 let value = match args.positional.next().cloned() {
@@ -2650,18 +2738,21 @@ impl<'a> Checker<'a> {
                     }
                 };
                 let mut a = args.read(self);
-                let height = a.number("height").unwrap_or(6.0);
-                let radius = a.number("radius").unwrap_or(height / 2.0);
+                style = self.modifiers(&mut a);
+                let height = style.height.take().unwrap_or(Chosen::Fixed(6.0));
+                style.radius = style.radius.or(Some(Chosen::Fixed(height.fixed().map_or(9999.0, |h| h / 2.0))));
+                style.height = Some(height);
                 let color = a.color("color").or_else(|| self.role("primary"));
                 let track = a.color("track");
                 self.no_children(node);
-                Element::Progress { value, height, radius, color, track }
+                Element::Progress { value, color, track }
             }
             "Flow" => {
                 let mut a = args.read(self);
-                let spacing = a.number("spacing").unwrap_or(8.0);
-                let children = self.children(node);
-                Element::Flow { spacing, children }
+                style = self.modifiers(&mut a);
+                let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
+                let children = self.children_on(node, style.background.as_ref());
+                Element::Flow { gap, children }
             }
             "Text" => {
                 let source = match args.positional(self, "the text") {
@@ -2677,7 +2768,8 @@ impl<'a> Checker<'a> {
                     None => TextSource::Literal(String::new()),
                 };
                 let mut a = args.read(self);
-                let style = match a.own("style") {
+                style = self.modifiers(&mut a);
+                let text_style = match a.own("style") {
                     // The app's body when it has one.
                     None if self.theme.text.contains_key("body") => TextStyle::Token("body".into()),
                     None => TextStyle::Body,
@@ -2709,8 +2801,8 @@ impl<'a> Checker<'a> {
                 // app's is `text_secondary`.
                 let color = match a.color("color") {
                     Some(color) => Some(color),
-                    None if matches!(style, TextStyle::Caption) && self.content.is_empty() => self.role("text_secondary"),
-                    None => self.content_color(),
+                    None if matches!(text_style, TextStyle::Caption) && self.content.is_empty() && style.background.is_none() => self.role("text_secondary"),
+                    None => self.leaf_color(style.background.as_ref()),
                 };
                 let weight = a.chosen_keyword("weight").map(|w| {
                     w.map(&|w| match w.as_str() {
@@ -2721,13 +2813,13 @@ impl<'a> Checker<'a> {
                     })
                 });
                 let upper = a.flag("upper");
-                let lines = a.number("lines").map(|n| n.max(1.0) as u32);
+                let lines = a.number("lines").map(|n| n.map(&|n| n.max(1.0)));
                 let tracking = a.number("tracking");
                 let center = a.keyword("align").as_deref() == Some("center");
                 let italic = a.flag("italic");
                 let strike = a.flag("strike");
                 self.no_children(node);
-                Element::Text { source, style, options: TextOptions { color, weight, upper, lines, tracking, center, italic, strike } }
+                Element::Text { source, style: text_style, options: TextOptions { color, weight, upper, lines, tracking, center, italic, strike } }
             }
             "TextField" => {
                 let field = match args.positional(self, "the String field it edits") {
@@ -2743,9 +2835,10 @@ impl<'a> Checker<'a> {
                     None => None,
                 };
                 let mut a = args.read(self);
+                style = self.modifiers(&mut a);
                 let placeholder = a.words("placeholder").unwrap_or(TextSource::Literal(String::new()));
                 let on_submit = a.action("on_submit");
-                let style = match a.own("style") {
+                let text_style = match a.own("style") {
                     Some(Value::Ident(name)) if self.theme.text.contains_key(&name.to_string()) => {
                         self.refs.push(ViewRef::Token(TokenKind::Text, name.clone()));
                         Some(name.to_string())
@@ -2758,35 +2851,28 @@ impl<'a> Checker<'a> {
                 };
                 let color = a.color("color");
                 let placeholder_color = a.color("placeholder_color");
-                let background = a.color("background");
-                let border = a.color("border");
-                let radius = a.number("radius");
-                let height = a.number("height");
-                let padding_x = a.number("padding_x");
                 let capitalize = a.keyword("capitalize");
                 let keyboard = a.keyword("keyboard");
                 let on_change = a.action("on_change");
-                let lines = a.number("lines").map_or(1, |n| n.max(1.0) as u32);
-                let styled = style.is_some() || background.is_some() || border.is_some() || height.is_some();
-                if !styled && (keyboard.is_some() || on_change.is_some() || capitalize.is_some() || lines > 1) {
+                let lines = a.number("lines").map_or(Chosen::Fixed(1.0), |n| n.map(&|n| n.max(1.0)));
+                let area = lines.fixed().is_none_or(|n| *n > 1.0);
+                let styled = text_style.is_some() || style.background.is_some() || style.border.is_some() || style.height.is_some();
+                if !styled && (keyboard.is_some() || on_change.is_some() || capitalize.is_some() || area) {
                     self.error(node.kind.span(), "`keyboard:`, `on_change:`, `capitalize:` and `lines:` need a styled field: give it `style:` or `background:`, or the app a [defaults.TextField] in theme.toml");
                 }
                 let color = color.or_else(|| self.content_color().filter(|_| styled));
-                let look = styled.then(|| FieldLook {
-                    style,
-                    color,
-                    placeholder_color,
-                    background,
-                    border,
-                    radius: radius.unwrap_or(12.0),
-                    area_height: height.unwrap_or(80.0),
-                    height: height.unwrap_or(48.0),
-                    padding_x: padding_x.unwrap_or(16.0),
-                    capitalize: capitalize.clone(),
-                    keyboard,
-                    on_change,
-                    lines,
-                });
+                let look = styled.then(|| FieldLook { style: text_style, color, placeholder_color, capitalize: capitalize.clone(), keyboard, on_change, lines });
+                if styled {
+                    style.radius = style.radius.or(Some(Chosen::Fixed(12.0)));
+                    let padding = std::mem::take(&mut style.padding);
+                    let (side, across) = (Chosen::Fixed(16.0), Chosen::Fixed(if area { 8.0 } else { 0.0 }));
+                    style.padding = Edges { top: padding.top.or(Some(across.clone())), bottom: padding.bottom.or(Some(across)), start: padding.start.or(Some(side.clone())), end: padding.end.or(Some(side)) };
+                    if area {
+                        style.min_height = Some(style.height.take().unwrap_or(Chosen::Fixed(80.0)));
+                    } else {
+                        style.height = style.height.or(Some(Chosen::Fixed(48.0)));
+                    }
+                }
                 self.no_children(node);
                 Element::TextField { field: field.unwrap_or_else(|| node.kind.clone()), placeholder, on_submit, look }
             }
@@ -2797,23 +2883,25 @@ impl<'a> Checker<'a> {
                     self.error(node.kind.span(), "Button needs `action: method`");
                 }
                 let action = a.action("action");
-                let style = match a.keyword("style").as_deref() {
+                let label = a.words("label");
+                style = self.modifiers(&mut a);
+                let button_style = match a.keyword("style").as_deref() {
                     Some("plain") => ButtonStyle::Plain,
                     Some("destructive") => ButtonStyle::Destructive,
                     _ => ButtonStyle::Prominent,
                 };
-                let label = a.words("label");
                 self.no_children(node);
                 Element::Button {
                     title,
                     action: action.unwrap_or_else(|| ActionRef::Plain(node.kind.clone())),
-                    style,
+                    style: button_style,
                     label,
                 }
             }
             "Toggle" => {
                 let title = args.positional_words(self, "the toggle's title").unwrap_or(TextSource::Literal(String::new()));
                 let mut a = args.read(self);
+                style = self.modifiers(&mut a);
                 let field = match a.own("bind") {
                     Some(Value::Ident(field)) => {
                         self.bind_field(&field, ValueType::Bool, true, "Toggle");
@@ -2841,7 +2929,7 @@ impl<'a> Checker<'a> {
                 }
                 let field = args.ident(self, "the Vec field it lists");
                 let mut a = args.read(self);
-                let padding = a.number("padding").unwrap_or(0.0);
+                style = self.modifiers(&mut a);
                 let on_select = match a.own("on_select") {
                     Some(Value::Ident(name)) => match self.method(&name) {
                         Some(MethodKind::Action { with_index: true }) => {
@@ -2905,7 +2993,7 @@ impl<'a> Checker<'a> {
                 // `header { … }` first: it scrolls with the rows, outside their scope.
                 let (header_nodes, row_nodes): (Vec<&Node>, Vec<&Node>) = node.children.iter().partition(|c| c.kind == "header");
                 let mut header = Vec::new();
-                let mut header_spacing = 12.0;
+                let mut header_gap = Chosen::Fixed(12.0);
                 match &header_nodes[..] {
                     [] => {}
                     [h] => {
@@ -2914,7 +3002,7 @@ impl<'a> Checker<'a> {
                         }
                         let mut header_args = Args::new(h);
                         let mut header_read = header_args.read(self);
-                        header_spacing = header_read.number("spacing").unwrap_or(12.0);
+                        header_gap = header_read.number("gap").unwrap_or(Chosen::Fixed(12.0));
                         header_args.finish(self, "header", &h.kind);
                         self.scrolls += 1;
                         header = h.children.iter().map(|c| self.element(c)).collect();
@@ -2934,9 +3022,8 @@ impl<'a> Checker<'a> {
                     field: field.unwrap_or_else(|| node.kind.clone()),
                     item,
                     index,
-                    padding,
                     header,
-                    header_spacing,
+                    header_gap,
                     on_select,
                     key,
                     children,
@@ -2944,6 +3031,11 @@ impl<'a> Checker<'a> {
             }
             "Canvas" => {
                 let mut a = args.read(self);
+                // A canvas is a picture to a screen reader: without a label it's invisible.
+                let label = a.string("label");
+                style = self.modifiers(&mut a);
+                style.height = style.height.or(Some(Chosen::Fixed(200.0)));
+                style.radius = style.radius.or(Some(Chosen::Fixed(12.0)));
                 let index = self.canvases.len();
                 let shader = match a.own("shader") {
                     Some(Value::Str(lit)) => Some(lit),
@@ -2995,9 +3087,6 @@ impl<'a> Checker<'a> {
                     }
                     None => None,
                 };
-                let height = a.number("height").unwrap_or(200.0);
-                // A canvas is a picture to a screen reader: without a label it's invisible.
-                let label = a.string("label");
                 if label.is_none() {
                     self.error(node.kind.span(), "Canvas needs `label: \"…\"`: it's what VoiceOver and TalkBack read");
                 }
@@ -3013,7 +3102,7 @@ impl<'a> Checker<'a> {
                 if let (Some(shader), Some(uniforms)) = (shader, uniforms) {
                     self.canvases.push(Canvas { index, shader, uniforms, animate });
                 }
-                Element::Canvas { index, height, label: label.unwrap_or_default(), value }
+                Element::Canvas { index, label: label.unwrap_or_default(), value }
             }
             "Image" => {
                 let mut a = args.read(self);
@@ -3044,10 +3133,11 @@ impl<'a> Checker<'a> {
                 // A picture says something to a screen reader, or is marked as decoration.
                 let decorative = a.flag("decorative");
                 let label = a.words("label");
+                style = self.modifiers(&mut a);
                 if label.is_none() && !decorative {
                     self.error(node.kind.span(), "Image needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
-                let size = a.chosen_number("size").unwrap_or(Chosen::Fixed(48.0));
+                let size = a.number("size").unwrap_or(Chosen::Fixed(48.0));
                 let shape = match a.keyword("shape").as_deref() {
                     Some("rounded") => Shape::Rounded,
                     Some("circle") => Shape::Circle,
@@ -3073,10 +3163,11 @@ impl<'a> Checker<'a> {
                 let mut a = args.read(self);
                 let decorative = a.flag("decorative");
                 let label = a.words("label");
+                style = self.modifiers(&mut a);
                 if label.is_none() && !decorative {
                     self.error(node.kind.span(), "Photo needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
-                let size = a.chosen_number("size").unwrap_or(Chosen::Fixed(48.0));
+                let size = a.number("size").unwrap_or(Chosen::Fixed(48.0));
                 let shape = match a.keyword("shape").as_deref() {
                     Some("rounded") => Shape::Rounded,
                     Some("circle") => Shape::Circle,
@@ -3091,8 +3182,9 @@ impl<'a> Checker<'a> {
             }
             "Divider" => {
                 let mut a = args.read(self);
+                style = self.modifiers(&mut a);
                 let color = a.color("color");
-                let thickness = a.number("thickness").unwrap_or(1.0);
+                let thickness = a.number("thickness").unwrap_or(Chosen::Fixed(1.0));
                 self.no_children(node);
                 Element::Divider { color, thickness }
             }
@@ -3116,7 +3208,7 @@ impl<'a> Checker<'a> {
             }
             "Spacer" => {
                 let mut a = args.read(self);
-                let size = a.chosen_number("size");
+                let size = a.number("size");
                 self.no_children(node);
                 match size {
                     Some(size) => Element::Gap(size),
@@ -3138,10 +3230,8 @@ impl<'a> Checker<'a> {
             self.error(node.kind.span(), format!("only a List binds names; {kind} doesn't"));
         }
         args.finish(self, &kind, &node.kind);
-        match id {
-            Some(id) => Element::Tagged { id, inner: Box::new(element) },
-            None => element,
-        }
+        style.id = id;
+        styled(style, element)
     }
 
     /// The node with what theme.toml gives it that the view doesn't say: its `look: name` or
@@ -3283,7 +3373,7 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
             }
         }
         match id {
-            Some(id) => Element::Tagged { id, inner: Box::new(element) },
+            Some(id) => styled(Modifiers { id: Some(id), ..Modifiers::default() }, element),
             None => element,
         }
     }
@@ -3619,8 +3709,7 @@ struct Args<'n> {
 
 /// An attribute's value, as its [`Takes`] reads it.
 enum Got {
-    Number(f64),
-    Chosen(Num),
+    Number(Num),
     Color(Color),
     Keyword(String),
     ChosenKeyword(Chosen<String>),
@@ -3651,17 +3740,10 @@ impl Read {
         self.got.iter().any(|(n, given, _)| *n == name && *given)
     }
 
-    fn number(&mut self, name: &str) -> Option<f64> {
+    fn number(&mut self, name: &str) -> Option<Num> {
         match self.take(name)? {
             Got::Number(n) => Some(n),
             _ => panic!("`{name}` isn't a Number"),
-        }
-    }
-
-    fn chosen_number(&mut self, name: &str) -> Option<Num> {
-        match self.take(name)? {
-            Got::Chosen(n) => Some(n),
-            _ => panic!("`{name}` isn't a Chosen"),
         }
     }
 
@@ -3686,16 +3768,12 @@ impl Read {
         }
     }
 
-    /// [`Takes::Words`] and [`Takes::Label`].
+    /// [`Takes::Words`] or [`Takes::Label`].
     fn words(&mut self, name: &str) -> Option<TextSource> {
         match self.take(name)? {
             Got::Words(w) => Some(w),
             _ => panic!("`{name}` isn't Words"),
         }
-    }
-
-    fn label(&mut self, name: &str) -> Option<TextSource> {
-        self.words(name)
     }
 
     fn string(&mut self, name: &str) -> Option<String> {
@@ -3745,6 +3823,58 @@ impl Read {
             _ => panic!("`{name}` isn't Own"),
         }
     }
+
+    /// `name`, if the table gives the element that: what [`Self::style`] looks for.
+    fn shared(&self, name: &str) -> bool {
+        self.got.iter().any(|(n, _, _)| *n == name)
+    }
+
+    /// `margin` or `padding`, and its `_x`, `_y`, `_top`, `_bottom`, `_start` and `_end`.
+    fn edges(&mut self, stem: &str) -> Edges {
+        let mut side = |suffix: &str| {
+            let name = format!("{stem}{suffix}");
+            if self.shared(&name) { self.number(&name) } else { None }
+        };
+        let (all, x, y) = (side(""), side("_x"), side("_y"));
+        let (top, bottom, start, end) = (side("_top"), side("_bottom"), side("_start"), side("_end"));
+        Edges {
+            top: top.or_else(|| y.clone()).or_else(|| all.clone()),
+            bottom: bottom.or_else(|| y.clone()).or_else(|| all.clone()),
+            start: start.or_else(|| x.clone()).or_else(|| all.clone()),
+            end: end.or_else(|| x.clone()).or_else(|| all.clone()),
+        }
+    }
+
+    /// The shared attributes this element takes (its own `label` or `action`, if any, read first).
+    fn style(&mut self) -> Modifiers {
+        macro_rules! shared {
+            ($name:literal, $read:ident) => {
+                if self.shared($name) { self.$read($name) } else { None }
+            };
+        }
+        Modifiers {
+            id: None,
+            margin: self.edges("margin"),
+            frame: None,
+            width: shared!("width", number),
+            height: shared!("height", number),
+            min_width: shared!("min_width", number),
+            min_height: None,
+            shadow: shared!("shadow", number),
+            radius: shared!("radius", number),
+            background: shared!("background", color),
+            progress: None,
+            border: shared!("border", color),
+            border_width: shared!("border_width", number),
+            dashed: shared!("border_style", keyword).as_deref() == Some("dashed"),
+            enabled: shared!("enabled", condition),
+            dimmed: shared!("dimmed", condition),
+            opacity: shared!("opacity", number),
+            action: shared!("action", action),
+            label: shared!("label", words),
+            padding: self.edges("padding"),
+        }
+    }
 }
 
 impl<'n> Args<'n> {
@@ -3777,8 +3907,7 @@ impl<'n> Args<'n> {
         let value = self.named(name)?;
         let what = format!("`{name}:`");
         match attribute.takes {
-            Takes::Number => number(checker, name, &value).map(Got::Number),
-            Takes::Chosen => checker.chosen(&value, &what, true, &mut |checker, value| number(checker, name, value)).map(Got::Chosen),
+            Takes::Number => checker.chosen(&value, &what, true, &mut |checker, value| number(checker, name, value)).map(Got::Number),
             Takes::Color => self.color(checker, name, &value).map(Got::Color),
             Takes::Keyword(allowed) => match &value {
                 Value::Ident(ident) if allowed.iter().any(|a| ident == a) => Some(Got::Keyword(ident.to_string())),
@@ -3913,7 +4042,12 @@ impl<'n> Args<'n> {
         let names: Vec<&str> = crate::attributes::of(kind).map(|a| a.name).collect();
         for (name, _) in &self.named {
             let written = name.to_string();
-            let guess = if self.from_theme.contains(&written) { " (it comes from theme.toml)".to_string() } else { guess(&names, &written) };
+            let renamed = crate::attributes::RENAMED.iter().find(|(old, element, _)| *old == written && (element.is_empty() || *element == kind));
+            let guess = match renamed {
+                Some((_, _, now)) => format!("; {now}"),
+                None if self.from_theme.contains(&written) => " (it comes from theme.toml)".to_string(),
+                None => guess(&names, &written),
+            };
             checker.error(name.span(), format!("{kind} has no argument `{name}`{guess} ({kind} takes: {})", names.join(", ")));
         }
         // In the order written (`for … reorder:` isn't an element: nothing in twinui::view). A
@@ -3998,7 +4132,7 @@ fn slots_in_place(body: &Element, count: usize) -> bool {
                 seen.push(*index);
                 column
             }
-            Element::Tagged { inner, .. } => walk(inner, column, root, seen),
+            Element::Styled { inner, .. } => walk(inner, column, root, seen),
             Element::Modal { children, .. } => root && children.iter().all(|c| walk(c, true, false, seen)),
             Element::Column { children, .. } | Element::Card { children, .. } | Element::Scroll { children, .. } | Element::Stack { children, .. } => {
                 children.iter().all(|c| walk(c, true, false, seen))
@@ -4032,6 +4166,11 @@ fn value_key(value: &Value) -> String {
         Value::Set(a, b) => format!("set({}, {})", value_key(a), value_key(b)),
         Value::Expr(expr) => quote::ToTokens::to_token_stream(&**expr).to_string(),
     }
+}
+
+/// `element` in its box model, unless it writes none of it.
+fn styled(style: Modifiers, element: Element) -> Element {
+    if style.is_empty() { element } else { Element::Styled { style: Box::new(style), inner: Box::new(element) } }
 }
 
 fn clone_value(value: &Value) -> Value {

@@ -88,10 +88,36 @@ Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 
 | attribute | takes | |
 |---|---|---|
-| `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
-| `padding` | a number or a spacing/radius token | Space inside, all round. Default 0. |
+| `gap` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The gap between children. Default 8. |
 | `align` | start \| center | `center`: children centered across (horizontally). Default start. |
-| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons inside that name no color get its `on` role. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Row
 
@@ -99,9 +125,37 @@ Children side by side, centered vertically; the first Text or TextField fills th
 
 | attribute | takes | |
 |---|---|---|
-| `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
+| `gap` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The gap between children. Default 8. |
 | `align` | top | Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.) |
 | `justify` | start \| center | Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills). |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Stack
 
@@ -111,6 +165,34 @@ Children layered on each other, each at its natural size (SwiftUI `ZStack`, Comp
 |---|---|---|
 | `align` | center \| top_start \| top_end \| bottom_start \| bottom_end | Where the children sit. Default center. |
 | `fill` | true or false | As wide as its parent, and so are its children. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Flow
 
@@ -118,7 +200,35 @@ Children in rows that wrap (chips), each at its natural size.
 
 | attribute | takes | |
 |---|---|---|
-| `spacing` | a number or a spacing/radius token | The gap between chips, both ways. Default 8. |
+| `gap` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The gap between chips, both ways. Default 8. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Scroll
 
@@ -126,13 +236,33 @@ A vertically scrolling column.
 
 | attribute | takes | |
 |---|---|---|
-| `spacing` | a number or a spacing/radius token | The gap between children. Default 8. |
-| `padding` | a number or a spacing/radius token | Space inside the scrolled content, all round. Default 0. |
-| `padding_x` | a number or a spacing/radius token | Horizontal padding, where it differs from `padding`. |
-| `padding_y` | a number or a spacing/radius token | Vertical padding, where it differs from `padding`. |
-| `align` | start \| center | `center`: children centered across. Default start. |
-| `background` | a color role, or `if … { a } else { b }` | A color behind it; Text and Icons inside that name no color get its `on` role. |
+| `gap` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The gap between children. Default 8. |
+| `align` | start \| center | `center`: children centered across (horizontally). Default start. |
 | `scrolled` | a bool field | Set true while the content is scrolled past its top (by more than 10 points). |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside the scrolled content, all round. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Card
 
@@ -140,29 +270,40 @@ A rounded column on the theme's surface, edged unless it names its own fill; wit
 
 | attribute | takes | |
 |---|---|---|
-| `spacing` | a number or a spacing/radius token | The gap between children. Default 0. |
-| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 16. |
-| `radius` | a number or a spacing/radius token | Corner radius. Default 12; `round` (9999) for a circle or pill. |
-| `action` | an action | Tapping calls it; the card is read as one element. |
-| `background` | a color role, or `if … { a } else { b }` | Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one), edged. |
+| `gap` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The gap between children. Default 0. |
+| `align` | start \| center | `center`: children centered across (horizontally). Default start. |
+| `progress` | an f64 field or method, or an expression | That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content. |
+| `progress_color` | a color role, or `if … { a } else { b }` | The `progress:` fill. Default the theme's `primary`. |
+| `rigid` | true or false | Its natural size in a Row, instead of a share of the width. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together. Default 12; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one). |
 | `border` | a color role, or `if … { a } else { b }` | Edge color. Without it, the theme's `border` (the platform's outline) on a Card that names no fill, and no edge on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
 | `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
-| `progress` | an f64 field or method, or an expression | That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content. |
-| `progress_color` | a color role, or `if … { a } else { b }` | The `progress:` fill. Default the theme's `primary`. |
-| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `rigid` | true or false | Its natural size in a Row, instead of a share of the width. |
-| `align` | start \| center | `center`: children centered across. Default start. |
-| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Horizontal padding, where it differs from `padding`. |
-| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Vertical padding, where it differs from `padding`. |
-| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
-| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
-| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
-| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
-| `label` | words or a String binding | What screen readers and UI tests read for the whole card, instead of its children's words. |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
 | `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 16. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Modal
 
@@ -173,9 +314,15 @@ The app's own dialog: its children over a dimmed screen while `shown:` is true.
 | `shown` | a bool field or method, or `field == "value"` | Shown while true. Required. |
 | `on_dismiss` | an action | Back, or a tap outside, calls it. |
 | `scrim` | a color role, or `if … { a } else { b }` | A color dimming the screen (the platform's dimming without it). |
-| `max_width` | a number or a spacing/radius token | The most the content takes. |
-| `padding` | a number or a spacing/radius token | At least this much space on each side. Default 20. |
+| `max_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The most the content takes. |
 | `dismiss_outside` | true or false | `false`: a tap outside does nothing. Default true. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
 
 ## Text
 
@@ -185,15 +332,43 @@ First, unnamed: the text.
 
 | attribute | takes | |
 |---|---|---|
+| `align` | start \| center | `center`: centered across the available width (the text's own alignment). |
 | `style` | title \| headline \| body \| caption, or a theme.toml [text] style | The type style: the app's own of that name first. Default body (the theme's `body` when it has one). |
 | `color` | a color role, or `if … { a } else { b }` | Its color. Without it, the `on` role of the fill it sits on, else the theme's `text` (a `caption` on no fill: `text_secondary`), else the platform's. |
 | `weight` | regular \| medium \| semibold \| bold, or `if … { a } else { b }` | Overrides the style's weight. |
 | `upper` | true or false | Upper-cased. |
-| `lines` | a number or a spacing/radius token | At most this many lines, ending in an ellipsis. |
-| `tracking` | a number or a spacing/radius token | Extra space between letters, in points. |
-| `align` | start \| center | `center`: centered across the available width (the text's own alignment). |
+| `lines` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At most this many lines, ending in an ellipsis. |
+| `tracking` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Extra space between letters, in points. |
 | `italic` | true or false | Italic. |
 | `strike` | true or false | Struck through. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## TextField
 
@@ -208,15 +383,34 @@ First, unnamed: the String field it edits.
 | `style` | a theme.toml [text] style | The text's style; makes it a styled field (the app's look, not the platform's). |
 | `color` | a color role, or `if … { a } else { b }` | The text's color (styled fields). Default as a Text's. |
 | `placeholder_color` | a color role, or `if … { a } else { b }` | The placeholder's color (styled fields). |
-| `background` | a color role, or `if … { a } else { b }` | Fill color; makes it a styled field. |
-| `border` | a color role, or `if … { a } else { b }` | Border color; makes it a styled field. |
-| `radius` | a number or a spacing/radius token | Corner radius (styled fields). Default 12. |
-| `height` | a number or a spacing/radius token | Its height; makes it a styled field. Default 48 (80 for a text area). |
-| `padding_x` | a number or a spacing/radius token | Space before and after the text (styled fields). Default 16. |
 | `capitalize` | words \| sentences | The keyboard's capitalization (styled fields). |
 | `keyboard` | number \| phone \| email | Which keyboard (styled fields). |
 | `on_change` | an action | Called after every change, to reformat what was typed (styled fields). |
-| `lines` | a number or a spacing/radius token | More than one: a text area that grows (styled fields). |
+| `lines` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | More than one: a text area that grows (styled fields). |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Its height; makes it a styled field. Default 48 (80 for a text area, which grows from it). |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius (styled fields). Default 12. |
+| `background` | a color role, or `if … { a } else { b }` | Fill color; makes it a styled field. |
+| `border` | a color role, or `if … { a } else { b }` | Border color; makes it a styled field. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside the field, around the text (styled fields). Default 16 at the sides, 8 above and below a text area. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Button
 
@@ -229,6 +423,17 @@ First, unnamed: the title.
 | `action` | an action | Tapping calls it. Required. |
 | `style` | prominent \| plain \| destructive | The platform's button style. Default prominent. |
 | `label` | words: "…" or t("ns:key", name: value…) | What screen readers read, instead of the title. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 
 ## Toggle
 
@@ -239,6 +444,17 @@ First, unnamed: the title.
 | attribute | takes | |
 |---|---|---|
 | `bind` | a bool field | The bool it shows and sets. Required. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 
 ## List
 
@@ -248,10 +464,33 @@ First, unnamed: the Vec field.
 
 | attribute | takes | |
 |---|---|---|
-| `padding` | a number or a spacing/radius token | Space around the rows. Default 0. |
 | `on_select` | an indexed action | Tapping a row calls it with the row's index. |
 | `key` | a String or i32 field of the row's record | Each row's identity (Compose `key`, SwiftUI `ForEach(id:)`): rows keep their state and scroll position across inserts above them. Must be unique; opt-in. |
-| `header(spacing)` | a number or a spacing/radius token | The gap between the header's children. Default 12. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space around the rows. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
+| `header(gap)` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The gap between the header's children. Default 12. |
 
 ## Canvas
 
@@ -262,9 +501,25 @@ A wgpu surface drawing a WGSL shader.
 | `shader` | a path to a .wgsl file | The fragment shader, validated at compile time. Required. |
 | `uniforms` | `fn …(&self) -> [f32; 4]` | Read every frame, passed as `twin.user`. Required. |
 | `animate` | a bool field or method | Draw every frame only while true; otherwise once per change. |
-| `height` | a number or a spacing/radius token | Its height. Default 200. |
 | `label` | a string literal | What screen readers read. Required. |
 | `value` | a binding | What changes, read after the label. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Its height. Default 200. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius. Default 12. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 
 ## Image
 
@@ -277,6 +532,33 @@ A picture from the crate's assets/.
 | `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
 | `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Width and height. Default 48. |
 | `shape` | square \| rounded \| circle | Its clip. Default square. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Photo
 
@@ -290,6 +572,33 @@ First, unnamed: the String holding the path or file:// URI.
 | `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
 | `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Width and height. Default 48. |
 | `shape` | square \| rounded \| circle | Its clip. Default square. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Icon
 
@@ -299,10 +608,37 @@ First, unnamed: the symbol's name.
 
 | attribute | takes | |
 |---|---|---|
-| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Its size in points. Default 20. |
-| `color` | a color role, or `if … { a } else { b }` | Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's. |
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
 | `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Its size in points. Default 20. |
+| `color` | a color role, or `if … { a } else { b }` | Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. |
+| `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. |
+| `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
+| `border_style` | solid \| dashed | `dashed`: 6-point dashes, 6 apart. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+| `action` | an action | Tapping calls it; it's read as one element, as a button. |
+| `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
+| `enabled` | a bool field or method | Tappable only while true; dimmed to half otherwise. |
+| `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0. |
+| `padding_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside at the sides, where it differs from `padding`. |
+| `padding_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above and below, where it differs from `padding`. |
+| `padding_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside above. |
+| `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
+| `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
+| `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
 
 ## Progress
 
@@ -312,10 +648,20 @@ First, unnamed: an f64 field or method, or an expression.
 
 | attribute | takes | |
 |---|---|---|
-| `height` | a number or a spacing/radius token | The bar's height. Default 6. |
-| `radius` | a number or a spacing/radius token | Corner radius. Default half the height. |
 | `color` | a color role, or `if … { a } else { b }` | The filled part. Default the theme's `primary`. |
 | `track` | a color role, or `if … { a } else { b }` | The unfilled part. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The bar's height. Default 6. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius. Default half the height. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 
 ## Spacer
 
@@ -332,7 +678,18 @@ A hairline rule across a column (down a row).
 | attribute | takes | |
 |---|---|---|
 | `color` | a color role, or `if … { a } else { b }` | The rule's color. The platform's without it. |
-| `thickness` | a number or a spacing/radius token | In points. Default 1. |
+| `thickness` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | In points. Default 1. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 
 ## Native
 

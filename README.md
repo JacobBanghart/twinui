@@ -24,8 +24,8 @@ twinui::screen! {
     }
 
     view(on_resume: appeared) {
-        Column(spacing: 12, padding: 16) {
-            Row(spacing: 8) {
+        Column(gap: 12, padding: 16) {
+            Row(gap: 8) {
                 TextField(draft, placeholder: "New note", on_submit: add)
                 Button("Add", action: add)
             }
