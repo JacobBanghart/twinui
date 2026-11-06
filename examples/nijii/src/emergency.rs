@@ -357,8 +357,9 @@ twinui::screen! {
 
     // A modal's full-width button.
     component ModalButton(words, tag, tone, tap) {
-        Text(words, look: [card, dialog_button], style: body_bold, color: on_primary, action: tap, id: tag,
-             background: tone)
+        Row(look: [card, dialog_button], gap: 0, justify: center, action: tap, id: tag, background: tone) {
+            Text(words, style: body_bold, color: on_primary)
+        }
     }
 
     view(on_enter: entered, on_start: shown, on_stop: left, every_second: tick, on_back: ask_to_leave) {
@@ -419,10 +420,12 @@ twinui::screen! {
                          border_width: if expired { 1 } else { 2 }, shadow: if expired { 2 } else { 0 }, padding_x: xl,
                          padding_y: if expired { lg } else { 18 }, align: center)
                     Row(gap: sm) {
-                        Text(t("emergency:actions.infoSheet"), look: [card, tile], style: body_bold, color: text,
-                             action: readout, id: "emergency-readout", align: center)
-                        Text(t("emergency:actions.alertCircle"), look: [card, tile], style: body_bold, color: text,
-                             action: alert_circle, id: "emergency-alert-contacts", align: center)
+                        Row(look: [card, tile], gap: 0, justify: center, action: readout, id: "emergency-readout") {
+                            Text(t("emergency:actions.infoSheet"), style: body_bold, color: text)
+                        }
+                        Row(look: [card, tile], gap: 0, justify: center, action: alert_circle, id: "emergency-alert-contacts") {
+                            Text(t("emergency:actions.alertCircle"), style: body_bold, color: text)
+                        }
                     }
                 }
                 // The search protocol.
@@ -495,10 +498,14 @@ twinui::screen! {
             }
             Dialog(shown: modal == LEAVE, heading: t("emergency:modal.leave.title"), message: t("emergency:modal.leave.message")) {
                 Row(gap: md, fill: true) {
-                    Text(t("emergency:modal.leave.stay"), look: [card, dialog_button], style: body_bold, color: text,
-                         action: dismiss, id: "emergency-modal-leave-stay", background: clear, border: border)
-                    Text(t("emergency:modal.leave.leave"), look: [card, dialog_button], style: body_bold,
-                         color: on_primary, action: leave, id: "emergency-modal-leave-leave", background: primary)
+                    Row(look: [card, dialog_button], gap: 0, justify: center, action: dismiss, id: "emergency-modal-leave-stay",
+                        background: clear, border: border) {
+                        Text(t("emergency:modal.leave.stay"), style: body_bold, color: text)
+                    }
+                    Row(look: [card, dialog_button], gap: 0, justify: center, action: leave, id: "emergency-modal-leave-leave",
+                        background: primary) {
+                        Text(t("emergency:modal.leave.leave"), style: body_bold, color: on_primary)
+                    }
                 }
                 Text(t("emergency:modal.leave.end"), style: body_bold, color: error, action: end,
                      id: "emergency-modal-leave-end", padding_y: md)

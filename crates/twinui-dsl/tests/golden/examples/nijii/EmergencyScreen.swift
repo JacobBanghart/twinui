@@ -222,10 +222,11 @@ struct EmergencyScreen: View {
                             .clipShape(RoundedRectangle(cornerRadius: 9999))
                     },
                     content: {
-                        Text(translated("common:ok"))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                            .multilineTextAlignment(.center)
+                        HStack(spacing: 0) {
+                            Text(translated("common:ok"))
+                                .foregroundStyle(Tokens.onPrimary)
+                                .twinFont(Tokens.bodyBold)
+                        }
                             .padding(.horizontal, 16).padding(.vertical, 12)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
@@ -234,54 +235,18 @@ struct EmergencyScreen: View {
                             .accessibilityIdentifier("emergency-modal-found-ok")
                     }
                 )
-                EmergencyDialog2(
-                    store: store,
-                    shown: store.exprModalEqLeave,
-                    heading: translated("emergency:modal.leave.title"),
-                    message: translated("emergency:modal.leave.message"),
-                    content: {
-                        HStack(spacing: 12) {
-                            Text(translated("emergency:modal.leave.stay"))
-                                .foregroundStyle(Tokens.text)
-                                .twinFont(Tokens.bodyBold)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 16).padding(.vertical, 12)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                                .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.dismiss() }
-                                .accessibilityIdentifier("emergency-modal-leave-stay")
-                            Text(translated("emergency:modal.leave.leave"))
-                                .foregroundStyle(Tokens.onPrimary)
-                                .twinFont(Tokens.bodyBold)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 16).padding(.vertical, 12)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                                .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.leave() }
-                                .accessibilityIdentifier("emergency-modal-leave-leave")
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(translated("emergency:modal.leave.end"))
-                            .foregroundStyle(Tokens.error)
-                            .twinFont(Tokens.bodyBold)
-                            .padding(.vertical, 12)
-                            .twinTappable(in: Rectangle()) { store.model.end() }
-                            .accessibilityIdentifier("emergency-modal-leave-end")
-                    }
-                )
+                EmergencyPart6(store: store)
                 EmergencyDialog2(
                     store: store,
                     shown: store.exprModalEqCatchUpWarningOrModalEq,
                     heading: store.exprSelfCatchUpTextTitle,
                     message: store.exprSelfCatchUpTextBody,
                     content: {
-                        Text(translated("common:ok"))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                            .multilineTextAlignment(.center)
+                        HStack(spacing: 0) {
+                            Text(translated("common:ok"))
+                                .foregroundStyle(Tokens.onPrimary)
+                                .twinFont(Tokens.bodyBold)
+                        }
                             .padding(.horizontal, 16).padding(.vertical, 12)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .background(RoundedRectangle(cornerRadius: 8).fill((store.exprModalEqCatchUpExpired ? Tokens.error : Tokens.primary)))
@@ -296,10 +261,11 @@ struct EmergencyScreen: View {
                     heading: store.infoTitle,
                     message: store.infoMessage,
                     content: {
-                        Text(translated("common:ok"))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                            .multilineTextAlignment(.center)
+                        HStack(spacing: 0) {
+                            Text(translated("common:ok"))
+                                .foregroundStyle(Tokens.onPrimary)
+                                .twinFont(Tokens.bodyBold)
+                        }
                             .padding(.horizontal, 16).padding(.vertical, 12)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
@@ -355,10 +321,11 @@ private struct EmergencyPart1: View {
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.call() }
                 .accessibilityIdentifier("emergency-call-911")
             HStack(spacing: 8) {
-                Text(translated("emergency:actions.infoSheet"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyBold)
-                    .multilineTextAlignment(.center)
+                HStack(spacing: 0) {
+                    Text(translated("emergency:actions.infoSheet"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.bodyBold)
+                }
                     .padding(13)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
@@ -366,10 +333,11 @@ private struct EmergencyPart1: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.readout() }
                     .accessibilityIdentifier("emergency-readout")
-                Text(translated("emergency:actions.alertCircle"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyBold)
-                    .multilineTextAlignment(.center)
+                HStack(spacing: 0) {
+                    Text(translated("emergency:actions.alertCircle"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.bodyBold)
+                }
                     .padding(13)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
@@ -695,5 +663,53 @@ private struct EmergencyDialog2<Content: View>: View {
                     .padding(.horizontal, 24)
             }
         }
+    }
+}
+
+/// EmergencyScreen's piece with `emergency-modal-leave-stay`.
+private struct EmergencyPart6: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        EmergencyDialog2(
+            store: store,
+            shown: store.exprModalEqLeave,
+            heading: translated("emergency:modal.leave.title"),
+            message: translated("emergency:modal.leave.message"),
+            content: {
+                HStack(spacing: 12) {
+                    HStack(spacing: 0) {
+                        Text(translated("emergency:modal.leave.stay"))
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.bodyBold)
+                    }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.dismiss() }
+                        .accessibilityIdentifier("emergency-modal-leave-stay")
+                    HStack(spacing: 0) {
+                        Text(translated("emergency:modal.leave.leave"))
+                            .foregroundStyle(Tokens.onPrimary)
+                            .twinFont(Tokens.bodyBold)
+                    }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.leave() }
+                        .accessibilityIdentifier("emergency-modal-leave-leave")
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(translated("emergency:modal.leave.end"))
+                    .foregroundStyle(Tokens.error)
+                    .twinFont(Tokens.bodyBold)
+                    .padding(.vertical, 12)
+                    .twinTappable(in: Rectangle()) { store.model.end() }
+                    .accessibilityIdentifier("emergency-modal-leave-end")
+            }
+        )
     }
 }

@@ -257,10 +257,12 @@ struct ProfileScreen: View {
                         .twinTappable(in: Rectangle()) { store.model.back() }
                         .accessibilityIdentifier("profile-back")
                     Spacer()
-                    Text(translated("profile:save"))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                        .lineLimit(1)
+                    HStack(spacing: 0) {
+                        Text(translated("profile:save"))
+                            .foregroundStyle(Tokens.onPrimary)
+                            .twinFont(Tokens.bodyBold)
+                            .lineLimit(1)
+                    }
                         .padding(.horizontal, 12).padding(.vertical, 4)
                         .frame(minWidth: 72)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
@@ -500,7 +502,6 @@ private struct ProfilePart4: View {
                             .foregroundStyle(Tokens.text)
                             .keyboardType(.numberPad)
                             .onChange(of: store.formDateOfBirth) { store.model.formatDob() }
-                            .padding(.horizontal, 12)
                             .frame(height: 42)
                             .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
                             .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.border, lineWidth: 1))

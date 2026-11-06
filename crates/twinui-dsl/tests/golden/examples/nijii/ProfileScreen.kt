@@ -339,14 +339,19 @@ private fun ColumnScope.ProfilePart1(store: ProfileStore) {
                 )
             }
             Spacer(Modifier.weight(1f))
-            Text(
-                text = translated("profile:save"),
-                style = Tokens.bodyBold,
-                color = Tokens.onPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
                 modifier = Modifier.widthIn(min = 72.dp).testTag("profile-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
-            )
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = translated("profile:save"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -431,7 +436,7 @@ private fun ColumnScope.ProfilePart3(store: ProfileStore) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f).height(42.dp).testTag("profile-field-dateOfBirth").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(0.dp)),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier, contentAlignment = Alignment.CenterStart) {
                         if (store.formDateOfBirth.isEmpty()) Text("MM/DD/YYYY", style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }

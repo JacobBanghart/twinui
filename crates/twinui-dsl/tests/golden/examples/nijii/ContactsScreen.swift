@@ -661,10 +661,12 @@ private struct ContactsPart6: View {
                         .twinTappable(in: Rectangle()) { store.model.back() }
                         .accessibilityIdentifier("contacts-back")
                     Spacer()
-                    Text(store.saveWords)
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                        .lineLimit(1)
+                    HStack(spacing: 0) {
+                        Text(store.saveWords)
+                            .foregroundStyle(Tokens.onPrimary)
+                            .twinFont(Tokens.bodyBold)
+                            .lineLimit(1)
+                    }
                         .padding(.horizontal, 12).padding(.vertical, 4)
                         .frame(minWidth: 72)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
