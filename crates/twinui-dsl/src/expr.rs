@@ -42,23 +42,36 @@ impl Free<'_> {
         }
     }
 
-    /// `{name}` and `{name:…}` in a format string: names it captures.
-    fn captures(&mut self, lit: &syn::LitStr) {
-        let text = lit.value();
-        let mut chars = text.chars().peekable();
-        while let Some(c) = chars.next() {
-            if c == '{' {
-                if chars.peek() == Some(&'{') {
-                    chars.next();
-                    continue;
-                }
-                let name: String = chars.by_ref().take_while(|c| *c != '}' && *c != ':').collect();
-                if name.starts_with(|c: char| c.is_alphabetic() || c == '_') && name.chars().all(|c| c.is_alphanumeric() || c == '_') {
-                    self.name(&Ident::new(&name, lit.span()));
-                }
-            }
+    /// What a format string captures, but for what the macro names itself (`x = count`).
+    fn captures(&mut self, lit: &syn::LitStr, named: &[String]) {
+        for name in format_captures(&lit.value()).iter().filter(|n| !named.contains(n)) {
+            self.name(&Ident::new(name, lit.span()));
         }
     }
+}
+
+/// The names a format string captures, in order: `{name}`, `{name:…}`, and a width or precision
+/// `{:name$}`.
+pub fn format_captures(text: &str) -> Vec<String> {
+    let is_name = |name: &str| name.starts_with(|c: char| c.is_alphabetic() || c == '_') && name.chars().all(|c| c.is_alphanumeric() || c == '_');
+    let mut out = Vec::new();
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '{' {
+            continue;
+        }
+        if chars.peek() == Some(&'{') {
+            chars.next();
+            continue;
+        }
+        let inside: String = chars.by_ref().take_while(|c| *c != '}').collect();
+        let (name, spec) = inside.split_once(':').unwrap_or((&inside, ""));
+        if is_name(name.trim()) {
+            out.push(name.trim().to_string());
+        }
+        out.extend(spec.split(|c: char| !c.is_alphanumeric() && c != '_' && c != '$').filter_map(|word| word.strip_suffix('$')).filter(|w| is_name(w)).map(String::from));
+    }
+    out
 }
 
 impl<'a> Visit<'a> for Free<'_> {
@@ -133,28 +146,40 @@ impl<'a> Visit<'a> for Free<'_> {
     fn visit_macro(&mut self, mac: &'a syn::Macro) {
         // format!, vec![…], assert!: comma-separated expressions, the first maybe a format string.
         if let Ok(args) = mac.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated) {
+            // `format!("{x}", x = count)`: `x` is the macro's, `count` is read.
+            let named: Vec<String> = args.iter().filter_map(named_argument).map(|(name, _)| name).collect();
             for (i, arg) in args.iter().enumerate() {
-                match arg {
-                    Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(lit), .. }) if i == 0 => self.captures(lit),
-                    other => self.visit_expr(other),
+                match (arg, named_argument(arg)) {
+                    (Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(lit), .. }), _) if i == 0 => self.captures(lit, &named),
+                    (_, Some((_, value))) => self.visit_expr(value),
+                    (other, None) => self.visit_expr(other),
                 }
             }
             return;
         }
         // Anything else: the screen's names in it, by sight.
         fn walk(tokens: TokenStream, free: &mut Free) {
-            let mut after_dot = false;
+            // `x.name` is a field or method called `name`; `0..name` reads it.
+            let (mut after_dot, mut after_range) = (false, false);
             for tree in tokens {
                 match &tree {
                     TokenTree::Ident(ident) if !after_dot && free.known.iter().any(|k| ident == k) => free.name(ident),
                     TokenTree::Group(group) => walk(group.stream(), free),
                     _ => {}
                 }
-                after_dot = matches!(&tree, TokenTree::Punct(p) if p.as_char() == '.');
+                let dot = matches!(&tree, TokenTree::Punct(p) if p.as_char() == '.');
+                (after_dot, after_range) = (dot && !after_dot && !after_range, dot && after_dot);
             }
         }
         walk(mac.tokens.clone(), self);
     }
+}
+
+/// `name = value` among a macro's arguments.
+fn named_argument(arg: &Expr) -> Option<(String, &Expr)> {
+    let Expr::Assign(assign) = arg else { return None };
+    let Expr::Path(path) = &*assign.left else { return None };
+    Some((path.path.get_ident()?.to_string(), &assign.right))
 }
 
 /// `expr` as the String a Text shows, through `twinui::__private::ViewText`, spanned so that
@@ -270,14 +295,56 @@ impl<'a> Visit<'a> for NotOne {
         self.0.push((ends(expr).0, what));
     }
 
-    // format!(…), vec![…]: their arguments are expressions too.
+    // format!(…), vec![…; n], matches!(x, p if guard): what a macro holds, piece by piece.
     fn visit_macro(&mut self, mac: &'a syn::Macro) {
-        if let Ok(args) = mac.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated) {
-            for arg in &args {
-                self.visit_expr(arg);
+        for piece in pieces(mac.tokens.clone()) {
+            self.piece(piece);
+        }
+    }
+}
+
+impl NotOne {
+    /// A piece of a macro's body: an expression, `name = value`, a pattern with a guard, or
+    /// something only that macro reads, which holds no blocks of statements either.
+    fn piece(&mut self, piece: TokenStream) {
+        match syn::parse2::<Expr>(piece.clone()) {
+            // `format!("{x}", x = count)`: a named argument, not an assignment.
+            Ok(arg) => match named_argument(&arg) {
+                Some((_, value)) => self.visit_expr(&value.clone()),
+                None => self.visit_expr(&arg.clone()),
+            },
+            Err(_) => {
+                let trees: Vec<TokenTree> = piece.into_iter().collect();
+                match trees.iter().position(|t| matches!(t, TokenTree::Ident(i) if i == "if")) {
+                    Some(at) => self.piece(trees[at + 1..].iter().cloned().collect()),
+                    None => trees.iter().for_each(|tree| self.tree(tree)),
+                }
             }
         }
     }
+
+    fn tree(&mut self, tree: &TokenTree) {
+        let TokenTree::Group(group) = tree else { return };
+        let inside: Vec<TokenTree> = group.stream().into_iter().collect();
+        if group.delimiter() == Delimiter::Brace && inside.iter().any(|t| matches!(t, TokenTree::Punct(p) if p.as_char() == ';') || matches!(t, TokenTree::Ident(i) if i == "let")) {
+            self.0.push((group.span_open(), "a block with statements (`{ let …; … }`)"));
+            return;
+        }
+        inside.iter().for_each(|tree| self.tree(tree));
+    }
+}
+
+/// A macro's body split at the `,` and `;` between its arguments.
+fn pieces(tokens: TokenStream) -> Vec<TokenStream> {
+    let mut out = vec![TokenStream::new()];
+    for tree in tokens {
+        match &tree {
+            TokenTree::Punct(p) if matches!(p.as_char(), ',' | ';') => out.push(TokenStream::new()),
+            _ => out.last_mut().expect("never empty").extend(std::iter::once(tree)),
+        }
+    }
+    out.retain(|piece| !piece.is_empty());
+    out
 }
 
 fn is_assign_op(op: &syn::BinOp) -> bool {
@@ -444,8 +511,8 @@ pub fn branch_value(block: &syn::Block) -> crate::ast::Value {
         Expr::Path(path) => Value::Ident(path.path.get_ident().expect("is_choice checked it").clone()),
         Expr::Lit(lit) => match &lit.lit {
             syn::Lit::Str(s) => Value::Str(s.clone()),
-            syn::Lit::Int(n) => Value::Number(n.base10_parse().unwrap_or(0.0), n.span()),
-            syn::Lit::Float(n) => Value::Number(n.base10_parse().unwrap_or(0.0), n.span()),
+            syn::Lit::Int(n) => Value::Number(n.base10_parse().unwrap_or(0.0), n.span(), true),
+            syn::Lit::Float(n) => Value::Number(n.base10_parse().unwrap_or(0.0), n.span(), false),
             syn::Lit::Bool(b) => Value::Ident(Ident::new(if b.value { "true" } else { "false" }, b.span)),
             _ => unreachable!("is_choice checked it"),
         },

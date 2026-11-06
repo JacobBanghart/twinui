@@ -172,3 +172,131 @@ fn a_fill_chosen_by_a_row_stays_in_the_row() {
     });
     assert!(!kotlin.contains("fun ColumnScope.SPanel("), "a function can't read the row: {kotlin}");
 }
+
+/// The Rust the macro expands a screen to, as text.
+fn rust(tokens: proc_macro2::TokenStream) -> String {
+    twinui_dsl::rust::emit(&screen(tokens)).to_string()
+}
+
+#[test]
+fn a_parameter_in_a_format_capture_is_its_argument() {
+    let rust = rust(quote! {
+        struct S { name: String, other: String }
+        component Greet(name) { Text(format!("hi {name}")) }
+        view { Column { Text(name) Greet(name: other) } }
+    });
+    assert!(rust.contains("name = other"), "the capture reads the argument: {rust}");
+}
+
+#[test]
+fn a_named_argument_of_a_format_keeps_its_name() {
+    let rust = rust(quote! {
+        struct S { name: String, other: String }
+        component Greet(name) { Text(format!("hi {name}", name = name)) }
+        view { Column { Text(name) Greet(name: other) } }
+    });
+    assert!(rust.contains("name = other") && !rust.contains("other = other"), "{rust}");
+}
+
+#[test]
+fn a_parameter_after_a_range_is_its_argument() {
+    let rust = rust(quote! {
+        struct S { n: i32, other: i32 }
+        component Count(n) { Text((0..n).sum::<i32>()) }
+        view { Column { Text(n) Count(n: other) } }
+    });
+    assert!(rust.contains("0 .. other"), "{rust}");
+}
+
+#[test]
+fn a_whole_number_stays_whole_in_an_expression() {
+    let rust = rust(quote! {
+        struct S { n: i32 }
+        component Plus(k) { Text(n + k) }
+        view { Column { Plus(k: 3) } }
+    });
+    assert!(rust.contains("n + 3") && !rust.contains("3.0"), "{rust}");
+    let rust = self::rust(quote! {
+        struct S { n: f64 }
+        component Plus(k) { Text(n + k) }
+        view { Column { Plus(k: 1.5) } }
+    });
+    assert!(rust.contains("n + 1.5"), "{rust}");
+}
+
+#[test]
+fn an_argument_an_expression_cant_read_is_an_error() {
+    let message = errors(quote! {
+        struct S { title: String }
+        component Heading(title) { Text(title.len()) }
+        view { Column { Heading(title: t("a:plain")) } }
+    });
+    assert!(message.contains("Heading's `title`") && message.contains("in an expression"), "{message}");
+    let message = errors(quote! {
+        struct S { n: i32 }
+        impl S { fn go(&mut self) {} }
+        component Tap(on) { Text(on.len()) }
+        view { Column { Tap(on: set(n, "x")) } }
+    });
+    assert!(message.contains("Tap's `on`"), "{message}");
+}
+
+#[test]
+fn a_parameter_left_out_where_nothing_can_go_is_an_error() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        component Count(k?) { Text(t("a:b", n: k)) }
+        view { Column { Count() } }
+    });
+    assert!(message.contains("Count's `k` is left out") && !message.contains("__twinui"), "{message}");
+    let message = errors(quote! {
+        struct S { n: i32 }
+        component Count(k?) { Text(k) }
+        view { Column { Count() } }
+    });
+    assert!(message.contains("Count's `k` is left out") && !message.contains("__twinui"), "{message}");
+    let message = errors(quote! {
+        struct S { n: i32 }
+        component Count(k?) { if k { Text("x") } }
+        view { Column { Count() } }
+    });
+    assert!(message.contains("Count's `k` is left out") && !message.contains("__twinui"), "{message}");
+    let message = errors(quote! {
+        struct S { n: i32 }
+        component Count(k?) { Text(format!("{k}")) }
+        view { Column { Count() } }
+    });
+    assert!(message.contains("Count's `k` is left out") && !message.contains("__twinui"), "{message}");
+}
+
+#[test]
+fn a_parameter_in_a_call_is_its_argument() {
+    let kotlin = kotlin(quote! {
+        struct S { xs: Vec<String> }
+        impl S { fn remove(&mut self, index: u32) {} }
+        component Close(at) { Button("x", action: remove(at)) }
+        view { Column { for x, i in xs { Close(at: i) } } }
+    });
+    assert!(kotlin.contains("store.model.remove(i.toUInt())"), "{kotlin}");
+}
+
+#[test]
+fn a_block_in_a_macro_is_a_block() {
+    for (name, tokens) in [
+        ("a guard's block", quote! { struct S { count: i32 } view { if matches!(count, n if { let y = n; y > 0 }) { Text("x") } } }),
+        ("a guard's closure", quote! { struct S { count: i32 } view { if matches!(count, n if (|| n > 0)()) { Text("x") } } }),
+        ("a vec's length", quote! { struct S { count: i32 } view { Text(vec![count; { let a = 1; a }].len()) } }),
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains("can't go in a view expression"), "{name}: {message}");
+    }
+}
+
+#[test]
+fn what_a_macro_holds_that_isnt_a_block_goes() {
+    screen(quote! { struct S { count: i32 } view { Text(format!("{x}", x = count)) } });
+    screen(quote! { struct S { count: i32 } view { Text(format!("{x:>y$}", x = count, y = 3)) } });
+    screen(quote! { struct S { count: i32 } view { if matches!(count, 1 | 2) { Text("x") } } });
+    screen(quote! { struct S { count: i32 } view { if matches!(count, n if n > 0) { Text("x") } } });
+    screen(quote! { struct S { count: i32 } view { Text(vec![count; 3].len()) } });
+}
