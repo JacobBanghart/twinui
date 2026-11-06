@@ -160,8 +160,8 @@ A `theme.toml` beside `twinui.toml` holds design tokens (`[spacing]`, `[radius]`
 
 What twinui doesn't have, you can write once per platform with `Native("Name", …)`: your own
 @Composable in `android/kotlin/` and SwiftUI View in `ios/` in the app crate, with the state
-staying in Rust. The CLI says the signature it calls when one is missing (README, "The app holds
-only Rust").
+staying in Rust; what the view needs can sit beside it, in the same file or another. The CLI says
+the signature it calls when one is missing (README, "The app holds only Rust").
 
 ## Capabilities
 
