@@ -184,6 +184,10 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   is `coerceAtLeast(0.0)`, and computed `lines:` `coerceAtLeast(1)` (`max(…, 1)` on iOS). nijii's
   generated code doesn't change.
 
+- A Row or a Flow at a screen's root no longer fills on Android alone, and any element at the root
+  that says `fill: true` no longer fills on iOS alone (D9d). No example's goldens change: their
+  roots are Columns, Scrolls and Lists. 4211697
+
 ### Platforms
 
 Unchanged: AGP 9.4.1, Gradle 9.8.0, Kotlin 2.4.20, Compose BOM 2026.09.00, compileSdk 37,
@@ -247,5 +251,8 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
   example's Gradle build; the macOS job waits for the owner's Mac (M2).
 - docs/versioning.md has a row for the native runtime a capability builds on (`TwinResult`,
   `TwinRuntime`'s application, activity and `onIntent`), held to what the adapters here use.
+- `lower.rs`, a layer between the checker and the emitters: both print one tree, with what they'd
+  each decide (fill, parents, row scope, a piece's parameters, defaults) decided once, and
+  tests/lower.rs asserts on it. README.md, "The pipeline". 710cb5f
 - docs: decisions.md, opinions.md, versioning.md, releasing.md, using-twinui.md, upgrading.md,
   and the spike reports in docs/spikes/.
