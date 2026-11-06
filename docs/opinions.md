@@ -96,7 +96,9 @@ it here first.
   to its stores. A field, method or theme token that's a Kotlin or Swift keyword is an error too,
   when the view uses it; a raw identifier is its plain name (`r#type` is `type`). A row's item and
   index are written around what's taken (`for store in stores` is `store_`), and `__twinui_` names
-  are twinui's own.
+  are twinui's own. A `with_foreign` method named with a Swift keyword (`open`) is an error when
+  the CLI generates either platform, since UniFFI's C header can't hold it and only Xcode would
+  say so. (M4)
 - **A component's parameter is replaced wherever it's read,** or it's an error: after `..`, in a
   format string's capture, in a call. An argument an expression can't read (a `t()`, an action),
   and a parameter left out where nothing can go instead, say so.

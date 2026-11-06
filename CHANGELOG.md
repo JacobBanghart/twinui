@@ -51,6 +51,8 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   error (UniFFI's Kotlin and Swift objects own them). d2a642f
 - **iOS:** two crates exporting one type name is a `twinui generate ios` error (iOS compiles
   every crate's bindings into one module). 01f4936
+- **`with_foreign` methods:** one named with a Swift keyword (`open`) is a `twinui generate` error
+  on both platforms (M4): UniFFI's C header can't hold it, and only Xcode used to say so.
 - **twinui-links:** the platform trait's `open` is `open_url`, and it gains `compose_text`
   (texts to several people): a test fake of `LinksPlatform` changes. 30db9f1, 4be2b8e
 - **twinui-notifications:** `request_permission` takes a callback with the answer, and

@@ -176,6 +176,7 @@ pub fn run_app(project: &Project, options: &Options, serial: Option<&str>) -> Re
 
 /// UniFFI's Kotlin for every crate in the library, from the host build's metadata.
 fn bindings(project: &Project, out: &Path) -> Result<(), String> {
+    crate::ios::swift_bindings(project)?;
     let generated = project.out_dir("bindings-kotlin");
     let _ = std::fs::remove_dir_all(&generated);
     uniffi::generate(uniffi::GenerateOptions {
