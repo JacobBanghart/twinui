@@ -72,6 +72,29 @@ survives Android's Activity recreation (rotation) unchanged.
 The parser and checker live in one crate (`twinui-dsl`), used by both the proc macro and
 the CLI, so the Rust, Swift and Kotlin always come from the same checked tree.
 
+### The pipeline
+
+```
+screen! ─ parse (ast.rs) ─ check (check.rs) ─┬─ rust.rs: the model, at compile time
+                                             └─ lower (lower.rs) ─┬─ kotlin.rs: Compose
+                                                                  └─ swift.rs: SwiftUI
+```
+
+The checker says what was written. `lower` says what it means, once, in a tree with no Kotlin or
+Swift in it, and the two emitters print that tree and can't read anything else, so Android and iOS
+agree by structure: what an element takes of its parent (`Fill`), the parent it sits in, the rows
+around it and what it reads of them, the color a Text falls back to, what's drawn of an edge,
+defaults both platforms share, which Modals go over the screen, what a component's function is, and
+what can move into a function of its own. What's left in kotlin.rs and swift.rs is how each
+platform spells it.
+
+Two decisions aren't all in the tree. How many lines make a piece big is one rule (`SPLIT_LINES`),
+but it counts each emitter's own lines, so a screen is cut in different places on each. What a Text
+on a fill gets is worked out by the checker, because a component's use depends on it (its key, and
+whether a parameter can choose a fill).
+
+`crates/twinui-dsl/tests/lower.rs` prints every example from one tree and asserts on the tree.
+
 ### Compile-time checks
 
 Mistakes are rustc errors at the right span:
@@ -300,7 +323,7 @@ known differences go in its `accepted` list and stay out of the summary's worst 
 
 | Path | What |
 |---|---|
-| `crates/twinui-dsl` | parser, checker, Rust/Swift/Kotlin emitters; golden and error tests |
+| `crates/twinui-dsl` | parser, checker, lowering, Rust/Swift/Kotlin emitters; golden and error tests |
 | `crates/twinui-macros` | the `screen!` proc macro |
 | `crates/twinui` | runtime (Rust + `android/` + `ios/`) |
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
