@@ -16,6 +16,7 @@
 //! ```
 
 mod ast;
+pub mod attributes;
 mod check;
 mod expr;
 pub mod i18n;
