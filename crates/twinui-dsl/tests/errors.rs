@@ -911,7 +911,7 @@ fn views_name_roles_not_the_palette() {
         ("[colors]\nink = { light = \"#000000\", on = \"paper\" }\n", "`on` names a role in [colors]"),
         ("[look.x]\nbackground = \"purple.1\"\n", "not a [palette] color"),
         ("[field]\nstyle = \"body\"\n", "[field] is now [defaults.TextField]"),
-        ("[text]\nbig = { size = 60, max_scale = 0.5 }\n", "max_scale is 1 or more"),
+        ("[text]\nbig = { size = 60, max_scale = 0.5 }\n", "max_scale is more than 1"),
         ("[platform]\nwallpaper = true\n", "the platform section has dynamic_color"),
     ] {
         let message = theme_at("bad-theme", bad).err().unwrap_or_default();

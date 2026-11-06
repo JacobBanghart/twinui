@@ -1541,6 +1541,13 @@ impl<'a> Checker<'a> {
         self.errors.push(syn::Error::new(span, message));
     }
 
+    /// A name the app declares isn't one of the names twinui puts in a view.
+    fn not_internal(&mut self, name: &Ident) {
+        if let Err(error) = crate::ast::not_internal(name) {
+            self.errors.push(error);
+        }
+    }
+
     fn read_records(&mut self, items: &[ItemStruct]) {
         let names: Vec<Ident> = items.iter().map(|r| r.ident.clone()).collect();
         for item in items {
@@ -1552,6 +1559,7 @@ impl<'a> Checker<'a> {
                 syn::Fields::Named(named) => {
                     for field in &named.named {
                         let name = field.ident.clone().expect("named field");
+                        self.not_internal(&name);
                         match value_type(&field.ty, &names) {
                             Some(ty) if ty.is_shown() || ty == ValueType::Bool => fields.push((name, ty)),
                             _ => self.error(field.ty_span(), "a record's fields are String, Option<String>, bool, i32 or f64"),
@@ -1577,6 +1585,7 @@ impl<'a> Checker<'a> {
             syn::Fields::Named(named) => {
                 for field in &named.named {
                     let name = field.ident.clone().expect("named field");
+                    self.not_internal(&name);
                     let mut ty = value_type(&field.ty, &self.record_names());
                     // `items: Loadable<Vec<Item>>`: its value, bound as `items`.
                     if let Some(inner) = loadable(&field.ty) {
@@ -1618,6 +1627,7 @@ impl<'a> Checker<'a> {
         }
         for impl_item in &item.items {
             if let ImplItem::Fn(method) = impl_item {
+                self.not_internal(&method.sig.ident);
                 let kind = classify(&method.sig, &self.record_names());
                 self.methods.push(Method { name: method.sig.ident.clone(), kind });
             }
@@ -1977,7 +1987,11 @@ impl<'a> Checker<'a> {
                 };
                 Some(Chosen::If(test?, Box::new(then?), Box::new(otherwise?)))
             }
-            _ if number => self.expression(expr, Want::Number, what, false).map(|(getter, _)| Chosen::Bound(getter)),
+            // `-4` is the view's number, not Rust's to compute.
+            _ if number => match crate::expr::negative_number(expr) {
+                Some(n) => fixed(self, &Value::Number(n, syn::spanned::Spanned::span(&**expr), false)).map(Chosen::Fixed),
+                None => self.expression(expr, Want::Number, what, false).map(|(getter, _)| Chosen::Bound(getter)),
+            },
             _ => fixed(self, value).map(Chosen::Fixed),
         }
     }
@@ -2421,6 +2435,10 @@ impl<'a> Checker<'a> {
     fn native_arg(&mut self, value: &Value) -> Option<NativeArg> {
         match value {
             Value::Str(lit) => Some(NativeArg::Str(lit.value())),
+            Value::Number(n, span, _) if !n.is_finite() || n.abs() > MOST => {
+                self.error(*span, format!("{n} is too big: at most {MOST}"));
+                None
+            }
             Value::Number(n, ..) => Some(NativeArg::Number(*n)),
             Value::Call(bind, args) if bind == "bind" => {
                 let [field] = &args[..] else {
@@ -2612,7 +2630,12 @@ impl<'a> Checker<'a> {
             "for" => {
                 let field = match args.positional.next() {
                     Some(Value::Ident(field)) => field.clone(),
-                    _ => unreachable!("the parser gives `for` its list"),
+                    // A component's parameter, given something else.
+                    other => {
+                        let span = other.map_or(node.kind.span(), Value::span);
+                        self.error(span, "`for` goes over a Vec<String> or Vec of records field of the state, by name");
+                        return Element::Spacer;
+                    }
                 };
                 let mut record = None;
                 match self.field(&field) {
@@ -2708,6 +2731,10 @@ impl<'a> Checker<'a> {
                 Element::Column { gap, center, children }
             }
             "Scroll" => {
+                if self.scrolls > 0 {
+                    // Compose throws when a scroll is measured with no end (IllegalStateException).
+                    self.error(node.kind.span(), "a Scroll can't be inside a Scroll or a List: it would have no end to scroll to; one scroll goes around all of it");
+                }
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
                 let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
@@ -2788,7 +2815,10 @@ impl<'a> Checker<'a> {
                 let scrim = a.color("scrim");
                 let max_width = a.number("max_width");
                 let dismiss_outside = a.flag_or("dismiss_outside", true);
+                // A window of its own: it doesn't scroll with what's under it.
+                let scrolls = std::mem::take(&mut self.scrolls);
                 let children = self.children(node);
+                self.scrolls = scrolls;
                 Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children }
             }
             "Progress" => {
@@ -3322,6 +3352,14 @@ impl<'a> Checker<'a> {
             self.error(node.kind.span(), format!("only a List binds names; {kind} doesn't"));
         }
         args.finish(self, &kind, &node.kind);
+        // `.allowsHitTesting` stops all of it on iOS, Compose's `enabled` only the element's own tap.
+        if style.enabled.is_some() {
+            if style.action.is_none() {
+                self.error(node.kind.span(), "`enabled:` says whether its own `action:` can be tapped, and it has none: give it one, or `if` what shouldn't be there");
+            } else if has_control(&element) {
+                self.error(node.kind.span(), "`enabled:` would stop what's inside it only on iOS: it says whether its own `action:` can be tapped. Choose what's inside with an `if`, or take `enabled:` off");
+            }
+        }
         // A `for` is no element of its own: its id goes on what it writes for each row.
         if let (Some(id), Element::For { children, .. }) = (&id, &mut element) {
             *children = std::mem::take(children).into_iter().map(|child| child.tagged(id)).collect();
@@ -4255,6 +4293,10 @@ impl<'n> Args<'n> {
         let names: Vec<&str> = crate::attributes::of(kind).map(|a| a.name).collect();
         for (name, _) in &self.named {
             let written = name.to_string();
+            if names.contains(&written.as_str()) {
+                checker.error(name.span(), format!("`{name}` is given twice"));
+                continue;
+            }
             let renamed = crate::attributes::RENAMED.iter().find(|(old, element, _)| *old == written && (element.is_empty() || *element == kind));
             let guess = match renamed {
                 Some((_, _, now)) => format!("; {now}"),
@@ -4274,14 +4316,36 @@ impl<'n> Args<'n> {
     }
 }
 
+/// The most a number in a view can be: Compose's `.dp` takes an Int or a Double, and past this
+/// a literal is a Long, or has no digits (`1e400` is infinite).
+const MOST: f64 = 1_000_000.0;
+
+/// `n`, if `name:` can take it: Compose throws on a negative padding, and a literal past what
+/// Kotlin reads fails only in Gradle.
+fn in_range(checker: &mut Checker, name: &str, n: f64, span: Span) -> Option<f64> {
+    let problem = if !n.is_finite() || n.abs() > MOST {
+        format!("`{name}: {n}` is too big: at most {MOST}")
+    } else if name == "opacity" && !(0.0..=1.0).contains(&n) {
+        format!("`{name}:` is 0 to 1")
+    } else if name == "lines" && n < 1.0 {
+        format!("`{name}:` is at least 1")
+    } else if n < 0.0 && name != "gap" && name != "tracking" {
+        format!("`{name}:` can't be negative")
+    } else {
+        return Some(n);
+    };
+    checker.error(span, problem);
+    None
+}
+
 /// A number, or a spacing or radius token from theme.toml, for `name:`.
 fn number(checker: &mut Checker, name: &str, value: &Value) -> Option<f64> {
     match value {
-        Value::Number(n, ..) => Some(*n),
+        Value::Number(n, span, _) => in_range(checker, name, *n, *span),
         Value::Ident(token) => match checker.theme.length(&token.to_string()) {
             Some(n) => {
                 checker.refs.push(ViewRef::Token(TokenKind::Length, token.clone()));
-                Some(n)
+                in_range(checker, name, n, token.span())
             }
             None => {
                 checker.refs.push(ViewRef::Token(TokenKind::Length, token.clone()));
@@ -4356,6 +4420,20 @@ fn slots_in_place(body: &Element, count: usize) -> bool {
     let ok = walk(body, false, true, &mut seen);
     seen.sort();
     ok && seen == (0..count).collect::<Vec<_>>()
+}
+
+/// Whether something in this element takes taps or typing of its own.
+fn has_control(element: &Element) -> bool {
+    let mut found = false;
+    element.visit(&mut |e| {
+        found |= match e {
+            Element::Styled { style, .. } => style.action.is_some(),
+            Element::Button { .. } | Element::Toggle { .. } | Element::TextField { .. } | Element::Native { .. } => true,
+            Element::List { on_select, .. } => on_select.is_some(),
+            _ => false,
+        }
+    });
+    found
 }
 
 /// A color as it's checked, to tell two uses apart.

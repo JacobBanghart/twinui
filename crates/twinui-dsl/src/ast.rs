@@ -80,6 +80,17 @@ impl Node {
 /// What an optional component parameter that wasn't given is replaced by: its attributes go.
 pub const OMITTED: &str = "__twinui_omitted";
 
+/// What a view can't be written with: the checker's own markers in a tree start with it.
+const INTERNAL: &str = "__twinui_";
+
+/// A name written in a view or a screen, unless it's one of twinui's.
+pub fn not_internal(name: &Ident) -> syn::Result<()> {
+    if name.to_string().starts_with(INTERNAL) {
+        return Err(syn::Error::new(name.span(), format!("`{INTERNAL}` names are twinui's own; rename `{name}`")));
+    }
+    Ok(())
+}
+
 pub struct RawScreen {
     pub item_struct: ItemStruct,
     /// Structs after the state: records a List can show (`Vec<Note>`).
@@ -199,10 +210,12 @@ impl Parse for Node {
             // `for item, index in items`, the row's index, for actions like `edit(index)`).
             let keyword: Token![for] = input.parse()?;
             let item: Ident = input.parse()?;
+            not_internal(&item)?;
             let mut bindings = vec![item];
             if input.peek(Token![,]) {
                 input.parse::<Token![,]>()?;
                 bindings.push(input.parse()?);
+                not_internal(&bindings[1])?;
             }
             input.parse::<Token![in]>()?;
             let list: Ident = input.parse()?;
@@ -267,6 +280,7 @@ impl Parse for Node {
             });
         }
         let kind: Ident = input.parse()?;
+        not_internal(&kind)?;
         let mut positional = Vec::new();
         let mut named = Vec::new();
         if input.peek(token::Paren) {
@@ -291,7 +305,9 @@ impl Parse for Node {
         if input.peek(Token![|]) {
             input.parse::<Token![|]>()?;
             loop {
-                bindings.push(input.parse()?);
+                let binding: Ident = input.parse()?;
+                not_internal(&binding)?;
+                bindings.push(binding);
                 if input.peek(Token![,]) {
                     input.parse::<Token![,]>()?;
                 } else {
@@ -647,11 +663,13 @@ fn parse_components(input: ParseStream) -> syn::Result<Vec<Component>> {
     while input.peek(component) {
         input.parse::<component>()?;
         let name: Ident = input.parse()?;
+        not_internal(&name)?;
         let list;
         parenthesized!(list in input);
         let (mut params, mut optional) = (Vec::new(), Vec::new());
         while !list.is_empty() {
             let param: Ident = list.parse()?;
+            not_internal(&param)?;
             if list.peek(Token![?]) {
                 list.parse::<Token![?]>()?;
                 optional.push(param.clone());

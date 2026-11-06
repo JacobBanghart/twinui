@@ -495,6 +495,17 @@ pub fn is_choice(choice: &syn::ExprIf) -> bool {
         }
 }
 
+/// `-4` or `-0.5`: a literal, negated.
+pub fn negative_number(expr: &Expr) -> Option<f64> {
+    let Expr::Unary(syn::ExprUnary { op: syn::UnOp::Neg(_), expr, .. }) = expr else { return None };
+    let Expr::Lit(lit) = &**expr else { return None };
+    match &lit.lit {
+        syn::Lit::Int(n) => n.base10_parse::<f64>().ok().map(|n| -n),
+        syn::Lit::Float(n) => n.base10_parse::<f64>().ok().map(|n| -n),
+        _ => None,
+    }
+}
+
 fn is_written_value(expr: &Expr) -> bool {
     match expr {
         Expr::Path(path) => path.qself.is_none() && path.path.get_ident().is_some(),
