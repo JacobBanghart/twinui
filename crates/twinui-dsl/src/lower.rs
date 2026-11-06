@@ -2,8 +2,8 @@
 //! checker says what was written; kotlin.rs and swift.rs print what's here, so they can't come
 //! to different answers.
 
-use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, ParamKind, Screen, Shape, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
-use crate::text::comment;
+use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, ParamKind, Screen, Shape, ValueType, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
+use crate::text::{comment, local, pascal};
 use syn::Ident;
 
 /// What an element sits in.
@@ -130,13 +130,50 @@ pub struct Node {
     /// What it takes of the space `parent` gives it.
     pub fill: Fill,
     pub style: Style,
-    /// What it's called if it's moved into a function of its own: the first test ID in it, to
-    /// find it by.
-    pub what: String,
-    /// Whether it can move into a function of its own. In a component's function, whose
-    /// parameters a piece would need passed, nothing can, and the screen's root stays.
-    pub movable: bool,
+    pub piece: Piece,
+    /// The names of rows it reads, its own or around it.
+    reads: Vec<String>,
     pub kind: Kind,
+}
+
+/// What can be moved into a function of its own: an element, or a branch of an `if`.
+pub struct Piece {
+    /// What it's called there: the first test ID in it, to find it by.
+    pub what: String,
+    /// Whether it can move. In a component's function, whose parameters a piece would need
+    /// passed, nothing can, and the screen's root stays.
+    pub movable: bool,
+    /// The locals of the rows around it that it reads, outermost first: what it has to be passed.
+    pub reads: Vec<RowLocal>,
+}
+
+/// A row's item or index, as a local of the emitted code.
+#[derive(Clone, PartialEq, Debug)]
+pub struct RowLocal {
+    pub name: String,
+    pub ty: RowType,
+}
+
+/// What a row's local holds.
+#[derive(Clone, PartialEq, Debug)]
+pub enum RowType {
+    /// A String list's item.
+    Words,
+    /// A record list's item: the record's type, as UniFFI names it.
+    Record(String),
+    /// The row's position.
+    Index,
+}
+
+impl RowType {
+    /// Its name: Kotlin and Swift spell these alike.
+    pub fn name(&self) -> &str {
+        match self {
+            RowType::Words => "String",
+            RowType::Record(name) => name,
+            RowType::Index => "Int",
+        }
+    }
 }
 
 /// The box model (decision D9a), as [`Modifiers`] with `fill` gone into [`Node::fill`] and the
@@ -216,8 +253,7 @@ impl FieldLook {
 
 /// One branch of an `if`, which is a piece as an element is.
 pub struct Branch {
-    pub what: String,
-    pub movable: bool,
+    pub piece: Piece,
     pub nodes: Vec<Node>,
 }
 
@@ -267,6 +303,37 @@ pub struct Function {
     pub body: Node,
 }
 
+impl Kind {
+    /// What's in it reads, and it doesn't bind itself.
+    fn inside(&self) -> Vec<String> {
+        let all = |nodes: &[Node]| nodes.iter().flat_map(|n| n.reads.iter().cloned()).collect::<Vec<_>>();
+        match self {
+            Kind::Column { children, .. } | Kind::Row { children, .. } | Kind::Box { children, .. } | Kind::Modal { children, .. } | Kind::Flow { children, .. } | Kind::Scroll { children, .. } => all(children),
+            Kind::If { then, otherwise, .. } => [all(&then.nodes), all(&otherwise.nodes)].concat(),
+            Kind::For { item, index, children, .. } => all(children).into_iter().filter(|name| name != item && name != index).collect(),
+            Kind::List { item, index, header, children, .. } => {
+                let rows = all(children).into_iter().filter(|name| name != item && name != index);
+                all(header).into_iter().chain(rows).collect()
+            }
+            Kind::Use { slots, .. } => slots.iter().flat_map(|children| all(children)).collect(),
+            Kind::Progress { .. }
+            | Kind::Text { .. }
+            | Kind::Icon { .. }
+            | Kind::TextField { .. }
+            | Kind::Button { .. }
+            | Kind::Toggle { .. }
+            | Kind::Canvas { .. }
+            | Kind::Native { .. }
+            | Kind::Spacer
+            | Kind::Gap { .. }
+            | Kind::Divider { .. }
+            | Kind::Image { .. }
+            | Kind::Photo { .. }
+            | Kind::Slot(_) => Vec::new(),
+        }
+    }
+}
+
 /// The color of a Text.
 ///
 /// The checker works out what a Text on a fill gets (the fill's `on` role, the theme's `text`),
@@ -304,9 +371,9 @@ pub enum Overlay {
 
 /// A screen's view, with its decisions made.
 pub fn lower(screen: &Screen) -> Lowered<'_> {
-    let mut lowering = Lowering::default();
+    let mut lowering = Lowering { screen, functions: Vec::new(), keys: Vec::new(), slots: Vec::new(), in_function: 0, rows: Vec::new() };
     let mut root = lowering.node(&screen.root, Parent::Root);
-    root.movable = false;
+    root.piece.movable = false;
     let mut overlay = Vec::new();
     lowering.overlay(&screen.root, &mut overlay);
     Lowered { screen, root, overlay, functions: lowering.functions, bottom_scroll: bottom_scroll(&screen.root), split_at: SPLIT_LINES }
@@ -413,8 +480,161 @@ fn has_modal(e: &Element) -> bool {
     }
 }
 
+/// A field (not a getter) the view lists: its store copy is patched, not replaced.
+pub fn is_list_field(screen: &Screen, name: &str) -> bool {
+    screen.fields.iter().any(|f| f.ty.is_list() && f.name == name)
+}
+
+/// The row locals a piece of view reads: names of rows, whatever they're read for.
 #[derive(Default)]
-struct Lowering {
+struct Reads(Vec<String>);
+
+impl Reads {
+    fn item(&mut self, name: &Ident) {
+        self.0.push(local(name));
+    }
+
+    fn binding(&mut self, binding: &Binding) {
+        match binding {
+            Binding::Item(item) | Binding::ItemField(item, _, _) => self.item(item),
+            Binding::Field(..) | Binding::Getter(..) => {}
+        }
+    }
+
+    fn words(&mut self, source: &TextSource) {
+        if let TextSource::Bound(bound) = source {
+            self.binding(bound);
+        }
+    }
+
+    fn action(&mut self, action: &ActionRef) {
+        if let ActionRef::WithIndex(_, index) = action {
+            self.item(index);
+        }
+    }
+
+    fn test(&mut self, test: &Test) {
+        if test.field.is_some() {
+            self.item(&test.condition);
+        }
+    }
+
+    fn chosen<T>(&mut self, value: &Chosen<T>) {
+        value.tests().into_iter().for_each(|test| self.test(test));
+    }
+
+    fn edges(&mut self, edges: &Edges) {
+        edges.sides().into_iter().flatten().for_each(|side| self.chosen(side));
+    }
+
+    /// Every field by name, so a new one doesn't compile until it's thought about.
+    fn style(&mut self, style: &Style) {
+        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled: _, dimmed: _, opacity, action, label, padding } = style;
+        id.iter().chain(label).for_each(|words| self.words(words));
+        self.edges(margin);
+        self.edges(padding);
+        [frame, width, height, min_width, min_height, shadow, radius, opacity].into_iter().flatten().for_each(|n| self.chosen(n));
+        background.iter().chain(progress.iter().map(|(_, color)| color)).for_each(|color| self.chosen(color));
+        if let Some(edge) = edge {
+            self.chosen(&edge.color);
+            self.chosen(&edge.width);
+        }
+        action.iter().for_each(|a| self.action(a));
+    }
+
+    /// What's written on it and what's in it. Every element by name, so a new one doesn't
+    /// compile until it's thought about.
+    fn node(&mut self, style: &Style, kind: &Kind, inside: &[String]) {
+        self.style(style);
+        self.0.extend_from_slice(inside);
+        match kind {
+            Kind::Column { gap, .. } | Kind::Row { gap, .. } | Kind::Flow { gap, .. } | Kind::Scroll { gap, .. } => self.chosen(gap),
+            Kind::Modal { on_dismiss, scrim, max_width, margin, .. } => {
+                on_dismiss.iter().for_each(|a| self.action(a));
+                scrim.iter().for_each(|c| self.chosen(c));
+                max_width.iter().for_each(|n| self.chosen(n));
+                self.edges(margin);
+            }
+            Kind::Progress { color, track, .. } => {
+                self.chosen(color);
+                track.iter().for_each(|c| self.chosen(c));
+            }
+            Kind::Text { source, ink, options, .. } => {
+                self.words(source);
+                if let Ink::Named(color) = ink {
+                    self.chosen(color);
+                }
+                options.weight.iter().for_each(|w| self.chosen(w));
+                options.lines.iter().chain(&options.tracking).for_each(|n| self.chosen(n));
+            }
+            Kind::If { test, .. } => self.test(test),
+            Kind::Icon { symbol, bound, size, color, label } => {
+                self.chosen(symbol);
+                bound.iter().for_each(|b| self.binding(b));
+                self.chosen(size);
+                color.iter().for_each(|c| self.chosen(c));
+                label.iter().for_each(|l| self.words(l));
+            }
+            Kind::TextField { placeholder, on_submit, look, .. } => {
+                self.words(placeholder);
+                on_submit.iter().for_each(|a| self.action(a));
+                if let Some(look) = look {
+                    look.color.iter().chain(&look.placeholder_color).for_each(|c| self.chosen(c));
+                    look.on_change.iter().for_each(|a| self.action(a));
+                }
+            }
+            Kind::Button { title, action, label, .. } => {
+                self.words(title);
+                self.action(action);
+                label.iter().for_each(|l| self.words(l));
+            }
+            Kind::Toggle { title, .. } => self.words(title),
+            Kind::List { header_gap, .. } => self.chosen(header_gap),
+            Kind::Canvas { value, .. } => value.iter().for_each(|b| self.binding(b)),
+            Kind::Native { args, .. } => {
+                for (_, arg) in args {
+                    match arg {
+                        NativeArg::Value(bound) => self.binding(bound),
+                        NativeArg::Action(action) => self.action(action),
+                        NativeArg::Bind(..) | NativeArg::Str(_) | NativeArg::Number(_) => {}
+                    }
+                }
+            }
+            Kind::Gap { size, .. } => self.chosen(size),
+            Kind::Divider { color, thickness, .. } => {
+                color.iter().for_each(|c| self.chosen(c));
+                self.chosen(thickness);
+            }
+            Kind::Image { label, size, .. } => {
+                label.iter().for_each(|l| self.words(l));
+                self.chosen(size);
+            }
+            Kind::Photo { source, label, size, .. } => {
+                self.binding(source);
+                label.iter().for_each(|l| self.words(l));
+                self.chosen(size);
+            }
+            Kind::Use { args, .. } => {
+                for arg in args {
+                    match arg {
+                        Arg::Text(source) => self.words(source),
+                        Arg::Action(action) => self.action(action),
+                        Arg::Bool { condition, field } => {
+                            if field.is_some() {
+                                self.item(condition);
+                            }
+                        }
+                        Arg::Icon { .. } => {}
+                    }
+                }
+            }
+            Kind::Box { .. } | Kind::For { .. } | Kind::Spacer | Kind::Slot(_) => {}
+        }
+    }
+}
+
+struct Lowering<'s> {
+    screen: &'s Screen,
     functions: Vec<Function>,
     /// What [`Self::functions`] are for: a use's key and parent.
     keys: Vec<String>,
@@ -422,11 +642,43 @@ struct Lowering {
     slots: Vec<(String, Option<Parent>)>,
     /// How many functions' bodies are being lowered.
     in_function: usize,
+    /// The locals of the rows around this point, outermost first.
+    rows: Vec<RowLocal>,
 }
 
-impl Lowering {
+impl Lowering<'_> {
     fn nodes(&mut self, elements: &[Element], parent: Parent) -> Vec<Node> {
         elements.iter().map(|e| self.node(e, parent)).collect()
+    }
+
+    /// `body`, in a row of the list `field` with this item and index (`_`: none).
+    fn in_row<T>(&mut self, field: &Ident, item: &str, index: &str, body: impl FnOnce(&mut Self) -> T) -> T {
+        let depth = self.rows.len();
+        let list = self.screen.fields.iter().find(|f| f.name == *field).expect("a row's list is a field of the state");
+        let ty = match list.ty {
+            ValueType::StringList => RowType::Words,
+            ValueType::RecordList(record) => RowType::Record(pascal(&self.screen.records[record].name.to_string())),
+            _ => panic!("a row's list is a list"),
+        };
+        self.rows.push(RowLocal { name: item.to_string(), ty });
+        if index != "_" {
+            self.rows.push(RowLocal { name: index.to_string(), ty: RowType::Index });
+        }
+        let out = body(self);
+        self.rows.truncate(depth);
+        out
+    }
+
+    /// A piece here that reads `reads`: of the rows around it, the innermost of each name.
+    fn piece(&self, what: String, reads: &[String]) -> Piece {
+        let mut read: Vec<RowLocal> = Vec::new();
+        for row in self.rows.iter().rev() {
+            if reads.contains(&row.name) && !read.iter().any(|taken| taken.name == row.name) {
+                read.push(row.clone());
+            }
+        }
+        read.reverse();
+        Piece { what, movable: self.in_function == 0, reads: read }
     }
 
     fn node(&mut self, element: &Element, parent: Parent) -> Node {
@@ -446,7 +698,11 @@ impl Lowering {
             _ => fill(parent, &modifiers),
         };
         let kind = self.kind(inner, parent);
-        Node { parent, fill, style: Style::of(&modifiers), what, movable: self.in_function == 0, kind }
+        let style = Style::of(&modifiers);
+        let mut reads = Reads::default();
+        reads.node(&style, &kind, &kind.inside());
+        let piece = self.piece(what, &reads.0);
+        Node { parent, fill, style, piece, reads: reads.0, kind }
     }
 
     fn kind(&mut self, element: &Element, parent: Parent) -> Kind {
@@ -473,31 +729,33 @@ impl Lowering {
             Element::Text { source, style, color, options } => Kind::Text { source: source.clone(), style: style.clone(), ink: Ink::of(color.as_ref(), style), options: options.clone() },
             Element::If { test, then, otherwise } => {
                 let (not, condition) = (if test.negated { "!" } else { "" }, &test.condition);
-                let movable = self.in_function == 0;
-                let then = Branch { what: format!("`if {not}{condition}`: {}", landmark(then)), movable, nodes: self.nodes(then, parent) };
-                let otherwise = Branch { what: format!("`if {not}{condition}`'s else: {}", landmark(otherwise)), movable, nodes: self.nodes(otherwise, parent) };
+                let mut branch = |elements: &[Element], what: String| {
+                    let nodes = self.nodes(elements, parent);
+                    let reads: Vec<String> = nodes.iter().flat_map(|n| n.reads.iter().cloned()).collect();
+                    Branch { piece: self.piece(what, &reads), nodes }
+                };
+                let then = branch(then, format!("`if {not}{condition}`: {}", landmark(then)));
+                let otherwise = branch(otherwise, format!("`if {not}{condition}`'s else: {}", landmark(otherwise)));
                 Kind::If { test: test.clone(), then, otherwise }
             }
             Element::For { field, item, index, reorder, children } => {
                 // A row that's dragged stacks its elements in a column of its own.
                 let inside = if reorder.is_some() { Parent::Column } else { parent };
-                Kind::For { field: field.clone(), item: crate::text::local(item), index: index.as_ref().map_or("_".to_string(), crate::text::local), reorder: reorder.clone(), children: self.nodes(children, inside) }
+                let (item, index) = (local(item), index.as_ref().map_or("_".to_string(), local));
+                let children = self.in_row(field, &item, &index, |this| this.nodes(children, inside));
+                Kind::For { field: field.clone(), item, index, reorder: reorder.clone(), children }
             }
             Element::Icon { symbol, bound, size, color, label } => Kind::Icon { symbol: symbol.clone(), bound: bound.clone(), size: size.clone(), color: color.clone(), label: label.clone() },
             Element::TextField { field, placeholder, on_submit, look } => Kind::TextField { field: field.clone(), placeholder: placeholder.clone(), on_submit: on_submit.clone(), look: look.as_ref().map(FieldLook::of) },
             Element::Button { title, action, style, label } => Kind::Button { title: title.clone(), action: action.clone(), style: *style, label: label.clone() },
             Element::Toggle { title, field } => Kind::Toggle { title: title.clone(), field: field.clone() },
             Element::Scroll { gap, center, scrolled, children } => Kind::Scroll { gap: gap.clone(), center: *center, scrolled: scrolled.clone(), children: self.nodes(children, Parent::Column) },
-            Element::List { field, item, index, header, header_gap, on_select, key, children } => Kind::List {
-                field: field.clone(),
-                item: crate::text::local(item),
-                index: index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), crate::text::local),
-                header: self.nodes(header, Parent::Column),
-                header_gap: header_gap.clone(),
-                on_select: on_select.clone(),
-                key: key.clone(),
-                children: self.nodes(children, Parent::Row),
-            },
+            Element::List { field, item, index, header, header_gap, on_select, key, children } => {
+                let (item, index) = (local(item), index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), local));
+                let header = self.nodes(header, Parent::Column);
+                let children = self.in_row(field, &item, &index, |this| this.nodes(children, Parent::Row));
+                Kind::List { field: field.clone(), item, index, header, header_gap: header_gap.clone(), on_select: on_select.clone(), key: key.clone(), children }
+            }
             Element::Canvas { index, label, value } => Kind::Canvas { index: *index, label: label.clone(), value: value.clone() },
             Element::Native { name, args } => Kind::Native { name: name.clone(), args: args.clone() },
             Element::Spacer => Kind::Spacer,

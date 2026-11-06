@@ -309,7 +309,7 @@ impl<T> Chosen<T> {
     }
 
     /// What it depends on.
-    fn tests(&self) -> Vec<&Test> {
+    pub fn tests(&self) -> Vec<&Test> {
         match self {
             Chosen::If(test, then, otherwise) => std::iter::once(test).chain(then.tests()).chain(otherwise.tests()).collect(),
             Chosen::Fixed(_) | Chosen::Bound(_) => Vec::new(),
