@@ -68,15 +68,11 @@ enum TwinNotifications {
             center.removeDeliveredNotifications(withIdentifiers: [Self.identifier(id)])
         }
 
-        func cancelPending() {
+        func cancelAll() {
             center.getPendingNotificationRequests { requests in
                 let ours = requests.map(\.identifier).filter { $0.hasPrefix(Self.prefix) }
                 self.center.removePendingNotificationRequests(withIdentifiers: ours)
             }
-        }
-
-        func cancelAll() {
-            cancelPending()
             center.getDeliveredNotifications { delivered in
                 let ours = delivered.map(\.request.identifier).filter { $0.hasPrefix(Self.prefix) }
                 self.center.removeDeliveredNotifications(withIdentifiers: ours)
