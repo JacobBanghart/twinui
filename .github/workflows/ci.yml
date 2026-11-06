@@ -22,8 +22,10 @@
 # `gh-runner` user, so they use no Actions minutes. It's one runner, so jobs run one at a time (Nice
 # 10, an 18G memory cap, 32 cargo jobs). It's persistent, not a fresh VM: its home is
 # /var/lib/gh-runner, where mise-action's toolchains stay between runs and a workspace's leftovers
-# can trip the next run. It can use docker, can't read /home/jqwop, and has no ../nijii-rust beside
-# the checkout, which is what the tests' missing-catalog path is for.
+# can trip the next run. `gh-runner` can't read /home/jqwop itself, but it's in the docker group,
+# which is root on this machine in all but name: a job here is trusted code, so only this private
+# repository's own branches should run on it. There's no ../nijii-rust beside the checkout, which is
+# what the tests' missing-catalog path is for.
 #
 # Docs-only pushes don't run it; a newer push to a PR cancels the older run; android doesn't start
 # when rust fails.

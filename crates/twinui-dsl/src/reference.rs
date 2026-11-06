@@ -27,7 +27,7 @@ pub const ELEMENTS: &[(&str, &str, &str)] = &[
     ("Spacer", "With `size:`, a fixed gap (height in a column, width in a row); without, the free space.", ""),
     ("Divider", "A hairline rule across a column (down a row).", ""),
     ("Native", "The app's own @Composable and SwiftUI View (in its crate's android/kotlin/ and ios/), for what no element does. Each named argument is passed by name: a field, `&self` method, row item or `item.field` as its value; `bind(field)` as a value and its setter (Compose `name` + `onNameChange`, SwiftUI `@Binding`); an action as a callback; a string or a number. `twinui generate` prints the signature it calls when the app hasn't written it.", "the view's name, a string"),
-    ("header", "A List's header: `header(spacing: …) { … }` before its row, scrolling with the rows, laid out as a column.", ""),
+    ("header", "A List's header: `header(gap: …) { … }` before its row, scrolling with the rows, laid out as a column.", ""),
 ];
 
 /// What an attribute takes, for the reference.

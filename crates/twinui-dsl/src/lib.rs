@@ -7,7 +7,7 @@
 //!     pub struct Notes { draft: String, notes: Vec<String> }
 //!     impl Notes { fn add(&mut self) { … } }
 //!     view {
-//!         Column(spacing: 12) {
+//!         Column(gap: 12) {
 //!             TextField(draft, placeholder: "New note", on_submit: add)
 //!             List(notes) |note| { Text(note) }
 //!         }

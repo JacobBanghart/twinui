@@ -125,12 +125,24 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 
 ## What's built
 
-As of 2026-11-05 every decision above is built on the `nijii-port` branch, and proven on Android
-only: iOS has been parsed and typechecked, never compiled (M2). What differs from the table:
+As of 2026-11-05, on the `nijii-port` branch, proven on Android only: iOS has been parsed and
+typechecked, never compiled (M2). The decisions above are built, except:
 
-- **D12:** seven of nijii's centered buttons stay `Row(justify: center) { Text }` rather than a
-  flattened leaf. `Text(align: center)` rounds differently, 1 px off, and pixel parity (D11c)
+- **D2 is half built:** rust-analyzer support ships, but the editor probe doesn't run in CI.
+  `tests/editor.rs` checks the tokens the macro emits and never starts rust-analyzer.
+- **C4 is half built:** big views are split, list rows aren't. Rows stay inline in both emitters.
+- **D9 differs:** elements take the attributes in the table for what they have, not all of them.
+  Button and Toggle are native, so they take size, margin and opacity; Spacer takes `size` and `id`;
+  `frame:` is on eight elements. `docs/reference/elements.md` lists each.
+- **D9d differs:** `Row(justify: center)` and `Text(align: center)` still fill unless they say
+  `fill: false`, and what has no size of its own takes the space. Nothing else fills by itself.
+- **D12 differs:** seven of nijii's centered buttons stay `Row(justify: center) { Text }` rather than
+  a flattened leaf. `Text(align: center)` rounds differently, 1 px off, and pixel parity (D11c)
   outranked flatter code.
+- **M4:** the workaround stays, but nothing checks for the keyword when an app generates. Only
+  `scripts/swift-check-linux` would catch it.
 - **D13g, D13h:** `_zero` plurals and translated iOS permission prompts wait for keys in
   nijii-rust's catalog, read-only here (D13b). The app's name is in the catalog.
 - **L2, L3, C3, M6, M7:** later or not now, as decided.
+- **Not asked for:** the Rust client holds pins too (N1 said the platform client), and
+  `[platform] dynamic_color` is an opt-in beyond D11e.

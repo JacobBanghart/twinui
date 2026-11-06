@@ -26,6 +26,9 @@ main` finds 7 major changes in the capabilities' Rust API alone.
     by themselves. `fill: true` says so; a Card's look does, and `fill: false` turns that off. What
     has no size of its own (TextField, Canvas, Progress, Toggle, Flow) takes the space anyway.
   - A component's parameter named like a shared attribute is an error (D9c).
+  82faf81, ceea417
+- **Wallpaper colors:** a theme that sets colors no longer gets Material You's; `[platform]
+  dynamic_color = true` opts back in (D11e). afe5fad
 - **Theming (D11):** views name roles, not raw colors: a `[palette]` name in a view is an error
   that names the roles of that color (D11g). A Card with no fill is `surface` edged in `border`, a
   Card that names its fill has no edge unless it names one (D11f), and a Card's gap is 0 (D3). Text
@@ -65,9 +68,9 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `enabled` and `dimmed`, on
   every element that has the part (docs/reference/elements.md lists each), and given at a
   component's use they go on its root (D9c). A childless `Box` is a shape (D9e), the `card` look goes
-  on anything (D9f), and a slot may sit in a Row or a Flow.
+  on anything (D9f), and a slot may sit in a Row or a Flow. 82faf81, ceea417
 - **Numbers:** `gap`, `radius`, `lines`, `tracking`, `thickness`, `max_width` and every other number
-  take `if` and Rust expressions, as `padding` did.
+  take `if` and Rust expressions, as `padding` did. 82faf81
 - **Attributes:** Card `enabled`, `border_style: dashed`, `progress`/`progress_color`;
   `Scroll(padding:, scrolled:)`; styled TextFields; Row `align: top`; `List(key:)` for row
   identity (opt-in, L1); and more, all in the generated reference
@@ -117,8 +120,7 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 
 - **Lists cross as splices:** only the rows that changed reach Compose and SwiftUI, so a big
   list's update costs its change, not its length (docs/spikes/lists.md). 1725111, 8913ee0
-- **Big views are split** into composables and Views of their own (over 40 lines, list rows
-  too), under the JVM's method-size and ART's compile limits (C4). 1f0d852
+- **Big views are split** into composables and Views of their own (over 40 lines; a list's rows stay inline), under the JVM's method-size and ART's compile limits (C4). 1f0d852
 
 ### Generated code
 
