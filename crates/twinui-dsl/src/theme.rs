@@ -302,6 +302,17 @@ impl Theme {
             theme.private.insert(token);
         }
         theme.dynamic_color = dynamic_color.unwrap_or(theme.colors.is_empty());
+        // Tokens.kt and Tokens.swift hold each as a name of its own.
+        let mut names: BTreeMap<String, String> = BTreeMap::new();
+        for (section, name) in theme.colors.keys().map(|n| ("colors", n)).chain(theme.text.keys().map(|n| ("text", n))) {
+            let written = camel(name);
+            if crate::text::is_keyword(&written) {
+                return Err(format!("{file}: {section}.{name}: `{written}` is a keyword in Kotlin or Swift, which the theme's generated code can't name; rename it"));
+            }
+            if let Some(other) = names.insert(written.clone(), format!("{section}.{name}")) {
+                return Err(format!("{file}: {other} and {section}.{name} are both `{written}` in the theme's generated code; rename one"));
+            }
+        }
         Ok(theme)
     }
 

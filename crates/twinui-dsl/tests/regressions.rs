@@ -300,3 +300,122 @@ fn what_a_macro_holds_that_isnt_a_block_goes() {
     screen(quote! { struct S { count: i32 } view { if matches!(count, n if n > 0) { Text("x") } } });
     screen(quote! { struct S { count: i32 } view { Text(vec![count; 3].len()) } });
 }
+
+#[test]
+fn a_row_cant_shadow_what_the_emitted_code_names() {
+    let tokens = quote! {
+        struct S { name: String, stores: Vec<String> }
+        view { Column { for store in stores { Text(name) Text(store) } } }
+    };
+    let (kotlin, swift) = (kotlin(tokens.clone()), swift(tokens));
+    assert!(kotlin.contains("store.stores.forEach { store_ ->") && kotlin.contains("text = store.name,") && kotlin.contains("text = store_,"), "{kotlin}");
+    assert!(swift.contains("_, store_ in") && swift.contains("Text(store.name)") && swift.contains("Text(store_)"), "{swift}");
+}
+
+#[test]
+fn a_row_can_be_named_like_a_keyword() {
+    let tokens = quote! {
+        struct S { rows: Vec<Row1>, objects: Vec<String> }
+        struct Row1 { title: String, done: bool }
+        impl S { fn pick(&mut self, index: u32) {} }
+        view { Column {
+            for object, when in rows { Text(object.title) if object.done { Button("x", action: pick(when)) } }
+            for r#in in objects { Text(r#in) }
+        } }
+    };
+    let (kotlin, swift) = (kotlin(tokens.clone()), swift(tokens));
+    assert!(kotlin.contains("forEachIndexed { when_, object_ ->") && kotlin.contains("object_.title") && kotlin.contains("if (object_.done)") && kotlin.contains("pick(when_.toUInt())"), "{kotlin}");
+    assert!(kotlin.contains("forEach { in_ ->") && kotlin.contains("text = in_,"), "{kotlin}");
+    assert!(swift.contains("when_, object_ in") && swift.contains("object_.title") && swift.contains("if object_.done") && swift.contains("UInt32(when_)"), "{swift}");
+}
+
+#[test]
+fn a_field_or_action_cant_be_a_keyword() {
+    for (name, tokens) in [
+        ("when", quote! { struct S { when: String } view { Text(when) } }),
+        ("val", quote! { struct S { val: bool } view { if val { Text("x") } } }),
+        ("object", quote! { struct S { n: i32 } impl S { fn object(&mut self) {} } view { Button("x", action: object) } }),
+        ("default", quote! { struct S { n: i32 } impl S { fn default(&self) -> String { String::new() } } view { Text(default) } }),
+        ("when", quote! { struct S { rows: Vec<R> } struct R { when: String } view { Column { for r in rows { Text(r.when) } } } }),
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains(&format!("`{name}` is a keyword")), "{message}");
+    }
+    // Unused, it's only Rust.
+    screen(quote! { struct S { when: String, n: String } view { Text(n) } });
+    // UniFFI strips the `r#`, and `type` is a word to Kotlin and Swift.
+    let kotlin = kotlin(quote! { struct S { r#type: String, form: F } struct F { r#type: String } view { Column { Text(r#type) TextField(form.r#type) } } });
+    assert!(kotlin.contains("text = store.type,") && kotlin.contains("store.model.setFormType(it)"), "{kotlin}");
+}
+
+#[test]
+fn a_theme_token_cant_be_a_keyword() {
+    let dir = crate_with_theme("keyword-token", "[colors]\nobject = \"#112233\"\n");
+    let message = twinui_dsl::theme::Theme::load(&dir).err().expect("an error");
+    assert!(message.contains("`object` is a keyword"), "{message}");
+    let dir = crate_with_theme("keyword-text", "[text]\nval = { size = 12 }\n");
+    let message = twinui_dsl::theme::Theme::load(&dir).err().expect("an error");
+    assert!(message.contains("`val` is a keyword"), "{message}");
+    let dir = crate_with_theme("same-token", "[colors]\nlabel = \"#112233\"\n[text]\nlabel = { size = 12 }\n");
+    let message = twinui_dsl::theme::Theme::load(&dir).err().expect("an error");
+    assert!(message.contains("`label`"), "{message}");
+}
+
+#[test]
+fn bindings_are_named_as_uniffi_names_them() {
+    let tokens = quote! {
+        struct FAQ { questions: Vec<URLItem>, a: Vec<String> }
+        struct URLItem { title: String }
+        view { Column { for q in questions { Text(q.title) } for x in a { Text(x.len()) } } }
+    };
+    let (kotlin, swift) = (kotlin(tokens.clone()), swift(tokens));
+    for (screen_type, kind) in [("FaqModel", "model"), ("FaqObserver", "observer"), ("UrlItem", "record"), ("FaqaRow", "row record")] {
+        assert!(kotlin.contains(&format!("import uniffi.app.{screen_type}\n")), "{kind}: {kotlin}");
+    }
+    assert!(kotlin.contains("class FAQStore(val model: FaqModel) : FaqObserver"), "{kotlin}");
+    assert!(kotlin.contains("List<UrlItem>") && !kotlin.contains("URLItem"), "{kotlin}");
+    assert!(swift.contains("let model: FaqModel") && swift.contains("FAQObserverRelay: FaqObserver") && swift.contains("[UrlItem]"), "{swift}");
+}
+
+#[test]
+fn exported_names_are_compared_as_uniffi_names_them() {
+    for (tokens, name) in [
+        (quote! { struct S { item_1: String, item1: String } view { Column { Text(item_1) Text(item1) } } }, "item1"),
+        (quote! { struct S { role: String } impl S { fn a(&mut self) {} } view { Column { if role == "a 1" { Text("x") } if role == "a1" { Text("y") } } } }, "role_is_a1"),
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains(&format!("two `{name}`")), "{message}");
+    }
+    let message = errors(quote! {
+        struct S { rows: Vec<R> }
+        struct R { item_1: String, item1: String }
+        view { Column { for r in rows { Text(r.item1) } } }
+    });
+    assert!(message.contains("`item1`"), "{message}");
+}
+
+#[test]
+fn what_the_generated_code_owns_is_reserved() {
+    for (name, tokens) in [
+        ("pending", quote! { struct S { pending: bool } view { if pending { Text("x") } } }),
+        ("model", quote! { struct S { model: String } view { Text(model) } }),
+        ("notify", quote! { struct S { n: i32 } impl S { fn notify(&mut self) {} } view { Button("x", action: notify) } }),
+        ("wait", quote! { struct S { n: i32 } impl S { fn wait(&mut self) {} } view { Button("x", action: wait) } }),
+        ("update", quote! { struct S { n: i32 } impl S { fn update(&mut self) {} } view { Button("x", action: update) } }),
+        ("with_state", quote! { struct S { with_state: String } view { Text(with_state) } }),
+        ("shared", quote! { struct S { shared: String } view { Text(shared) } }),
+    ] {
+        let message = errors(tokens);
+        assert!(message.contains(&format!("`{name}` is a method")), "{message}");
+    }
+}
+
+#[test]
+fn the_models_own_helpers_cant_clash() {
+    let rust = rust(quote! {
+        struct S { read: bool, write: bool, lock: bool }
+        view { Column { if read { Text("x") } if write { Text("y") } if lock { Text("z") } } }
+    });
+    assert!(rust.contains("pub fn read (& self)") && !rust.contains("fn read < R >"), "{rust}");
+    assert!(!rust.contains("fn lock (& self) -> :: std :: sync"), "{rust}");
+}
