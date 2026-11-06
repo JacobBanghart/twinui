@@ -2,12 +2,14 @@
 # job runs stages of scripts/verify, so CI, a release (scripts/release) and a person at the
 # terminal run the same thing.
 #
-#   rust      scripts/verify rust swift: cargo test --workspace (the checker, emitters, goldens of
-#             every example's generated Kotlin/Swift, the gallery's coverage of every element x
-#             attribute x keyword, the apps' model tests), then scripts/swift-check-linux (parses
-#             all Swift, typechecks the bindings and screen stores in Swift 5 and 6 modes, in
-#             docker's swift image). Then scripts/semver-check, advisory: the runtime and
-#             capabilities' Rust API against the last release tag.
+#   rust      scripts/verify rust editor swift: cargo test --workspace (the checker, emitters,
+#             goldens of every example's generated Kotlin/Swift, the gallery's coverage of every
+#             element x attribute x keyword, the apps' model tests), scripts/editor-check
+#             (rust-analyzer started on the gallery, held to its hover, go to definition and
+#             completion inside `view { }`, with a deadline of its own), then
+#             scripts/swift-check-linux (parses all Swift, typechecks the bindings and screen stores
+#             in Swift 5 and 6 modes, in docker's swift image). Then scripts/semver-check, advisory:
+#             the runtime and capabilities' Rust API against the last release tag.
 #   android   scripts/verify android: every example in the workspace (gallery, notes, biglist,
 #             feed, nijii-home) generated and built with Gradle for x86_64. Compiles each construct
 #             the Kotlin emitter writes (the gallery has them all), the runtime's and capabilities'
@@ -63,7 +65,7 @@ jobs:
         env: { MISE_DISABLE_TOOLS: "android-sdk,java,cargo:cargo-ndk" }
       - uses: Swatinem/rust-cache@v2
         with: { shared-key: host }
-      - run: scripts/verify rust swift
+      - run: scripts/verify rust editor swift
       - uses: taiki-e/install-action@v2
         with: { tool: cargo-semver-checks }
       # Advisory: a breaking change is allowed between releases; scripts/release enforces it.

@@ -229,10 +229,14 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 - `scripts/swift-check-linux` (parse all Swift, typecheck bindings and stores on Linux),
   `scripts/semver-check` (cargo-semver-checks on the runtime and capabilities),
   `scripts/release`, `scripts/nijii-flows`, `scripts/flow-emulator`, `scripts/emulator-memory`.
+- `scripts/editor-check`, the `editor` stage of scripts/verify and CI (D2): starts the toolchain's
+  rust-analyzer on the gallery and holds its hover, go to definition and completion inside
+  `view { }` to scripts/editor-probes.json, with a deadline, so a change in rust-analyzer or in
+  `rust::view_refs` fails the build instead of quietly costing the editor.
 - The attributes are one table, attributes.rs: each with what it takes, the elements that take
   it and its words (M5). The checker reads an element's attributes from it, and the reference,
   `twinui::view` (the editor's completion and hover) and tests/coverage.rs are made from it.
-- CI (.github/workflows/ci.yml): tests, goldens, the Linux Swift check and every example's
-  Gradle build; the macOS job waits for the owner's Mac (M2).
+- CI (.github/workflows/ci.yml): tests, goldens, the editor check, the Linux Swift check and every
+  example's Gradle build; the macOS job waits for the owner's Mac (M2).
 - docs: decisions.md, opinions.md, versioning.md, releasing.md, using-twinui.md, upgrading.md,
   and the spike reports in docs/spikes/.
