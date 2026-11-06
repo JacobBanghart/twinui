@@ -70,9 +70,14 @@ it here first.
   hidden method so rustc checks it; a closure, block or statement is an error that says to move it
   into a `fn`, `t()` arguments included, and inside a macro's arguments too (a `matches!` guard, a
   `vec!`'s length). (D10a)
-- **A panic is a crash, with its line.** A view expression that panics logs the screen, the
-  expression and its view line, then the app crashes, in debug and release alike; no fallback
-  value hides it. (D10b)
+- **A panic is a crash, with its line.** A view expression, a getter or an action that panics
+  logs the screen, the code and its view line, then the app crashes, in debug and release alike;
+  no fallback value hides it. (D10b) A task's work is the one exception: it's off the UI thread
+  and may fail like any request, so a panic there ends that task, and in a `Loadable` it's the
+  load's `error` (A3).
+- **An action changes `self`.** From inside one of a screen's own actions (or reads), `update`,
+  `with_state` or a getter of that screen's model would wait for a lock the thread already holds:
+  each is a panic that says so, never a deadlock. (A4)
 - **A translation is checked when the crate builds.** A key that isn't in the catalog, a
   misspelled placeholder, a plural without `count` are compile errors, not missing words at run
   time. (D13)
@@ -90,5 +95,16 @@ it here first.
 - **A component's parameter is replaced wherever it's read,** or it's an error: after `..`, in a
   format string's capture, in a call. An argument an expression can't read (a `t()`, an action),
   and a parameter left out where nothing can go instead, say so.
+- **What an app keeps stays on the phone unless it says otherwise.** A generated Android app has
+  Auto Backup off and excludes everything from a transfer to a new phone; `backup = true` in
+  `[app]` opts in, to both. An app can't promise its data stays on the device if the platform
+  copies it by default.
+- **A pin holds on the whole connection.** A pinned host, by name or address, is reached over
+  verified TLS or not at all: a pin matches only certificates a signed path from the leaf reaches,
+  `http:` to a pinned host is an error, and a request that starts on `https:` never follows a
+  redirect to `http:`. Cleartext a capability needs comes with the feature that needs it, not with
+  the capability.
+- **twinui.toml says what it means.** A key `[http]` doesn't have is an error, as is an `id` that
+  isn't an app id: a misspelled `[[http.pin]]` is an app that thinks it's pinned and isn't.
 - **A type name is exported once.** Two crates exporting the same type name is an error,
   because iOS compiles every crate's bindings into one module.

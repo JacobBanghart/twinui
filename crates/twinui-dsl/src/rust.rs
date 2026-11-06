@@ -17,6 +17,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let shared = format_ident!("__TWINUI_SHARED_{}", name.to_string().to_uppercase());
     let route_name = name.to_string();
     let reentry = format!("{name}Model::update called while one of {name}'s own actions runs; change `self` there instead");
+    let read_reentry = format!("{name}Model read while one of {name}'s own actions or reads runs; use `self` there instead");
     let private = quote!(::twinui::__private);
 
     let derive_default = if derives_default(item_struct) { quote!() } else { quote!(#[derive(Default)]) };
@@ -420,6 +421,12 @@ pub fn emit(screen: &Screen) -> TokenStream {
             }
 
             fn __twinui_read<R>(&self, f: impl FnOnce(&#name) -> R) -> R {
+                // Inside one of its own actions or reads, this thread holds the lock already:
+                // say so, rather than deadlock.
+                if #private::is_writing(self as *const Self as usize) {
+                    panic!(#read_reentry);
+                }
+                let _reading = #private::writing(self as *const Self as usize);
                 f(&self.__twinui_lock())
             }
 
@@ -467,6 +474,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
                 }
                 let mut names: ::std::vec::Vec<::std::string::String> = ::std::vec![#(::std::string::String::from(#all_names)),*];
                 {
+                    let _writing = #private::writing(self as *const Self as usize);
                     let state = self.__twinui_lock();
                     let mut lists = self.lists.lock().unwrap_or_else(#private::PoisonError::into_inner);
                     #(#list_refreshes)*

@@ -150,9 +150,9 @@ mod capabilities {
     }
 
     impl LinksPlatform for Phone {
-        fn open_url(&self, url: String) -> bool {
+        fn open_url(&self, id: u64, url: String) {
             self.opened.lock().unwrap().push(url);
-            true
+            twinui_links::links_open_finished(id, true);
         }
         fn compose_text(&self, _: Vec<String>, _: String) {}
     }
@@ -194,8 +194,9 @@ mod capabilities {
 
         model.call();
         assert_eq!(*phone.opened.lock().unwrap(), ["tel:+15550100"]);
-        assert_eq!(model.status_line(), "Dialing support");
-
+        // The phone's answer, on the UI thread, to the one model the app shows.
+        twinui::task::settle();
+        assert_eq!(NotesModel::shared().status_line(), "Dialing support");
     }
 
     #[test]
@@ -238,4 +239,44 @@ fn opening_a_note_and_deleting_it_from_its_screen() {
     assert_eq!(texts(&notes), ["First"]);
     assert_eq!(twinui::navigation::stack(), ["Notes"], "back on the list");
     assert!(!twinui::navigation::back(), "the root stays");
+}
+
+/// What `f` does on its own thread, or None if it hangs (a deadlock).
+fn within_seconds<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Option<std::thread::Result<T>> {
+    let (done, finished) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = done.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)));
+    });
+    finished.recv_timeout(std::time::Duration::from_secs(5)).ok()
+}
+
+/// `with_state` from one of the screen's own actions would wait for the lock that action holds:
+/// it panics as `update` does there (decision A4), with the words to fix it, rather than hang.
+#[test]
+fn reading_the_state_inside_its_own_action_panics() {
+    let model = NotesModel::new();
+    let inner = model.clone();
+    let result = within_seconds(move || model.update(|_| inner.with_state(|_| ()))).expect("a panic, not a deadlock");
+    let panic = result.expect_err("it can't read");
+    let message = panic.downcast_ref::<String>().cloned().or_else(|| panic.downcast_ref::<&str>().map(ToString::to_string)).unwrap_or_default();
+    assert!(message.contains("own actions"), "{message}");
+}
+
+/// The same for a getter, and for `update` or a read from inside `with_state`.
+#[test]
+fn a_read_inside_a_read_panics() {
+    let model = NotesModel::new();
+    let inner = model.clone();
+    let nested = within_seconds(move || model.with_state(|_| inner.with_state(|_| ())));
+    assert!(nested.expect("a panic, not a deadlock").is_err());
+
+    let model = NotesModel::new();
+    let inner = model.clone();
+    let getter = within_seconds(move || model.update(|_| drop(inner.notes())));
+    assert!(getter.expect("a panic, not a deadlock").is_err());
+
+    let model = NotesModel::new();
+    let inner = model.clone();
+    let update = within_seconds(move || model.with_state(|_| inner.update(|_| ())));
+    assert!(update.expect("a panic, not a deadlock").is_err());
 }
