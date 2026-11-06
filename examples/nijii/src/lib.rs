@@ -200,16 +200,20 @@ const COUNTDOWN_CHANNEL: &str = "emergency-countdown";
 
 impl AlertScheduler for Notifier {
     fn schedule(&self, alerts: Vec<ScheduledAlert>) {
-        // What went off stays in the shade: this runs at each launch of a running search too.
-        twinui_notifications::cancel_pending();
         // The core's times are on its clock (frozen and moved by the test seam); the phone's are
         // real. Each alert keeps its distance from now, as nijii's own scheduler does.
         let clock_now = nijii_core::clock::AppClock::now_ms();
         let real_now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
-        for (i, scheduled) in alerts.into_iter().enumerate() {
+        // One id per alert, so a new time replaces the old one. Nothing is cancelled first: this
+        // runs at each launch of a running search, where what went off stays in the shade, and
+        // what's left out has gone off. (iOS's cancel_all finishes later, and would take these.)
+        for scheduled in alerts {
             let key = scheduled.alert.key();
             twinui_notifications::schedule(twinui_notifications::Alert {
-                id: i as u32 + 1,
+                id: match scheduled.alert {
+                    nijii_core::emergency::CountdownAlert::Warning => 1,
+                    nijii_core::emergency::CountdownAlert::Expired => 2,
+                },
                 channel: COUNTDOWN_CHANNEL.into(),
                 title: twinui::i18n::format(&format!("emergency:alerts.{key}.title"), &[]),
                 body: twinui::i18n::format(&format!("emergency:alerts.{key}.body"), &[]),

@@ -83,14 +83,10 @@ internal object Alerts {
         releaseWhenIdle(context)
     }
 
-    /** Every alert still to come; those that went off stay. */
-    fun cancelPending(context: Context) {
+    /** Every alert still to come, and those that went off (as iOS's does). */
+    fun cancelAll(context: Context) {
         pending(context).forEach { unschedule(context, it.id) }
         releaseWhenIdle(context)
-    }
-
-    fun cancelAll(context: Context) {
-        cancelPending(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.activeNotifications.filter { it.id in NOTIFY_BASE..NOTIFY_LAST }.forEach { manager.cancel(it.id) }
     }

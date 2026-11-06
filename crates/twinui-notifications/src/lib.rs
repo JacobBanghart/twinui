@@ -103,7 +103,6 @@ pub trait NotificationsPlatform: Send + Sync {
     fn create_channel(&self, channel: Channel);
     fn schedule(&self, alert: Alert);
     fn cancel(&self, id: u32);
-    fn cancel_pending(&self);
     fn cancel_all(&self);
     fn show_ongoing(&self, ongoing: Ongoing) -> bool;
     fn hide_ongoing(&self);
@@ -210,13 +209,6 @@ pub fn schedule(alert: Alert) {
 pub fn cancel(id: u32) {
     if let Some(p) = platform() {
         p.cancel(id);
-    }
-}
-
-/// Cancels every alert still to come; those that went off stay in the shade.
-pub fn cancel_pending() {
-    if let Some(p) = platform() {
-        p.cancel_pending();
     }
 }
 

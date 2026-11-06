@@ -670,6 +670,8 @@ mod tests {
     struct Phone {
         alerts: Mutex<Vec<Alert>>,
         ongoing: Mutex<Option<Ongoing>>,
+        /// Calls to cancel_all, which takes down what went off too.
+        cleared: AtomicUsize,
         /// Whether a dialer takes a call: an iPad's doesn't.
         dials: AtomicBool,
         text: Mutex<TextResult>,
@@ -694,16 +696,16 @@ mod tests {
         fn request_permission(&self) {}
         fn create_channel(&self, _: Channel) {}
         fn schedule(&self, alert: Alert) {
-            self.alerts.lock().unwrap().push(alert);
+            let mut alerts = self.alerts.lock().unwrap();
+            alerts.retain(|a| a.id != alert.id);
+            alerts.push(alert);
         }
         fn cancel(&self, id: u32) {
             self.alerts.lock().unwrap().retain(|a| a.id != id);
         }
-        fn cancel_pending(&self) {
-            self.alerts.lock().unwrap().clear();
-        }
         fn cancel_all(&self) {
             self.alerts.lock().unwrap().clear();
+            self.cleared.fetch_add(1, Ordering::SeqCst);
         }
         fn show_ongoing(&self, ongoing: Ongoing) -> bool {
             *self.ongoing.lock().unwrap() = Some(ongoing);
@@ -732,6 +734,7 @@ mod tests {
                 let phone = Arc::new(Phone {
                     alerts: Mutex::default(),
                     ongoing: Mutex::default(),
+                    cleared: AtomicUsize::new(0),
                     dials: AtomicBool::new(true),
                     text: Mutex::new(TextResult::HandedOff),
                 });
@@ -804,6 +807,20 @@ mod tests {
         let alerts = app.phone.alerts.lock().unwrap().clone();
         assert_eq!(alerts.len(), 2, "the warning and time's up: {alerts:?}");
         assert!(app.phone.ongoing.lock().unwrap().is_some(), "the countdown is back on the lock screen");
+    }
+
+    /// A launch re-arms by replacing, not cancelling: "time to call 911" may be in the shade
+    /// already, and iOS's cancel_all finishes after what's scheduled next, so it could take that.
+    #[test]
+    fn arming_again_replaces_and_clears_nothing() {
+        let app = app();
+        let model = open_search();
+        model.update(|m| m.left());
+        let cleared = app.phone.cleared.load(Ordering::SeqCst);
+        crate::start();
+        crate::start();
+        assert_eq!(app.phone.alerts.lock().unwrap().len(), 2);
+        assert_eq!(app.phone.cleared.load(Ordering::SeqCst), cleared);
     }
 
     /// With the search on, the ongoing countdown holds the process in Doze: without it the

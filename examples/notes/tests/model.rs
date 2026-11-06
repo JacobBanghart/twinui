@@ -139,7 +139,6 @@ mod capabilities {
             self.alerts.lock().unwrap().push(alert);
         }
         fn cancel(&self, _id: u32) {}
-        fn cancel_pending(&self) {}
         fn cancel_all(&self) {}
         fn show_ongoing(&self, ongoing: Ongoing) -> bool {
             *self.ongoing.lock().unwrap() = Some(ongoing);
