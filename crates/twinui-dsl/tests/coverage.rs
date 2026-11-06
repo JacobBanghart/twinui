@@ -3,62 +3,25 @@
 //! construct the Kotlin and Swift emitters can write; the substring tests in emit.rs only say
 //! the text is there.
 //!
-//! The checker has no table of its attributes: they're the `args.…(self, "name")` calls in each
-//! element's arm of `Checker::element`, so this reads check.rs for them. A new attribute fails
-//! here until the gallery uses it.
+//! A new attribute in the table (attributes.rs) fails here until the gallery uses it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-/// Element → (attributes, keyword attribute → its values), from check.rs.
+use twinui_dsl::attributes::Takes;
+
+/// Element → (attributes, keyword attribute → its values), from the attribute table.
 fn accepted() -> BTreeMap<String, (BTreeSet<String>, BTreeMap<String, Vec<String>>)> {
-    let source = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/check.rs")).unwrap();
-    let start = source.find("fn element(&mut self, node: &Node)").expect("Checker::element in check.rs");
-    let end = start + source[start..].find("fn look(&mut self").expect("Checker::look after it");
-    let body = &source[start..end];
     let mut out = BTreeMap::new();
-    let mut arm: Option<String> = None;
-    for line in body.lines() {
-        // An element's arm: `            "Card" => {` (the element match, 12 spaces in).
-        if let Some(rest) = line.strip_prefix("            \"") {
-            if let Some((name, tail)) = rest.split_once('"') {
-                if tail.trim() == "=> {" && name.chars().next().is_some_and(|c| c.is_ascii_uppercase()) {
-                    arm = Some(name.to_string());
-                    out.entry(name.to_string()).or_insert_with(|| (BTreeSet::from(["id".to_string()]), BTreeMap::new()));
-                    continue;
-                }
+    for element in twinui_dsl::ELEMENTS {
+        let (mut attributes, mut keywords) = (BTreeSet::new(), BTreeMap::new());
+        for attribute in twinui_dsl::attributes::of(element) {
+            attributes.insert(attribute.name.to_string());
+            if let Takes::Keyword(values) | Takes::ChosenKeyword(values) = attribute.takes {
+                keywords.insert(attribute.name.to_string(), values.iter().map(|v| v.to_string()).collect());
             }
         }
-        let Some(element) = &arm else { continue };
-        let (attributes, keywords) = out.get_mut(element).unwrap();
-        if line.contains("self.look(&mut args)") {
-            attributes.extend(["align".to_string(), "background".to_string()]);
-            keywords.insert("align".into(), vec!["start".into(), "center".into()]);
-        }
-        let mut rest = line;
-        while let Some(at) = rest.find("args.") {
-            // `args.` itself, not `header_args.` (a List header's own arguments).
-            let own = at == 0 || !rest.as_bytes()[at - 1].is_ascii_alphanumeric() && rest.as_bytes()[at - 1] != b'_';
-            let call = &rest[at + 5..];
-            rest = call;
-            if !own {
-                continue;
-            }
-            let Some(open) = call.find('(') else { continue };
-            let method = &call[..open];
-            let args = call[open + 1..].trim_start_matches("self, ");
-            let Some(name) = args.strip_prefix('"').and_then(|a| a.split('"').next()) else { continue };
-            // `args.positional(self, "the text")`: a description, not a name.
-            if !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-                continue;
-            }
-            attributes.insert(name.to_string());
-            if method == "keyword" || method == "chosen_keyword" {
-                let list = args.split_once("&[").map(|(_, l)| l.split(']').next().unwrap_or_default()).unwrap_or_default();
-                let values = list.split(',').map(|v| v.trim().trim_matches('"').to_string()).filter(|v| !v.is_empty()).collect();
-                keywords.insert(name.to_string(), values);
-            }
-        }
+        out.insert(element.to_string(), (attributes, keywords));
     }
     out
 }
@@ -120,8 +83,7 @@ fn used() -> BTreeMap<String, BTreeMap<String, BTreeSet<String>>> {
 #[test]
 fn the_gallery_uses_every_element_attribute_and_keyword() {
     let accepted = accepted();
-    assert!(accepted.len() >= 19 && accepted["Card"].0.contains("progress"), "check.rs wasn't read right: {accepted:?}");
-    let used = used();
+        let used = used();
     let mut missing = Vec::new();
     for (element, (attributes, keywords)) in &accepted {
         let Some(uses) = used.get(element) else {
