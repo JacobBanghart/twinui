@@ -269,7 +269,7 @@ twinui::screen! {
         fn maps(&mut self, index: u32) {
             if let Some(address) = self.rows.get(index as usize).and_then(|d| d.address.clone()) {
                 analytics::event(Event::DestinationOpenInMaps);
-                twinui_links::open(&format!("geo:0,0?q={}", encode(&address)));
+                twinui_links::open(&format!("geo:0,0?q={}", encode(&address)), |_| ());
             }
         }
 

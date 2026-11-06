@@ -15,9 +15,11 @@
 //! });
 //! ```
 //!
-//! The adapters own delivery: on Android an in-process timer under a wake lock with an
-//! inexact alarm as the backstop, persisted and re-armed after a restart; on iOS the
-//! notification center, which keeps them itself.
+//! The adapters own delivery: on Android an in-process timer under a wake lock and an alarm, exact
+//! where the phone allows it, persisted and re-armed after a restart; on iOS the notification
+//! center, which keeps them itself. With the phone locked, Android stops a wake lock and may hold
+//! an inexact alarm for minutes, unless the process is in the foreground: for an alert that must
+//! be on time, keep an [`Ongoing`] up until it's over.
 //!
 //! A tapped alert is pushed to the app, on the UI thread ([`on_opened`]):
 //!
@@ -123,8 +125,8 @@ struct Opened {
     waiting: Vec<u32>,
 }
 
-/// Calls `handle` with the id of each alert the user taps: with the app in front, in the
-/// background, or started by the tap. It runs on the UI thread, outside any action (through
+/// Calls `handle` with the id of each alert the user taps (0 for the ongoing notification): with
+/// the app in front, in the background, or started by the tap. It runs on the UI thread, outside any action (through
 /// `twinui::task::on_main`), so it may update a screen's model. Taps before there's a handler
 /// wait for one. Set it once at startup (twinui.toml `start`); a second call replaces it.
 pub fn on_opened(handle: impl Fn(u32) + Send + Sync + 'static) {
@@ -163,8 +165,9 @@ pub fn enabled() -> bool {
     platform().is_some_and(|p| p.enabled())
 }
 
-/// Whether alerts can be scheduled to the exact minute: Android 12 and up let the user turn
-/// that off. None on iOS, which has no such setting.
+/// Whether alerts can be scheduled to the exact minute: Android 12 and up let the user turn that
+/// off, and from Android 14 it starts off (Settings › Alarms & reminders). None on iOS, which has
+/// no such setting.
 pub fn exact_alarms() -> Option<bool> {
     platform().and_then(|p| p.exact_alarms())
 }
@@ -209,6 +212,7 @@ pub fn cancel(id: u32) {
     }
 }
 
+/// Cancels every alert still to come, and takes down those that went off.
 pub fn cancel_all() {
     if let Some(p) = platform() {
         p.cancel_all();

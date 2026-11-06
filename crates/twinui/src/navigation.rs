@@ -21,9 +21,15 @@ pub trait NavigationObserver: Send + Sync {
 static STACK: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static OBSERVERS: Mutex<Vec<Arc<dyn NavigationObserver>>> = Mutex::new(Vec::new());
 
-/// Shows `route` on top of the current screen.
+/// Shows `route` on top of the current screen. Nothing happens if it's already on top: a screen
+/// has one model, so a second copy would show the same thing, and a double tap would leave back
+/// on the screen it left.
 pub fn push(route: &str) {
-    change(|stack| stack.push(route.to_owned()));
+    change(|stack| {
+        if stack.last().map(String::as_str) != Some(route) {
+            stack.push(route.to_owned());
+        }
+    });
 }
 
 /// Back to the previous screen; false (and nothing changes) on the root.
@@ -93,5 +99,26 @@ fn change(f: impl FnOnce(&mut Vec<String>)) {
     let observers = OBSERVERS.lock().unwrap_or_else(PoisonError::into_inner).clone();
     for observer in observers {
         observer.changed(after.clone());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A double tap on what pushes a screen, and back out of it.
+    #[test]
+    fn pushing_the_screen_on_top_again_does_nothing() {
+        reset("Home");
+        push("Emergency");
+        push("Emergency");
+        assert_eq!(stack(), ["Home", "Emergency"]);
+        assert!(back());
+        assert_eq!(current().as_deref(), Some("Home"));
+        // Lower down the stack it's still a new visit.
+        push("Emergency");
+        push("Readout");
+        push("Emergency");
+        assert_eq!(stack(), ["Home", "Emergency", "Readout", "Emergency"]);
     }
 }

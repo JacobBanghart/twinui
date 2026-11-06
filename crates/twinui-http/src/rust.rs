@@ -3,7 +3,9 @@
 //!
 //! TLS is this module's own connector rather than ureq's, so that a verifier of ours can stand
 //! around the usual one (Mozilla's roots, or with `platform-verifier` the phone's) and hold the
-//! certificate chain to the app's pins (see [`crate::pins`]), as the platform's client does.
+//! certificate chain to the app's pins (see [`crate::pins`]), as the platform's client does. A
+//! pinned host, by name or address, is reached over TLS or not at all, and a request that starts
+//! on https: never follows a redirect to http:.
 //!
 //! Where twinui::task plugs in: `send` spawns a thread; with a runtime it would run `blocking`
 //! on the runtime's blocking pool (or a hyper/reqwest future), and the answer would complete a
@@ -36,8 +38,9 @@ static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
         .http_status_as_error(false)
         .user_agent(concat!("twinui-http/", env!("CARGO_PKG_VERSION")))
         .build();
-    // ureq's own chain (an HTTP proxy's CONNECT, then TCP), with our TLS last.
-    let connector = ().chain(ConnectProxyConnector::default()).chain(TcpConnector::default()).chain(Tls::default());
+    // ureq's own chain (an HTTP proxy's CONNECT, then TCP), between our two: nothing reaches a
+    // socket for a request the pins refuse, and our TLS comes last.
+    let connector = ().chain(NoCleartext).chain(ConnectProxyConnector::default()).chain(TcpConnector::default()).chain(Tls::default());
     ureq::Agent::with_parts(config, connector, DefaultResolver::default())
 });
 
@@ -69,7 +72,10 @@ pub(crate) fn blocking(request: &Request) -> Result<Response, HttpError> {
     }
     let built = builder.body(request.body.clone()).map_err(|e| HttpError::Other { message: e.to_string() })?;
     let timeout = (request.timeout_ms > 0).then(|| Duration::from_millis(request.timeout_ms.into()));
-    let mut response = built.with_agent(&*AGENT).configure().timeout_global(timeout).run().map_err(error)?;
+    // What starts on https: stays on it, wherever a redirect points: Android's client doesn't
+    // follow one to http:, and iOS's App Transport Security refuses it.
+    let secure = request.url.get(..6).is_some_and(|scheme| scheme.eq_ignore_ascii_case("https:"));
+    let mut response = built.with_agent(&*AGENT).configure().timeout_global(timeout).https_only(secure).run().map_err(error)?;
     let headers = response
         .headers()
         .iter()
@@ -84,6 +90,8 @@ fn error(e: ureq::Error) -> HttpError {
         ureq::Error::Timeout(_) => HttpError::Timeout,
         ureq::Error::HostNotFound | ureq::Error::ConnectionFailed => HttpError::Unreachable { message: e.to_string() },
         ureq::Error::Rustls(ref tls) if let Some(mismatch) = pin_mismatch(tls) => HttpError::Pinning { message: mismatch.to_string() },
+        ureq::Error::Other(ref other) if other.is::<PinnedCleartext>() => HttpError::Pinning { message: other.to_string() },
+        ureq::Error::RequireHttpsOnly(ref url) => HttpError::NotPermitted { message: format!("a redirect from https: to {url}") },
         ureq::Error::Tls(_) | ureq::Error::Rustls(_) => HttpError::Tls { message: e.to_string() },
         ureq::Error::Io(io) => match io.kind() {
             ErrorKind::TimedOut => HttpError::Timeout,
@@ -112,6 +120,40 @@ fn error(e: ureq::Error) -> HttpError {
 
 // ── TLS, with the pins ──────────────────────────────────────────────────────────────────────
 
+/// Refuses cleartext to a pinned host, a redirect's included: pins mean nothing without TLS, and
+/// the platform's client wouldn't send it either. Pins go in at startup, before any request, so no
+/// such connection is waiting in the agent's pool.
+#[derive(Debug)]
+struct NoCleartext;
+
+/// Why a request to a pinned host never left.
+#[derive(Debug)]
+struct PinnedCleartext {
+    host: String,
+}
+
+impl fmt::Display for PinnedCleartext {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} is pinned, so http: to it is refused", self.host)
+    }
+}
+
+impl std::error::Error for PinnedCleartext {}
+
+impl<In: Transport> Connector<In> for NoCleartext {
+    type Out = In;
+
+    fn connect(&self, details: &ConnectionDetails, chained: Option<In>) -> Result<Option<In>, ureq::Error> {
+        if !details.needs_tls()
+            && let Some(host) = details.uri.host()
+            && pins::for_host(host).is_some()
+        {
+            return Err(ureq::Error::Other(Box::new(PinnedCleartext { host: host.to_owned() })));
+        }
+        Ok(chained)
+    }
+}
+
 /// Wraps the connection in TLS for https: URLs: rustls, with [`Pinning`] as its verifier.
 #[derive(Default)]
 struct Tls {
@@ -137,11 +179,18 @@ impl Tls {
             return Ok(config.clone());
         }
         let provider = Arc::new(rustls::crypto::ring::default_provider());
-        #[cfg(feature = "platform-verifier")]
+        #[cfg(all(feature = "platform-verifier", not(test)))]
         let inner: Arc<dyn ServerCertVerifier> = Arc::new(rustls_platform_verifier::Verifier::new(provider.clone())?);
-        #[cfg(not(feature = "platform-verifier"))]
+        #[cfg(any(not(feature = "platform-verifier"), test))]
         let inner: Arc<dyn ServerCertVerifier> = {
             let roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
+            // The tests' local TLS server.
+            #[cfg(test)]
+            let roots = {
+                let mut roots = roots;
+                roots.add(CertificateDer::from(&include_bytes!("testdata/rogue-ca.der")[..]))?;
+                roots
+            };
             rustls::client::WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider.clone())
                 .build()
                 .map_err(|e| ureq::Error::Rustls(rustls::Error::General(e.to_string())))?
@@ -270,18 +319,30 @@ impl Pinning {
         Some(chain)
     }
 
-    /// The certificates the server sent, when there's no path to a Mozilla root.
-    fn presented(end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>]) -> Vec<(Position, [u8; 32])> {
-        let spki = |cert: &CertificateDer<'_>| webpki::EndEntityCert::try_from(cert).ok().map(|c| sha256(c.subject_public_key_info().as_ref()));
-        let leaf = spki(end_entity).map(|digest| (Position::Leaf, digest));
-        leaf.into_iter().chain(intermediates.iter().filter_map(spki).map(|digest| (Position::Ca, digest))).collect()
+    /// The chain when there's no path to a Mozilla root (the platform verifier trusted a private
+    /// or user-installed CA, and doesn't say how): the leaf, and each certificate the server sent
+    /// that a signed path from the leaf reaches. A certificate merely stapled beside the chain
+    /// proves nothing, as anyone can send a public CA's. A trust anchor the server didn't send
+    /// can't be seen here, so a pin on one fails, closed.
+    fn presented(&self, end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>], now: UnixTime) -> Vec<(Position, [u8; 32])> {
+        let Ok(leaf) = webpki::EndEntityCert::try_from(end_entity) else { return Vec::new() };
+        let mut chain = vec![(Position::Leaf, sha256(leaf.subject_public_key_info().as_ref()))];
+        for (at, cert) in intermediates.iter().enumerate() {
+            let Ok(top) = webpki::anchor_from_trusted_cert(cert) else { continue };
+            let below: Vec<CertificateDer<'_>> = intermediates.iter().enumerate().filter(|(i, _)| *i != at).map(|(_, c)| c.clone()).collect();
+            let anchors = [top];
+            if leaf.verify_for_usage(self.algorithms.all, &anchors, &below, now, webpki::KeyUsage::server_auth(), None, None).is_ok() {
+                chain.push((Position::Ca, sha256(&der_sequence(anchors[0].subject_public_key_info.as_ref()))));
+            }
+        }
+        chain
     }
 
     fn check(&self, set: &PinSet, host: &str, end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>], now: UnixTime, trusted: bool) -> Result<(), ()> {
         let path = self.path(end_entity, intermediates, now);
         match (trusted, path) {
             (true, Some(chain)) => set.matches(&chain).then_some(()).ok_or(()),
-            (true, None) => set.matches(&Self::presented(end_entity, intermediates)).then_some(()).ok_or(()),
+            (true, None) => set.matches(&self.presented(end_entity, intermediates, now)).then_some(()).ok_or(()),
             // The usual verifier refused a chain Mozilla's roots trust. With the platform verifier
             // on Android that's the network security config's own pin check (it says only "not
             // trusted"): if the chain has no pinned key, that's why.
@@ -304,11 +365,11 @@ impl ServerCertVerifier for Pinning {
         now: UnixTime,
     ) -> Result<ServerCertVerified, rustls::Error> {
         let verdict = self.inner.verify_server_cert(end_entity, intermediates, server_name, ocsp_response, now);
-        let ServerName::DnsName(name) = server_name else { return verdict };
-        let Some(set) = pins::for_host(name.as_ref()) else { return verdict };
-        match self.check(&set, name.as_ref(), end_entity, intermediates, now, verdict.is_ok()) {
+        let host = server_name.to_str();
+        let Some(set) = pins::for_host(&host) else { return verdict };
+        match self.check(&set, &host, end_entity, intermediates, now, verdict.is_ok()) {
             Ok(()) => verdict,
-            Err(()) => Err(Self::refuse(name.as_ref())),
+            Err(()) => Err(Self::refuse(&host)),
         }
     }
 
@@ -420,10 +481,17 @@ mod tests {
 
         use super::super::*;
         use crate::pins::{PinScope, PinSet, install_http_pins};
+        use std::net::TcpListener;
         use std::sync::PoisonError;
 
         const CA: &[u8] = include_bytes!("testdata/ca.der");
         const LEAF: &[u8] = include_bytes!("testdata/leaf.der");
+        /// Another CA and a leaf it issued for pinned.test, localhost and 127.0.0.1, with its key.
+        const ROGUE_CA: &[u8] = include_bytes!("testdata/rogue-ca.der");
+        const ROGUE_LEAF: &[u8] = include_bytes!("testdata/rogue-leaf.der");
+        const ROGUE_LEAF_KEY: &[u8] = include_bytes!("testdata/rogue-leaf-key.der");
+        const ROGUE_CA_PIN: &str = "GKKDpToTcQLryzaGJvPaTFoPp02b7rllvSHOM/ypU6w=";
+        const ROGUE_LEAF_PIN: &str = "fl3g66puXqyuyJw6Xq9HJUQ0T8o7MNrAXcIQ/fVFaCE=";
         const CA_PIN: &str = "c8N+ZBjA1mwrJ8ZcuLxCQV/sSZYVu1L8XXM5n1E3CRc=";
         const LEAF_PIN: &str = "LLbTY5gQYpqSoYxrGzNkQB0a7HSTRhv40KJ2M/V+yXg=";
         const WRONG: [&str; 2] = ["A6vO/4y6Y6wKGeErpdSN6BWxiTqFrQOkLHv9NfklLDM=", "HVCDlMydl6PTGjP/TAjUIgmVqPODZBjPLiVkI4M85pc="];
@@ -507,6 +575,112 @@ mod tests {
                 assert!(matches!(error, HttpError::Tls { .. }), "{error:?}");
             }
             install_http_pins(Vec::new());
+        }
+
+        /// A CA the phone trusts (installed by MDM, say; the usual verifier stands for the
+        /// platform's) issues a certificate for the pinned host, and the server staples the real
+        /// pinned CA beside it. That CA signed nothing in the chain, so it isn't in it.
+        #[test]
+        fn a_pinned_ca_stapled_beside_the_chain_doesnt_count() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            let verifier = Pinning { inner: Arc::new(Says(true)), algorithms: rustls::crypto::ring::default_provider().signature_verification_algorithms };
+            let name = ServerName::try_from("pinned.test").unwrap();
+            let shake = |intermediates: &[CertificateDer<'_>]| verifier.verify_server_cert(&CertificateDer::from(ROGUE_LEAF), intermediates, &name, &[], UnixTime::now());
+
+            pin(&[CA_PIN, WRONG[0]], PinScope::Chain, "");
+            let stapled = shake(&[CertificateDer::from(CA), CertificateDer::from(ROGUE_CA)]).unwrap_err();
+            assert!(pin_mismatch(&stapled).is_some(), "{stapled:?}");
+            // Alone, too, and whichever way round.
+            assert!(shake(&[CertificateDer::from(CA)]).is_err());
+            assert!(shake(&[CertificateDer::from(ROGUE_CA), CertificateDer::from(CA)]).is_err());
+
+            // The rogue CA's own key is in the chain, the leaf's too.
+            pin(&[ROGUE_CA_PIN, WRONG[0]], PinScope::Ca, "");
+            assert!(shake(&[CertificateDer::from(CA), CertificateDer::from(ROGUE_CA)]).is_ok());
+            pin(&[ROGUE_LEAF_PIN, WRONG[0]], PinScope::Leaf, "");
+            assert!(shake(&[CertificateDer::from(CA)]).is_ok());
+            install_http_pins(Vec::new());
+        }
+
+        #[test]
+        fn a_pinned_address_is_held_to_its_pins() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            let set = |pins: &[&str]| PinSet { domain: "10.1.2.3".into(), include_subdomains: false, pins: pins.iter().map(|p| p.to_string()).collect(), scope: PinScope::Chain, expires: String::new() };
+            install_http_pins(vec![set(&WRONG)]);
+            let refused = handshake(true, "10.1.2.3").unwrap_err();
+            assert!(pin_mismatch(&refused).is_some(), "{refused:?}");
+            assert!(handshake(true, "10.1.2.4").is_ok(), "another address isn't pinned");
+            install_http_pins(vec![set(&[CA_PIN, WRONG[0]])]);
+            assert!(handshake(true, "10.1.2.3").is_ok());
+            install_http_pins(Vec::new());
+        }
+
+        /// A bearer token in cleartext is what pinning was there to prevent.
+        #[test]
+        fn http_to_a_pinned_host_never_leaves() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            listener.set_nonblocking(true).unwrap();
+            install_http_pins(vec![PinSet { domain: "127.0.0.1".into(), include_subdomains: false, pins: WRONG.map(String::from).to_vec(), scope: PinScope::Chain, expires: String::new() }]);
+            let mut request = Request::get(&format!("http://127.0.0.1:{port}/")).header("Authorization", "Bearer secret");
+            request.timeout_ms = 3000;
+            let result = blocking(&request);
+            install_http_pins(Vec::new());
+            assert!(listener.accept().is_err(), "nothing connected");
+            assert!(matches!(&result, Err(HttpError::Pinning { message }) if message.contains("127.0.0.1")), "{result:?}");
+        }
+
+        /// A server the test's own CA vouches for, on localhost: answers one request with `reply`.
+        fn serve_tls(reply: String) -> String {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("https://127.0.0.1:{}", listener.local_addr().unwrap().port());
+            let chain = vec![CertificateDer::from(ROGUE_LEAF), CertificateDer::from(ROGUE_CA)];
+            let key = rustls::pki_types::PrivateKeyDer::Pkcs8(ROGUE_LEAF_KEY.into());
+            let config = rustls::ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+                .with_safe_default_protocol_versions()
+                .unwrap()
+                .with_no_client_auth()
+                .with_single_cert(chain, key)
+                .unwrap();
+            std::thread::spawn(move || {
+                let (socket, _) = listener.accept().unwrap();
+                let connection = rustls::ServerConnection::new(Arc::new(config)).unwrap();
+                let mut stream = StreamOwned::new(connection, socket);
+                let mut seen = Vec::new();
+                let mut buf = [0; 4096];
+                while !seen.windows(4).any(|w| w == b"\r\n\r\n") {
+                    let Ok(n) = stream.read(&mut buf) else { return };
+                    seen.extend_from_slice(&buf[..n]);
+                }
+                let _ = stream.write_all(reply.as_bytes());
+                let _ = stream.flush();
+            });
+            url
+        }
+
+        /// Android's client doesn't follow https: to http: and iOS's App Transport Security
+        /// refuses it, whatever the host, so the Rust client doesn't either.
+        #[test]
+        fn a_redirect_never_goes_from_https_to_http() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let cleartext = format!("http://127.0.0.1:{}/stolen", listener.local_addr().unwrap().port());
+            listener.set_nonblocking(true).unwrap();
+            let url = serve_tls(format!("HTTP/1.1 302 Found\r\nLocation: {cleartext}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+            let mut request = Request::get(&url);
+            request.timeout_ms = 3000;
+            let result = blocking(&request);
+            assert!(listener.accept().is_err(), "nothing connected");
+            assert!(matches!(&result, Err(HttpError::NotPermitted { .. })), "{result:?}");
+        }
+
+        /// The test's server really does shake hands: what the test above refused was the redirect.
+        #[test]
+        fn the_test_server_answers() {
+            let _serial = crate::tests::SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+            let url = serve_tls("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok".into());
+            assert_eq!(blocking(&Request::get(&url)).unwrap().body, b"ok");
         }
 
         #[test]

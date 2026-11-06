@@ -97,6 +97,7 @@ class OngoingService : Service() {
         val ended = leftMs != null && leftMs <= 0
         val launch = packageManager.getLaunchIntentForPackage(packageName)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            ?.putExtra(Alerts.EXTRA_OPENED, 0)
         val content = launch?.let { PendingIntent.getActivity(this, NOTIFICATION_ID, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
         val body = if (ended) ongoing.endedBody else ongoing.body
         return NotificationCompat.Builder(this, ongoing.channel)

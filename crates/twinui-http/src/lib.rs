@@ -20,7 +20,8 @@
 //! an `async fn fetch(request) -> Result<Response, HttpError>` wraps [`send`] with a oneshot.
 //!
 //! Certificate pins are platform config (twinui.toml `[[http.pins]]`; see [`pins`]), and both
-//! clients enforce them: a chain without a pinned key fails with [`HttpError::Pinning`].
+//! clients enforce them: a chain without a pinned key fails with [`HttpError::Pinning`], and so
+//! does the Rust client's http: to a pinned host, which never leaves the phone.
 
 use std::cell::Cell;
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
@@ -107,9 +108,11 @@ pub enum HttpError {
     Tls { message: String },
     /// The certificate was trusted, but none of the keys in its chain is one the host is pinned
     /// to (twinui.toml `[[http.pins]]`): a server that changed its keys, or someone in between.
+    /// Or the request was http: to a pinned host, and wasn't sent.
     Pinning { message: String },
     /// The platform refused the request: cleartext http: to a host it isn't allowed for (Android's
-    /// network security config, iOS's App Transport Security).
+    /// network security config, iOS's App Transport Security). The Rust client's answer to a
+    /// redirect from https: to http:.
     NotPermitted { message: String },
     /// A URL that isn't one, or anything else.
     Other { message: String },

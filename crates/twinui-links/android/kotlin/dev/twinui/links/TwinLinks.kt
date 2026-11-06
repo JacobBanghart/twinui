@@ -11,6 +11,7 @@ import dev.twinui.runtime.TwinRuntime
 import uniffi.twinui_links.LinksPlatform
 import uniffi.twinui_links.TextResult
 import uniffi.twinui_links.installLinksPlatform
+import uniffi.twinui_links.linksOpenFinished
 import uniffi.twinui_links.linksTextFinished
 
 /** twinui-links on Android: each URL becomes the intent Android expects for it. */
@@ -31,7 +32,7 @@ object TwinLinks {
             }
         }
 
-        override fun openUrl(url: String): Boolean {
+        override fun openUrl(id: ULong, url: String) {
             val uri = Uri.parse(url)
             val intent = when (uri.scheme) {
                 // The dialer with the number in: placing the call needs no permission.
@@ -46,7 +47,7 @@ object TwinLinks {
                 "mailto" -> Intent(Intent.ACTION_SENDTO, uri)
                 else -> Intent(Intent.ACTION_VIEW, uri)
             }
-            return start(intent, url)
+            linksOpenFinished(id, start(intent, url))
         }
 
         private fun start(intent: Intent, what: String): Boolean = try {

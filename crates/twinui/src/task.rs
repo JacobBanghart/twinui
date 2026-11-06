@@ -54,13 +54,16 @@ pub fn task_main_loop(main: Arc<dyn MainLoop>) {
     *MAIN.lock().unwrap_or_else(PoisonError::into_inner) = Some(main);
 }
 
-/// The runtime, on the UI thread: runs what [`on_main`] queued.
+/// The runtime, on the UI thread: runs what [`on_main`] had queued when this started. What those
+/// jobs post waits for the wake it asked for, so a job that keeps posting itself can't hold the UI
+/// thread: frames and taps get their turn between drains.
 #[uniffi::export]
 pub fn task_run_main() {
     // Before taking the queue: what's posted while it runs wakes again.
     WOKEN.store(false, Ordering::SeqCst);
     assert!(!crate::__private::in_action(), "twinui::task: the UI thread's queue ran inside an action");
-    loop {
+    let due = QUEUE.lock().unwrap_or_else(PoisonError::into_inner).len();
+    for _ in 0..due {
         let next = QUEUE.lock().unwrap_or_else(PoisonError::into_inner).pop_front();
         match next {
             Some(job) => job(),
@@ -160,6 +163,20 @@ where
     S: Screen,
     T: Send + 'static,
 {
+    // A panic in the work drops the result: there's nothing to apply.
+    start(work, move |screen: &mut S, output| {
+        if let Ok(output) = output {
+            apply(screen, output);
+        }
+    })
+}
+
+/// [`spawn`], telling `apply` when the work panicked, with the panic's message.
+fn start<S, T>(work: impl Future<Output = T> + Send + 'static, apply: impl FnOnce(&mut S, Result<T, String>) + Send + 'static) -> Task
+where
+    S: Screen,
+    T: Send + 'static,
+{
     let shared = Arc::new(Shared::default());
     let watched = Cancellable { work, shared: shared.clone() };
     let done = shared.clone();
@@ -183,14 +200,15 @@ where
     Task { shared: Some(shared) }
 }
 
-/// A future that ends with None as soon as its task is cancelled.
+/// A future that ends with None as soon as its task is cancelled, and with the panic's message
+/// when the work panics.
 struct Cancellable<F> {
     work: F,
     shared: Arc<Shared>,
 }
 
 impl<F: Future> Future for Cancellable<F> {
-    type Output = Option<F::Output>;
+    type Output = Option<Result<F::Output, String>>;
 
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         // SAFETY: `work` is never moved out of; `shared` is Unpin.
@@ -201,28 +219,28 @@ impl<F: Future> Future for Cancellable<F> {
         *this.shared.waker.lock().unwrap_or_else(PoisonError::into_inner) = Some(cx.waker().clone());
         // SAFETY: pinned along with self.
         let work = unsafe { Pin::new_unchecked(&mut this.work) };
-        // A panic in the work ends it as if cancelled, rather than taking a pool thread with it.
-        // (The panic hook logs it without crashing the app: see crate::panics.)
+        // A panic in the work ends it, rather than taking a pool thread with it. (The panic hook
+        // logs it without crashing the app: see crate::panics.)
         match crate::panics::catching(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work.poll(cx)))) {
-            Ok(poll) => poll.map(Some),
-            Err(_) => {
+            Ok(poll) => poll.map(|output| Some(Ok(output))),
+            Err(panic) => {
                 log::error!("twinui::task: the work panicked; its result is dropped");
-                this.shared.cancel();
-                Poll::Ready(None)
+                Poll::Ready(Some(Err(crate::panics::message(panic.as_ref()))))
             }
         }
     }
 }
 
 /// Blocking work (SQLite, a blocking HTTP client, a big file) on a thread of its own, as a
-/// future: the pool's threads stay free for other tasks.
+/// future: the pool's threads stay free for other tasks. A panic in `f` comes out of the future,
+/// as one in async work would.
 pub fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> impl Future<Output = T> + Send + 'static {
-    let slot: Arc<Mutex<(Option<T>, Option<Waker>)>> = Arc::new(Mutex::new((None, None)));
+    let slot: Arc<Mutex<(Option<std::thread::Result<T>>, Option<Waker>)>> = Arc::new(Mutex::new((None, None)));
     let filled = slot.clone();
     std::thread::Builder::new()
         .name("twinui-blocking".into())
         .spawn(move || {
-            let value = f();
+            let value = crate::panics::catching(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)));
             let waker = {
                 let mut slot = filled.lock().unwrap_or_else(PoisonError::into_inner);
                 slot.0 = Some(value);
@@ -236,7 +254,8 @@ pub fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> im
     std::future::poll_fn(move |cx| {
         let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
         match slot.0.take() {
-            Some(value) => Poll::Ready(value),
+            Some(Ok(value)) => Poll::Ready(value),
+            Some(Err(panic)) => std::panic::resume_unwind(panic),
             None => {
                 slot.1 = Some(cx.waker().clone());
                 Poll::Pending
@@ -268,29 +287,31 @@ pub fn settle() {
 pub struct Loadable<T> {
     pub value: T,
     pub loading: bool,
-    /// Why the last load failed; None once one succeeds.
+    /// Why the last load failed, a panic in its work included; None once one succeeds.
     pub error: Option<String>,
     task: Task,
 }
 
 impl<T: Send + 'static> Loadable<T> {
     /// Starts loading (cancelling a load already running): `loading` until `work` ends, then its
-    /// value, or its error beside the value there was. `field` finds this Loadable in the state.
+    /// value, or its error beside the value there was; a panic in `work` is an error too. `field`
+    /// finds this Loadable in the state.
     pub fn load<S, E>(&mut self, work: impl Future<Output = Result<T, E>> + Send + 'static, field: fn(&mut S) -> &mut Loadable<T>)
     where
         S: Screen,
         E: fmt::Display + Send + 'static,
     {
         self.loading = true;
-        self.task = spawn(work, move |screen: &mut S, result| {
+        self.task = start(work, move |screen: &mut S, result| {
             let this = field(screen);
             this.loading = false;
             match result {
-                Ok(value) => {
+                Ok(Ok(value)) => {
                     this.value = value;
                     this.error = None;
                 }
-                Err(error) => this.error = Some(error.to_string()),
+                Ok(Err(error)) => this.error = Some(error.to_string()),
+                Err(panic) => this.error = Some(panic),
             }
         });
     }
@@ -472,6 +493,114 @@ mod tests {
         spawn(async { 5 }, |_: &mut Probe, v| VALUE.store(v, Ordering::SeqCst)).detach();
         settle();
         assert_eq!(VALUE.load(Ordering::SeqCst), 5);
+    }
+
+    /// A screen with one Loadable.
+    mod loading {
+        use super::super::*;
+
+        #[derive(Default)]
+        pub struct Feed(Loadable<i32>);
+
+        static FEED: Mutex<Option<Feed>> = Mutex::new(None);
+
+        impl Screen for Feed {
+            fn update(f: impl FnOnce(&mut Self)) {
+                f(FEED.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default());
+            }
+        }
+
+        pub fn load(work: impl Future<Output = Result<i32, String>> + Send + 'static) {
+            Feed::update(|feed| feed.0.load(work, |feed: &mut Feed| &mut feed.0));
+        }
+
+        pub fn read<R>(f: impl FnOnce(&Loadable<i32>) -> R) -> R {
+            let mut read = None;
+            Feed::update(|feed| read = Some(f(&feed.0)));
+            read.expect("update ran")
+        }
+    }
+
+    #[test]
+    fn a_panic_in_blocking_work_ends_the_task() {
+        let _serial = serial();
+        struct Probe;
+        impl Screen for Probe {
+            fn update(f: impl FnOnce(&mut Self)) {
+                f(&mut Probe);
+            }
+        }
+        let task = spawn(blocking(|| -> i32 { panic!("boom") }), |_: &mut Probe, _| ());
+        settle();
+        assert!(!task.is_running());
+    }
+
+    #[test]
+    fn a_panic_in_a_load_is_its_error() {
+        let _serial = serial();
+        loading::load(async { panic!("the feed is gone") });
+        settle();
+        assert!(!loading::read(|l| l.loading), "the load is over");
+        let error = loading::read(|l| l.error.clone()).expect("a panic is the load's error");
+        assert!(error.contains("the feed is gone"), "{error}");
+
+        // In blocking work too, and a load after it still lands.
+        loading::load(blocking(|| panic!("the disk is gone")));
+        settle();
+        assert!(!loading::read(|l| l.loading));
+        assert!(loading::read(|l| l.error.clone()).is_some_and(|e| e.contains("the disk is gone")));
+        loading::load(async { Ok(3) });
+        settle();
+        assert_eq!(loading::read(|l| (l.value, l.error.clone())), (3, None));
+    }
+
+    /// A job that posts itself again (a retry loop, a poll) runs once per wake, so the UI thread
+    /// gets its turn between them.
+    #[test]
+    fn a_job_that_reposts_itself_yields_the_ui_thread() {
+        let _serial = serial();
+        static RUNS: AtomicUsize = AtomicUsize::new(0);
+        static STOP: AtomicBool = AtomicBool::new(false);
+        fn again() {
+            if RUNS.fetch_add(1, Ordering::SeqCst) < 1_000_000 && !STOP.load(Ordering::SeqCst) {
+                on_main(again);
+            }
+        }
+        on_main(again);
+        task_run_main();
+        assert_eq!(RUNS.load(Ordering::SeqCst), 1, "one drain, one run");
+        task_run_main();
+        assert_eq!(RUNS.load(Ordering::SeqCst), 2);
+        STOP.store(true, Ordering::SeqCst);
+        settle();
+    }
+
+    /// What's queued when a drain starts all runs, in order, and a wake stays on its way for
+    /// what it posted.
+    #[test]
+    fn a_drain_runs_what_was_queued_and_wakes_for_the_rest() {
+        let _serial = serial();
+        static WAKES: AtomicUsize = AtomicUsize::new(0);
+        static SEEN: Mutex<Vec<i32>> = Mutex::new(Vec::new());
+        struct Counter;
+        impl MainLoop for Counter {
+            fn wake(&self) {
+                WAKES.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        task_main_loop(Arc::new(Counter));
+        on_main(|| {
+            SEEN.lock().unwrap().push(1);
+            on_main(|| SEEN.lock().unwrap().push(3));
+        });
+        on_main(|| SEEN.lock().unwrap().push(2));
+        task_run_main();
+        assert_eq!(*SEEN.lock().unwrap(), [1, 2]);
+        let woken = WAKES.load(Ordering::SeqCst);
+        task_run_main();
+        assert_eq!(*SEEN.lock().unwrap(), [1, 2, 3]);
+        assert!(woken >= 2, "the first post, and the one from inside the drain: {woken}");
+        *MAIN.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
     #[test]
