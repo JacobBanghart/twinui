@@ -235,7 +235,7 @@ pub enum TokenKind {
 }
 
 /// Something shown as text, with its type (the emitters turn numbers and options into text).
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Binding {
     Field(Ident, ValueType),
     Getter(Ident, ValueType),
@@ -246,7 +246,7 @@ pub enum Binding {
     ItemField(Ident, Ident, ValueType),
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum TextSource {
     Literal(String),
     Bound(Binding),
@@ -254,14 +254,14 @@ pub enum TextSource {
     Translated(String),
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum ActionRef {
     Plain(Ident),
     /// `remove(index)`: called with the enclosing List row's index, bound as `index`.
     WithIndex(Ident, Ident),
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum TextStyle {
     Title,
     Headline,
@@ -271,7 +271,7 @@ pub enum TextStyle {
     Token(String),
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum ButtonStyle {
     Prominent,
     Plain,
@@ -364,7 +364,7 @@ pub struct Symbol {
 
 /// The space on an element's four sides: `margin*` or `padding*`, as written, the most specific
 /// name winning (`padding_top` over `padding_y` over `padding`).
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, Debug)]
 pub struct Edges {
     pub top: Option<Num>,
     pub bottom: Option<Num>,
@@ -582,7 +582,7 @@ pub enum ParamKind {
 }
 
 /// What a use passes a component's parameter, checked where the use is.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Arg {
     Text(TextSource),
     Action(ActionRef),
@@ -639,7 +639,7 @@ impl Binding {
 }
 
 /// What a Native view is passed for one argument.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum NativeArg {
     /// A field, a `&self` method or a row's item (or its record's field), of any type a view
     /// binds: its value, passed again whenever it changes.
@@ -672,7 +672,7 @@ pub struct FieldLook {
 }
 
 /// Where a Box places its children.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum BoxAlign {
     Center,
     TopStart,
@@ -682,14 +682,14 @@ pub enum BoxAlign {
 }
 
 /// A file in the app crate's assets/, bundled into both apps under `resource`.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Asset {
     pub file: String,
     /// `twin_asset_<stem>`: an Android drawable and an iOS image set.
     pub resource: String,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Debug)]
 pub struct TextOptions {
     pub weight: Option<Chosen<Weight>>,
     pub upper: bool,
@@ -724,7 +724,7 @@ impl Element {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum Shape {
     Square,
     Rounded,

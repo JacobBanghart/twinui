@@ -34,7 +34,7 @@ pub enum Fill {
 }
 
 /// What an element that says `fill` (or doesn't) takes in `parent`.
-pub fn fill(parent: Parent, style: &Modifiers) -> Fill {
+fn fill(parent: Parent, style: &Modifiers) -> Fill {
     match parent {
         _ if !style.fill => Fill::Natural,
         Parent::Flow => Fill::Natural,
@@ -44,7 +44,7 @@ pub fn fill(parent: Parent, style: &Modifiers) -> Fill {
 }
 
 /// What a Scroll or a List takes in `parent`: it has no size of its own.
-pub fn scroll_fill(parent: Parent) -> Fill {
+fn scroll_fill(parent: Parent) -> Fill {
     match parent {
         Parent::Root | Parent::Box => Fill::All,
         Parent::Column => Fill::Rest,
@@ -54,7 +54,7 @@ pub fn scroll_fill(parent: Parent) -> Fill {
 }
 
 /// What a Spacer takes in `parent`: what's free, where anything shares it out.
-pub fn spacer_fill(parent: Parent) -> Fill {
+fn spacer_fill(parent: Parent) -> Fill {
     match parent {
         Parent::Column | Parent::Row => Fill::Share,
         Parent::Root | Parent::Box | Parent::Flow => Fill::Natural,
@@ -100,8 +100,8 @@ impl Parent {
     }
 }
 
-/// A screen, as the emitters print it. Both print this: nothing they write comes from anywhere
-/// else but the store's fields, which [`Lowered::screen`] has.
+/// A screen, as the emitters print it. They print this and nothing else: all that's left of the
+/// checked [`Screen`] for them is the store, the state's fields and methods.
 pub struct Lowered<'a> {
     pub screen: &'a Screen,
     pub root: Node,
@@ -125,6 +125,7 @@ impl Lowered<'_> {
 }
 
 /// An element, where it sits.
+#[derive(Debug)]
 pub struct Node {
     pub parent: Parent,
     /// What it takes of the space `parent` gives it.
@@ -137,6 +138,7 @@ pub struct Node {
 }
 
 /// What can be moved into a function of its own: an element, or a branch of an `if`.
+#[derive(Debug)]
 pub struct Piece {
     /// What it's called there: the first test ID in it, to find it by.
     pub what: String,
@@ -178,7 +180,7 @@ impl RowType {
 
 /// The box model (decision D9a), as [`Modifiers`] with `fill` gone into [`Node::fill`] and the
 /// border into [`Style::edge`], so an emitter can't read them as written.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Debug)]
 pub struct Style {
     pub id: Option<TextSource>,
     pub margin: Edges,
@@ -215,7 +217,7 @@ impl Style {
 }
 
 /// A border that's drawn.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Edge {
     pub color: Color,
     pub width: Num,
@@ -232,7 +234,7 @@ impl Edge {
 }
 
 /// A TextField drawn the app's way (its box is its [`Style`]).
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct FieldLook {
     pub style: Option<String>,
     pub color: Option<Color>,
@@ -252,6 +254,7 @@ impl FieldLook {
 }
 
 /// One branch of an `if`, which is a piece as an element is.
+#[derive(Debug)]
 pub struct Branch {
     pub piece: Piece,
     pub nodes: Vec<Node>,
@@ -259,6 +262,7 @@ pub struct Branch {
 
 /// What an element is. As [`Element`], with each thing the emitters would otherwise decide
 /// decided, and every child a [`Node`] that knows where it sits.
+#[derive(Debug)]
 pub enum Kind {
     Column { gap: Num, center: bool, children: Vec<Node> },
     /// `rule`: a Divider runs down it, stretching to the row's height.
@@ -293,6 +297,7 @@ pub enum Kind {
 }
 
 /// A component with children as a function of its own, for one key and parent.
+#[derive(Debug)]
 pub struct Function {
     /// The component's name.
     pub component: String,
@@ -304,18 +309,14 @@ pub struct Function {
 }
 
 impl Kind {
-    /// What's in it reads, and it doesn't bind itself.
-    fn inside(&self) -> Vec<String> {
-        let all = |nodes: &[Node]| nodes.iter().flat_map(|n| n.reads.iter().cloned()).collect::<Vec<_>>();
+    /// What's directly in it, in order: a List's header and rows, an `if`'s branches, a use's
+    /// children (its body is in its [`Function`]).
+    pub fn children(&self) -> Vec<&Node> {
         match self {
-            Kind::Column { children, .. } | Kind::Row { children, .. } | Kind::Box { children, .. } | Kind::Modal { children, .. } | Kind::Flow { children, .. } | Kind::Scroll { children, .. } => all(children),
-            Kind::If { then, otherwise, .. } => [all(&then.nodes), all(&otherwise.nodes)].concat(),
-            Kind::For { item, index, children, .. } => all(children).into_iter().filter(|name| name != item && name != index).collect(),
-            Kind::List { item, index, header, children, .. } => {
-                let rows = all(children).into_iter().filter(|name| name != item && name != index);
-                all(header).into_iter().chain(rows).collect()
-            }
-            Kind::Use { slots, .. } => slots.iter().flat_map(|children| all(children)).collect(),
+            Kind::Column { children, .. } | Kind::Row { children, .. } | Kind::Box { children, .. } | Kind::Modal { children, .. } | Kind::Flow { children, .. } | Kind::Scroll { children, .. } | Kind::For { children, .. } => children.iter().collect(),
+            Kind::If { then, otherwise, .. } => then.nodes.iter().chain(&otherwise.nodes).collect(),
+            Kind::List { header, children, .. } => header.iter().chain(children).collect(),
+            Kind::Use { slots, .. } => slots.iter().flatten().collect(),
             Kind::Progress { .. }
             | Kind::Text { .. }
             | Kind::Icon { .. }
@@ -330,6 +331,19 @@ impl Kind {
             | Kind::Image { .. }
             | Kind::Photo { .. }
             | Kind::Slot(_) => Vec::new(),
+        }
+    }
+
+    /// What's in it reads, and it doesn't bind itself.
+    fn inside(&self) -> Vec<String> {
+        let all = |nodes: &[Node]| nodes.iter().flat_map(|n| n.reads.iter().cloned()).collect::<Vec<_>>();
+        match self {
+            Kind::For { item, index, children, .. } => all(children).into_iter().filter(|name| name != item && name != index).collect(),
+            Kind::List { item, index, header, children, .. } => {
+                let rows = all(children).into_iter().filter(|name| name != item && name != index);
+                all(header).into_iter().chain(rows).collect()
+            }
+            other => other.children().into_iter().flat_map(|n| n.reads.iter().cloned()).collect(),
         }
     }
 }
@@ -360,6 +374,7 @@ impl Ink {
 }
 
 /// A place in a screen's overlay.
+#[derive(Debug)]
 pub enum Overlay {
     /// A Modal, or a use of a component that's one, at the root.
     Drawn(Node),
@@ -695,6 +710,8 @@ impl Lowering<'_> {
         let fill = match inner {
             Element::Scroll { .. } | Element::List { .. } => scroll_fill(parent),
             Element::Spacer => spacer_fill(parent),
+            // The screen's root column is the screen.
+            Element::Column { .. } if parent == Parent::Root => Fill::All,
             _ => fill(parent, &modifiers),
         };
         let kind = self.kind(inner, parent);

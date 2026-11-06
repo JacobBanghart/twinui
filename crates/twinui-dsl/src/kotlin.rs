@@ -694,13 +694,10 @@ fn filling(fill: Fill) -> &'static str {
     }
 }
 
-/// The modifier an element starts from: the screen's own at the root (`root`: how it fills that),
-/// and what it takes of its parent.
-fn base(node: &Node, root: &str) -> String {
-    match node.parent {
-        Parent::Root => format!("modifier{root}"),
-        _ => format!("Modifier{}", filling(node.fill)),
-    }
+/// The modifier an element starts from: the screen's own at the root, and what it takes there.
+fn base(node: &Node) -> String {
+    let start = if node.parent == Parent::Root { "modifier" } else { "Modifier" };
+    format!("{start}{}", filling(node.fill))
 }
 
 fn each(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
@@ -746,7 +743,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 if let Some(color) = color {
                     code.line(format!("tint = {},", paint(color)));
                 }
-                code.line(format!("modifier = {}{}.size({}),", base(node, ""), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}),", base(node), leaf(style), dp(size)));
             });
             code.line(")");
         }
@@ -766,7 +763,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         Kind::Column { gap, center, children } => {
             code.line("Column(");
             code.indent(|code| {
-                code.line(format!("modifier = {}{},", base(node, ".fillMaxSize()"), boxed(style)));
+                code.line(format!("modifier = {}{},", base(node), boxed(style)));
                 if style.frame.is_some() {
                     code.line(format!("verticalArrangement = Arrangement.spacedBy({}, Alignment.CenterVertically),", dp(gap)));
                 } else {
@@ -785,7 +782,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.indent(|code| {
                 // A rule down the row stretches to the row's height (its tallest neighbour).
                 let intrinsic = if *rule { ".height(IntrinsicSize.Min)" } else { "" };
-                code.line(format!("modifier = {}{intrinsic}{},", base(node, ".fillMaxWidth()"), boxed(style)));
+                code.line(format!("modifier = {}{intrinsic}{},", base(node), boxed(style)));
                 if *center {
                     code.line(format!("horizontalArrangement = Arrangement.spacedBy({}, Alignment.CenterHorizontally),", dp(gap)));
                 } else {
@@ -847,15 +844,15 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             let shape = style.radius.as_ref().map_or("RoundedCornerShape(0.dp)".to_string(), |r| format!("RoundedCornerShape({})", dp(r)));
             let color = paint(color);
             let track = track.as_ref().map_or("MaterialTheme.colorScheme.surfaceVariant".into(), paint);
-            let fraction = format!("store.{}.toFloat().coerceIn(0f, 1f)", camel(&value.to_string()));
-            code.block(format!("Box({}{}.background({track}))", base(node, ".fillMaxWidth()"), boxed(style)), "", |code| {
+            let fraction = format!("{}.toFloat().coerceIn(0f, 1f)", state(value));
+            code.block(format!("Box({}{}.background({track}))", base(node), boxed(style)), "", |code| {
                 code.line(format!("Box(Modifier.fillMaxWidth({fraction}).fillMaxHeight().clip({shape}).background({color}))"));
             });
         }
         Kind::Flow { gap, children } => {
             code.line("FlowRow(");
             code.indent(|code| {
-                code.line(format!("modifier = {}{},", base(node, ".fillMaxWidth()"), boxed(style)));
+                code.line(format!("modifier = {}{},", base(node), boxed(style)));
                 code.line(format!("horizontalArrangement = Arrangement.spacedBy({}),", dp(gap)));
                 code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
             });
@@ -869,7 +866,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 BoxAlign::BottomStart => "BottomStart",
                 BoxAlign::BottomEnd => "BottomEnd",
             };
-            code.line(format!("Box(modifier = {}{}, contentAlignment = Alignment.{align}) {{", base(node, ""), boxed(style)));
+            code.line(format!("Box(modifier = {}{}, contentAlignment = Alignment.{align}) {{", base(node), boxed(style)));
             code.indent(|code| each(e, code, children));
             code.line("}");
         }
@@ -922,7 +919,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 if options.strike {
                     code.line("textDecoration = TextDecoration.LineThrough,");
                 }
-                let modifier = format!("{}{}", base(node, ""), leaf(style));
+                let modifier = format!("{}{}", base(node), leaf(style));
                 if modifier != "Modifier" {
                     code.line(format!("modifier = {modifier},"));
                 }
@@ -935,7 +932,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             let color = look.color.as_ref().map_or("MaterialTheme.colorScheme.onSurface".into(), paint);
             let multiline = look.multiline;
             // Its padding is inside the decoration box: all of it takes a tap, and clips nothing.
-            let modifier = format!("{}{}", base(node, ".fillMaxWidth()"), around(style));
+            let modifier = format!("{}{}", base(node), around(style));
             let mut keyboard = Vec::new();
             match look.capitalize.as_deref() {
                 Some("words") => keyboard.push("capitalization = KeyboardCapitalization.Words"),
@@ -1002,7 +999,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     code.line("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),");
                     code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
                 }
-                code.line(format!("modifier = {}{},", base(node, ".fillMaxWidth()"), around(style)));
+                code.line(format!("modifier = {}{},", base(node), around(style)));
             });
             code.line(")");
         }
@@ -1020,7 +1017,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 if let Some(colors) = colors {
                     code.line(format!("colors = {colors},"));
                 }
-                let modifier = format!("{}{}", base(node, ""), around(style));
+                let modifier = format!("{}{}", base(node), around(style));
                 if modifier != "Modifier" {
                     code.line(format!("modifier = {modifier},"));
                 }
@@ -1047,7 +1044,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.indent(|code| {
                 code.line(format!(
                     "modifier = {}{}.toggleable(value = {value}, role = Role.Switch, onValueChange = {{ store.model.{}(it) }}),",
-                    base(node, ".fillMaxWidth()"),
+                    base(node),
                     around(style),
                     setter(field)
                 ));
@@ -1059,7 +1056,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
         }
         Kind::Scroll { gap, center, scrolled, children } => {
-            let mut modifier = base(node, ".fillMaxSize()");
+            let mut modifier = base(node);
             modifier.push_str(&around(style));
             // At the bottom of the screen: the keyboard shrinks the scroll (so a focused field
             // scrolls into view above it), and inside, the end of the content clears the
@@ -1100,7 +1097,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
         }
         Kind::List { field, item, index, header, header_gap, on_select, key, children } => {
-            let modifier = format!("{}{}", base(node, ".fillMaxSize()"), around(style));
+            let modifier = format!("{}{}", base(node), around(style));
             let select = on_select.as_ref().map(|action| {
                 format!(".clickable {{ store.model.{}({index}.toUInt()) }}", camel(&action.to_string()))
             });
@@ -1164,7 +1161,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                         NativeArg::Number(n) => code.line(format!("{param} = {}{},", num(*n), if n.fract() == 0.0 { ".0" } else { "" })),
                     }
                 }
-                code.line(format!("modifier = {}{},", base(node, ".fillMaxWidth()"), around(style)));
+                code.line(format!("modifier = {}{},", base(node), around(style)));
             });
             code.line(")");
         }
@@ -1175,7 +1172,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.line(format!("gate = store.canvas{index}Gate,"));
                 code.line(format!(
                     "modifier = {}{}.semantics {{",
-                    base(node, ".fillMaxWidth()"),
+                    base(node),
                     boxed(style)
                 ));
                 code.indent(|code| {
@@ -1199,7 +1196,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 // The app's R: the screens are in the app's package.
                 code.line(format!("painter = painterResource(R.drawable.{}),", asset.resource));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = {}{}.size({}){clip},", base(node, ""), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style), dp(size)));
                 code.line("contentScale = ContentScale.Crop,");
             });
             code.line(")");
@@ -1214,7 +1211,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.indent(|code| {
                 code.line(format!("path = {},", binding(source)));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = {}{}.size({}){clip},", base(node, ""), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style), dp(size)));
             });
             code.line(")");
         }
@@ -1235,7 +1232,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         }
         Kind::Spacer => {
             let tag = around(style);
-            code.line(format!("Spacer({}{tag})", base(node, "")));
+            code.line(format!("Spacer({}{tag})", base(node)));
         }
     }
 }
