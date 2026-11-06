@@ -183,9 +183,10 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   and the overlay writes the `if`s around a Modal. Compose: a Rust-computed `margin:` or `padding:`
   is `coerceAtLeast(0.0)`, and computed `lines:` `coerceAtLeast(1)` (`max(…, 1)` on iOS). nijii's
   generated code doesn't change.
-- A Row or a Flow at a screen's root no longer fills on Android alone, and an element at the root
-  that says `fill: true` fills on Android too, as it did on iOS (D9d). No example's generated code
-  changes. 4211697
+- A screen's root reads `fill:` by the normal rule in the generated code (D9d), but a running Android
+  app doesn't show it: the host gives the root the whole screen, so a root Row filled with no
+  `fill:`, with `fill: true` and with `fill: false` alike, before and after (measured on an emulator;
+  a root Flow's and Column's inner layout weren't). No example's generated code changes. 4211697
 
 ### Platforms
 
