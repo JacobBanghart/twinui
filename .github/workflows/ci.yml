@@ -18,16 +18,15 @@
 # (docs/building-nijii.md), checked on the dev machine and by scripts/release. Its goldens are
 # in the rust job (they read only its screens).
 #
-# Minutes (a private repository: 2-core runners, Linux at 1x), from the dev machine's CPU time
-# (2026-11-03: a cold `cargo test --workspace` build is 335 CPU-s; the five Android apps 600 CPU-s
-# of Rust plus ~3 min of Gradle) at 2 cores and ~1.5x slower ones:
-#   rust     ~10 min warm (setup 2, tests 3, Swift check 4; +2 for semver once there's a tag),
-#            ~15 cold
-#   android  ~15 min warm (setup 3, Rust 4, Gradle 7), ~30 cold (the SDK packages, Gradle's
-#            dependencies)
-#   a run    ~25 min warm, ~45 cold: about 80 warm runs in a free plan's 2,000 minutes a month.
-#            Docs-only pushes don't run it; a newer push to a PR cancels the older run; android
-#            doesn't start when rust fails.
+# Where it runs: rust and android on the self-hosted runner `devbox`, the dev machine under its own
+# `gh-runner` user, so they use no Actions minutes. It's one runner, so jobs run one at a time (Nice
+# 10, an 18G memory cap, 32 cargo jobs). It's persistent, not a fresh VM: its home is
+# /var/lib/gh-runner, where mise-action's toolchains stay between runs and a workspace's leftovers
+# can trip the next run. It can use docker, can't read /home/jqwop, and has no ../nijii-rust beside
+# the checkout, which is what the tests' missing-catalog path is for.
+#
+# Docs-only pushes don't run it; a newer push to a PR cancels the older run; android doesn't start
+# when rust fails.
 
 name: ci
 
@@ -52,7 +51,7 @@ env:
 
 jobs:
   rust:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, devbox]
     timeout-minutes: 40
     steps:
       # Tags, for scripts/semver-check's baseline.
@@ -71,7 +70,7 @@ jobs:
 
   android:
     needs: rust
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, devbox]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
