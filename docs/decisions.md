@@ -125,7 +125,7 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 
 ## What's built
 
-As of 2026-11-05, on the `nijii-port` branch, proven on Android only: iOS has been parsed and
+As of 2026-11-06, on the `nijii-port` branch, proven on Android only: iOS has been parsed and
 typechecked, never compiled (M2). The decisions above are built, except:
 
 - **D9 differs:** elements take the attributes in the table for what they have, not all of them.
