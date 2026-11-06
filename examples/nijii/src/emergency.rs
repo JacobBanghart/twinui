@@ -397,9 +397,12 @@ twinui::screen! {
             }
         }
 
-        fn catch_up_text(&self, part: &str) -> String {
-            let key = if self.modal == CATCH_UP_EXPIRED { "expired" } else { "warning" };
-            twinui::i18n::format(&format!("emergency:alerts.{key}.{part}"), &[])
+        fn catch_up_title(&self) -> String {
+            if self.modal == CATCH_UP_EXPIRED { t!("emergency:alerts.expired.title") } else { t!("emergency:alerts.warning.title") }
+        }
+
+        fn catch_up_body(&self) -> String {
+            if self.modal == CATCH_UP_EXPIRED { t!("emergency:alerts.expired.body") } else { t!("emergency:alerts.warning.body") }
         }
 
         fn info_title(&self) -> String {
@@ -579,8 +582,8 @@ twinui::screen! {
                 Text(t("emergency:modal.leave.end"), style: body_bold, color: error, action: end,
                      id: "emergency-modal-leave-end", padding_y: md)
             }
-            Dialog(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, heading: self.catch_up_text("title"),
-                   message: self.catch_up_text("body")) {
+            Dialog(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, heading: self.catch_up_title(),
+                   message: self.catch_up_body()) {
                 ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok",
                             tone: if modal == CATCH_UP_EXPIRED { error } else { primary }, tap: dismiss)
             }
@@ -597,14 +600,13 @@ twinui::screen! {
 pub(crate) fn show_countdown(active: &ActiveEmergency) {
     let Some(started) = active.started_at_ms() else { return };
     let left_ms = started + SEARCH_WINDOW_SECONDS * 1000 - AppClock::now_ms();
-    let key = |part: &str| twinui::i18n::format(&format!("emergency:alerts.expired.{part}"), &[]);
     twinui_notifications::show_ongoing(twinui_notifications::Ongoing {
         channel: ONGOING_CHANNEL.into(),
         title: t!("emergency:screenTitle"),
         body: t!("emergency:timer.hintActive"),
         ends_at_ms: Some(twinui_notifications::now_ms() + left_ms),
-        ended_title: key("title"),
-        ended_body: key("body"),
+        ended_title: t!("emergency:alerts.expired.title"),
+        ended_body: t!("emergency:alerts.expired.body"),
     });
 }
 
