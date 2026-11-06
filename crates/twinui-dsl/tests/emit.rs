@@ -440,6 +440,14 @@ fn inline_pieces(source: &str, call: impl Fn(&str) -> Option<String>, piece: imp
     out
 }
 
+/// A screen in Compose and SwiftUI, a piece of it moved out from `lines` lines.
+fn split_from(screen: &twinui_dsl::Screen, lines: usize) -> (String, String) {
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let mut lowered = twinui_dsl::lower::lower(screen);
+    lowered.split_at = lines;
+    (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered))
+}
+
 /// Splitting a screen into pieces changes only where its code is: with every piece put back,
 /// it's the screen emitted whole, so the same UI and the same test IDs (Maestro's flows find
 /// them). And no piece, nor what's left of the screen, is big.
@@ -449,12 +457,11 @@ fn split_screens_are_the_whole_screens_cut_up() {
     let (mut pieces, mut row_pieces) = (0, (0, 0));
     for screen in nijii_screens() {
         let name = screen.name.to_string();
-        twinui_dsl::kotlin::split_at(usize::MAX);
-        twinui_dsl::swift::split_at(usize::MAX);
-        let (whole_kt, whole_swift) = (twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen));
-        twinui_dsl::kotlin::split_at(40);
-        twinui_dsl::swift::split_at(40);
-        let (split_kt, split_swift) = (twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen));
+        let mut lowered = twinui_dsl::lower::lower(&screen);
+        lowered.split_at = usize::MAX;
+        let (whole_kt, whole_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
+        lowered.split_at = twinui_dsl::lower::SPLIT_LINES;
+        let (split_kt, split_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
         let swift_with_parts = split_swift.clone();
 
         let part = format!("{name}Part");
@@ -557,12 +564,7 @@ fn a_rows_pieces_take_its_locals() {
         None,
     )
     .unwrap();
-    twinui_dsl::kotlin::split_at(1);
-    twinui_dsl::swift::split_at(1);
-    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
-    let (kt, swift) = (twinui_dsl::kotlin::emit(&screen, &options), twinui_dsl::swift::emit(&screen));
-    twinui_dsl::kotlin::split_at(40);
-    twinui_dsl::swift::split_at(40);
+    let (kt, swift) = split_from(&screen, 1);
     for piece in [
         "private fun RowScope.SPart1(store: SStore, note: Note) {",
         "SPart1(store, note)",
@@ -745,11 +747,7 @@ fn a_component_with_children_at_the_root_gets_the_screens_modifier() {
 
 #[test]
 fn big_children_are_split_inside_the_content() {
-    twinui_dsl::kotlin::split_at(8);
-    twinui_dsl::swift::split_at(8);
-    let (kotlin, swift) = emit_both(&sections_screen());
-    twinui_dsl::kotlin::split_at(usize::MAX);
-    twinui_dsl::swift::split_at(usize::MAX);
+    let (kotlin, swift) = split_from(&sections_screen(), 8);
     // The component's own body stays whole (a piece of it would need its parameters); the
     // children passed it are the screen's, and split as anywhere else.
     let function = &kotlin[kotlin.find("private fun ColumnScope.SSection(").unwrap()..];
@@ -898,16 +896,13 @@ fn inline_components(source: &str, kotlin: bool) -> String {
 /// (Compose and SwiftUI), so the same UI and the same test IDs.
 #[test]
 fn component_functions_are_the_components_written_in_place() {
-    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
-    twinui_dsl::kotlin::split_at(usize::MAX);
-    twinui_dsl::swift::split_at(usize::MAX);
     twinui_dsl::inline_components(true);
-    let inline: Vec<(String, String)> = nijii_screens().iter().map(|s| (twinui_dsl::kotlin::emit(s, &options), twinui_dsl::swift::emit(s))).collect();
+    let inline: Vec<(String, String)> = nijii_screens().iter().map(|s| split_from(s, usize::MAX)).collect();
     twinui_dsl::inline_components(false);
     let mut functions = 0;
     for (screen, (inline_kt, inline_swift)) in nijii_screens().iter().zip(inline) {
         let name = screen.name.to_string();
-        let (kt, swift) = (twinui_dsl::kotlin::emit(screen, &options), twinui_dsl::swift::emit(screen));
+        let (kt, swift) = split_from(screen, usize::MAX);
         functions += kt.matches("component, as ").count();
         let back = inline_components(&kt, true);
         if back != inline_kt && std::env::var_os("COMPONENT_DUMP").is_some() {
@@ -922,8 +917,6 @@ fn component_functions_are_the_components_written_in_place() {
         }
         assert!(back == inline_swift, "{name}: SwiftUI");
     }
-    twinui_dsl::kotlin::split_at(40);
-    twinui_dsl::swift::split_at(40);
     assert!(functions >= 9, "nijii's components with children make {functions} functions");
 }
 
