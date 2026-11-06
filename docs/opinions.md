@@ -83,7 +83,9 @@ it here first.
   each is a panic that says so, never a deadlock. (A4)
 - **A translation is checked when the crate builds.** A key that isn't in the catalog, a
   misspelled placeholder, a plural without `count` are compile errors, not missing words at run
-  time. (D13)
+  time, and a `t()` or `t!` in a crate with no `[i18n]` is an error that says to add it: with
+  nothing to check against, the key would show as itself. A key made at run time
+  (`i18n::format(&format!(…))`) is the one thing that isn't checked. (D13)
 - **Looks live in the theme.** Per-element defaults and named looks come from theme.toml, and a
   view may leave them out. With several looks, later ones win, and an attribute written on the
   element beats every look. (D3, D4)

@@ -1056,6 +1056,17 @@ pub struct TokenDoc {
 
 /// [`check`], with a [`Partial`] alongside the errors.
 pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (syn::Error, Box<Partial>)> {
+    check_screen(raw, shader_root, true)
+}
+
+/// [`check`] of a screen whose crate's catalog isn't here: for a test that reads an app without
+/// its catalog (see `twinui_dsl::parse_screen_without_catalog`).
+pub fn check_without_catalog(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> {
+    check_screen(raw, shader_root, false).map_err(|(error, _)| error)
+}
+
+/// `keys`: `t()` is held to the crate's catalog, and a crate without one is an error.
+fn check_screen(raw: RawScreen, shader_root: Option<&Path>, keys: bool) -> Result<Screen, (syn::Error, Box<Partial>)> {
     let partial = |raw: &RawScreen, refs, tokens, components, exprs| {
         Box::new(Partial {
             name: raw.item_struct.ident.clone(),
@@ -1088,7 +1099,7 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
         }
     }
     // Translation keys are checked against the crate's catalog (twinui.toml [i18n]).
-    let catalog = match shader_root.map(crate::i18n::cached) {
+    let catalog = match shader_root.filter(|_| keys).map(crate::i18n::cached) {
         Some(Ok(catalog)) => catalog,
         Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new()))),
         None => None,
@@ -1099,6 +1110,7 @@ pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Sc
     let has_components = !shared.is_empty();
     let shared_count = shared.len();
     let mut checker = Checker::new(theme, shared.into_iter().chain(raw.components.iter().cloned()).collect(), shared_count, shader_root);
+    checker.no_catalog = keys && shader_root.is_some() && catalog.is_none();
     checker.catalog = catalog;
     // Slots misused in the screen's own components (`components!` reports the shared ones').
     for component in &raw.components {
@@ -1338,6 +1350,8 @@ struct Checker<'a> {
     exprs: Vec<ExprMethod>,
     /// The crate's translations (twinui.toml [i18n]); without one, keys aren't checked.
     catalog: Option<std::sync::Arc<crate::i18n::Catalog>>,
+    /// The crate has no `[i18n]`, so a `t()` has nothing to be checked against: an error.
+    no_catalog: bool,
     /// The content colors of the fills the element being checked is in (a role's `on`), the
     /// innermost last.
     content: Vec<Color>,
@@ -1408,6 +1422,7 @@ impl<'a> Checker<'a> {
             screen: None,
             exprs: Vec::new(),
             catalog: None,
+            no_catalog: false,
             content: Vec::new(),
             generic: None,
             slot_content: Vec::new(),
@@ -2114,7 +2129,7 @@ impl<'a> Checker<'a> {
     }
 
     /// `t("ns:key", name: value, …)`: the key and the argument names checked against the
-    /// catalog (when the crate has one). Without arguments the platforms look it up; with them
+    /// crate's catalog. Without arguments the platforms look it up; with them
     /// it's a method of the state that formats it, as a Text expression is (so it's re-read
     /// when what it names changes, and a row's reads the row).
     fn translated(&mut self, key: &LitStr, args: &[(Ident, Value)], what: &str) -> Option<TextSource> {
@@ -2135,7 +2150,12 @@ impl<'a> Checker<'a> {
 
     /// Reports what the catalog says is wrong with `key` and these arguments; true if nothing.
     fn check_key(&mut self, key: &LitStr, args: &[(Ident, Value)]) -> bool {
-        let Some(catalog) = self.catalog.clone() else { return true };
+        let Some(catalog) = self.catalog.clone() else {
+            if self.no_catalog {
+                self.error(key.span(), crate::i18n::no_catalog(&key.value()));
+            }
+            return !self.no_catalog;
+        };
         let names: Vec<String> = args.iter().map(|(n, _)| n.to_string()).collect();
         let problems = catalog.check(&key.value(), &names);
         for (at, message) in &problems {

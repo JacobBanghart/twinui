@@ -299,6 +299,10 @@ fn shared_components_and_translations() {
     // src/components.rs: components every screen in the crate can use.
     let dir = std::env::temp_dir().join(format!("twinui-shared-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::create_dir_all(dir.join("locales/en")).unwrap();
+    std::fs::write(dir.join("twinui.toml"), "[i18n]\ncatalog = \"locales\"\n").unwrap();
+    std::fs::write(dir.join("locales/en/home.json"), r#"{ "title": "Home" }"#).unwrap();
+    std::fs::write(dir.join("locales/en/common.json"), r#"{ "ok": "OK", "okLabel": "Accept" }"#).unwrap();
     std::fs::write(
         dir.join("src/components.rs"),
         "twinui::components! {\n    component Heading(words) { Text(words, weight: bold) }\n}\n",
@@ -727,6 +731,34 @@ fn translation_keys_are_checked_against_the_catalog() {
     });
     assert!(message.contains("no `home:nope` in the catalog (en)"), "{message}");
     assert!(message.contains("no `home:greting` in the catalog (en); did you mean `home:greeting`?"), "{message}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// With nothing to check it against, a key would show as itself: `t()` says to add `[i18n]`, in a
+/// view, in a component and in Rust, and however the crate lacks one. (A test's screen with no
+/// crate at all has nothing to look in.)
+#[test]
+fn a_translation_needs_a_catalog() {
+    let dir = std::env::temp_dir().join(format!("twinui-no-catalog-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for toml in [None, Some("[app]\nid = \"dev.twinui.x\"\nname = \"X\"\nversion = \"1\"\nbuild = 1\nroot = \"S\"\n")] {
+        if let Some(toml) = toml {
+            std::fs::write(dir.join("twinui.toml"), toml).unwrap();
+        }
+        let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("nope:missing")) } });
+        assert!(message.contains("`nope:missing` can't be checked: this crate has no translations. Add `[i18n]` to its twinui.toml"), "{message}");
+        let message = errors_in(&dir, quote! {
+            struct S { n: i32 }
+            component Labeled(words) { Text(words) }
+            view { Column { Labeled(words: t("home:a")) Text(t("home:b", n: n)) } }
+        });
+        assert!(message.contains("`home:a` can't be checked") && message.contains("`home:b` can't be checked"), "{message}");
+        let expanded = twinui_dsl::i18n::expand_t(quote!("nope:missing"), Some(&dir)).to_string();
+        assert!(expanded.contains("compile_error") && expanded.contains("Add `[i18n]`"), "{expanded}");
+    }
+    // A crate that says no t() needs no catalog.
+    assert!(twinui_dsl::parse_screen(quote! { struct S { n: i32 } view { Text(n) } }, Some(&dir)).is_ok());
+    assert!(twinui_dsl::parse_screen(quote! { struct S { n: i32 } view { Text(t("a:b")) } }, None).is_ok());
     std::fs::remove_dir_all(&dir).ok();
 }
 
