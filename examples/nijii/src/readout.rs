@@ -3,7 +3,7 @@
 //! Silver Alert note. nijii-core writes the script, what's missing from it and the copy block.
 
 use nijii_core::clock::AppClock;
-use nijii_core::readout::{self, ReadoutInput};
+use nijii_core::readout::{self, ReadoutInput, VehicleCheckKind};
 use nijii_core::Profile;
 
 use nijii_core::alerts::DialTarget;
@@ -206,7 +206,10 @@ twinui::screen! {
         }
         fn vehicle_note(&self) -> String {
             let level = self.profile.as_ref().and_then(|p| p.mobility_level.clone()).unwrap_or_default();
-            twinui::i18n::format(&format!("readout:vehicleCheck.{}", readout::vehicle_check_kind(&level).key()), &[])
+            match readout::vehicle_check_kind(&level) {
+                VehicleCheckKind::Vehicle => t!("readout:vehicleCheck.vehicle"),
+                VehicleCheckKind::Aid => t!("readout:vehicleCheck.aid"),
+            }
         }
         fn has_hotline(&self) -> bool { self.profile.as_ref().is_some_and(|p| p.medic_alert_hotline.as_deref().is_some_and(|h| !h.is_empty())) }
         fn hotline(&self) -> String { self.profile.as_ref().and_then(|p| p.medic_alert_hotline.clone()).unwrap_or_default() }

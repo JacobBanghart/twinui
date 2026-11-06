@@ -28,8 +28,8 @@ final class EmergencyStore {
     private(set) var exprModalEqFound: Bool
     private(set) var exprModalEqLeave: Bool
     private(set) var exprModalEqCatchUpWarningOrModalEq: Bool
-    private(set) var exprSelfCatchUpTextTitle: String
-    private(set) var exprSelfCatchUpTextBody: String
+    private(set) var exprSelfCatchUpTitle: String
+    private(set) var exprSelfCatchUpBody: String
     private(set) var exprModalEqCatchUpExpired: Bool
     private(set) var exprModalEqNoContactsOrModalEq: Bool
 
@@ -52,8 +52,8 @@ final class EmergencyStore {
         exprModalEqFound = model.exprModalEqFound()
         exprModalEqLeave = model.exprModalEqLeave()
         exprModalEqCatchUpWarningOrModalEq = model.exprModalEqCatchUpWarningOrModalEq()
-        exprSelfCatchUpTextTitle = model.exprSelfCatchUpTextTitle()
-        exprSelfCatchUpTextBody = model.exprSelfCatchUpTextBody()
+        exprSelfCatchUpTitle = model.exprSelfCatchUpTitle()
+        exprSelfCatchUpBody = model.exprSelfCatchUpBody()
         exprModalEqCatchUpExpired = model.exprModalEqCatchUpExpired()
         exprModalEqNoContactsOrModalEq = model.exprModalEqNoContactsOrModalEq()
         applySteps()
@@ -116,12 +116,12 @@ final class EmergencyStore {
             case "expr_modal_eq_catch_up_warning_or_modal_eq":
                 let exprModalEqCatchUpWarningOrModalEq = model.exprModalEqCatchUpWarningOrModalEq()
                 if exprModalEqCatchUpWarningOrModalEq != self.exprModalEqCatchUpWarningOrModalEq { self.exprModalEqCatchUpWarningOrModalEq = exprModalEqCatchUpWarningOrModalEq }
-            case "expr_self_catch_up_text_title":
-                let exprSelfCatchUpTextTitle = model.exprSelfCatchUpTextTitle()
-                if exprSelfCatchUpTextTitle != self.exprSelfCatchUpTextTitle { self.exprSelfCatchUpTextTitle = exprSelfCatchUpTextTitle }
-            case "expr_self_catch_up_text_body":
-                let exprSelfCatchUpTextBody = model.exprSelfCatchUpTextBody()
-                if exprSelfCatchUpTextBody != self.exprSelfCatchUpTextBody { self.exprSelfCatchUpTextBody = exprSelfCatchUpTextBody }
+            case "expr_self_catch_up_title":
+                let exprSelfCatchUpTitle = model.exprSelfCatchUpTitle()
+                if exprSelfCatchUpTitle != self.exprSelfCatchUpTitle { self.exprSelfCatchUpTitle = exprSelfCatchUpTitle }
+            case "expr_self_catch_up_body":
+                let exprSelfCatchUpBody = model.exprSelfCatchUpBody()
+                if exprSelfCatchUpBody != self.exprSelfCatchUpBody { self.exprSelfCatchUpBody = exprSelfCatchUpBody }
             case "expr_modal_eq_catch_up_expired":
                 let exprModalEqCatchUpExpired = model.exprModalEqCatchUpExpired()
                 if exprModalEqCatchUpExpired != self.exprModalEqCatchUpExpired { self.exprModalEqCatchUpExpired = exprModalEqCatchUpExpired }
@@ -239,8 +239,8 @@ struct EmergencyScreen: View {
                 EmergencyDialog2(
                     store: store,
                     shown: store.exprModalEqCatchUpWarningOrModalEq,
-                    heading: store.exprSelfCatchUpTextTitle,
-                    message: store.exprSelfCatchUpTextBody,
+                    heading: store.exprSelfCatchUpTitle,
+                    message: store.exprSelfCatchUpBody,
                     content: {
                         HStack(spacing: 0) {
                             Text(translated("common:ok"))

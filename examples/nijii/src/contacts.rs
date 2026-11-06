@@ -11,7 +11,7 @@ use crate::store;
 use twinui::t;
 
 /// The roles a contact can have (nijii's ROLES, in its order).
-const ROLES: [&str; 6] = ["primary_caregiver", "caregiver", "family", "neighbor", "friend", "other"];
+pub(crate) const ROLES: [&str; 6] = ["primary_caregiver", "caregiver", "family", "neighbor", "friend", "other"];
 
 twinui::screen! {
     pub struct Contacts {

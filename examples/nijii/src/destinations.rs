@@ -11,7 +11,7 @@ use crate::store;
 use twinui::t;
 
 /// nijii's categories, with their icons.
-const CATEGORIES: [(&str, &str); 8] = [
+pub(crate) const CATEGORIES: [(&str, &str); 8] = [
     ("water", "drop.fill"),
     ("former_workplace", "briefcase.fill"),
     ("church", "building.columns.fill"),
@@ -21,7 +21,7 @@ const CATEGORIES: [(&str, &str); 8] = [
     ("walking_route", "figure.walk"),
     ("other", "mappin"),
 ];
-const RISKS: [&str; 3] = ["high", "medium", "low"];
+pub(crate) const RISKS: [&str; 3] = ["high", "medium", "low"];
 
 twinui::screen! {
     pub struct Places {

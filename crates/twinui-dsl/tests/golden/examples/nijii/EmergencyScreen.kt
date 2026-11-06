@@ -165,9 +165,9 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
         private set
     var exprModalEqCatchUpWarningOrModalEq: Boolean by mutableStateOf(model.exprModalEqCatchUpWarningOrModalEq())
         private set
-    var exprSelfCatchUpTextTitle: String by mutableStateOf(model.exprSelfCatchUpTextTitle())
+    var exprSelfCatchUpTitle: String by mutableStateOf(model.exprSelfCatchUpTitle())
         private set
-    var exprSelfCatchUpTextBody: String by mutableStateOf(model.exprSelfCatchUpTextBody())
+    var exprSelfCatchUpBody: String by mutableStateOf(model.exprSelfCatchUpBody())
         private set
     var exprModalEqCatchUpExpired: Boolean by mutableStateOf(model.exprModalEqCatchUpExpired())
         private set
@@ -233,8 +233,8 @@ class EmergencyStore(val model: EmergencyModel) : EmergencyObserver {
                 "expr_modal_eq_found" -> this.exprModalEqFound = model.exprModalEqFound()
                 "expr_modal_eq_leave" -> this.exprModalEqLeave = model.exprModalEqLeave()
                 "expr_modal_eq_catch_up_warning_or_modal_eq" -> this.exprModalEqCatchUpWarningOrModalEq = model.exprModalEqCatchUpWarningOrModalEq()
-                "expr_self_catch_up_text_title" -> this.exprSelfCatchUpTextTitle = model.exprSelfCatchUpTextTitle()
-                "expr_self_catch_up_text_body" -> this.exprSelfCatchUpTextBody = model.exprSelfCatchUpTextBody()
+                "expr_self_catch_up_title" -> this.exprSelfCatchUpTitle = model.exprSelfCatchUpTitle()
+                "expr_self_catch_up_body" -> this.exprSelfCatchUpBody = model.exprSelfCatchUpBody()
                 "expr_modal_eq_catch_up_expired" -> this.exprModalEqCatchUpExpired = model.exprModalEqCatchUpExpired()
                 "expr_modal_eq_no_contacts_or_modal_eq" -> this.exprModalEqNoContactsOrModalEq = model.exprModalEqNoContactsOrModalEq()
             }
@@ -295,8 +295,8 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
         EmergencyDialog2(
             store = store,
             shown = store.exprModalEqCatchUpWarningOrModalEq,
-            heading = store.exprSelfCatchUpTextTitle,
-            message = store.exprSelfCatchUpTextBody,
+            heading = store.exprSelfCatchUpTitle,
+            message = store.exprSelfCatchUpBody,
             content = {
                 Row(
                     modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background((if (store.exprModalEqCatchUpExpired) Tokens.error else Tokens.primary)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
