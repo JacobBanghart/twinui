@@ -1079,29 +1079,31 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>, keys: bool) -> Resul
             exprs,
         })
     };
+    // Before the view is read, an error has only the screen's own Rust to keep.
+    let early = |raw: &RawScreen| partial(raw, Vec::new(), Vec::new(), Vec::new(), Vec::new());
     // Design tokens come with the crate's files, like Canvas shaders.
     let theme = match shader_root.map(crate::theme::Theme::load) {
         Some(Ok(theme)) => theme,
-        Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new()))),
+        Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), early(&raw))),
         None => crate::theme::Theme::default(),
     };
     // The crate's shared components (src/components.rs), then the screen's own.
     let shared = match shader_root {
         Some(root) => match crate::ast::shared_components(root) {
             Ok(shared) => shared,
-            Err(e) => return Err((syn::Error::new(raw.view_keyword, e.to_string()), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new()))),
+            Err(e) => return Err((syn::Error::new(raw.view_keyword, e.to_string()), early(&raw))),
         },
         None => Vec::new(),
     };
     for local in &raw.components {
         if shared.iter().any(|c| c.name == local.name) {
-            return Err((syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new())));
+            return Err((syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)), early(&raw)));
         }
     }
     // Translation keys are checked against the crate's catalog (twinui.toml [i18n]).
     let catalog = match shader_root.filter(|_| keys).map(crate::i18n::cached) {
         Some(Ok(catalog)) => catalog,
-        Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), partial(&raw, Vec::new(), Vec::new(), Vec::new(), Vec::new()))),
+        Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), early(&raw))),
         None => None,
     };
     // A loose src/components.rs: the macro and the CLI would read it, but the compiler and the

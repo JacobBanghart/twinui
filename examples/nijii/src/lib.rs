@@ -208,15 +208,15 @@ impl AlertScheduler for Notifier {
         // runs at each launch of a running search, where what went off stays in the shade, and
         // what's left out has gone off. (iOS's cancel_all finishes later, and would take these.)
         for scheduled in alerts {
-            let key = scheduled.alert.key();
+            let (id, title, body) = match scheduled.alert {
+                nijii_core::emergency::CountdownAlert::Warning => (1, t!("emergency:alerts.warning.title"), t!("emergency:alerts.warning.body")),
+                nijii_core::emergency::CountdownAlert::Expired => (2, t!("emergency:alerts.expired.title"), t!("emergency:alerts.expired.body")),
+            };
             twinui_notifications::schedule(twinui_notifications::Alert {
-                id: match scheduled.alert {
-                    nijii_core::emergency::CountdownAlert::Warning => 1,
-                    nijii_core::emergency::CountdownAlert::Expired => 2,
-                },
+                id,
                 channel: COUNTDOWN_CHANNEL.into(),
-                title: twinui::i18n::format(&format!("emergency:alerts.{key}.title"), &[]),
-                body: twinui::i18n::format(&format!("emergency:alerts.{key}.body"), &[]),
+                title,
+                body,
                 at_ms: real_now + (scheduled.fire_at_ms - clock_now),
                 time_sensitive: true,
             });
@@ -225,5 +225,25 @@ impl AlertScheduler for Notifier {
 
     fn cancel_all(&self) {
         twinui_notifications::cancel_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CATALOG;
+
+    /// nijii's words for a table's rows are keys made at run time (`i18n::format(&format!(…))`),
+    /// which nothing checks when the crate compiles, so here: the tables are closed, the catalog
+    /// isn't theirs.
+    #[test]
+    fn keys_made_from_tables_are_in_the_catalog() {
+        let english: Vec<&str> = CATALOG.entries("en").map(|(key, _)| key).collect();
+        let keys = crate::destinations::CATEGORIES.iter().map(|(key, _)| format!("destinations:categories.{key}"))
+            .chain(crate::destinations::RISKS.iter().map(|risk| format!("destinations:riskLevels.{risk}")))
+            .chain(crate::contacts::ROLES.iter().map(|role| format!("contacts:roles.{role}")))
+            .chain(nijii_core::mobility::MOBILITY_OPTION_KEYS.iter().map(|(_, key)| format!("profile:{key}")));
+        for key in keys {
+            assert!(english.contains(&key.as_str()), "no `{key}` in the catalog");
+        }
     }
 }
