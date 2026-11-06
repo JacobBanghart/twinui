@@ -368,6 +368,7 @@ twinui::screen! {
                         Native("GalleryRowMark", text: tile.title, tap: remove(index))
                         if tile.score > 5 && index > 0 { Text("High", fill: true) }
                         Text(format!("{}. {}", index + 1, tile.title), id: format!("gallery-tile-{index}"))
+                        Text(t("gallery:row", title: tile.title))
                         Text("Done?", color: if tile.done { accent } else if tile.score > 5 { muted } else { accent })
                     }
                 }

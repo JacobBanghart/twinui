@@ -1131,6 +1131,7 @@ struct GalleryScreen: View {
                                 }
                                 Text(tile.exprFormatIndexPlus1TileTitle)
                                     .accessibilityIdentifier(tile.exprFormatGalleryTileIndex)
+                                Text(tile.tGalleryRow)
                                 Text("Done?")
                                     .foregroundStyle((tile.done ? Tokens.accent : (tile.exprTileScoreGt5 ? Tokens.muted : Tokens.accent)))
                             }

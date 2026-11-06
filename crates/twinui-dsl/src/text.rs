@@ -1,27 +1,42 @@
 //! Helpers shared by the Swift and Kotlin emitters.
 
-/// UniFFI's name for a Rust identifier in Swift and Kotlin: `orbit_summary` → `orbitSummary`.
+/// UniFFI's name for a Rust identifier in Swift and Kotlin: `orbit_summary` → `orbitSummary`,
+/// `r#type` → `type`, `myURL` → `myUrl` (heck's, as UniFFI's bindings use).
 pub fn camel(name: &str) -> String {
-    let mut out = String::new();
-    for (i, part) in name.split('_').filter(|p| !p.is_empty()).enumerate() {
-        if i == 0 {
-            out.push_str(&part.to_lowercase());
-        } else {
-            let mut chars = part.chars();
-            if let Some(first) = chars.next() {
-                out.extend(first.to_uppercase());
-                out.push_str(chars.as_str());
-            }
-        }
-    }
-    out
+    heck::ToLowerCamelCase::to_lower_camel_case(name.replace("r#", "").as_str())
 }
 
-/// A Rust identifier as part of a type name: `rows` → `Rows`, `mobility_options` → `MobilityOptions`.
+/// UniFFI's name for a Rust type in Swift and Kotlin, and a Rust identifier as part of a type
+/// name: `rows` → `Rows`, `mobility_options` → `MobilityOptions`, `FAQModel` → `FaqModel`.
 pub fn pascal(name: &str) -> String {
-    let camel = camel(name);
-    let mut chars = camel.chars();
-    chars.next().map_or(String::new(), |first| first.to_uppercase().chain(chars).collect())
+    heck::ToUpperCamelCase::to_upper_camel_case(name.replace("r#", "").as_str())
+}
+
+/// Kotlin's hard keywords and Swift's: what can't be a name in either without quoting it, so a
+/// field, an action or a theme token isn't one (the checker says so), and a row's item is
+/// written around it ([`local`]). What's written in camelCase, as the emitters write it.
+pub const KEYWORDS: &[&str] = &[
+    "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package", "return", "super", "this", "throw", "true", "try",
+    "typealias", "typeof", "val", "var", "when", "while", "associatedtype", "case", "catch", "default", "defer", "deinit", "enum", "extension", "fallthrough", "fileprivate", "func", "guard",
+    "import", "init", "inout", "internal", "let", "nil", "operator", "private", "protocol", "public", "repeat", "rethrows", "self", "static", "struct", "subscript", "switch", "throws", "where",
+    "some", "any",
+];
+
+/// Names the emitted code gives its own locals and parameters (a screen's `store`, its
+/// `modifier`, SwiftUI's `body`, what an element's body names): a row's item or index can't
+/// shadow them.
+pub const LOCALS: &[&str] = &["store", "content", "modifier", "body", "window", "inner", "g", "it", "translated", "rowIndex"];
+
+/// A row's item or index as a local of the emitted code: as written, unless that's taken
+/// ([`LOCALS`], [`KEYWORDS`]); then with `_` after it, which camelCase never ends in.
+pub fn local(name: &syn::Ident) -> String {
+    let name = name.to_string().replace("r#", "");
+    if LOCALS.contains(&name.as_str()) || KEYWORDS.contains(&name.as_str()) { format!("{name}_") } else { name }
+}
+
+/// Words of a generated comment: nothing in them can end it, or open another (Kotlin's nest).
+pub fn comment(text: &str) -> String {
+    text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>().replace("/*", "/ *").replace("*/", "* /")
 }
 
 /// A Swift string literal.
@@ -32,11 +47,17 @@ pub fn swift_str(value: &str) -> String {
             '\\' => out.push_str("\\\\"),
             '"' => out.push_str("\\\""),
             '\n' => out.push_str("\\n"),
+            c if is_unprintable(c) => out.push_str(&format!("\\u{{{:x}}}", c as u32)),
             c => out.push(c),
         }
     }
     out.push('"');
     out
+}
+
+/// A control character or line separator, which a string literal can't hold as it is.
+fn is_unprintable(c: char) -> bool {
+    c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')
 }
 
 /// A Kotlin string literal (`$` would start a template).
@@ -48,6 +69,7 @@ pub fn kotlin_str(value: &str) -> String {
             '"' => out.push_str("\\\""),
             '$' => out.push_str("\\$"),
             '\n' => out.push_str("\\n"),
+            c if is_unprintable(c) => out.push_str(&format!("\\u{:04x}", c as u32)),
             c => out.push(c),
         }
     }
@@ -152,11 +174,17 @@ mod tests {
         assert_eq!(camel("canvas_0"), "canvas0");
         assert_eq!(camel("set_draft"), "setDraft");
         assert_eq!(camel("add"), "add");
+        assert_eq!(camel("myURL"), "myUrl");
+        assert_eq!(camel("r#type"), "type");
+        assert_eq!(pascal("FAQModel"), "FaqModel");
+        assert_eq!(pascal("K02ARow"), "K02aRow");
     }
 
     #[test]
     fn literals_escape() {
         assert_eq!(swift_str("a \"b\" \\"), r#""a \"b\" \\""#);
         assert_eq!(kotlin_str("$5"), r#""\$5""#);
+        assert_eq!(kotlin_str("a\rb\u{7}"), r#""a\u000db\u0007""#);
+        assert_eq!(swift_str("a\rb"), r#""a\u{d}b""#);
     }
 }
