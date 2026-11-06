@@ -188,13 +188,17 @@ fun CompleteScreen(modifier: Modifier = Modifier, store: CompleteStore = Complet
             }
             CompletePart1(store)
         }
-        Text(
-            text = translated("onboarding:complete.goHome"),
-            style = Tokens.button,
-            color = Tokens.onPrimary,
-            textAlign = TextAlign.Center,
+        Row(
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 32.dp).testTag("onboarding-complete-home").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.goHome() }.padding(vertical = 16.dp),
-        )
+            horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = translated("onboarding:complete.goHome"),
+                style = Tokens.button,
+                color = Tokens.onPrimary,
+            )
+        }
     }
 }
 
