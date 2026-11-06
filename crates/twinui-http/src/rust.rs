@@ -179,9 +179,9 @@ impl Tls {
             return Ok(config.clone());
         }
         let provider = Arc::new(rustls::crypto::ring::default_provider());
-        #[cfg(feature = "platform-verifier")]
+        #[cfg(all(feature = "platform-verifier", not(test)))]
         let inner: Arc<dyn ServerCertVerifier> = Arc::new(rustls_platform_verifier::Verifier::new(provider.clone())?);
-        #[cfg(not(feature = "platform-verifier"))]
+        #[cfg(any(not(feature = "platform-verifier"), test))]
         let inner: Arc<dyn ServerCertVerifier> = {
             let roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
             // The tests' local TLS server.
