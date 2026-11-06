@@ -465,14 +465,19 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
                 )
             }
             Spacer(Modifier.weight(1f))
-            Text(
-                text = store.saveWords,
-                style = Tokens.bodyBold,
-                color = Tokens.onPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
                 modifier = Modifier.widthIn(min = 72.dp).testTag("destinations-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
-            )
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = store.saveWords,
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
