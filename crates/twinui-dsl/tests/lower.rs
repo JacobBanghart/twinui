@@ -378,3 +378,32 @@ fn a_text_with_no_color_is_decided_once() {
     assert!(matches!(&children[0].kind, Kind::Text { ink: Ink::Secondary, .. }));
     assert!(matches!(&children[1].kind, Kind::Text { ink: Ink::Platform, .. }));
 }
+
+/// A dragged row stacks its elements in a column of its own, whatever the `for` is in.
+#[test]
+fn a_dragged_rows_children_are_in_a_column() {
+    let checked = screen(quote! {
+        struct S { tags: Vec<String> }
+        impl S { fn moved(&mut self, from: u32, to: u32) {} }
+        view { Row { for tag in tags, reorder: moved { Text(tag) } } }
+    });
+    let lowered = lower(&checked);
+    let Kind::Row { children, .. } = &lowered.root.kind else { panic!("a Row") };
+    let Kind::For { children, .. } = &children[0].kind else { panic!("a for") };
+    assert_eq!(children[0].parent, Parent::Column);
+}
+
+/// A slot's children sit where the slot is in the component, not where the use is.
+#[test]
+fn a_slots_children_sit_in_what_the_slot_is_in() {
+    let checked = screen(quote! {
+        struct S { a: String }
+        component Badge(children) { Box(align: top_end) { children } }
+        view { Column { Badge { Text("x") } } }
+    });
+    let lowered = lower(&checked);
+    let Kind::Column { children, .. } = &lowered.root.kind else { panic!("a Column") };
+    let Kind::Use { function, slots, .. } = &children[0].kind else { panic!("a use: {:?}", children[0].kind) };
+    assert_eq!(lowered.functions[*function].slots[0].1, Parent::Box);
+    assert_eq!(slots[0][0].parent, Parent::Box);
+}
