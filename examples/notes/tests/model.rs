@@ -139,6 +139,7 @@ mod capabilities {
             self.alerts.lock().unwrap().push(alert);
         }
         fn cancel(&self, _id: u32) {}
+        fn cancel_pending(&self) {}
         fn cancel_all(&self) {}
         fn show_ongoing(&self, ongoing: Ongoing) -> bool {
             *self.ongoing.lock().unwrap() = Some(ongoing);
@@ -150,9 +151,9 @@ mod capabilities {
     }
 
     impl LinksPlatform for Phone {
-        fn open_url(&self, url: String) -> bool {
+        fn open_url(&self, id: u64, url: String) {
             self.opened.lock().unwrap().push(url);
-            true
+            twinui_links::links_open_finished(id, true);
         }
         fn compose_text(&self, _: Vec<String>, _: String) {}
     }
@@ -194,8 +195,9 @@ mod capabilities {
 
         model.call();
         assert_eq!(*phone.opened.lock().unwrap(), ["tel:+15550100"]);
-        assert_eq!(model.status_line(), "Dialing support");
-
+        // The phone's answer, on the UI thread, to the one model the app shows.
+        twinui::task::settle();
+        assert_eq!(NotesModel::shared().status_line(), "Dialing support");
     }
 
     #[test]

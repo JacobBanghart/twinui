@@ -136,8 +136,9 @@ twinui::screen! {
         }
 
         fn call(&mut self) {
-            let opened = twinui_links::dial("+1 555 0100");
-            self.status = if opened { "Dialing support" } else { "No dialer on this phone" }.into();
+            twinui_links::dial("+1 555 0100", |opened| {
+                NotesModel::shared().update(|notes| notes.status = if opened { "Dialing support" } else { "No dialer on this phone" }.into());
+            });
         }
 
         /// The orbits move only while there are notes and they aren't paused; otherwise the

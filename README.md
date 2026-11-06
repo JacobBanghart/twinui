@@ -230,7 +230,7 @@ A capability is an ordinary crate with a Rust API, a Kotlin and a Swift adapter,
 ```rust
 twinui_notifications::schedule(Alert { id: 1, channel: "reminders".into(), title: …, body: …,
                                       at_ms: now_ms() + 10_000, time_sensitive: true });
-twinui_links::dial("+1 555 0100");
+twinui_links::dial("+1 555 0100", |opened| { … });
 ```
 
 The adapter implements a UniFFI foreign trait (`NotificationsPlatform`, `LinksPlatform`) and
@@ -258,7 +258,7 @@ the key.
 | `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks |
 | `twinui-haptics` | `play(Haptic::Warning / Error / Alarm)`: iOS's notification feedback (and the long vibration for an alarm), Android's vibrator and reject haptic |
 | `twinui-http` | `send`/`get` with a callback answer: the platform's client (HttpURLConnection, URLSession) by default, or ureq + rustls (`rust` feature); certificate pins from twinui.toml, held by both clients (`HttpError::Pinning`); see docs/spikes/networking.md |
-| `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + inexact alarm backstop, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); a tapped alert pushed to `on_opened(|id| …)` on the UI thread, in front or from a cold start |
+| `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + an alarm, exact if the user allows it, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); a tapped alert pushed to `on_opened(|id| …)` on the UI thread, in front or from a cold start |
 
 Certificate pins are platform config in twinui.toml. The CLI writes them into Android's network
 security config and iOS's Info.plist (`NSPinnedDomains`), and checks them when it generates: base64

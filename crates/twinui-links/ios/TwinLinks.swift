@@ -9,12 +9,14 @@ enum TwinLinks {
     }
 
     private final class Adapter: LinksPlatform, @unchecked Sendable {
-        func openUrl(url: String) -> Bool {
+        func openUrl(id: UInt64, url: String) {
             // iOS writes the body as sms:NUMBER&body=…, not ?body=.
             let spelled = url.hasPrefix("sms:") ? url.replacingOccurrences(of: "?body=", with: "&body=") : url
-            guard let target = URL(string: spelled) else { return false }
-            DispatchQueue.main.async { UIApplication.shared.open(target) }
-            return true
+            guard let target = URL(string: spelled) else { return linksOpenFinished(id: id, opened: false) }
+            // Only open's answer knows: an iPad takes the call and has no dialer.
+            DispatchQueue.main.async {
+                UIApplication.shared.open(target) { opened in linksOpenFinished(id: id, opened: opened) }
+            }
         }
 
         func composeText(recipients: [String], body: String) {

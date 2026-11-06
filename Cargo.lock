@@ -1737,6 +1737,7 @@ name = "twinui-links"
 version = "0.1.0"
 dependencies = [
  "log",
+ "twinui",
  "uniffi",
 ]
 

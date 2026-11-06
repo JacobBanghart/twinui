@@ -1,15 +1,19 @@
 //! Hand a link to the platform: the browser for `https:`, the dialer for a phone number, the
-//! messages app for a text. Each returns whether something on the phone took it.
+//! messages app for a text. Each answers whether something on the phone took it, on the UI thread
+//! and outside any action, so the answer may update a screen. Only the phone knows: iOS says once
+//! it has tried, and an iPad has no dialer.
 //!
 //! ```ignore
-//! twinui_links::dial("911");
-//! twinui_links::sms("+15551234567", "Running late");
+//! twinui_links::dial("911", |opened| if !opened { … });
+//! twinui_links::sms("+15551234567", "Running late", |_| ());
 //! twinui_links::compose_text(&["+15551234567", "+15557654321"], "Running late", |result| { … });
 //! ```
 //!
 //! The URLs are canonical here; the adapters translate where a platform differs (Android
 //! texts go through `ACTION_SENDTO` with an extra, iOS writes `sms:NUMBER&body=…`).
 
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 uniffi::setup_scaffolding!();
@@ -17,9 +21,10 @@ uniffi::setup_scaffolding!();
 /// The native side: twinui-links' Kotlin and Swift implement it, and install it at startup.
 #[uniffi::export(with_foreign)]
 pub trait LinksPlatform: Send + Sync {
-    /// Opens `url` with whatever handles it; false if nothing does. (Not `open`: UniFFI writes a
-    /// Swift keyword into the C header's vtable as `` `open` ``, which clang rejects.)
-    fn open_url(&self, url: String) -> bool;
+    /// Opens `url` with whatever handles it; whether anything did comes back through
+    /// [`links_open_finished`] with `id`. (Not `open`: UniFFI writes a Swift keyword into the C
+    /// header's vtable as `` `open` ``, which clang rejects.)
+    fn open_url(&self, id: u64, url: String);
     /// The platform's text composer, to `recipients` with `body` written; the answer comes back
     /// through [`links_text_finished`].
     fn compose_text(&self, recipients: Vec<String>, body: String);
@@ -39,6 +44,9 @@ pub enum TextResult {
 
 static PLATFORM: RwLock<Option<Arc<dyn LinksPlatform>>> = RwLock::new(None);
 static TEXT_ANSWER: Mutex<Option<Box<dyn FnOnce(TextResult) + Send>>> = Mutex::new(None);
+/// What's waiting to hear whether its link opened.
+static OPENING: Mutex<Option<HashMap<u64, Box<dyn FnOnce(bool) + Send>>>> = Mutex::new(None);
+static NEXT_OPEN: AtomicU64 = AtomicU64::new(1);
 
 /// Called by the native adapter at startup, and by tests with a fake.
 #[uniffi::export]
@@ -46,52 +54,63 @@ pub fn install_links_platform(platform: Arc<dyn LinksPlatform>) {
     *PLATFORM.write().unwrap_or_else(PoisonError::into_inner) = Some(platform);
 }
 
-/// Opens `url` with the app that handles its scheme.
-pub fn open(url: &str) -> bool {
+/// Opens `url` with the app that handles its scheme; `answer` gets whether one took it.
+pub fn open(url: &str, answer: impl FnOnce(bool) + Send + 'static) {
     let platform = PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone();
-    match platform {
-        Some(platform) => platform.open_url(url.to_owned()),
-        None => {
-            log::warn!("twinui-links: no platform installed; not opening {url}");
-            false
-        }
+    let Some(platform) = platform else {
+        log::warn!("twinui-links: no platform installed; not opening {url}");
+        return twinui::task::on_main(move || answer(false));
+    };
+    let id = NEXT_OPEN.fetch_add(1, Ordering::SeqCst);
+    OPENING.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default().insert(id, Box::new(answer));
+    platform.open_url(id, url.to_owned());
+}
+
+/// The native adapter, with whether the link in [`LinksPlatform::open_url`] opened.
+#[uniffi::export]
+pub fn links_open_finished(id: u64, opened: bool) {
+    let answer = OPENING.lock().unwrap_or_else(PoisonError::into_inner).as_mut().and_then(|waiting| waiting.remove(&id));
+    if let Some(answer) = answer {
+        twinui::task::on_main(move || answer(opened));
     }
 }
 
 /// The dialer with `number` filled in; the user still places the call.
-pub fn dial(number: &str) -> bool {
-    open(&format!("tel:{}", phone(number)))
+pub fn dial(number: &str, answer: impl FnOnce(bool) + Send + 'static) {
+    open(&format!("tel:{}", phone(number)), answer);
 }
 
 /// The messages app with a text to `number` started.
-pub fn sms(number: &str, body: &str) -> bool {
+pub fn sms(number: &str, body: &str, answer: impl FnOnce(bool) + Send + 'static) {
     if body.is_empty() {
-        open(&format!("sms:{}", phone(number)))
+        open(&format!("sms:{}", phone(number)), answer);
     } else {
-        open(&format!("sms:{}?body={}", phone(number), percent_encode(body)))
+        open(&format!("sms:{}?body={}", phone(number), percent_encode(body)), answer);
     }
 }
 
 /// The messages app with one text started to several people (a group text where the platform
 /// makes one).
-pub fn sms_to(numbers: &[&str], body: &str) -> bool {
+pub fn sms_to(numbers: &[&str], body: &str, answer: impl FnOnce(bool) + Send + 'static) {
     let to: Vec<String> = numbers.iter().map(|n| phone(n)).filter(|n| !n.is_empty()).collect();
     if to.is_empty() {
-        return false;
+        return twinui::task::on_main(move || answer(false));
     }
     let to = to.join(";");
-    if body.is_empty() { open(&format!("sms:{to}")) } else { open(&format!("sms:{to}?body={}", percent_encode(body))) }
+    if body.is_empty() {
+        open(&format!("sms:{to}"), answer);
+    } else {
+        open(&format!("sms:{to}?body={}", percent_encode(body)), answer);
+    }
 }
 
 /// One text to several people, in the platform's composer: iOS's message sheet (a group
 /// text, and it says whether it was sent), Android's messages app. `answer` gets how it ended,
-/// on the UI thread: later for iOS's sheet, but before this returns when there's nothing to
-/// show (no numbers, no composer) and on Android (handed off as the app opens), so don't hold a
-/// lock it takes.
+/// on the UI thread and outside any action, never before this returns.
 pub fn compose_text(numbers: &[&str], body: &str, answer: impl FnOnce(TextResult) + Send + 'static) {
     let to: Vec<String> = numbers.iter().map(|n| phone(n).replace("%23", "#")).filter(|n| !n.is_empty()).collect();
     if to.is_empty() {
-        return answer(TextResult::Failed);
+        return twinui::task::on_main(move || answer(TextResult::Failed));
     }
     *TEXT_ANSWER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(answer));
     let platform = PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone();
@@ -109,7 +128,7 @@ pub fn compose_text(numbers: &[&str], body: &str, answer: impl FnOnce(TextResult
 pub fn links_text_finished(result: TextResult) {
     let answer = TEXT_ANSWER.lock().unwrap_or_else(PoisonError::into_inner).take();
     if let Some(answer) = answer {
-        answer(result);
+        twinui::task::on_main(move || answer(result));
     }
 }
 
@@ -137,19 +156,35 @@ mod tests {
     /// The platform is global: one test at a time.
     static SERIAL: Mutex<()> = Mutex::new(());
 
+    /// Answers as iOS does: after the call that asked has returned, from another thread.
     #[derive(Default)]
-    struct Recorder(Mutex<Vec<String>>);
+    struct Recorder {
+        seen: Mutex<Vec<String>>,
+        /// What the phone says about each link; nothing set: it opened.
+        refuses: bool,
+    }
 
     impl LinksPlatform for Recorder {
-        fn open_url(&self, url: String) -> bool {
-            self.0.lock().unwrap().push(url);
-            true
+        fn open_url(&self, id: u64, url: String) {
+            self.seen.lock().unwrap().push(url);
+            let opened = !self.refuses;
+            std::thread::spawn(move || links_open_finished(id, opened));
         }
 
         fn compose_text(&self, recipients: Vec<String>, body: String) {
-            self.0.lock().unwrap().push(format!("text {} {body}", recipients.join(",")));
+            self.seen.lock().unwrap().push(format!("text {} {body}", recipients.join(",")));
             links_text_finished(TextResult::Sent);
         }
+    }
+
+    fn opened(open: impl FnOnce(Box<dyn FnOnce(bool) + Send>)) -> Option<bool> {
+        let got = Arc::new(Mutex::new(None));
+        let seen = got.clone();
+        open(Box::new(move |opened| *seen.lock().unwrap() = Some(opened)));
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        twinui::task::settle();
+        let answer = *got.lock().unwrap();
+        answer
     }
 
     #[test]
@@ -157,13 +192,36 @@ mod tests {
         let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         let recorder = Arc::new(Recorder::default());
         install_links_platform(recorder.clone());
-        assert!(dial("(555) 010-9999"));
-        assert!(sms("+1 555 0100", "Running late & sorry"));
-        assert!(open("https://example.com"));
+        assert_eq!(opened(|a| dial("(555) 010-9999", a)), Some(true));
+        assert_eq!(opened(|a| sms("+1 555 0100", "Running late & sorry", a)), Some(true));
+        assert_eq!(opened(|a| open("https://example.com", a)), Some(true));
         assert_eq!(
-            *recorder.0.lock().unwrap(),
+            *recorder.seen.lock().unwrap(),
             ["tel:5550109999", "sms:+15550100?body=Running%20late%20%26%20sorry", "https://example.com"]
         );
+    }
+
+    /// An iPad has no dialer, and says so only once it has tried: the call that dials has
+    /// long returned by then, so the fallback has to hang on the answer.
+    #[test]
+    fn the_answer_is_the_phones_not_a_guess() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        install_links_platform(Arc::new(Recorder { refuses: true, ..Recorder::default() }));
+        assert_eq!(opened(|a| dial("911", a)), Some(false));
+        assert_eq!(opened(|a| sms_to(&["", "-"], "x", a)), Some(false), "nobody to text");
+    }
+
+    /// An action can start one and update its own screen with the answer.
+    #[test]
+    fn answers_wait_for_the_action_to_end() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        install_links_platform(Arc::new(Recorder::default()));
+        let got = Arc::new(Mutex::new(None));
+        let seen = got.clone();
+        compose_text(&["5550100"], "x", move |r| *seen.lock().unwrap() = Some(r));
+        assert_eq!(*got.lock().unwrap(), None, "the platform finished at once; the answer waits");
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), Some(TextResult::Sent));
     }
 
     #[test]
@@ -174,9 +232,13 @@ mod tests {
         let got = Arc::new(Mutex::new(None));
         let seen = got.clone();
         compose_text(&["(555) 010-0001", "", "+1 555 0100"], "Help & now", move |r| *seen.lock().unwrap() = Some(r));
+        twinui::task::settle();
         assert_eq!(*got.lock().unwrap(), Some(TextResult::Sent));
-        assert_eq!(recorder.0.lock().unwrap().last().unwrap(), "text 5550100001,+15550100 Help & now");
+        assert_eq!(recorder.seen.lock().unwrap().last().unwrap(), "text 5550100001,+15550100 Help & now");
         // Nobody to text: Failed, without the composer.
-        compose_text(&["", "-"], "x", move |r| assert_eq!(r, TextResult::Failed));
+        let seen = got.clone();
+        compose_text(&["", "-"], "x", move |r| *seen.lock().unwrap() = Some(r));
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), Some(TextResult::Failed));
     }
 }

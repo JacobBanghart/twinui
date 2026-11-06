@@ -44,8 +44,7 @@ object TwinNotifications {
 
         override fun enabled(): Boolean = NotificationManagerCompat.from(app).areNotificationsEnabled()
 
-        override fun exactAlarms(): Boolean? = android.os.Build.VERSION.SDK_INT < 31 ||
-            app.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
+        override fun exactAlarms(): Boolean? = Alerts.canScheduleExact(app)
 
         override fun requestPermission() {
             // Asked for since Android 13, from an activity.
@@ -77,6 +76,8 @@ object TwinNotifications {
         override fun schedule(alert: Alert) = Alerts.schedule(app, StoredAlert.from(alert))
 
         override fun cancel(id: UInt) = Alerts.cancel(app, id.toInt())
+
+        override fun cancelPending() = Alerts.cancelPending(app)
 
         override fun cancelAll() = Alerts.cancelAll(app)
 
