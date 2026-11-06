@@ -120,3 +120,55 @@ fn a_modal_keeps_its_id_on_ios() {
     });
     assert!(overlay(&swift).contains(".accessibilityIdentifier(\"sheet\")"), "{swift}");
 }
+
+const FILLS: &str = "[colors]\ntext = \"#111111\"\non_primary = \"#EEEEEE\"\nprimary = { light = \"#222222\", on = \"on_primary\" }\n";
+
+fn themed_kotlin(name: &str, theme: &str, tokens: proc_macro2::TokenStream) -> String {
+    let options = twinui_dsl::KotlinOptions { package: "app".into(), bindings_package: "uniffi.app".into(), library: "app".into() };
+    let screen = twinui_dsl::parse_screen(tokens, Some(&crate_with_theme(name, theme))).unwrap_or_else(|e| panic!("expected it to check: {e}"));
+    twinui_dsl::kotlin::emit(&screen, &options)
+}
+
+#[test]
+fn a_slots_children_sit_on_the_fill_in_the_body() {
+    let kotlin = themed_kotlin("slot-fill", FILLS, quote! {
+        struct S { n: i32 }
+        component Panel() { Column(background: primary) { children } }
+        view { Column { Panel() { Text("hi") } } }
+    });
+    assert!(kotlin.contains("private fun ColumnScope.SPanel("), "it's a function: {kotlin}");
+    assert!(kotlin.contains("text = \"hi\",") && kotlin.contains("color = Tokens.onPrimary,"), "{kotlin}");
+    assert!(!kotlin.contains("color = Tokens.text,"), "{kotlin}");
+}
+
+#[test]
+fn a_fill_chosen_by_a_parameter_is_written_into_the_function() {
+    let kotlin = themed_kotlin("slot-chosen-fill", FILLS, quote! {
+        struct S { on: bool }
+        component Panel(lit) { Column(background: if lit { primary } else { text }) { children } }
+        view { Column { Panel(lit: on) { Text("hi") } } }
+    });
+    assert!(kotlin.contains("Tokens.onPrimary") && !kotlin.contains("lit:"), "the child's color can't read the function's parameter: {kotlin}");
+}
+
+#[test]
+fn uses_on_different_fills_are_different_functions() {
+    let kotlin = themed_kotlin("use-key", FILLS, quote! {
+        struct S { n: i32 }
+        component Panel() { Column { Text("own") children } }
+        view { Column { Panel() { Text("a") } Column(background: primary) { Panel() { Text("b") } } } }
+    });
+    assert!(kotlin.contains("SPanel2("), "{kotlin}");
+    assert!(kotlin.contains("color = Tokens.text,") && kotlin.contains("color = Tokens.onPrimary,"), "{kotlin}");
+}
+
+#[test]
+fn a_fill_chosen_by_a_row_stays_in_the_row() {
+    let kotlin = themed_kotlin("use-in-row-fill", FILLS, quote! {
+        struct S { xs: Vec<X> }
+        struct X { on: bool }
+        component Panel() { Column { Text("own") children } }
+        view { Column { for x in xs { Column(background: if x.on { primary } else { text }) { Panel() { Text("a") } } } } }
+    });
+    assert!(!kotlin.contains("fun ColumnScope.SPanel("), "a function can't read the row: {kotlin}");
+}
