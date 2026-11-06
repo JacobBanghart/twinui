@@ -180,7 +180,6 @@ align = "center"
 radius = "radius_md"
 padding_x = "lg"
 padding_y = "md"
-align = "center"
 
 # The emergency's countdown card (its color says whether time's up).
 [look.timer]

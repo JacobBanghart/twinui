@@ -109,8 +109,10 @@ twinui::components! {
                     Icon("chevron.left", size: 22, color: tint, label: t("common:back"))
                 }
                 Spacer()
-                Text(save_words, style: body_bold, color: on_primary, lines: 1, action: save, id: save_tag,
-                     radius: radius_md, background: tint, padding_x: md, padding_y: xs, min_width: 72)
+                Row(gap: 0, justify: center, action: save, id: save_tag, radius: radius_md, background: tint, padding_x: md,
+                    padding_y: xs, min_width: 72, fill: false) {
+                    Text(save_words, style: body_bold, color: on_primary, lines: 1)
+                }
             }
         }
     }
