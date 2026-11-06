@@ -379,12 +379,6 @@ impl Edges {
     pub fn sides(&self) -> [Option<&Num>; 4] {
         [&self.top, &self.bottom, &self.start, &self.end].map(|side| side.as_ref().filter(|n| n.fixed() != Some(&0.0)))
     }
-
-    /// With `length` on the sides that say nothing.
-    fn or(self, length: Num) -> Edges {
-        let side = |side: Option<Num>| side.or_else(|| Some(length.clone()));
-        Edges { top: side(self.top), bottom: side(self.bottom), start: side(self.start), end: side(self.end) }
-    }
 }
 
 /// The shared attributes: one box model on every element, written once per emitter (decision
@@ -396,6 +390,9 @@ pub struct Modifiers {
     /// per row (`id: contact.name_id`).
     pub id: Option<TextSource>,
     pub margin: Edges,
+    /// It takes the space it's given: across a Column or a Box, a share of what's free in a Row
+    /// (decision D9d: it says so, or it's what it means, or it keeps its natural size).
+    pub fill: bool,
     /// A fixed square, its content centered.
     pub frame: Option<Num>,
     pub width: Option<Num>,
@@ -430,6 +427,7 @@ impl Modifiers {
     /// Whether it says nothing at all.
     fn is_empty(&self) -> bool {
         self.id.is_none()
+            && !self.fill
             && self.margin == Edges::default()
             && self.frame.is_none()
             && self.width.is_none()
@@ -463,13 +461,15 @@ pub const PLATFORM_EDGE: &str = "__platform_edge";
 pub const PLATFORM_ACCENT: &str = "__platform_accent";
 
 pub enum Element {
+    /// `center`: the children centered across.
     Column { gap: Num, center: bool, children: Vec<Element> },
     /// With `center`, the children keep their natural widths and sit in the middle.
     /// `center`: the children centered across the row; `top`: lined up at the top, not the middle.
     Row { gap: Num, center: bool, top: bool, children: Vec<Element> },
     /// Children layered on each other (a badge over a picture), each at its natural size and
-    /// placed by `align`; as big as the largest.
-    Stack { align: StackAlign, fill: bool, children: Vec<Element> },
+    /// placed by `align`; as big as the largest, or its own `frame:`. Without children, a shape:
+    /// a dot, a knob.
+    Box { align: BoxAlign, children: Vec<Element> },
     /// The app's own modal: its children on a dimmed window over the screen while `shown` is
     /// true; back (or a tap outside) calls `on_dismiss`.
     /// `scrim`: a theme color dimming the screen (the platform's own dimming without it);
@@ -481,15 +481,6 @@ pub enum Element {
     /// Children in rows that wrap (chips), each at its natural size.
     Flow { gap: Num, children: Vec<Element> },
     Text { source: TextSource, style: TextStyle, options: TextOptions },
-    /// A rounded, bordered container; with an action, tappable and read as one element.
-    Card {
-        gap: Num,
-        /// Its natural size in a Row, instead of a share of the width.
-        rigid: bool,
-        /// Children centered across (otherwise leading).
-        center: bool,
-        children: Vec<Element>,
-    },
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method, a row item's bool
     /// field, a comparison or a Rust expression.
     If { test: Test, then: Vec<Element>, otherwise: Vec<Element> },
@@ -668,9 +659,9 @@ pub struct FieldLook {
     pub lines: Num,
 }
 
-/// Where a Stack places its children.
+/// Where a Box places its children.
 #[derive(Clone, Copy)]
-pub enum StackAlign {
+pub enum BoxAlign {
     Center,
     TopStart,
     TopEnd,
@@ -816,11 +807,10 @@ impl Element {
         match self {
             Element::Column { children, .. }
             | Element::Row { children, .. }
-            | Element::Stack { children, .. }
+            | Element::Box { children, .. }
             | Element::Flow { children, .. }
             | Element::Modal { children, .. }
-            | Element::Scroll { children, .. }
-            | Element::Card { children, .. } => children.iter_mut().for_each(|c| c.rows_of_strings(lists, items)),
+            | Element::Scroll { children, .. } => children.iter_mut().for_each(|c| c.rows_of_strings(lists, items)),
             Element::If { then, otherwise, .. } => then.iter_mut().chain(otherwise).for_each(|c| c.rows_of_strings(lists, items)),
             Element::Use(used) => {
                 used.body.rows_of_strings(lists, items);
@@ -836,11 +826,10 @@ impl Element {
         match self {
             Element::Column { children, .. }
             | Element::Row { children, .. }
-            | Element::Stack { children, .. }
+            | Element::Box { children, .. }
             | Element::Flow { children, .. }
             | Element::Modal { children, .. }
             | Element::Scroll { children, .. }
-            | Element::Card { children, .. }
             | Element::For { children, .. } => children.iter().for_each(|c| c.visit(f)),
             Element::Styled { inner, .. } => inner.visit(f),
             Element::If { then, otherwise, .. } => then.iter().chain(otherwise).for_each(|c| c.visit(f)),
@@ -958,7 +947,7 @@ pub const ICONS: &[(&str, &str)] = &[
 
 /// The elements a view is built from.
 pub const ELEMENTS: &[&str] = &[
-    "Column", "Row", "Stack", "Flow", "Scroll", "Card", "Modal", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image",
+    "Column", "Row", "Box", "Flow", "Scroll", "Card", "Modal", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image",
     "Photo", "Icon", "Progress", "Spacer", "Divider", "Native",
 ];
 
@@ -1457,10 +1446,23 @@ impl<'a> Checker<'a> {
         style
     }
 
+    /// Whether it takes the space it's given (decision D9d): what `fill:` says, else `natural`.
+    /// A fixed width is its width.
+    fn fills(&mut self, node: &Node, args: &Args, a: &mut Read, style: &mut Modifiers, natural: bool) {
+        let fill = a.fill();
+        let fixed = style.frame.is_some() || style.width.is_some();
+        let written = |name: &str| node.named.iter().any(|(n, _)| n == name) && !args.from_theme.iter().any(|n| n == name);
+        if fill == Some(true) && written("fill") && (written("frame") || written("width")) {
+            self.error(node.kind.span(), "`fill: true` and a fixed `width:` or `frame:` say opposite things");
+        }
+        style.fill = fill.unwrap_or(natural) && !fixed;
+    }
+
     /// Every theme token, with its values: the editor's hover, and its completion where a token
     /// goes.
     fn token_docs(&self) -> Vec<TokenDoc> {
         let theme = &self.theme;
+        let card = (!theme.looks.contains_key("card")).then(|| TokenDoc { kind: TokenKind::Look, name: "card".into(), doc: "Look (twinui's own; [look.card] in theme.toml adds to it): a rounded, filling column on `surface`, edged in `border`, 16 inside.".into() });
         let colors = theme.colors.iter().filter(|(name, _)| !theme.private.contains(*name)).map(|(name, (light, dark))| {
             let mut doc = if light == dark { format!("Color role: #{light:08X} (theme.toml [colors]).") } else { format!("Color role: light #{light:08X}, dark #{dark:08X} (theme.toml [colors]).") };
             if let Some((_, what, _)) = crate::theme::COLOR_ROLES.iter().find(|(role, _, _)| role == name) {
@@ -1488,7 +1490,7 @@ impl<'a> Checker<'a> {
             let written: Vec<String> = attributes.iter().map(|(k, v)| format!("{k}: {}", v.as_str().map_or_else(|| v.to_string(), String::from))).collect();
             TokenDoc { kind: TokenKind::Look, name: name.clone(), doc: format!("Look (theme.toml [look.{name}]): {}.", written.join(", ")) }
         });
-        colors.chain(lengths).chain(text).chain(looks).collect()
+        colors.chain(lengths).chain(text).chain(looks).chain(card).collect()
     }
 
     fn error(&mut self, span: Span, message: impl std::fmt::Display) {
@@ -2514,6 +2516,11 @@ impl<'a> Checker<'a> {
             self.error(node.kind.span(), "`children` goes in a component's body, where the children of each use go");
             return Element::Spacer;
         }
+        // One spelling per meaning (decision D9e); it's still read, for what else is wrong.
+        if kind == "Stack" {
+            self.error(node.kind.span(), "`Stack` is `Box` now");
+            return self.element(&Node { kind: Ident::new("Box", node.kind.span()), ..node.clone() });
+        }
         // What the view doesn't say comes from theme.toml: the element's `look:`, then
         // [defaults.<Element>].
         if let Some(node) = self.with_theme(node) {
@@ -2610,6 +2617,7 @@ impl<'a> Checker<'a> {
                 let mut a = args.read(self);
                 let label = a.words("label");
                 style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, false);
                 let size = a.number("size").unwrap_or(Chosen::Fixed(20.0));
                 let color = a.color("color").or_else(|| self.leaf_color(style.background.as_ref()));
                 let decorative = a.flag("decorative");
@@ -2619,35 +2627,16 @@ impl<'a> Checker<'a> {
                 self.no_children(node);
                 Element::Icon { symbol, bound, size, color, label }
             }
-            "Card" => {
-                let mut a = args.read(self);
-                style = self.modifiers(&mut a);
-                // Flush unless it says (decisions D3), like the theme's other containers.
-                let gap = a.number("gap").unwrap_or(Chosen::Fixed(0.0));
-                style.padding = std::mem::take(&mut style.padding).or(Chosen::Fixed(16.0));
-                style.radius = style.radius.or(Some(Chosen::Fixed(12.0)));
-                // A Card that names its fill has no edge unless it names one too (decisions
-                // D11f); one that doesn't is the theme's `surface`, edged in its `border`.
-                if style.background.is_none() {
-                    style.background = Some(self.role("surface").unwrap_or_else(|| Chosen::Fixed(PLATFORM_SURFACE.into())));
-                    style.border = style.border.or_else(|| Some(self.role("border").unwrap_or_else(|| Chosen::Fixed(PLATFORM_EDGE.into()))));
-                    style.border_width = style.border_width.or(Some(Chosen::Fixed(1.0)));
-                }
-                let progress = a.fraction("progress");
-                let progress_color = a.color("progress_color").or_else(|| self.role("primary")).unwrap_or_else(|| Chosen::Fixed(PLATFORM_ACCENT.into()));
-                style.progress = progress.map(|p| (p, progress_color));
-                let rigid = a.flag("rigid");
-                let center = a.keyword("align").as_deref() == Some("center");
-                style.frame = a.number("size");
-                let (rigid, center) = (rigid || style.frame.is_some() || style.width.is_some(), center || style.frame.is_some());
-                let children = self.children_on(node, style.background.as_ref());
-                Element::Card { gap, rigid, center, children }
-            }
-            "Column" => {
+            // A Card is a Column with the `card` look, which with_theme gave it.
+            "Column" | "Card" => {
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
                 let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
-                let center = a.keyword("align").as_deref() == Some("center");
+                let center = a.keyword("align").as_deref() == Some("center") || style.frame.is_some();
+                let progress = a.fraction("progress");
+                let progress_color = a.color("progress_color").or_else(|| self.role("primary")).unwrap_or_else(|| Chosen::Fixed(PLATFORM_ACCENT.into()));
+                style.progress = progress.map(|p| (p, progress_color));
+                self.fills(node, &args, &mut a, &mut style, false);
                 let children = self.children_on(node, style.background.as_ref());
                 Element::Column { gap, center, children }
             }
@@ -2686,25 +2675,26 @@ impl<'a> Checker<'a> {
                 let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
                 let align = a.keyword("align");
                 let justify = a.keyword("justify");
-                let (center, top) = (justify.as_deref() == Some("center"), align.as_deref() == Some("top"));
+                let centered = justify.as_deref() == Some("center");
+                let (center, top) = (centered || style.frame.is_some(), align.as_deref() == Some("top"));
+                // What's centered along its own width needs a width to be centered in.
+                self.fills(node, &args, &mut a, &mut style, centered);
                 let children = self.children_on(node, style.background.as_ref());
                 Element::Row { gap, center, top, children }
             }
-            "Stack" => {
+            "Box" => {
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, false);
                 let align = match a.keyword("align").as_deref() {
-                    Some("top_start") => StackAlign::TopStart,
-                    Some("top_end") => StackAlign::TopEnd,
-                    Some("bottom_start") => StackAlign::BottomStart,
-                    Some("bottom_end") => StackAlign::BottomEnd,
-                    _ => StackAlign::Center,
+                    Some("top_start") => BoxAlign::TopStart,
+                    Some("top_end") => BoxAlign::TopEnd,
+                    Some("bottom_start") => BoxAlign::BottomStart,
+                    Some("bottom_end") => BoxAlign::BottomEnd,
+                    _ => BoxAlign::Center,
                 };
-                // With `fill: true`, the stack is as wide as its parent and so are its children (a
-                // header whose title stays centered whatever sits at its ends).
-                let fill = a.flag("fill");
                 let children = self.children_on(node, style.background.as_ref());
-                Element::Stack { align, fill, children }
+                Element::Box { align, children }
             }
             "Modal" => {
                 let mut a = args.read(self);
@@ -2739,6 +2729,7 @@ impl<'a> Checker<'a> {
                 };
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, true);
                 let height = style.height.take().unwrap_or(Chosen::Fixed(6.0));
                 style.radius = style.radius.or(Some(Chosen::Fixed(height.fixed().map_or(9999.0, |h| h / 2.0))));
                 style.height = Some(height);
@@ -2750,7 +2741,12 @@ impl<'a> Checker<'a> {
             "Flow" => {
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
+                // It lays its children out in the width it's given, so it takes it.
+                style.fill = true;
                 let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
+                if let Some((name, _)) = node.children.iter().flat_map(|c| &c.named).find(|(n, _)| n == "fill") {
+                    self.error(name.span(), "a Flow's children keep their natural size: `fill:` means nothing there");
+                }
                 let children = self.children_on(node, style.background.as_ref());
                 Element::Flow { gap, children }
             }
@@ -2816,6 +2812,8 @@ impl<'a> Checker<'a> {
                 let lines = a.number("lines").map(|n| n.map(&|n| n.max(1.0)));
                 let tracking = a.number("tracking");
                 let center = a.keyword("align").as_deref() == Some("center");
+                // What's centered along its own width needs a width to be centered in.
+                self.fills(node, &args, &mut a, &mut style, center);
                 let italic = a.flag("italic");
                 let strike = a.flag("strike");
                 self.no_children(node);
@@ -2861,6 +2859,7 @@ impl<'a> Checker<'a> {
                     self.error(node.kind.span(), "`keyboard:`, `on_change:`, `capitalize:` and `lines:` need a styled field: give it `style:` or `background:`, or the app a [defaults.TextField] in theme.toml");
                 }
                 let color = color.or_else(|| self.content_color().filter(|_| styled));
+                self.fills(node, &args, &mut a, &mut style, true);
                 let look = styled.then(|| FieldLook { style: text_style, color, placeholder_color, capitalize: capitalize.clone(), keyboard, on_change, lines });
                 if styled {
                     style.radius = style.radius.or(Some(Chosen::Fixed(12.0)));
@@ -2885,6 +2884,7 @@ impl<'a> Checker<'a> {
                 let action = a.action("action");
                 let label = a.words("label");
                 style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, false);
                 let button_style = match a.keyword("style").as_deref() {
                     Some("plain") => ButtonStyle::Plain,
                     Some("destructive") => ButtonStyle::Destructive,
@@ -2902,6 +2902,7 @@ impl<'a> Checker<'a> {
                 let title = args.positional_words(self, "the toggle's title").unwrap_or(TextSource::Literal(String::new()));
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, true);
                 let field = match a.own("bind") {
                     Some(Value::Ident(field)) => {
                         self.bind_field(&field, ValueType::Bool, true, "Toggle");
@@ -3034,6 +3035,7 @@ impl<'a> Checker<'a> {
                 // A canvas is a picture to a screen reader: without a label it's invisible.
                 let label = a.string("label");
                 style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, true);
                 style.height = style.height.or(Some(Chosen::Fixed(200.0)));
                 style.radius = style.radius.or(Some(Chosen::Fixed(12.0)));
                 let index = self.canvases.len();
@@ -3134,6 +3136,7 @@ impl<'a> Checker<'a> {
                 let decorative = a.flag("decorative");
                 let label = a.words("label");
                 style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, false);
                 if label.is_none() && !decorative {
                     self.error(node.kind.span(), "Image needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
@@ -3164,6 +3167,7 @@ impl<'a> Checker<'a> {
                 let decorative = a.flag("decorative");
                 let label = a.words("label");
                 style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, false);
                 if label.is_none() && !decorative {
                     self.error(node.kind.span(), "Photo needs `label: \"…\"` for VoiceOver and TalkBack, or `decorative: true`");
                 }
@@ -3204,6 +3208,7 @@ impl<'a> Checker<'a> {
                     }
                 }
                 self.no_children(node);
+                style.fill = true;
                 Element::Native { name, args: passed }
             }
             "Spacer" => {
@@ -3238,14 +3243,18 @@ impl<'a> Checker<'a> {
     /// `look: [a, b]` (`[look.name]`; a later look wins over an earlier one), then
     /// `[defaults.<Element>]`. None when that's nothing. The attributes given are noted as the
     /// theme's (not the view's), and take the span of the `look:` that gave them, or the element's.
+    /// `Card` is `Column` with the `card` look (decision D9f), and that look is twinui's own under
+    /// the theme's `[look.card]`.
     fn with_theme(&mut self, node: &Node) -> Option<Node> {
-        let kind = node.kind.to_string();
+        let card = node.kind == "Card";
+        let kind = if card { "Column".to_string() } else { node.kind.to_string() };
         let mut node = node.clone();
         let mut sources: Vec<(Span, crate::theme::Attributes)> = Vec::new();
         let had_look = node.named.iter().any(|(n, _)| n == "look");
+        let mut names: Vec<Ident> = Vec::new();
         if let Some(at) = node.named.iter().position(|(n, _)| n == "look") {
             let (_, value) = node.named.remove(at);
-            let names: Vec<Ident> = match value {
+            names = match value {
                 Value::Ident(name) => vec![name],
                 Value::Expr(expr) if matches!(*expr, syn::Expr::Array(_)) => {
                     let syn::Expr::Array(array) = *expr else { unreachable!() };
@@ -3263,19 +3272,29 @@ impl<'a> Checker<'a> {
                     Vec::new()
                 }
             };
-            // The last look first: what it gives is taken, and the earlier ones only fill in.
-            for name in names.iter().rev() {
-                self.refs.push(ViewRef::Token(TokenKind::Look, name.clone()));
-                match self.theme.looks.get(&name.to_string()) {
-                    Some(look) => sources.push((name.span(), look.clone())),
-                    None => {
-                        let looks: Vec<String> = self.theme.looks.keys().cloned().collect();
-                        self.error(name.span(), format!("no look `{name}` in theme.toml{}{}", guess(&looks, &name.to_string()), hint(&looks)));
-                    }
+        } else if !card && self.theme.defaults.get(&kind).is_none_or(|d| d.is_empty()) {
+            return None;
+        }
+        for name in &names {
+            self.refs.push(ViewRef::Token(TokenKind::Look, name.clone()));
+        }
+        if card {
+            names.insert(0, Ident::new("card", node.kind.span()));
+        }
+        let carded = names.iter().any(|n| n == "card");
+        // The last look first: what it gives is taken, and the earlier ones only fill in.
+        for name in names.iter().rev() {
+            match self.theme.looks.get(&name.to_string()) {
+                Some(look) => sources.push((name.span(), look.clone())),
+                None if *name == "card" => {}
+                None => {
+                    let looks: Vec<String> = self.theme.looks.keys().cloned().collect();
+                    self.error(name.span(), format!("no look `{name}` in theme.toml{}{}", guess(&looks, &name.to_string()), hint(&looks)));
                 }
             }
-        } else if self.theme.defaults.get(&kind).is_none_or(|d| d.is_empty()) {
-            return None;
+            if *name == "card" {
+                sources.push((name.span(), crate::theme::card_look()));
+            }
         }
         if let Some(defaults) = self.theme.defaults.get(&kind) {
             let mut defaults = defaults.clone();
@@ -3302,6 +3321,25 @@ impl<'a> Checker<'a> {
                 node.named.push((Ident::new(&key, span), value));
             }
         }
+        // A card that names its fill has no edge unless it names one too (decisions D11f); one
+        // that doesn't is the theme's `surface`, edged in its `border`.
+        if carded {
+            let named = |node: &Node, name: &str| node.named.iter().any(|(n, _)| n == name);
+            let dashed = node.named.iter().any(|(n, v)| n == "border_style" && matches!(v, Value::Ident(i) if i == "dashed"));
+            let edged = named(&node, "border") || named(&node, "border_width") || dashed || !named(&node, "background");
+            let span = node.kind.span();
+            let role = |checker: &Self, role: &str, platform: &str| Value::Ident(Ident::new(if checker.theme.colors.contains_key(role) { role } else { platform }, span));
+            if !named(&node, "background") {
+                let surface = role(self, "surface", PLATFORM_SURFACE);
+                node.named.push((Ident::new("background", span), surface));
+                given.push("background".to_string());
+            }
+            if edged && !named(&node, "border") {
+                let border = role(self, "border", PLATFORM_EDGE);
+                node.named.push((Ident::new("border", span), border));
+                given.push("border".to_string());
+            }
+        }
         if given.is_empty() && !had_look {
             return None;
         }
@@ -3319,18 +3357,19 @@ impl<'a> Checker<'a> {
 self.error(node.kind.span(), format!("component {name} uses itself"));
             return Element::Spacer;
         }
-        let mut id = None;
+        // A shared attribute goes on the component's root (decision D9c).
         let mut args = Vec::new();
+        let mut shared = Vec::new();
         for (param, value) in &node.named {
-            if param == "id" {
-                id = self.test_id(value);
-            } else if component.params.iter().any(|p| p == param) {
+            if component.params.iter().any(|p| p == param) {
                 args.push((param.to_string(), value.clone()));
             } else if component.slots.iter().any(|p| p == param) {
                 self.error(param.span(), format!("`{param}` is {name}'s slot: give it as a block among the children, `{param} {{ … }}`"));
+            } else if crate::attributes::SHARED.contains(&param.to_string().as_str()) {
+                shared.push((param.clone(), value.clone()));
             } else {
                 let params: Vec<String> = component.params.iter().map(|p| p.to_string()).collect();
-                self.error(param.span(), format!("{name} has no parameter `{param}` (it takes {})", params.join(", ")));
+                self.error(param.span(), format!("{name} has no parameter `{param}` (it takes {}, and the shared attributes)", params.join(", ")));
             }
         }
         for param in &component.params {
@@ -3364,18 +3403,15 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
             })
             .collect();
         self.expanding.push(name.clone());
-        let mut element = self.element(&component.body.substitute(&args).fill_slots(&filled));
+        let mut element = self.element(&on_root(component.body.substitute(&args).fill_slots(&filled), &shared));
         self.expanding.pop();
         // Checked as written; now, if it has children, as a function of its own.
-        if !component.slots.is_empty() && self.errors.len() == before && self.generic.is_none() && id.is_none() && !INLINE_COMPONENTS.with(|c| c.get()) {
-            if let Some(used) = self.generic_use(component, &args, &fills) {
+        if !component.slots.is_empty() && self.errors.len() == before && self.generic.is_none() && !INLINE_COMPONENTS.with(|c| c.get()) {
+            if let Some(used) = self.generic_use(component, &args, &shared, &fills) {
                 element = Element::Use(Box::new(used));
             }
         }
-        match id {
-            Some(id) => styled(Modifiers { id: Some(id), ..Modifiers::default() }, element),
-            None => element,
-        }
+        element
     }
 
     /// What a use gives each of the component's slots, in the component's order (None: not
@@ -3441,7 +3477,7 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
     /// the `key`); then what this use passes and puts in each slot, checked where the use is.
     /// Nothing it notes stays (the use was checked as written already). None when the body
     /// can't be one (a slot in a Row, a Modal below the root…): the use is then inline.
-    fn generic_use(&mut self, component: &crate::ast::Component, args: &[(String, Value)], fills: &[(Ident, Option<Vec<Node>>)]) -> Option<Use> {
+    fn generic_use(&mut self, component: &crate::ast::Component, args: &[(String, Value)], shared: &[(Ident, Value)], fills: &[(Ident, Option<Vec<Node>>)]) -> Option<Use> {
         let name = component.name.to_string();
         let filled: Vec<(&Ident, &Vec<Node>)> = fills.iter().filter_map(|(slot, given)| given.as_ref().filter(|g| !g.is_empty()).map(|g| (slot, g))).collect();
         let slot_names: Vec<String> = filled.iter().map(|(slot, _)| slot_param(slot)).collect();
@@ -3501,7 +3537,7 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
             let scopes = std::mem::take(&mut self.scopes);
             self.generic = Some(params);
             self.expanding.push(name.clone());
-            let body = self.element(&component.body.substitute(&substituted).fill_slots(&markers));
+            let body = self.element(&on_root(component.body.substitute(&substituted).fill_slots(&markers), shared));
             self.expanding.pop();
             self.scopes = scopes;
             let params = self.generic.take().expect("checking generically");
@@ -3548,7 +3584,11 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
                 };
                 key.push_str(&format!("{param}: {given}, "));
             }
-            key.push_str(&format!(") {{ {} }}", slot_names.join(", ")));
+            key.push_str(") ");
+            for (attribute, value) in shared {
+                key.push_str(&format!("{attribute}: {}, ", value_key(value)));
+            }
+            key.push_str(&format!("{{ {} }}", slot_names.join(", ")));
             return Some(Use { component: component.name.clone(), key, params: used, args: passed, slots, body });
         }
         self.rollback(&snapshot);
@@ -3824,6 +3864,14 @@ impl Read {
         }
     }
 
+    /// `fill:`, where it was given and the element takes it.
+    fn fill(&mut self) -> Option<bool> {
+        match self.got.iter_mut().find(|(n, _, _)| *n == "fill")?.2.take() {
+            Some(Got::Flag(fill)) => Some(fill),
+            _ => None,
+        }
+    }
+
     /// `name`, if the table gives the element that: what [`Self::style`] looks for.
     fn shared(&self, name: &str) -> bool {
         self.got.iter().any(|(n, _, _)| *n == name)
@@ -3854,8 +3902,9 @@ impl Read {
         }
         Modifiers {
             id: None,
+            fill: false,
             margin: self.edges("margin"),
-            frame: None,
+            frame: shared!("frame", number),
             width: shared!("width", number),
             height: shared!("height", number),
             min_width: shared!("min_width", number),
@@ -4006,6 +4055,7 @@ impl<'n> Args<'n> {
     fn color(&self, checker: &mut Checker, name: &'static str, value: &Value) -> Option<Color> {
         let from_theme = self.from_theme.iter().any(|n| n == name);
         checker.chosen(value, &format!("`{name}:`"), false, &mut |checker, value| match value {
+            Value::Ident(token) if from_theme && [PLATFORM_SURFACE, PLATFORM_EDGE].contains(&token.to_string().as_str()) => Some(token.to_string()),
             Value::Ident(token) if checker.theme.colors.contains_key(&token.to_string()) && (from_theme || !checker.theme.private.contains(&token.to_string())) => {
                 checker.refs.push(ViewRef::Token(TokenKind::Color, token.clone()));
                 Some(token.to_string())
@@ -4123,7 +4173,7 @@ fn view_ref_names(r: &ViewRef) -> Vec<String> {
 }
 
 /// Whether a component's body, checked as a function, has each of its `count` slots once,
-/// each in a column-like container (a Column, Card, Scroll, Stack or Modal, or an `if` in one),
+/// each in a container of the view (a Column, Row, Flow, Scroll, Box or Modal, or an `if` in one),
 /// and a Modal only at its root (SwiftUI draws a screen's Modals in its overlay).
 fn slots_in_place(body: &Element, count: usize) -> bool {
     fn walk(element: &Element, column: bool, root: bool, seen: &mut Vec<usize>) -> bool {
@@ -4134,11 +4184,10 @@ fn slots_in_place(body: &Element, count: usize) -> bool {
             }
             Element::Styled { inner, .. } => walk(inner, column, root, seen),
             Element::Modal { children, .. } => root && children.iter().all(|c| walk(c, true, false, seen)),
-            Element::Column { children, .. } | Element::Card { children, .. } | Element::Scroll { children, .. } | Element::Stack { children, .. } => {
-                children.iter().all(|c| walk(c, true, false, seen))
-            }
+            Element::Column { children, .. } | Element::Scroll { children, .. } | Element::Box { children, .. } => children.iter().all(|c| walk(c, true, false, seen)),
             Element::If { then, otherwise, .. } => then.iter().chain(otherwise).all(|c| walk(c, column, false, seen)),
-            Element::Row { children, .. } | Element::Flow { children, .. } | Element::For { children, .. } => children.iter().all(|c| walk(c, false, false, seen)),
+            Element::Row { children, .. } | Element::Flow { children, .. } => children.iter().all(|c| walk(c, true, false, seen)),
+            Element::For { children, .. } => children.iter().all(|c| walk(c, false, false, seen)),
             Element::List { header, children, .. } => header.iter().chain(children).all(|c| walk(c, false, false, seen)),
             Element::Use(_) => false,
             _ => true,
@@ -4166,6 +4215,22 @@ fn value_key(value: &Value) -> String {
         Value::Set(a, b) => format!("set({}, {})", value_key(a), value_key(b)),
         Value::Expr(expr) => quote::ToTokens::to_token_stream(&**expr).to_string(),
     }
+}
+
+/// A component's body with the shared attributes a use gave put on its root, over what the body
+/// says: on each branch of an `if` at the root, and on each child of a `for`.
+fn on_root(mut body: Node, shared: &[(Ident, Value)]) -> Node {
+    if shared.is_empty() {
+        return body;
+    }
+    if body.kind == "if" || body.kind == "for" || body.kind.to_string().starts_with(FILL) {
+        body.children = std::mem::take(&mut body.children).into_iter().map(|child| on_root(child, shared)).collect();
+        body.else_children = std::mem::take(&mut body.else_children).into_iter().map(|child| on_root(child, shared)).collect();
+        return body;
+    }
+    body.named.retain(|(name, _)| !shared.iter().any(|(attribute, _)| attribute == name));
+    body.named.extend(shared.iter().cloned());
+    body
 }
 
 /// `element` in its box model, unless it writes none of it.

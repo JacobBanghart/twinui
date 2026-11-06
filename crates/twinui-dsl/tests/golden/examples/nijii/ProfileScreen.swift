@@ -241,17 +241,16 @@ struct ProfileScreen: View {
                 ProfilePart1(store: store)
             }
                 .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ProfilePart2(store: store)
                     ProfilePart7(store: store)
                     Color.clear.frame(height: 12)
-                    ProfilePart11(store: store)
+                    ProfilePart10(store: store)
                     Color.clear.frame(height: 12)
-                    ProfilePart13(store: store)
+                    ProfilePart12(store: store)
                     Color.clear.frame(height: 12)
-                    ProfilePart15(store: store)
+                    ProfilePart14(store: store)
                     Color.clear.frame(height: 12)
                     Color.clear.frame(height: 40)
                 }
@@ -318,6 +317,7 @@ private struct ProfilePart1: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("profile-save")
             }
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, alignment: .center)
     }
@@ -436,7 +436,6 @@ private struct ProfileSection<Content: View>: View {
                     content
                 }
                     .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -478,7 +477,6 @@ private struct ProfilePart4: View {
                                 .accessibilityLabel(translated("profile:dateModal.title"))
                             Color.clear.frame(width: 8)
                         }
-                            .frame(maxWidth: .infinity, alignment: .center)
                     }
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
                         .clipShape(RoundedRectangle(cornerRadius: 0))
@@ -496,7 +494,6 @@ private struct ProfilePart4: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             Color.clear.frame(height: 16)
         }
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -673,7 +670,6 @@ private struct ProfilePart7: View {
                         .accessibilityIdentifier("profile-field-identifyingMarks")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         )
     }
@@ -734,7 +730,6 @@ private struct ProfileSection2<Content: View>: View {
                     content
                 }
                     .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -799,56 +794,8 @@ private struct ProfilePart9: View {
     }
 }
 
-/// ProfileScreen's piece with `profile-mobility-other-text`.
-private struct ProfilePart10: View {
-    var store: ProfileStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(translated("profile:fields.mobilityLevel"))
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.bodyBold)
-            Color.clear.frame(height: 4)
-            TwinFlow(spacing: 8) {
-                ForEach(Array(store.mobilityOptions.enumerated()), id: \.offset) { index, option in
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(option.words)
-                            .foregroundStyle((option.chosen ? Tokens.onPrimary : Tokens.text))
-                            .twinFont(Tokens.body, weight: .medium)
-                    }
-                        .padding(.horizontal, 12).padding(.vertical, 4)
-                        .background(RoundedRectangle(cornerRadius: 9999).fill((option.chosen ? Tokens.tint : Tokens.clear)))
-                        .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((option.chosen ? Tokens.tint : Tokens.border), lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                        .contentShape(RoundedRectangle(cornerRadius: 9999))
-                        .onTapGesture { store.model.toggleMobility(index: UInt32(index)) }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier(option.tag)
-                }
-            }
-            if store.exprMobilityContainsOtherToString {
-                Color.clear.frame(height: 8)
-                TextField("", text: Binding(get: { store.mobilityOther }, set: { store.model.setMobilityOther(value: $0) }), prompt: Text(translated("profile:fields.mobilityOtherPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .twinFont(Tokens.field)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.sentences)
-                    .padding(.horizontal, 12)
-                    .frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .accessibilityIdentifier("profile-mobility-other-text")
-            }
-            Color.clear.frame(height: 16)
-        }
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
 /// ProfileScreen's piece with `profile-field-medicalConditions`.
-private struct ProfilePart11: View {
+private struct ProfilePart10: View {
     var store: ProfileStore
 
     var body: some View {
@@ -938,7 +885,6 @@ private struct ProfilePart11: View {
                         .accessibilityIdentifier("profile-field-cognitiveStatus")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.dominantHand"))
                         .foregroundStyle(Tokens.text)
@@ -951,8 +897,45 @@ private struct ProfilePart11: View {
                     ProfilePart9(store: store)
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ProfilePart10(store: store)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translated("profile:fields.mobilityLevel"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.bodyBold)
+                    Color.clear.frame(height: 4)
+                    TwinFlow(spacing: 8) {
+                        ForEach(Array(store.mobilityOptions.enumerated()), id: \.offset) { index, option in
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(option.words)
+                                    .foregroundStyle((option.chosen ? Tokens.onPrimary : Tokens.text))
+                                    .twinFont(Tokens.body, weight: .medium)
+                            }
+                                .padding(.horizontal, 12).padding(.vertical, 4)
+                                .background(RoundedRectangle(cornerRadius: 9999).fill((option.chosen ? Tokens.tint : Tokens.clear)))
+                                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((option.chosen ? Tokens.tint : Tokens.border), lineWidth: 1))
+                                .clipShape(RoundedRectangle(cornerRadius: 9999))
+                                .contentShape(RoundedRectangle(cornerRadius: 9999))
+                                .onTapGesture { store.model.toggleMobility(index: UInt32(index)) }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityAddTraits(.isButton)
+                                .accessibilityIdentifier(option.tag)
+                        }
+                    }
+                    if store.exprMobilityContainsOtherToString {
+                        Color.clear.frame(height: 8)
+                        TextField("", text: Binding(get: { store.mobilityOther }, set: { store.model.setMobilityOther(value: $0) }), prompt: Text(translated("profile:fields.mobilityOtherPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                            .textFieldStyle(.plain)
+                            .twinFont(Tokens.field)
+                            .foregroundStyle(Tokens.text)
+                            .textInputAutocapitalization(.sentences)
+                            .padding(.horizontal, 12)
+                            .frame(height: 44)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .accessibilityIdentifier("profile-mobility-other-text")
+                    }
+                    Color.clear.frame(height: 16)
+                }
             }
         )
     }
@@ -1013,7 +996,6 @@ private struct ProfileSection3<Content: View>: View {
                     content
                 }
                     .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1024,7 +1006,7 @@ private struct ProfileSection3<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-communicationPreference`.
-private struct ProfilePart13: View {
+private struct ProfilePart12: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1076,7 +1058,6 @@ private struct ProfilePart13: View {
                         .accessibilityIdentifier("profile-field-escalationSigns")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.deescalationTechniques"))
                         .foregroundStyle(Tokens.text)
@@ -1099,7 +1080,6 @@ private struct ProfilePart13: View {
                         .accessibilityIdentifier("profile-field-deescalationTechniques")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.approachGuidance"))
                         .foregroundStyle(Tokens.text)
@@ -1141,7 +1121,6 @@ private struct ProfilePart13: View {
                         .accessibilityIdentifier("profile-field-likes")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.dislikesTriggers"))
                         .foregroundStyle(Tokens.text)
@@ -1164,7 +1143,6 @@ private struct ProfilePart13: View {
                         .accessibilityIdentifier("profile-field-dislikesTriggers")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.safeWord"))
                         .foregroundStyle(Tokens.text)
@@ -1187,7 +1165,6 @@ private struct ProfilePart13: View {
                         .accessibilityIdentifier("profile-field-safeWord")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         )
     }
@@ -1248,7 +1225,6 @@ private struct ProfileSection4<Content: View>: View {
                     content
                 }
                     .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1259,7 +1235,7 @@ private struct ProfileSection4<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-locativeDeviceInfo`.
-private struct ProfilePart15: View {
+private struct ProfilePart14: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1292,7 +1268,6 @@ private struct ProfilePart15: View {
                         .accessibilityIdentifier("profile-field-locativeDeviceInfo")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.idBracelets"))
                         .foregroundStyle(Tokens.text)
@@ -1315,7 +1290,6 @@ private struct ProfilePart15: View {
                         .accessibilityIdentifier("profile-field-idBracelets")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.medicAlertId"))
                         .foregroundStyle(Tokens.text)
@@ -1359,7 +1333,6 @@ private struct ProfilePart15: View {
                         .accessibilityIdentifier("profile-field-medicAlertHotline")
                     Color.clear.frame(height: 16)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         )
     }

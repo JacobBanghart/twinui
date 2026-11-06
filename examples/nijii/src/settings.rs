@@ -188,15 +188,15 @@ twinui::screen! {
                 Card(padding: 17) {
                     Text(t("settings:sections.about.title"), style: subtitle, color: text)
                     // The app's label (twinui.toml `name`, the same key).
-                    ListItem(label: t("settings:sections.about.app"), value: t("home:appTitle"))
-                    TappableListItem(label: t("settings:sections.about.version"), value: version, tag: "settings-version",
+                    ListItem(heading: t("settings:sections.about.app"), value: t("home:appTitle"))
+                    TappableListItem(heading: t("settings:sections.about.version"), value: version, tag: "settings-version",
                                      value_tag: "settings-version-value", tap: version_tapped)
-                    ListItem(label: t("settings:sections.about.platform"), value: std::env::consts::OS)
-                    ListItem(label: t("settings:sections.about.theme"), value: if twinui::platform::dark_mode() { "dark" } else { "light" })
+                    ListItem(heading: t("settings:sections.about.platform"), value: std::env::consts::OS)
+                    ListItem(heading: t("settings:sections.about.theme"), value: if twinui::platform::dark_mode() { "dark" } else { "light" })
                     if dev_mode {
-                        ListItem(label: t("settings:sections.about.dbSchema"), value: SCHEMA_VERSION)
+                        ListItem(heading: t("settings:sections.about.dbSchema"), value: SCHEMA_VERSION)
                     }
-                    TappableListItem(label: t("settings:sections.about.deviceId"), value: device_id, tag: "settings-device-id",
+                    TappableListItem(heading: t("settings:sections.about.deviceId"), value: device_id, tag: "settings-device-id",
                                      value_tag: "settings-device-id-value", tap: copy_device_id)
                 }
                 Spacer(size: md)

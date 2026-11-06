@@ -174,7 +174,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
         heading = translated("onboarding:photo.title"),
         dots = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 PhotoPart2(store)
@@ -227,7 +227,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
                 if (store.exprPhotoIsEmpty) {
                     Column(
                         modifier = Modifier.size(200.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.surfaceVariant).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.border, RoundedCornerShape(9999.dp))),
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -246,7 +246,7 @@ fun PhotoScreen(modifier: Modifier = Modifier, store: PhotoStore = PhotoStore.sh
             }
             Spacer(Modifier.height(24.dp))
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(
@@ -315,7 +315,7 @@ private fun PhotoOnboardingStep(
             content()
         }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             footer()
@@ -328,13 +328,13 @@ private fun PhotoOnboardingStep(
 @Composable
 private fun ColumnScope.PhotoPart2(store: PhotoStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(

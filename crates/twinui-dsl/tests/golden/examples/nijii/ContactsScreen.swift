@@ -162,16 +162,7 @@ struct ContactsScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if store.showForm {
-                VStack(alignment: .leading, spacing: 0) {
-                    ContactsPart1(store: store)
-                }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ContactsPart3(store: store)
-            } else {
-                ContactsPart8(store: store)
-            }
+            ContactsPart8(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -231,6 +222,7 @@ private struct ContactsPart1: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("contacts-save")
             }
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, alignment: .center)
     }
@@ -395,7 +387,6 @@ private struct ContactsPart3: View {
                         .accessibilityIdentifier("contacts-form-name")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("contacts:form.phoneLabel"))
                         .foregroundStyle(Tokens.text)
@@ -415,7 +406,6 @@ private struct ContactsPart3: View {
                         .accessibilityIdentifier("contacts-form-phone")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("contacts:form.relationshipLabel"))
                         .foregroundStyle(Tokens.text)
@@ -434,7 +424,6 @@ private struct ContactsPart3: View {
                         .accessibilityIdentifier("contacts-form-relationship")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("contacts:form.addressLabel"))
                         .foregroundStyle(Tokens.text)
@@ -453,7 +442,6 @@ private struct ContactsPart3: View {
                         .accessibilityIdentifier("contacts-form-address")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(translated("contacts:form.roleLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
@@ -517,7 +505,6 @@ private struct ContactsPart3: View {
                         .accessibilityIdentifier("contacts-form-notes")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 if store.exprEditingIsSome {
                     VStack(alignment: .leading, spacing: 0) {
                         Color.clear.frame(height: 12)
@@ -544,7 +531,6 @@ private struct ContactsPart3: View {
                             .accessibilityAddTraits(.isButton)
                             .accessibilityIdentifier("contacts-form-delete")
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Color.clear.frame(height: 40)
             }
@@ -607,6 +593,7 @@ private struct ContactsPart4: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("contacts-empty-import")
         }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -753,6 +740,7 @@ private struct ContactsPart6: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("contacts-import")
         }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -806,50 +794,57 @@ private struct ContactsPart7: View {
     }
 }
 
-/// ContactsScreen's `if show_form`'s else: piece with `contacts-back`.
+/// ContactsScreen's piece with `contacts-title`.
 private struct ContactsPart8: View {
     var store: ContactsStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 0) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 22))
-                            .foregroundStyle(Tokens.tint)
-                            .accessibilityLabel(translated("common:back"))
-                        Color.clear.frame(width: 22)
-                    }
-                }
-                    .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                    .clipShape(RoundedRectangle(cornerRadius: 0))
-                    .contentShape(RoundedRectangle(cornerRadius: 0))
-                    .onTapGesture { store.model.back() }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("contacts-back")
-                HStack(spacing: 0) {
-                    Text(store.heading)
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.title)
-                        .lineLimit(1)
-                        .accessibilityIdentifier("contacts-title")
-                }
-                    .frame(maxWidth: .infinity, alignment: .center)
-                Color.clear.frame(width: 44)
-            }
-        }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        ScrollView {
+        if store.showForm {
             VStack(alignment: .leading, spacing: 0) {
-                ContactsPart7(store: store)
-                Color.clear.frame(height: 40)
+                ContactsPart1(store: store)
             }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+            ContactsPart3(store: store)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 0) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 22))
+                                .foregroundStyle(Tokens.tint)
+                                .accessibilityLabel(translated("common:back"))
+                            Color.clear.frame(width: 22)
+                        }
+                    }
+                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                        .clipShape(RoundedRectangle(cornerRadius: 0))
+                        .contentShape(RoundedRectangle(cornerRadius: 0))
+                        .onTapGesture { store.model.back() }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("contacts-back")
+                    HStack(spacing: 0) {
+                        Text(store.heading)
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.title)
+                            .lineLimit(1)
+                            .accessibilityIdentifier("contacts-title")
+                    }
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    Color.clear.frame(width: 44)
+                }
+            }
+                .padding(12)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ContactsPart7(store: store)
+                    Color.clear.frame(height: 40)
+                }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+                .background(Tokens.background)
         }
-            .background(Tokens.background)
     }
 }

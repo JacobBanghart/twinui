@@ -206,11 +206,11 @@ fun SettingsScreen(modifier: Modifier = Modifier, store: SettingsStore = Setting
 @Composable
 private fun ColumnScope.SettingsPart1(store: SettingsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -256,7 +256,7 @@ private fun ColumnScope.SettingsPart1(store: SettingsStore) {
 @Composable
 private fun ColumnScope.SettingsPart2(store: SettingsStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -386,11 +386,11 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -404,13 +404,12 @@ private fun ColumnScope.SettingsPart3(store: SettingsStore) {
                     text = "Appearance",
                     style = Tokens.subtitle,
                     color = Tokens.text,
-                    modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(8.dp))
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -433,11 +432,11 @@ private fun ColumnScope.SettingsPart4(store: SettingsStore) {
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -451,13 +450,12 @@ private fun ColumnScope.SettingsPart4(store: SettingsStore) {
                     text = "Delete Account",
                     style = Tokens.subtitle,
                     color = Tokens.text,
-                    modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(8.dp))
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -506,7 +504,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             color = Tokens.text,
         )
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))
@@ -545,7 +543,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))
@@ -564,7 +562,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Spacer(Modifier.height(8.dp))

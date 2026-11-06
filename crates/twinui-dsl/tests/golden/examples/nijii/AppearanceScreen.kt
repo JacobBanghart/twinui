@@ -177,7 +177,7 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
         heading = translated("onboarding:appearance.title"),
         dots = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 AppearancePart2(store)
@@ -216,13 +216,13 @@ fun AppearanceScreen(modifier: Modifier = Modifier, store: AppearanceStore = App
             )
             Spacer(Modifier.height(32.dp))
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 AppearancePart3(store)
                 AppearancePart4(store)
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
@@ -281,7 +281,7 @@ private fun AppearanceOnboardingStep(
             content()
         }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             footer()
@@ -294,13 +294,13 @@ private fun AppearanceOnboardingStep(
 @Composable
 private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             modifier = Modifier.size(44.dp).clip(RoundedCornerShape(0.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.back() },
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
@@ -349,7 +349,7 @@ private fun ColumnScope.AppearancePart2(store: AppearanceStore) {
 @Composable
 private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -415,7 +415,7 @@ private fun ColumnScope.AppearancePart3(store: AppearanceStore) {
 @Composable
 private fun ColumnScope.AppearancePart4(store: AppearanceStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

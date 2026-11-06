@@ -205,11 +205,11 @@ struct EmergencyScreen: View {
                             .accessibilityIdentifier("emergency-back")
                         Spacer()
                     }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                     .frame(maxWidth: .infinity, alignment: .center)
             }
                 .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
             EmergencyPart4(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -432,7 +432,6 @@ private struct EmergencyPart2: View {
                     .accessibilityIdentifier("emergency-alert-contacts")
             }
         }
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -618,7 +617,6 @@ private struct EmergencyPart4: View {
                     }
                     EmergencyPart3(store: store)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translated("emergency:tips.title"))
                         .foregroundStyle(Tokens.tipsTitle)
@@ -779,6 +777,7 @@ private struct EmergencyPart7: View {
                         .accessibilityAddTraits(.isButton)
                         .accessibilityIdentifier("emergency-modal-leave-leave")
                 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("emergency:modal.leave.end"))
                         .foregroundStyle(Tokens.error)

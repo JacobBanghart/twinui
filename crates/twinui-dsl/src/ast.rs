@@ -609,6 +609,10 @@ pub fn definition_errors(component: &Component) -> Vec<syn::Error> {
     if component.body.is_bare() && component.slots.iter().any(|s| *s == component.body.kind) {
         errors.push(syn::Error::new(component.body.kind.span(), format!("{name}'s root can't be its slot `{}`: wrap it in a Column (or a Card…)", component.body.kind)));
     }
+    // A use's `label:` goes on the component's root, so a parameter can't be called that.
+    for param in component.params.iter().filter(|p| crate::attributes::SHARED.contains(&p.to_string().as_str())) {
+        errors.push(syn::Error::new(param.span(), format!("{name}'s parameter `{param}` is a shared attribute's name, and those are reserved: `{param}:` at a use goes on the component's root. Rename the parameter")));
+    }
     // `children` is always the slot's word, used alone or not.
     let mut slots = component.slots.clone();
     if !slots.iter().any(|s| s == CHILDREN) {

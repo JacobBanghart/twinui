@@ -108,7 +108,6 @@ struct ContactsScreen: View {
                 }
             }
                 .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ContactsPart4(store: store)
@@ -181,6 +180,7 @@ private struct ContactsPart1: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("contacts-empty-import")
         }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -328,6 +328,7 @@ private struct ContactsPart3: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("contacts-import")
         }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

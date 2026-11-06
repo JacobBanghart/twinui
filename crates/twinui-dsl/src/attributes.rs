@@ -72,35 +72,42 @@ use Takes::*;
 /// `elements` of the attributes every element takes.
 pub const EVERY: &[&str] = &["*"];
 /// Every element with a box of its own: the shared set's sizes and margins go on these.
-const BOXED: &[&str] = &["Column", "Row", "Stack", "Flow", "Scroll", "Card", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image", "Photo", "Icon", "Progress", "Divider"];
+const BOXED: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image", "Photo", "Icon", "Progress", "Divider"];
 /// [`BOXED`] and a Modal (its content's distance from the screen's edges).
-const MARGINED: &[&str] = &["Column", "Row", "Stack", "Flow", "Scroll", "Card", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image", "Photo", "Icon", "Progress", "Divider", "Modal"];
+const MARGINED: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image", "Photo", "Icon", "Progress", "Divider", "Modal"];
+/// What can be a fixed square.
+const FRAMED: &[&str] = &["Column", "Card", "Row", "Box", "Text", "Image", "Photo", "Icon"];
+/// What keeps its natural size unless it says `fill: true` (decision D9d).
+const FILLED: &[&str] = &["Column", "Card", "Box", "Button", "Image", "Photo", "Icon"];
 /// What draws its own box, so chrome goes on it (not the platform's Button and Toggle).
-const DRAWN: &[&str] = &["Column", "Row", "Stack", "Flow", "Scroll", "Card", "Text", "TextField", "List", "Canvas", "Image", "Photo", "Icon"];
+const DRAWN: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "List", "Canvas", "Image", "Photo", "Icon"];
 /// What has an inside: padding (a Scroll's and a List's is around their content).
-const PADDED: &[&str] = &["Column", "Row", "Stack", "Flow", "Scroll", "Card", "Text", "TextField", "List", "Image", "Photo", "Icon"];
+const PADDED: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "List", "Image", "Photo", "Icon"];
 /// What can be tapped as a whole.
-const TAPPABLE: &[&str] = &["Column", "Row", "Stack", "Flow", "Card", "Text", "Icon", "Image", "Photo"];
+const TAPPABLE: &[&str] = &["Column", "Row", "Box", "Flow", "Card", "Text", "Icon", "Image", "Photo"];
 /// What has no words of its own for a screen reader.
-const LABELED: &[&str] = &["Column", "Row", "Stack", "Flow", "Card", "Text"];
+const LABELED: &[&str] = &["Column", "Row", "Box", "Flow", "Card", "Text"];
+
+/// The shared attributes' names, reserved: a component's parameter can't have one, because a
+/// use's `name:` applies to the component's root (decision D9c).
+pub const SHARED: &[&str] = &[
+    "id", "look", "margin", "margin_x", "margin_y", "margin_top", "margin_bottom", "margin_start", "margin_end", "frame", "width", "height", "min_width", "fill", "shadow", "radius", "background", "border",
+    "border_width", "border_style", "opacity", "action", "label", "dimmed", "enabled", "padding", "padding_x", "padding_y", "padding_top", "padding_bottom", "padding_start", "padding_end", "gap", "align", "justify",
+];
 
 pub const ATTRIBUTES: &[Attribute] = &[
     attr("id", Own("\"literal\", a String binding, or a Rust expression"), EVERY, "A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier."),
     // The elements' own attributes that come first in their references.
-    attr("gap", Number, &["Column", "Row", "Scroll"], "The gap between children. Default 8."),
-    attr("gap", Number, &["Card"], "The gap between children. Default 0."),
+    attr("gap", Number, &["Column", "Card", "Row", "Scroll"], "The gap between children. Default 8; the `card` look's is 0."),
     attr("gap", Number, &["Flow"], "The gap between chips, both ways. Default 8."),
     attr("align", Keyword(&["start", "center"]), &["Column", "Scroll", "Card"], "`center`: children centered across (horizontally). Default start."),
     attr("align", Keyword(&["top"]), &["Row"], "Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.)"),
-    attr("align", Keyword(&["center", "top_start", "top_end", "bottom_start", "bottom_end"]), &["Stack"], "Where the children sit. Default center."),
+    attr("align", Keyword(&["center", "top_start", "top_end", "bottom_start", "bottom_end"]), &["Box"], "Where the children sit. Default center."),
     attr("align", Keyword(&["start", "center"]), &["Text"], "`center`: centered across the available width (the text's own alignment)."),
     attr("justify", Keyword(&["start", "center"]), &["Row"], "Along the row: `center`: children at their natural widths, centered. Default start (the first Text or TextField fills)."),
-    attr("fill", Flag, &["Stack"], "As wide as its parent, and so are its children."),
     attr("scrolled", Own("a bool field"), &["Scroll"], "Set true while the content is scrolled past its top (by more than 10 points)."),
-    attr("progress", Fraction, &["Card"], "That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content."),
-    attr("progress_color", Color, &["Card"], "The `progress:` fill. Default the theme's `primary`."),
-    attr("rigid", Flag, &["Card"], "Its natural size in a Row, instead of a share of the width."),
-    attr("size", Number, &["Card"], "A fixed square, its content centered (a circle with `radius: round`)."),
+    attr("progress", Fraction, &["Column", "Card"], "That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content."),
+    attr("progress_color", Color, &["Column", "Card"], "The `progress:` fill. Default the theme's `primary`."),
     attr("shown", Own("a bool field or method, or `field == \"value\"`"), &["Modal"], "Shown while true. Required."),
     attr("on_dismiss", Action, &["Modal"], "Back, or a tap outside, calls it."),
     attr("scrim", Color, &["Modal"], "A color dimming the screen (the platform's dimming without it)."),
@@ -158,22 +165,24 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("margin_start", Number, MARGINED, "Space outside before it (the left, in left-to-right text)."),
     attr("margin_end", Number, MARGINED, "Space outside after it."),
     attr("width", Number, BOXED, "A fixed width."),
-    attr("height", Number, &["Column", "Row", "Stack", "Flow", "Scroll", "Card", "Text", "Button", "Toggle", "List", "Image", "Photo", "Icon", "Divider"], "A fixed height."),
+    attr("frame", Number, FRAMED, "A fixed square, its content centered (a circle with `radius: round`)."),
+    attr("height", Number, &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "Button", "Toggle", "List", "Image", "Photo", "Icon", "Divider"], "A fixed height."),
     attr("height", Number, &["TextField"], "Its height; makes it a styled field. Default 48 (80 for a text area, which grows from it)."),
     attr("height", Number, &["Canvas"], "Its height. Default 200."),
     attr("height", Number, &["Progress"], "The bar's height. Default 6."),
     attr("min_width", Number, BOXED, "At least this wide."),
+    attr("fill", Flag, FILLED, "Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead."),
+    attr("fill", Flag, &["Row"], "Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. With `justify: center` it does unless it says `fill: false`."),
+    attr("fill", Flag, &["Text"], "Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. With `align: center` it does unless it says `fill: false`."),
+    attr("fill", Flag, &["TextField", "Toggle", "Canvas", "Progress"], "`false`: its natural size. It has none to speak of, so by default it takes the space it's given."),
     attr("shadow", Number, DRAWN, "Elevation in points."),
-    attr("radius", Number, &["Column", "Row", "Stack", "Flow", "Scroll", "Text", "List", "Image", "Photo", "Icon"], "Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill."),
-    attr("radius", Number, &["Card"], "Corner radius, of the fill, the border, the clip and the tap together. Default 12; `round` (9999) for a circle or pill."),
+    attr("radius", Number, &["Column", "Card", "Row", "Box", "Flow", "Scroll", "Text", "List", "Image", "Photo", "Icon"], "Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12."),
     attr("radius", Number, &["TextField"], "Corner radius (styled fields). Default 12."),
     attr("radius", Number, &["Canvas"], "Corner radius. Default 12."),
     attr("radius", Number, &["Progress"], "Corner radius. Default half the height."),
-    attr("background", Color, &["Column", "Row", "Stack", "Flow", "Scroll", "Text", "List", "Canvas", "Image", "Photo", "Icon"], "A color behind it and its padding; Text and Icons in it that name no color get its `on` role."),
-    attr("background", Color, &["Card"], "Fill color: then no edge unless it names a `border` or `border_width`, and Text and Icons inside that name no color get the fill's `on` role. Without it, the theme's `surface` (the platform's surface without one)."),
+    attr("background", Color, &["Column", "Card", "Row", "Box", "Flow", "Scroll", "Text", "List", "Canvas", "Image", "Photo", "Icon"], "A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`."),
     attr("background", Color, &["TextField"], "Fill color; makes it a styled field."),
-    attr("border", Color, &["Column", "Row", "Stack", "Flow", "Scroll", "Text", "List", "Canvas", "Image", "Photo", "Icon"], "Edge color, drawn inside its box."),
-    attr("border", Color, &["Card"], "Edge color. Without it, the theme's `border` (the platform's outline) on a Card that names no fill, and no edge on one that does."),
+    attr("border", Color, &["Column", "Card", "Row", "Box", "Flow", "Scroll", "Text", "List", "Canvas", "Image", "Photo", "Icon"], "Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does."),
     attr("border", Color, &["TextField"], "Border color; makes it a styled field."),
     attr("border_width", Number, DRAWN, "Edge width in points. Default 1 where there's an edge; giving it gives one."),
     attr("border_style", Keyword(&["solid", "dashed"]), DRAWN, "`dashed`: 6-point dashes, 6 apart."),
@@ -182,8 +191,7 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("label", Label, LABELED, "What screen readers and UI tests read for the whole of it, instead of its children's words."),
     attr("dimmed", Condition, TAPPABLE, "Dimmed to half while true, but still tappable."),
     attr("enabled", Condition, TAPPABLE, "Tappable only while true; dimmed to half otherwise."),
-    attr("padding", Number, &["Column", "Row", "Stack", "Flow", "Text", "Image", "Photo", "Icon"], "Space inside, all round. Default 0."),
-    attr("padding", Number, &["Card"], "Space inside, all round. Default 16."),
+    attr("padding", Number, &["Column", "Card", "Row", "Box", "Flow", "Text", "Image", "Photo", "Icon"], "Space inside, all round. Default 0; the `card` look's is 16."),
     attr("padding", Number, &["Scroll"], "Space inside the scrolled content, all round. Default 0."),
     attr("padding", Number, &["List"], "Space around the rows. Default 0."),
     attr("padding", Number, &["TextField"], "Space inside the field, around the text (styled fields). Default 16 at the sides, 8 above and below a text area."),
@@ -199,6 +207,8 @@ pub const ATTRIBUTES: &[Attribute] = &[
 /// any, what to write).
 pub const RENAMED: &[(&str, &str, &str)] = &[
     ("spacing", "", "it's `gap:` now"),
+    ("rigid", "", "everything keeps its natural size unless it says `fill: true`, and a Card's look fills, so `fill: false` turns that off"),
+    ("size", "", "a fixed box is `frame:` now; `size:` is for Icon, Image, Photo and Spacer"),
     ("padding", "Modal", "a Modal's distance from the screen's edges is `margin:` now"),
 ];
 

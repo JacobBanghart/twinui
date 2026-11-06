@@ -78,7 +78,6 @@ struct AppearanceScreen: View {
                     AppearancePart2(store: store)
                     Color.clear.frame(height: 32)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
             },
             footer: {
                 VStack(alignment: .center, spacing: 0) {
@@ -158,7 +157,6 @@ private struct AppearanceOnboardingStep<DotsContent: View, FooterContent: View, 
                 footer
             }
                 .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -309,8 +307,6 @@ private struct AppearancePart3: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("onboarding-appearance-marks")
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

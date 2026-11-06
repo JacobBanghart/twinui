@@ -243,7 +243,45 @@ struct PlacesScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PlacesPart7(store: store)
+            if store.showForm {
+                VStack(alignment: .leading, spacing: 0) {
+                    PlacesPart1(store: store)
+                }
+                    .padding(12)
+                PlacesPart3(store: store)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 0) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: 0) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 22))
+                                    .foregroundStyle(Tokens.tint)
+                                    .accessibilityLabel(translated("common:back"))
+                                Color.clear.frame(width: 22)
+                            }
+                        }
+                            .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
+                            .clipShape(RoundedRectangle(cornerRadius: 0))
+                            .contentShape(RoundedRectangle(cornerRadius: 0))
+                            .onTapGesture { store.model.back() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("destinations-back")
+                        HStack(spacing: 0) {
+                            Text(store.heading)
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.title)
+                                .lineLimit(1)
+                                .accessibilityIdentifier("destinations-title")
+                        }
+                            .frame(maxWidth: .infinity, alignment: .center)
+                        Color.clear.frame(width: 44)
+                    }
+                }
+                    .padding(12)
+                PlacesPart6(store: store)
+            }
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -252,7 +290,7 @@ struct PlacesScreen: View {
                     ZStack {
                         Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { store.model.closeDetail() }
                         VStack(spacing: 0) {
-                            PlacesPart8(store: store)
+                            PlacesPart7(store: store)
                         }
                             .padding(.horizontal, 20)
                     }
@@ -314,6 +352,7 @@ private struct PlacesPart1: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("destinations-save")
             }
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .frame(maxWidth: .infinity, alignment: .center)
     }
@@ -407,7 +446,6 @@ private struct PlacesPart3: View {
                         .accessibilityIdentifier("destinations-form-name")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(translated("destinations:form.categoryLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
@@ -447,7 +485,6 @@ private struct PlacesPart3: View {
                             Text(translated("destinations:waterWarning"))
                                 .foregroundStyle(Tokens.warning)
                                 .twinFont(Tokens.caption)
-                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                         .padding(10)
@@ -475,7 +512,6 @@ private struct PlacesPart3: View {
                             .accessibilityIdentifier("destinations-form-other-category")
                         Color.clear.frame(height: 12)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Color.clear.frame(height: 16)
                 Text(translated("destinations:form.riskLabel"))
@@ -502,7 +538,6 @@ private struct PlacesPart3: View {
                         .accessibilityIdentifier("destinations-form-address")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("destinations:form.distanceLabel"))
                         .foregroundStyle(Tokens.text)
@@ -521,7 +556,6 @@ private struct PlacesPart3: View {
                         .accessibilityIdentifier("destinations-form-distance")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("destinations:form.whyLabel"))
                         .foregroundStyle(Tokens.text)
@@ -540,7 +574,6 @@ private struct PlacesPart3: View {
                         .accessibilityIdentifier("destinations-form-reason")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("destinations:form.notesLabel"))
                         .foregroundStyle(Tokens.text)
@@ -559,7 +592,6 @@ private struct PlacesPart3: View {
                         .accessibilityIdentifier("destinations-form-notes")
                     Color.clear.frame(height: 12)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 if store.exprEditingIsSome {
                     VStack(alignment: .leading, spacing: 0) {
                         Color.clear.frame(height: 12)
@@ -586,7 +618,6 @@ private struct PlacesPart3: View {
                             .accessibilityAddTraits(.isButton)
                             .accessibilityIdentifier("destinations-form-delete")
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Color.clear.frame(height: 40)
             }
@@ -741,7 +772,6 @@ private struct PlacesPart5: View {
                                     .foregroundStyle(Tokens.palettePurple700)
                                     .twinFont(Tokens.caption)
                                     .lineLimit(1)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -786,7 +816,6 @@ private struct PlacesPart6: View {
                         Text(translated("destinations:searchTip"))
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.caption)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                     .padding(12)
@@ -837,57 +866,8 @@ private struct PlacesPart6: View {
     }
 }
 
-/// PlacesScreen's piece with `destinations-title`.
-private struct PlacesPart7: View {
-    var store: PlacesStore
-
-    var body: some View {
-        if store.showForm {
-            VStack(alignment: .leading, spacing: 0) {
-                PlacesPart1(store: store)
-            }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            PlacesPart3(store: store)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 0) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 22))
-                                .foregroundStyle(Tokens.tint)
-                                .accessibilityLabel(translated("common:back"))
-                            Color.clear.frame(width: 22)
-                        }
-                    }
-                        .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                        .clipShape(RoundedRectangle(cornerRadius: 0))
-                        .contentShape(RoundedRectangle(cornerRadius: 0))
-                        .onTapGesture { store.model.back() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("destinations-back")
-                    HStack(spacing: 0) {
-                        Text(store.heading)
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.title)
-                            .lineLimit(1)
-                            .accessibilityIdentifier("destinations-title")
-                    }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                    Color.clear.frame(width: 44)
-                }
-            }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            PlacesPart6(store: store)
-        }
-    }
-}
-
 /// PlacesScreen's piece with `destinations-detail-maps`.
-private struct PlacesPart8: View {
+private struct PlacesPart7: View {
     var store: PlacesStore
 
     var body: some View {

@@ -263,7 +263,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             EmergencyPart1(store)
@@ -277,7 +277,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
             top = {
                 Column(
                     modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteGreen500A125),
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(
@@ -433,7 +433,7 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
             }
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -457,7 +457,7 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
 @Composable
 private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(
@@ -494,7 +494,7 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -535,13 +535,13 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     Column(
                         modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.accent),
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
@@ -575,13 +575,13 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     Column(
                         modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9999.dp)).background((if (step.urgent) Tokens.urgentWash else Tokens.stepNumberBg)).border((if (step.urgent) 1.5.dp else 1.dp), (if (step.urgent) Tokens.error else Tokens.stepNumberBg), RoundedCornerShape(9999.dp)),
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -597,7 +597,7 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
                     ) {
                         if (step.urgent) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -728,11 +728,11 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore) {
         }
         EmergencyPart3(store)
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

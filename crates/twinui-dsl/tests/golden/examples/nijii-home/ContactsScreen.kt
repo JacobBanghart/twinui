@@ -216,11 +216,11 @@ fun ContactsScreen(modifier: Modifier = Modifier, store: ContactsStore = Contact
 @Composable
 private fun ColumnScope.ContactsPart1(store: ContactsStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -337,7 +337,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier,
                         horizontalArrangement = Arrangement.spacedBy(0.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -366,7 +366,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
                         Spacer(Modifier.width(12.dp))
                         Column(
                             modifier = Modifier.size(44.dp).testTag(contact.callId).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).border(1.dp, Tokens.success, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() },
-                            verticalArrangement = Arrangement.Center,
+                            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(
@@ -379,7 +379,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
                         Spacer(Modifier.width(8.dp))
                         Column(
                             modifier = Modifier.size(44.dp).testTag(contact.editId).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).border(1.dp, Tokens.primary, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.add() },
-                            verticalArrangement = Arrangement.Center,
+                            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(
@@ -502,7 +502,7 @@ private fun ColumnScope.ContactsPart5(store: ContactsStore) {
             Spacer(Modifier.height(28.dp))
             Column(
                 modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.primaryLight, RoundedCornerShape(9999.dp)),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(

@@ -230,7 +230,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
     ) {
         Spacer(Modifier.height(4.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -271,7 +271,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -306,7 +306,7 @@ private fun RowScope.HomePart1(store: HomeStore) {
         if (!store.exprPhotoIsEmpty) {
             Column(
                 modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.clear).clickable(role = Role.Button) { store.model.openProfile() },
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 TwinPhoto(
@@ -319,7 +319,7 @@ private fun RowScope.HomePart1(store: HomeStore) {
         if (store.exprPhotoIsEmpty) {
             Column(
                 modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.openProfile() },
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
@@ -332,7 +332,7 @@ private fun RowScope.HomePart1(store: HomeStore) {
         }
         Column(
             modifier = Modifier.size(20.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.tint).border(2.dp, Tokens.onPrimary, RoundedCornerShape(9999.dp)),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
@@ -354,13 +354,13 @@ private fun ColumnScope.HomePart2(store: HomeStore) {
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhiteA20),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
@@ -400,7 +400,7 @@ private fun ColumnScope.HomePart2(store: HomeStore) {
 @Composable
 private fun ColumnScope.HomePart3(store: HomeStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -411,7 +411,7 @@ private fun ColumnScope.HomePart3(store: HomeStore) {
         ) {
             Column(
                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -440,7 +440,7 @@ private fun ColumnScope.HomePart3(store: HomeStore) {
         ) {
             Column(
                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -474,7 +474,7 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -512,7 +512,7 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
             HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
             store.info.forEach { item ->
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(

@@ -122,14 +122,14 @@ twinui::screen! {
                 Text(summary, style: headline, id: "summary")
                 Text(status, style: caption, id: "status")
             }
-            Column(gap: 2) {
+            Column(gap: 2, fill: true) {
                 Text(row.title, style: headline)
                 Text(row.subtitle, style: caption)
                 Text(row.author, style: caption)
             }
-            Text(row.stamp, style: caption)
+            Text(row.stamp, style: caption, fill: true)
             if row.done {
-                Text("✓")
+                Text("✓", fill: true)
             }
             Button("Done", action: toggle(index), style: plain, label: "Toggle done")
         }

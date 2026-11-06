@@ -591,7 +591,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top,
         ) {
@@ -669,12 +669,14 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 if (store.roleIsChip) {
                     Button(
                         onClick = { store.model.setRoleToChip() },
+                        modifier = Modifier.testTag("gallery-chip"),
                     ) {
                         Text("Chip")
                     }
                 } else {
                     TextButton(
                         onClick = { store.model.setRoleToChip() },
+                        modifier = Modifier.testTag("gallery-chip"),
                     ) {
                         Text("Chip")
                     }
@@ -700,13 +702,13 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).then(dev.twinui.runtime.TwinDraw.sweep(store.progress.toFloat(), Tokens.primary)).then(dev.twinui.runtime.TwinDraw.dashedBorder(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))).clearAndSetSemantics { contentDescription = "Dashed" },
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
@@ -887,7 +889,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         )
         GalleryPart1(store)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1116,11 +1118,11 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         TwinCanvas(
             target = store.canvas2,
             gate = store.canvas2Gate,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).width(200.dp).height(200.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.card).border(1.dp, Tokens.accent, RoundedCornerShape(4.dp)).semantics {
+            modifier = Modifier.padding(vertical = 4.dp).width(200.dp).height(200.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.card).border(1.dp, Tokens.accent, RoundedCornerShape(4.dp)).semantics {
                 contentDescription = "Boxed canvas"
             },
         )
-        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).width(120.dp).height(6.dp).alpha(0.9f).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Box(Modifier.padding(vertical = 4.dp).width(120.dp).height(6.dp).alpha(0.9f).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
             Box(Modifier.fillMaxWidth(store.ratio.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
         }
         HorizontalDivider(Modifier.padding(vertical = 4.dp), thickness = (if (store.open) 2.dp else 1.dp), color = Tokens.muted)
@@ -1322,7 +1324,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
 @Composable
 private fun ColumnScope.GalleryPart1(store: GalleryStore) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1385,7 +1387,7 @@ private fun ColumnScope.GalleryPanel(
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1399,14 +1401,13 @@ private fun ColumnScope.GalleryPanel(
                     text = heading,
                     style = Tokens.label,
                     color = Tokens.accent,
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
         aside()
         if (open) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 content()
@@ -1436,7 +1437,7 @@ private fun ColumnScope.GalleryPanel2(
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1450,13 +1451,12 @@ private fun ColumnScope.GalleryPanel2(
                     text = heading,
                     style = Tokens.label,
                     color = Tokens.accent,
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
         if (open) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 content()
@@ -1486,7 +1486,7 @@ private fun ColumnScope.GalleryPanel3(
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1500,13 +1500,12 @@ private fun ColumnScope.GalleryPanel3(
                     text = heading,
                     style = Tokens.label,
                     color = Tokens.muted,
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
         if (open) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 content()

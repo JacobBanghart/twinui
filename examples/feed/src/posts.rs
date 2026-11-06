@@ -74,7 +74,7 @@ twinui::screen! {
                 }
                 Text(status, style: caption, id: "feed-status")
             }
-            Column(gap: 4) {
+            Column(gap: 4, fill: true) {
                 Text(post.title, style: headline)
                 Text(post.body, style: caption, lines: 3)
             }

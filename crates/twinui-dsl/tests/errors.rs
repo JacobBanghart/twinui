@@ -274,7 +274,7 @@ fn component_arguments_are_checked() {
         component Loop(x) { Loop(x: x) }
         view { Column { Tile(heading: title, colour: "red") Tile(heading: missing, tap: open) Loop(x: "a") } }
     });
-    assert!(message.contains("Tile has no parameter `colour` (it takes heading, tap)"), "{message}");
+    assert!(message.contains("Tile has no parameter `colour` (it takes heading, tap, and the shared attributes)"), "{message}");
     assert!(message.contains("Tile needs `tap:`"), "{message}");
     assert!(message.contains("no field, method or list item named `missing`"), "errors inside point at the argument: {message}");
     assert!(message.contains("component Loop uses itself"), "{message}");
@@ -564,6 +564,54 @@ fn a_renamed_attribute_says_what_it_is_now() {
     assert!(message.contains("Modal has no argument `padding`; a Modal's distance from the screen's edges is `margin:` now"), "{message}");
 }
 
+#[test]
+fn stack_is_box_and_card_sizes_are_frames() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Column { Stack(align: center) { Text(n) } Card(size: 4, rigid: true) { Text("x") } } }
+    });
+    assert!(message.contains("`Stack` is `Box` now"), "{message}");
+    assert!(message.contains("Card has no argument `size`; a fixed box is `frame:` now"), "{message}");
+    assert!(message.contains("Card has no argument `rigid`; everything keeps its natural size unless it says `fill: true`"), "{message}");
+}
+
+#[test]
+fn old_defaults_say_what_they_are_now() {
+    let dir = std::env::temp_dir().join(format!("twinui-old-defaults-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let load = |theme: &str| {
+        std::fs::write(dir.join("theme.toml"), theme).unwrap();
+        match twinui_dsl::parse_screen(quote! { struct S {} view { Text("x") } }, Some(&dir)) {
+            Ok(_) => panic!("expected an error"),
+            Err(e) => e.to_string(),
+        }
+    };
+    assert!(load("[defaults.Card]\nradius = 4\n").contains("[defaults.Card] is [look.card] now"));
+    assert!(load("[defaults.Stack]\nalign = \"center\"\n").contains("[defaults.Stack] is [defaults.Box] now"));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Shared names are reserved: `label:` at a use goes on the root, so it can't be a parameter too.
+#[test]
+fn a_parameter_cant_be_called_what_a_shared_attribute_is() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        component Detail(label, value) { Text(value) }
+        view { Text(n) }
+    });
+    assert!(message.contains("Detail's parameter `label` is a shared attribute's name, and those are reserved"), "{message}");
+}
+
+#[test]
+fn what_says_two_things_about_its_width_is_an_error() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Column { Text("x", fill: true, width: 4) Flow { Text("y", fill: true) } } }
+    });
+    assert!(message.contains("`fill: true` and a fixed `width:` or `frame:` say opposite things"), "{message}");
+    assert!(message.contains("a Flow's children keep their natural size"), "{message}");
+}
+
 /// What the platform draws doesn't take chrome: a Button with its own look is a tappable Text.
 #[test]
 fn the_platforms_controls_take_no_chrome() {
@@ -594,7 +642,7 @@ fn looks_and_defaults_fill_in_what_the_view_doesnt_say() {
     std::fs::write(
         dir.join("theme.toml"),
         "[colors]\nink = \"#112233\"\npaper = \"#FFFFFF\"\n[spacing]\nlg = 16\n\
-         [defaults.Card]\nbackground = \"paper\"\nborder = \"ink\"\n\
+         [look.card]\nbackground = \"paper\"\nborder = \"ink\"\n\
          [look.dialog]\nscrim = \"ink\"\nmax_width = 340\ndismiss_outside = false\n\
          [look.panel]\npadding = \"lg\"\nradius = 4\nbackground = \"ink\"\n",
     )

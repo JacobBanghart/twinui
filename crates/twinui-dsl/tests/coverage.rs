@@ -101,7 +101,7 @@ fn used() -> BTreeMap<String, BTreeMap<String, BTreeSet<String>>> {
 #[test]
 fn the_gallery_uses_every_element_attribute_and_keyword() {
     let accepted = accepted();
-    assert!(accepted.own.len() >= 19 && accepted.own["Card"].0.contains("progress"), "the table wasn't read right");
+    assert!(accepted.own.len() >= 19 && accepted.own["Image"].0.contains("asset"), "the table wasn't read right");
     let used = used();
     let mut missing = Vec::new();
     for (element, (attributes, keywords)) in &accepted.own {

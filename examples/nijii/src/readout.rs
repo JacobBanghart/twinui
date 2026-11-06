@@ -214,7 +214,7 @@ twinui::screen! {
 
     // A readout card's title: its symbol and words in the section's tint.
     component SectionTitle(symbol, heading, tint_color) {
-        Row(gap: xs) {
+        Row(gap: xs, fill: true) {
             Icon(symbol, size: 14, color: tint_color, decorative: true)
             Text(heading, style: section, color: tint_color, upper: true)
         }
@@ -228,11 +228,11 @@ twinui::screen! {
         }
     }
 
-    component InfoLine(label, value) {
+    component InfoLine(heading, value) {
         Column {
             Divider(look: rule)
             Spacer(size: sm)
-            Text(label, style: info_label, color: text_secondary, upper: true)
+            Text(heading, style: info_label, color: text_secondary, upper: true)
             Spacer(size: 2)
             Text(value, style: modal_text, color: text, lines: 4)
             Spacer(size: sm)
@@ -280,16 +280,16 @@ twinui::screen! {
                 Card(border_width: 0.5, padding: lg, gap: xs) {
                     Row(gap: md) {
                         if !self.photo().is_empty() {
-                            Card(size: 80, radius: radius_md, background: clear, padding: 0) {
+                            Card(frame: 80, radius: radius_md, background: clear, padding: 0) {
                                 Photo(photo, size: 80, id: "readout-photo", decorative: true)
                             }
                         }
                         if self.photo().is_empty() {
-                            Card(size: 80, radius: radius_md, background: primary_light, padding: 0) {
+                            Card(frame: 80, radius: radius_md, background: primary_light, padding: 0) {
                                 Icon("person.fill", size: 36, color: primary, decorative: true)
                             }
                         }
-                        Column(gap: xs) {
+                        Column(gap: xs, fill: true) {
                             Text(name, style: headline, color: text, lines: 1)
                             if has_nickname {
                                 Text(goes_by, italic: true, color: text_secondary, lines: 1)
@@ -305,7 +305,7 @@ twinui::screen! {
                 }
                 if last_seen.is_some() {
                     Section(symbol: "clock.fill", heading: t("readout:sections.location.title"), tint_color: primary) {
-                        InfoLine(label: t("readout:sections.location.time"), value: last_seen)
+                        InfoLine(heading: t("readout:sections.location.time"), value: last_seen)
                     }
                 }
                 if !chips.is_empty() || !marks.is_empty() {
@@ -314,7 +314,7 @@ twinui::screen! {
                             Flow(gap: sm) {
                                 for chip in chips {
                                     Card(radius: radius_md, background: surface_variant, border_width: 0.5, padding_x: md,
-                                         padding_y: sm, rigid: true, align: center) {
+                                         padding_y: sm, align: center, fill: false) {
                                         Text(chip.label, style: small, color: text_secondary)
                                         Text(chip.value, style: body_bold, color: text, lines: 1)
                                     }
@@ -326,7 +326,7 @@ twinui::screen! {
                             Warn(words: vehicle_note, symbol_size: 14)
                         }
                         for row in marks {
-                            InfoLine(label: row.label, value: row.value)
+                            InfoLine(heading: row.label, value: row.value)
                         }
                     }
                 }
@@ -334,26 +334,26 @@ twinui::screen! {
                 if !medical.is_empty() {
                     Section(symbol: "cross.fill", heading: t("readout:sections.medical.title"), tint_color: error) {
                         for row in medical {
-                            InfoLine(label: row.label, value: row.value)
+                            InfoLine(heading: row.label, value: row.value)
                         }
                     }
                 }
                 if !communication.is_empty() {
                     Section(symbol: "bubble.left.fill", heading: t("readout:sections.communication.title"), tint_color: primary) {
                         for row in communication {
-                            InfoLine(label: row.label, value: row.value)
+                            InfoLine(heading: row.label, value: row.value)
                         }
                     }
                 }
                 if !devices.is_empty() || self.has_hotline() {
                     Section(symbol: "location.fill", heading: t("readout:sections.devices.title"), tint_color: primary) {
                         for row in devices {
-                            InfoLine(label: row.label, value: row.value)
+                            InfoLine(heading: row.label, value: row.value)
                         }
                         if has_hotline {
                             Card(action: call_hotline, id: "readout-medicalert-hotline", background: clear,
                                  radius: 0, padding: 0) {
-                                InfoLine(label: t("readout:sections.devices.medicAlertHotline"), value: hotline)
+                                InfoLine(heading: t("readout:sections.devices.medicAlertHotline"), value: hotline)
                             }
                         }
                     }
@@ -364,11 +364,11 @@ twinui::screen! {
                             Divider(color: border)
                             Spacer(size: sm)
                             Row(gap: md) {
-                                Column(gap: 2) {
+                                Column(gap: 2, fill: true) {
                                     Text(contact.name, style: body_bold, color: text, lines: 1)
                                     Text(contact.detail, style: caption, color: text_secondary, lines: 1)
                                 }
-                                Card(action: call_contact(index), id: contact.tag, radius: radius_md, background: success, padding_x: md, padding_y: sm, rigid: true) {
+                                Card(action: call_contact(index), id: contact.tag, radius: radius_md, background: success, padding_x: md, padding_y: sm, fill: false) {
                                     Row(gap: xs) {
                                         Icon("phone.fill", size: 14, color: on_primary, decorative: true)
                                         Text(contact.phone, style: body_bold, color: on_primary)
