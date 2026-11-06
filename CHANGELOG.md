@@ -26,6 +26,19 @@ main` finds 7 major changes in the capabilities' Rust API alone.
     by themselves. `fill: true` says so; a Card's look does, and `fill: false` turns that off. What
     has no size of its own (TextField, Canvas, Progress, Toggle, Flow) takes the space anyway.
   - A component's parameter named like a shared attribute is an error (D9c).
+- **Theming (D11):** views name roles, not raw colors: a `[palette]` name in a view is an error
+  that names the roles of that color (D11g). A Card with no fill is `surface` edged in `border`, a
+  Card that names its fill has no edge unless it names one (D11f), and a Card's gap is 0 (D3). Text
+  and Icons that name no color take the role under them. `[field]` is `[defaults.TextField]`.
+  docs/upgrading.md, "Theming". afe5fad
+- **Components:** a `src/components.rs` the crate doesn't declare as `mod components;` is an error
+  that names the line to add (D6). 7acccc8
+- **View expressions:** one expression, no closures, blocks or statements, in `t()` arguments too;
+  logic that needs more is a `fn` called as `self.…()` (D10a). A panic in one crashes the app, with
+  the screen, expression and view line in the log (D10b). A number shown only in Text is no longer
+  exported to the store: Rust writes it (D10c). d69afa9
+- **twinui-notifications:** `take_opened()` is gone; a tapped alert reaches `on_opened(|id| …)`, on
+  the UI thread (C5). a735228
 - **Row:** `align` is across the row and `justify` along it; `Row(align: center)` is an error
   that names `justify: center` (D5). 2879e91
 - **Reserved names:** a screen method named `close`, `destroy`, `to_string` or `hash_code` is an
@@ -55,31 +68,45 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   on anything (D9f), and a slot may sit in a Row or a Flow.
 - **Numbers:** `gap`, `radius`, `lines`, `tracking`, `thickness`, `max_width` and every other number
   take `if` and Rust expressions, as `padding` did.
-- **Attributes:** Card `enabled`, `size`, `border_style: dashed`, `progress`/`progress_color`;
+- **Attributes:** Card `enabled`, `border_style: dashed`, `progress`/`progress_color`;
   `Scroll(padding:, scrolled:)`; styled TextFields; Row `align: top`; `List(key:)` for row
   identity (opt-in, L1); and more, all in the generated reference
   (docs/reference/elements.md, D7). 6e0baf0, 261fed4, 83cdb87, 0610e44, 1725111
-- **View expressions:** a single Rust expression wherever a view reads a bool or words
-  (`if !contacts.is_empty()`, `Text(format!("{}/{}", done, total))`), compiled into a method of
-  the state so rustc checks it (D10). ba89c7b
+- **View expressions:** a single Rust expression wherever a view reads a bool, words or a number
+  (`if !contacts.is_empty()`, `Text(format!("{}/{}", done, total))`, `Progress(done as f64 / 900.0)`),
+  compiled into a method of the state so rustc checks it (D10). A row's expressions reach the
+  native side in one generated record per row (`EmergencyStepsRow`, D10d). ba89c7b, d69afa9
+- **Values chosen by the state:** colors, numbers, keywords and Icon symbols take `if … { a } else
+  { b }` (`background: if expired { error } else { timer }`), so the element stays one element and a
+  field keeps its focus. 5eef116
 - **Bindings:** `field == "value"` as a bool and `set(field, "value")` as an action; a state
   field of a record type holds a whole form. ab60c4a
-- **Components:** `src/components.rs` components every screen can use, optional parameters.
-  13679d5, f427d90
+- **Components:** `src/components.rs` components every screen can use, optional parameters
+  (13679d5, f427d90). Components take children: `children` in a body, a named slot written alone,
+  `?` for optional, each filled at the use; one with children is generated as a Compose function
+  and a SwiftUI View (D9j). 81d9939
 - **Theme:** `[defaults.Element]` (what every element of a kind gets) and `[look.name]`, with
-  `look: [a, b]` on any element (D3, D4); `[field]`: what a TextField gets. 2879e91, f427d90
+  `look: [a, b]` on any element (D3, D4) (2879e91, f427d90). `[palette]` for raw values with `[colors]`
+  roles over them, light and dark, an `on` role for what sits on a fill, `white@40%` alphas; core
+  color and type roles that become Material's theme and iOS's tint (D11d); `max_scale` per text
+  style (D11i); `[platform] dynamic_color` (D11e). afe5fad
 - **Editor support:** rust-analyzer sees inside `view { }` (completion and hover, also inside
   expressions); errors list what there is (D1). 7ad2010, 72ee69e
 - **Runtime:** `twinui::task` (work off the UI thread on a built-in pool, `tokio` feature
   opt-in, A1), `Loadable`, `update()` from any thread (4ca4e17, e1801cb, 325f845);
   `twinui::platform` (data dir, locale, dark mode, `format_date`, incoming links through
-  `on_link`) and `twinui::i18n` (`t("ns:key")` in views) (13679d5, d071eca, 31ac25d).
+  `on_link`) (13679d5, d071eca, 31ac25d).
+- **Translations (D13):** i18next JSON catalogs named by twinui.toml `[i18n]`, compiled in and
+  checked when the crate builds: keys, placeholders, plurals and contexts. `t("ns:key", name: value)`
+  in views, `t!` in Rust, `{ t = "home:appTitle" }` in twinui.toml, `shipped` languages for a release,
+  `set_language`, and the OS's locale files from the CLI. a91fcaf, 956e3b6
 - **twinui.toml:** `start` (an exported function run once at launch, before any screen) and
   `links` (URL schemes the app opens). 13679d5, d071eca
 - **Capabilities:** twinui-contacts (pick and import), twinui-photos (camera and library),
   twinui-haptics, twinui-posthog (analytics), twinui-http (the platform's client by default,
-  ureq + rustls with `rust`; certificate pins are platform config, N1). fddd25a, 924e6ce,
-  e6fedd8, f427d90, d7d04ff, dc9ef07, 91382c5
+  ureq + rustls with `rust`). fddd25a, 924e6ce, e6fedd8, f427d90, d7d04ff, dc9ef07, 91382c5
+- **Certificate pins:** `[[http.pins]]` in twinui.toml become the platforms' own config, held by
+  both HTTP clients; a failure is `HttpError::Pinning` (N1). ad811d6
 - **CLI:** `twinui doctor`: this CLI against the app's twinui (the release the app asks for, the
   one it gets, whether every twinui crate is that one, whether a pinned tag is that release),
   the pinned platform versions, the next Google Play targetSdk deadline, the tools. Capabilities
@@ -112,9 +139,9 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- iOS text styles follow Dynamic Type and keep their line height (D11a). afe5fad
 - iOS couldn't build an app with twinui-links (a Swift keyword in UniFFI's C header). 30db9f1
-- Dialog content keeps its taps; iOS reorder ends on cancel; theme `[field]` is checked at load.
-  d4ae933
+- Dialog content keeps its taps; iOS reorder ends on cancel. d4ae933
 - A panic in a task's work ends only that task. 325f845
 
 ### Maintainers
