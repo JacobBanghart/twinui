@@ -71,12 +71,17 @@ pub fn first_panic() -> Option<&'static str> {
     FIRST.get().map(String::as_str)
 }
 
+/// A panic's own message.
+pub(crate) fn message(payload: &(dyn std::any::Any + Send)) -> String {
+    match payload.downcast_ref::<&str>() {
+        Some(s) => (*s).to_string(),
+        None => payload.downcast_ref::<String>().cloned().unwrap_or_else(|| "(no message)".into()),
+    }
+}
+
 /// The line a panic logs: where in the screen it happened, then the panic's own message.
 fn describe(info: &PanicHookInfo<'_>, site: Option<&Site>) -> String {
-    let message = match info.payload().downcast_ref::<&str>() {
-        Some(s) => (*s).to_string(),
-        None => info.payload().downcast_ref::<String>().cloned().unwrap_or_else(|| "(no message)".into()),
-    };
+    let message = message(info.payload());
     let at = info.location().map_or_else(String::new, |l| format!(" (at {}:{}:{})", l.file(), l.line(), l.column()));
     match site {
         Some(site) => format!(
