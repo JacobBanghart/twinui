@@ -81,8 +81,8 @@ screen! ─ parse (ast.rs) ─ check (check.rs) ─┬─ rust.rs: the model, at
 ```
 
 The checker says what was written. `lower` says what it means, once, in a tree with no Kotlin or
-Swift in it, and the two emitters print that tree and can't read anything else, so Android and iOS
-agree by structure: what an element takes of its parent (`Fill`), the parent it sits in, the rows
+Swift in it. The two emitters print that tree, and neither can name the checker's elements, so
+Android and iOS agree by structure: what an element takes of its parent (`Fill`), the parent it sits in, the rows
 around it and what it reads of them, the color a Text falls back to, what's drawn of an edge,
 defaults both platforms share, which Modals go over the screen, what a component's function is, and
 what can move into a function of its own. What's left in kotlin.rs and swift.rs is how each
