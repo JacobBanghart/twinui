@@ -301,7 +301,7 @@ twinui::screen! {
                             Flow(gap: sm) {
                                 for chip in chips {
                                     Card(radius: radius_md, background: surface_variant, border_width: 0.5, padding_x: md,
-                                         padding_y: sm, align: center, fill: false) {
+                                         padding_y: sm, align: center) {
                                         Text(chip.label, style: small, color: text_secondary)
                                         Text(chip.value, style: body_bold, color: text, lines: 1)
                                     }
