@@ -12,15 +12,30 @@ pub fn pascal(name: &str) -> String {
     heck::ToUpperCamelCase::to_upper_camel_case(name.replace("r#", "").as_str())
 }
 
-/// Kotlin's hard keywords and Swift's: what can't be a name in either without quoting it, so a
-/// field, an action or a theme token isn't one (the checker says so), and a row's item is
-/// written around it ([`local`]). What's written in camelCase, as the emitters write it.
-pub const KEYWORDS: &[&str] = &[
+/// Kotlin's hard keywords: not a name anywhere without quoting it, not even after a `.`.
+pub const KOTLIN_KEYWORDS: &[&str] = &[
     "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null", "object", "package", "return", "super", "this", "throw", "true", "try",
-    "typealias", "typeof", "val", "var", "when", "while", "associatedtype", "case", "catch", "default", "defer", "deinit", "enum", "extension", "fallthrough", "fileprivate", "func", "guard",
-    "import", "init", "inout", "internal", "let", "nil", "operator", "private", "protocol", "public", "repeat", "rethrows", "self", "static", "struct", "subscript", "switch", "throws", "where",
-    "some", "any",
+    "typealias", "typeof", "val", "var", "when", "while",
 ];
+
+/// Swift's keywords: what can't be declared without quoting it, as a store's property or a row's
+/// name is. A method called after a `.` can be most of them.
+pub const SWIFT_KEYWORDS: &[&str] = &[
+    "associatedtype", "case", "catch", "default", "defer", "deinit", "enum", "extension", "fallthrough", "fileprivate", "func", "guard", "import", "init", "inout", "internal", "let", "nil",
+    "operator", "private", "protocol", "public", "repeat", "rethrows", "self", "static", "struct", "subscript", "switch", "throws", "where", "some", "any",
+];
+
+/// Whether the emitters can't declare a field, a theme token or a local with this camelCase
+/// name (the checker says so for the first two; a row's item is written around it, [`local`]).
+pub fn is_keyword(name: &str) -> bool {
+    KOTLIN_KEYWORDS.contains(&name) || SWIFT_KEYWORDS.contains(&name)
+}
+
+/// Whether the emitters can't call an action with this camelCase name (`.self` and `.init`
+/// mean something else to Swift).
+pub fn is_keyword_call(name: &str) -> bool {
+    KOTLIN_KEYWORDS.contains(&name) || name == "self" || name == "init"
+}
 
 /// Names the emitted code gives its own locals and parameters (a screen's `store`, its
 /// `modifier`, SwiftUI's `body`, what an element's body names): a row's item or index can't
@@ -28,10 +43,10 @@ pub const KEYWORDS: &[&str] = &[
 pub const LOCALS: &[&str] = &["store", "content", "modifier", "body", "window", "inner", "g", "it", "translated", "rowIndex"];
 
 /// A row's item or index as a local of the emitted code: as written, unless that's taken
-/// ([`LOCALS`], [`KEYWORDS`]); then with `_` after it, which camelCase never ends in.
+/// ([`LOCALS`], [`is_keyword`]); then with `_` after it, which camelCase never ends in.
 pub fn local(name: &syn::Ident) -> String {
     let name = name.to_string().replace("r#", "");
-    if LOCALS.contains(&name.as_str()) || KEYWORDS.contains(&name.as_str()) { format!("{name}_") } else { name }
+    if LOCALS.contains(&name.as_str()) || is_keyword(&name) { format!("{name}_") } else { name }
 }
 
 /// Words of a generated comment: nothing in them can end it, or open another (Kotlin's nest).

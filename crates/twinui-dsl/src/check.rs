@@ -959,12 +959,13 @@ pub const ELEMENTS: &[&str] = &[
     "Photo", "Icon", "Progress", "Spacer", "Divider", "Native",
 ];
 
-/// Names the generated model object already uses.
-/// Names the generated model already has: its own (`new`, `observe`), and those of UniFFI's
-/// Kotlin object (`close`, `destroy`: AutoCloseable; `toString`, `hashCode`: Any). A screen
-/// method with one of them compiles in Rust and fails only in Gradle ("Conflicting overloads"),
-/// which the gallery example found.
-const RESERVED: &[&str] = &["new", "observe", "close", "destroy", "to_string", "hash_code"];
+/// Names the generated code already has: the model's own in Rust (`new`, `observe`, `update`,
+/// `with_state`, `shared`: E0592 in the macro's expansion), those of UniFFI's Kotlin object
+/// (`close`, `destroy`: AutoCloseable; `toString`, `hashCode`: Any; `notify`, `wait`, `getClass`:
+/// java.lang.Object's, final), and the stores' (`model`, `pending`). A screen method with one of
+/// them compiles in Rust and fails only in Gradle ("Conflicting overloads", "accidental
+/// override"), which the gallery example found.
+const RESERVED: &[&str] = &["new", "observe", "update", "with_state", "shared", "close", "destroy", "to_string", "hash_code", "notify", "notify_all", "wait", "get_class", "finalize", "model", "pending"];
 
 pub fn check(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> {
     check_for_editor(raw, shader_root).map_err(|(error, _)| error)
@@ -2346,6 +2347,7 @@ impl<'a> Checker<'a> {
             self.error(field.span(), format!("`{item}` is a String; it has no fields"));
             return;
         };
+        self.record_field_name(field);
         let record = &self.records[record];
         self.refs.push(ViewRef::RecordField(record.name.clone(), field.clone()));
         if !record.fields.iter().any(|(f, ty)| f == field && *ty == ValueType::Bool) {
@@ -2364,6 +2366,7 @@ impl<'a> Checker<'a> {
             self.error(field.span(), format!("`{item}` is a String; it has no fields"));
             return None;
         };
+        self.record_field_name(field);
         let record = &self.records[record];
         self.refs.push(ViewRef::RecordField(record.name.clone(), field.clone()));
         match record.fields.iter().find(|(f, _)| f == field) {
@@ -3534,12 +3537,12 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
             }
         });
         for (param, value) in args {
-            let taken = RESERVED_PARAMS.contains(&crate::text::camel(param).as_str()) || slot_names.contains(&crate::text::camel(param));
+            let taken = taken_param(&crate::text::camel(param)) || slot_names.contains(&crate::text::camel(param));
             if taken || in_rust.contains(param) || !self.passable(value) {
                 fixed.push(param.clone());
             }
         }
-        if slot_names.iter().any(|s| s != "content" && RESERVED_PARAMS.contains(&s.as_str())) || (1..slot_names.len()).any(|i| slot_names[..i].contains(&slot_names[i])) {
+        if slot_names.iter().any(|s| s != "content" && taken_param(s)) || (1..slot_names.len()).any(|i| slot_names[..i].contains(&slot_names[i])) {
             return None;
         }
         let snapshot = self.snapshot();
@@ -3708,15 +3711,18 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
         }
     }
 
-    /// The names the generated model object exports must not collide.
+    /// The names the generated model object exports must not collide, in Kotlin and Swift: as
+    /// UniFFI writes them (`item_1` and `item1` are both `item1`).
     fn check_exported_names(&mut self, span: Span) {
-        let mut exported: Vec<String> = RESERVED.iter().map(|s| s.to_string()).collect();
+        let reserved: Vec<String> = RESERVED.iter().map(|name| crate::text::camel(name)).collect();
+        let mut exported = reserved.clone();
         let mut collisions = Vec::new();
         let mut add = |name: String, exported: &mut Vec<String>| {
-            if exported.contains(&name) {
-                collisions.push(name);
+            let written = crate::text::camel(&name);
+            if exported.contains(&written) {
+                collisions.push((name, written));
             } else {
-                exported.push(name);
+                exported.push(written);
             }
         };
         for (name, _) in self.bindable() {
@@ -3728,6 +3734,7 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
                 }
                 if uses[0].1.is_list() {
                     add(format!("{name}_patch"), &mut exported);
+                    add(format!("{name}_version"), &mut exported);
                 }
             }
         }
@@ -3746,16 +3753,45 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
         }
         for canvas in 0..self.canvases.len() {
             add(format!("canvas_{canvas}"), &mut exported);
+            add(format!("canvas_{canvas}_gate"), &mut exported);
         }
         for expr in self.exprs.iter().filter(|e| e.list.is_none()) {
             add(expr.name.to_string(), &mut exported);
         }
-        for name in collisions {
-            if RESERVED.contains(&name.as_str()) {
-                self.error(span, format!("`{name}` is a method the generated model already has (UniFFI's Kotlin object or the model itself); rename the field or method"));
+        // A store declares what it shows; an action is only called.
+        let shown = self.bindable().into_iter().map(|(name, _)| name).filter(|name| self.used_fields.iter().any(|u| u.0 == *name)).chain(self.used_getters.iter().cloned());
+        let mut keywords: Vec<String> = shown.map(|name| crate::text::camel(&name.to_string())).filter(|name| crate::text::is_keyword(name)).collect();
+        keywords.extend(self.used_actions.iter().map(|name| crate::text::camel(&name.to_string())).filter(|name| crate::text::is_keyword_call(name)));
+        keywords.dedup();
+        for name in keywords {
+            self.error(span, format!("`{name}` is a keyword in Kotlin or Swift, which the generated code can't name; rename the field or method"));
+        }
+        for (name, written) in collisions {
+            if reserved.contains(&written) {
+                self.error(span, format!("`{name}` is a method the generated model already has (the model itself, its store, or UniFFI's Kotlin object); rename the field or method"));
                 continue;
             }
-            self.error(span, format!("the generated model would have two `{name}` methods; rename the field or method"));
+            let same = if written == crate::text::camel(&name) && written != name { format!(", as `{written}` in Kotlin and Swift") } else { String::new() };
+            self.error(span, format!("the generated model would have two `{name}` methods{same}; rename the field or method"));
+        }
+        // A listed record's fields are a Kotlin data class's and a Swift struct's.
+        for record in self.records.iter().filter(|r| !r.held) {
+            let mut seen: Vec<String> = Vec::new();
+            for (field, _) in &record.fields {
+                let written = crate::text::camel(&field.to_string());
+                if seen.contains(&written) {
+                    self.errors.push(syn::Error::new(field.span(), format!("{} would have two fields `{written}`; rename one", record.name)));
+                }
+                seen.push(written);
+            }
+        }
+    }
+
+    /// A field of a row's record the view names: as `row.field` in Kotlin and Swift.
+    fn record_field_name(&mut self, field: &Ident) {
+        let written = crate::text::camel(&field.to_string());
+        if crate::text::is_keyword(&written) {
+            self.error(field.span(), format!("`{written}` is a keyword in Kotlin or Swift, which a row can't name; rename the field"));
         }
     }
 }
@@ -4197,16 +4233,12 @@ fn loose_components(crate_dir: &Path) -> Option<String> {
     (!declared).then(|| root.to_string())
 }
 
-/// Names a component's function can't give a parameter: its own (`store`, `content`, the
-/// screen's `modifier`, SwiftUI's `body`), what the emitted code names in an element's body
+/// Whether a component's function can't give a parameter this name: its own (`store`, `content`,
+/// the screen's `modifier`, SwiftUI's `body`), what the emitted code names in an element's body
 /// (`window`, `inner`, `g`, `it`, `translated`), and Kotlin's and Swift's keywords.
-const RESERVED_PARAMS: &[&str] = &[
-    "store", "content", "modifier", "body", "window", "inner", "g", "it", "translated", "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is",
-    "null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while",
-    "associatedtype", "case", "catch", "default", "defer", "deinit", "enum", "extension", "fallthrough", "fileprivate", "func", "guard",
-    "import", "init", "inout", "internal", "let", "nil", "operator", "private", "protocol", "public", "repeat", "rethrows", "self", "static",
-    "struct", "subscript", "switch", "throws", "where", "some", "any",
-];
+fn taken_param(name: &str) -> bool {
+    crate::text::LOCALS.contains(&name) || crate::text::is_keyword(name)
+}
 
 /// A slot's parameter in the generated function: `content` for `children`, else its name.
 pub fn slot_param(slot: &Ident) -> String {
@@ -4311,7 +4343,7 @@ fn clone_value(value: &Value) -> Value {
 
 /// The exported name of `holder.field`, a field of a record the state holds.
 fn held_name(holder: &Ident, field: &Ident) -> Ident {
-    Ident::new(&format!("{holder}_{field}"), field.span())
+    Ident::new(&format!("{holder}_{field}").replace("r#", ""), field.span())
 }
 
 /// What `written` was probably meant to be, as "; did you mean `x`?": the names a typo or two
