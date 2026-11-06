@@ -646,6 +646,14 @@ fn fills<'a>(style: &Modifiers, parent: Parent, alignment: &'a str) -> Option<&'
     (style.fill && parent != Parent::Flow).then_some(alignment)
 }
 
+/// A TextField or a Toggle takes all the width it's offered: where one doesn't fill, this keeps it
+/// to its natural size, as Compose's does.
+fn natural_size(code: &mut Code, style: &Modifiers, parent: Parent) {
+    if fills(style, parent, "").is_none() && style.width.is_none() {
+        code.indent(|code| code.line(".fixedSize(horizontal: true, vertical: false)"));
+    }
+}
+
 /// How the box model sizes an element, past what it writes.
 #[derive(Clone, Copy, Default)]
 struct Frame<'a> {
@@ -1019,6 +1027,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line(format!(".onSubmit {{ {} }}", action(submit)));
                 }
             });
+            natural_size(code, style, parent);
             dress(code, style, Frame { fixed: multiline.then_some(".topLeading"), ..Frame::default() });
         }
         Element::TextField { field, placeholder, on_submit, look: None } => {
@@ -1030,6 +1039,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line(format!(".onSubmit {{ {} }}", action(submit)));
                 }
             });
+            natural_size(code, style, parent);
             dress(code, style, Frame::default());
         }
         Element::Button { title, action: on_tap, style: button_style, label } => {
@@ -1050,6 +1060,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
         }
         Element::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
+            natural_size(code, style, parent);
             dress(code, style, Frame::default());
         }
         Element::Scroll { gap, center, scrolled, children } => {

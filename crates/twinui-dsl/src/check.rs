@@ -622,6 +622,9 @@ pub fn inline_components(inline: bool) {
 /// A slot's place while a component's body is checked as a function.
 const SLOT: &str = "__twinui_slot_";
 
+/// Among what theme.toml gave an element: its `fill: true` is twinui's `card` look's.
+const CARD_FILL: &str = "__twinui_card_fill";
+
 /// A use's child in its component's body: `__twinui_fill_<components being expanded>_<rows>`
 /// at the use, around the child.
 const FILL: &str = "__twinui_fill_";
@@ -730,6 +733,28 @@ pub enum Shape {
 }
 
 impl Element {
+    /// This element with a test ID, unless it has one: what's in an `if` or a `for` has it, and a
+    /// use of a component has it on the root of its body.
+    fn tagged(self, id: &TextSource) -> Element {
+        let each = |children: Vec<Element>| children.into_iter().map(|child| child.tagged(id)).collect();
+        match self {
+            Element::Styled { mut style, inner } => {
+                style.id = style.id.or(Some(id.clone()));
+                Element::Styled { style, inner }
+            }
+            Element::If { test, then, otherwise } => Element::If { test, then: each(then), otherwise: each(otherwise) },
+            Element::For { field, item, index, reorder, children } => Element::For { field, item, index, reorder, children: each(children) },
+            Element::Use(mut used) => {
+                if let TextSource::Literal(id) = id {
+                    used.key.push_str(&format!(" id {id:?}"));
+                }
+                used.body = std::mem::replace(&mut used.body, Element::Spacer).tagged(id);
+                Element::Use(used)
+            }
+            other => Element::Styled { style: Box::new(Modifiers { id: Some(id.clone()), ..Modifiers::default() }), inner: Box::new(other) },
+        }
+    }
+
     /// Inside a `for` or List over one of `lists` (String lists shown as row records), each
     /// use of the row's item as `item.value`. `items`: the String items in scope, innermost last.
     fn rows_of_strings(&mut self, lists: &[Ident], items: &[Ident]) {
@@ -1260,6 +1285,8 @@ struct Checker<'a> {
     scopes: Vec<Scope>,
     /// How many Scrolls the element being checked is in.
     scrolls: usize,
+    /// The element being checked is a Flow's child (an `if` or a `for` is no box of its own).
+    in_flow: bool,
     shader_root: Option<&'a Path>,
     /// The names the view uses, as written (see [`ViewRef`]).
     refs: Vec<ViewRef>,
@@ -1335,6 +1362,7 @@ impl<'a> Checker<'a> {
             canvases: Vec::new(),
             scopes: Vec::new(),
             scrolls: 0,
+            in_flow: false,
             shader_root,
             refs: Vec::new(),
             shared_components,
@@ -1463,8 +1491,12 @@ impl<'a> Checker<'a> {
     fn fills(&mut self, node: &Node, args: &Args, a: &mut Read, style: &mut Modifiers, natural: bool) {
         let fill = a.fill();
         let fixed = style.frame.is_some() || style.width.is_some();
-        let written = |name: &str| node.named.iter().any(|(n, _)| n == name) && !args.from_theme.iter().any(|n| n == name);
-        if fill == Some(true) && written("fill") && (written("frame") || written("width")) {
+        // What a Card is: the app didn't say `fill:` by asking for one.
+        let carded = args.from_theme.iter().any(|n| n == CARD_FILL);
+        if self.in_flow && fill.is_some() && !carded {
+            self.error(node.kind.span(), "a Flow's children keep their natural size: `fill:` means nothing there");
+        }
+        if fill == Some(true) && fixed && !carded {
             self.error(node.kind.span(), "`fill: true` and a fixed `width:` or `frame:` say opposite things");
         }
         style.fill = fill.unwrap_or(natural) && !fixed;
@@ -2408,12 +2440,27 @@ impl<'a> Checker<'a> {
             }
             Value::Call(..) => self.action(value).map(NativeArg::Action),
             Value::Path(item, field) => {
-                let scope = self.scopes.iter().rev().find(|s| s.item == *item)?;
-                let record = &self.records[scope.record?];
+                // `form.name`, or a Loadable's `loaded.error`: a field of the state.
+                if let Some(found) = self.held_path(item, field) {
+                    let (name, ty) = found?;
+                    self.used_fields.push((name.clone(), ty, false));
+                    return Some(NativeArg::Value(Binding::Field(name, ty)));
+                }
+                let Some(scope) = self.scopes.iter().rev().find(|s| s.item == *item) else {
+                    self.error(item.span(), format!("`{item}` isn't a row's item, or a record the state holds"));
+                    return None;
+                };
+                let Some(record) = scope.record else {
+                    self.error(field.span(), format!("`{item}` is a String; it has no fields"));
+                    return None;
+                };
+                self.record_field_name(field);
+                let record = &self.records[record];
                 match record.fields.iter().find(|(f, _)| f == field) {
                     Some((_, ty)) => Some(NativeArg::Value(Binding::ItemField(item.clone(), field.clone(), *ty))),
                     None => {
-                        self.error(field.span(), format!("{} has no field `{field}`", record.name));
+                        let message = format!("{} has no field `{field}`", record.name);
+                        self.error(field.span(), message);
                         None
                     }
                 }
@@ -2554,7 +2601,7 @@ impl<'a> Checker<'a> {
         // Any element can carry a test ID, for UI tests (Maestro, Espresso, XCUITest).
         let id = args.named("id").and_then(|value| self.test_id(&value));
         let mut style = Modifiers::default();
-        let element = match kind.as_str() {
+        let mut element = match kind.as_str() {
             "if" => {
                 let (negated, value) = node.condition.clone().expect("if has a condition");
                 let test = self.test(&value, negated, "`if`").unwrap_or_else(|| Test { condition: node.kind.clone(), field: None, negated });
@@ -2767,12 +2814,15 @@ impl<'a> Checker<'a> {
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
                 // It lays its children out in the width it's given, so it takes it.
-                style.fill = true;
+                self.fills(node, &args, &mut a, &mut style, true);
                 let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
-                if let Some((name, _)) = node.children.iter().flat_map(|c| &c.named).find(|(n, _)| n == "fill") {
-                    self.error(name.span(), "a Flow's children keep their natural size: `fill:` means nothing there");
+                let on = self.enter_fill(style.background.as_ref());
+                let outer = std::mem::replace(&mut self.in_flow, true);
+                let children = node.children.iter().map(|child| self.element(child)).collect();
+                self.in_flow = outer;
+                if on {
+                    self.content.pop();
                 }
-                let children = self.children_on(node, style.background.as_ref());
                 Element::Flow { gap, children }
             }
             "Text" => {
@@ -2880,8 +2930,9 @@ impl<'a> Checker<'a> {
                 let lines = a.number("lines").map_or(Chosen::Fixed(1.0), |n| n.map(&|n| n.max(1.0)));
                 let area = lines.fixed().is_none_or(|n| *n > 1.0);
                 let styled = text_style.is_some() || style.background.is_some() || style.border.is_some() || style.height.is_some();
-                if !styled && (keyboard.is_some() || on_change.is_some() || capitalize.is_some() || area) {
-                    self.error(node.kind.span(), "`keyboard:`, `on_change:`, `capitalize:` and `lines:` need a styled field: give it `style:` or `background:`, or the app a [defaults.TextField] in theme.toml");
+                let drawn = color.is_some() || placeholder_color.is_some() || style.padding != Edges::default();
+                if !styled && (drawn || keyboard.is_some() || on_change.is_some() || capitalize.is_some() || area) {
+                    self.error(node.kind.span(), "`color:`, `placeholder_color:`, `padding:`, `keyboard:`, `on_change:`, `capitalize:` and `lines:` need a styled field: the platform's own draws them its way. Give it `style:` or `background:`, or the app a [defaults.TextField] in theme.toml");
                 }
                 let color = color.or_else(|| self.content_color().filter(|_| styled));
                 self.fills(node, &args, &mut a, &mut style, true);
@@ -2953,6 +3004,7 @@ impl<'a> Checker<'a> {
                     // Compose can't nest a lazy list in a scroll going the same way.
                     self.error(node.kind.span(), "a List can't be inside a Scroll: it scrolls itself; put what's above it in its `header { … }`");
                 }
+                let in_flow = std::mem::take(&mut self.in_flow);
                 let field = args.ident(self, "the Vec field it lists");
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
@@ -3041,6 +3093,7 @@ impl<'a> Checker<'a> {
                 let children: Vec<Element> = row_nodes.iter().map(|c| self.element(c)).collect();
                 self.scrolls -= 1;
                 self.scopes.pop();
+                self.in_flow = in_flow;
                 if children.is_empty() {
                     self.error(node.kind.span(), "a List needs a row: `{ Text(item) }`");
                 }
@@ -3227,7 +3280,16 @@ impl<'a> Checker<'a> {
                     None => String::new(),
                 };
                 let mut passed = Vec::new();
+                let mut seen: Vec<String> = Vec::new();
                 for (param, value) in std::mem::take(&mut args.named) {
+                    // Passed by this name in Kotlin and Swift.
+                    let written = crate::text::camel(&param.to_string());
+                    if !written.starts_with(char::is_alphabetic) || crate::text::is_keyword(&written) || written == "modifier" {
+                        self.error(param.span(), format!("`{param}` can't name a Native's argument: Kotlin and Swift pass it as `{written}`; rename it"));
+                    } else if seen.contains(&written) {
+                        self.error(param.span(), format!("`{written}` is given twice"));
+                    }
+                    seen.push(written);
                     if let Some(arg) = self.native_arg(value) {
                         passed.push((param.clone(), arg));
                     }
@@ -3260,6 +3322,11 @@ impl<'a> Checker<'a> {
             self.error(node.kind.span(), format!("only a List binds names; {kind} doesn't"));
         }
         args.finish(self, &kind, &node.kind);
+        // A `for` is no element of its own: its id goes on what it writes for each row.
+        if let (Some(id), Element::For { children, .. }) = (&id, &mut element) {
+            *children = std::mem::take(children).into_iter().map(|child| child.tagged(id)).collect();
+            return element;
+        }
         style.id = id;
         styled(style, element)
     }
@@ -3274,7 +3341,8 @@ impl<'a> Checker<'a> {
         let card = node.kind == "Card";
         let kind = if card { "Column".to_string() } else { node.kind.to_string() };
         let mut node = node.clone();
-        let mut sources: Vec<(Span, crate::theme::Attributes)> = Vec::new();
+        // (where from, what it gives, whether it's twinui's own `card` look)
+        let mut sources: Vec<(Span, crate::theme::Attributes, bool)> = Vec::new();
         let had_look = node.named.iter().any(|(n, _)| n == "look");
         let mut names: Vec<Ident> = Vec::new();
         if let Some(at) = node.named.iter().position(|(n, _)| n == "look") {
@@ -3310,7 +3378,7 @@ impl<'a> Checker<'a> {
         // The last look first: what it gives is taken, and the earlier ones only fill in.
         for name in names.iter().rev() {
             match self.theme.looks.get(&name.to_string()) {
-                Some(look) => sources.push((name.span(), look.clone())),
+                Some(look) => sources.push((name.span(), look.clone(), false)),
                 None if *name == "card" => {}
                 None => {
                     let looks: Vec<String> = self.theme.looks.keys().cloned().collect();
@@ -3321,7 +3389,7 @@ impl<'a> Checker<'a> {
             if *name == "card" {
                 let mut own = crate::theme::card_look();
                 own.retain(|attribute, _| crate::attributes::of(&kind).any(|a| a.name == attribute));
-                sources.push((name.span(), own));
+                sources.push((name.span(), own, true));
             }
         }
         if let Some(defaults) = self.theme.defaults.get(&kind) {
@@ -3330,13 +3398,16 @@ impl<'a> Checker<'a> {
             if kind == "TextField" && node.named.iter().any(|(n, _)| n == "lines") {
                 defaults.remove("height");
             }
-            sources.push((node.kind.span(), defaults));
+            sources.push((node.kind.span(), defaults, false));
         }
         let mut given = Vec::new();
-        for (span, attributes) in sources {
+        for (span, attributes, card) in sources {
             for (key, value) in attributes {
                 if node.named.iter().any(|(n, _)| n == key.as_str()) {
                     continue;
+                }
+                if card && key == "fill" {
+                    given.push(CARD_FILL.to_string());
                 }
                 let value = match value {
                     toml::Value::String(name) => Value::Ident(Ident::new(&name, span)),
@@ -3610,6 +3681,7 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
             }
             // Each child on the fills around its slot, as it's checked written out.
             let mut slots: Vec<(Ident, Vec<Element>)> = Vec::new();
+            let in_flow = std::mem::take(&mut self.in_flow);
             for (at, (slot, nodes)) in filled.iter().enumerate() {
                 let content = self.slot_content.iter().find(|(index, _)| *index == at).map(|(_, content)| content.clone());
                 let outer = content.map(|content| std::mem::replace(&mut self.content, content));
@@ -3618,6 +3690,7 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
                     self.content = outer;
                 }
             }
+            self.in_flow = in_flow;
             let made_now = (self.exprs.len(), self.compares.len(), self.assigns.len(), self.canvases.len());
             let ok = passed.len() == used.len() && self.errors.len() == snapshot.errors && made_now == made;
             self.rollback(&snapshot);
@@ -3687,7 +3760,11 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
     }
 
     fn children(&mut self, node: &Node) -> Vec<Element> {
-        node.children.iter().map(|child| self.element(child)).collect()
+        let outer = self.in_flow;
+        self.in_flow = outer && (node.kind == "if" || node.kind == "for");
+        let children = node.children.iter().map(|child| self.element(child)).collect();
+        self.in_flow = outer;
+        children
     }
 
     fn no_children(&mut self, node: &Node) {
