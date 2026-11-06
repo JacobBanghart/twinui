@@ -3,7 +3,7 @@
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
 use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Piece, Style};
-use crate::text::{Code, camel, local, num, pascal, reindent, swift_str};
+use crate::text::{Code, camel, local, num, pascal, reindent, state, swift_str, test, value};
 
 /// A screen's view as it's written.
 struct Emitter<'a> {
@@ -95,15 +95,6 @@ fn component(e: &mut Emitter, code: &mut Code, index: usize, args: &[Arg], child
         }
     });
     code.line(")");
-}
-
-/// A value of the state as the view reads it (`store.title`), or, in a component's View, its
-/// parameter (`title`).
-fn state(name: &syn::Ident) -> String {
-    match param_name(name) {
-        Some(param) => camel(&param),
-        None => format!("store.{}", camel(&name.to_string())),
-    }
 }
 
 /// Emits a piece of view in place, or, if it's big (see [`lower::SPLIT_LINES`]), as a private
@@ -412,15 +403,6 @@ fn binding(binding: &Binding) -> String {
     }
 }
 
-/// A binding's value as it is (not as text): what a Native view is passed.
-fn value(binding: &Binding) -> String {
-    match binding {
-        Binding::Field(name, _) | Binding::Getter(name, _) => state(name),
-        Binding::Item(name) => local(name),
-        Binding::ItemField(item, field, _) => format!("{}.{}", local(item), camel(&field.to_string())),
-    }
-}
-
 fn action(action: &ActionRef) -> String {
     match action {
         ActionRef::Plain(name) => match param_name(name) {
@@ -438,15 +420,6 @@ fn setter(field: &syn::Ident) -> String {
         camel(&field),
         camel(&format!("set_{field}"))
     )
-}
-
-/// What an `if` (or a value chosen by one) tests: the store's bool, or a row item's field.
-fn test(test: &Test) -> String {
-    let not = if test.negated { "!" } else { "" };
-    match &test.field {
-        Some(field) => format!("{not}{}.{}", local(&test.condition), camel(&field.to_string())),
-        None => format!("{not}{}", state(&test.condition)),
-    }
 }
 
 /// A value chosen by the state, as Swift conditionals between its values; a Rust
