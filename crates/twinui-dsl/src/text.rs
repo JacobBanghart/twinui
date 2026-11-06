@@ -1,5 +1,7 @@
 //! Helpers shared by the Swift and Kotlin emitters.
 
+use crate::check::{Binding, Test, param_name};
+
 /// UniFFI's name for a Rust identifier in Swift and Kotlin: `orbit_summary` → `orbitSummary`,
 /// `r#type` → `type`, `myURL` → `myUrl` (heck's, as UniFFI's bindings use).
 pub fn camel(name: &str) -> String {
@@ -47,6 +49,33 @@ pub const LOCALS: &[&str] = &["store", "content", "modifier", "body", "window", 
 pub fn local(name: &syn::Ident) -> String {
     let name = name.to_string().replace("r#", "");
     if LOCALS.contains(&name.as_str()) || is_keyword(&name) { format!("{name}_") } else { name }
+}
+
+/// A value of the state as the view reads it (`store.title`), or, in a component's function, its
+/// parameter (`title`).
+pub fn state(name: &syn::Ident) -> String {
+    match param_name(name) {
+        Some(param) => camel(&param),
+        None => format!("store.{}", camel(&name.to_string())),
+    }
+}
+
+/// A binding's value as it is (not as text): what a Native view is passed.
+pub fn value(binding: &Binding) -> String {
+    match binding {
+        Binding::Field(name, _) | Binding::Getter(name, _) => state(name),
+        Binding::Item(name) => local(name),
+        Binding::ItemField(item, field, _) => format!("{}.{}", local(item), camel(&field.to_string())),
+    }
+}
+
+/// What an `if` (or a value chosen by one) tests: the store's bool, or a row item's field.
+pub fn test(test: &Test) -> String {
+    let not = if test.negated { "!" } else { "" };
+    match &test.field {
+        Some(field) => format!("{not}{}.{}", local(&test.condition), camel(&field.to_string())),
+        None => format!("{not}{}", state(&test.condition)),
+    }
 }
 
 /// Words of a generated comment: nothing in them can end it, or open another (Kotlin's nest).
