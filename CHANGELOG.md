@@ -14,6 +14,9 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 
 ### Breaking
 
+- **Translations:** `t("ns:key")` in a view and `t!` in Rust are errors in a crate with no `[i18n]`
+  in twinui.toml, which used to compile and show the key. Add `[i18n]` and a catalog (D13);
+  `set_translator` no longer stands in for one.
 - **Lifecycle hooks:** `view(on_appear:)` is gone, an error that names its replacement. A view
   takes `on_enter`/`on_exit` (top of the navigation stack), `on_start`/`on_stop` (showing),
   `on_resume`/`on_pause` (interactive), `every_second` and `on_back`, with one meaning on both

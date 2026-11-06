@@ -12,10 +12,10 @@ mod components;
 
 use twinui::task::{Loadable, blocking};
 
-/// twinui.toml `start`: a translator that shows a key's last part ("gallery:hello" → "hello").
+/// twinui.toml `start`: the catalog of its `[i18n]`.
 #[uniffi::export]
 pub fn start() {
-    twinui::i18n::set_translator(|key| key.rsplit(':').next().unwrap_or(key).to_owned());
+    twinui::i18n::install(twinui::catalog!());
 }
 
 twinui::screen! {

@@ -118,9 +118,8 @@ go in `twinui::components! { … }` in its `src/components.rs`, a module of the 
 (`mod components;`).
 
 Words for people can be `t("ns:key")` instead of a literal (Text, Button titles and labels,
-TextField placeholders, Toggle titles, Icon and Image labels): the generated views show
-`twinui::i18n::translate("ns:key")`, through a translator the app installs with
-`twinui::i18n::set_translator`.
+TextField placeholders, Toggle titles, Icon and Image labels), from the catalog twinui.toml's
+`[i18n]` names, which a crate that says `t()` must have: keys are checked when it compiles.
 
 What only the platform knows is in `twinui::platform`: the app's data directory, the locale and
 language, and whether the system is in dark mode (the runtime sets them at launch and when they

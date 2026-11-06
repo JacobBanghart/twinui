@@ -318,8 +318,13 @@ pub fn cached(dir: &Path) -> Result<Option<std::sync::Arc<Catalog>>, String> {
     Ok(catalog)
 }
 
+/// What's wrong with a `t()` or a `t!` in a crate that has no catalog to check it against.
+pub fn no_catalog(key: &str) -> String {
+    format!("`{key}` can't be checked: this crate has no translations. Add `[i18n]` to its twinui.toml, with `catalog = \"…\"` (a directory of `<locale>/<namespace>.json`) and `source = \"en\"`")
+}
+
 /// `t!("ns:key", name = value, …)` in Rust: the key and the argument names checked against the
-/// catalog in `crate_dir`'s twinui.toml (when it has one), as a view's `t()` is; a String.
+/// catalog in `crate_dir`'s twinui.toml, as a view's `t()` is; a String.
 /// `name` alone is `name = name`.
 pub fn expand_t(tokens: proc_macro2::TokenStream, crate_dir: Option<&Path>) -> proc_macro2::TokenStream {
     match t_call(tokens, crate_dir) {
@@ -359,6 +364,9 @@ fn t_call(tokens: proc_macro2::TokenStream, crate_dir: Option<&Path>) -> syn::Re
         Some(Err(message)) => return Err(syn::Error::new(key.span(), message)),
         None => None,
     };
+    if crate_dir.is_some() && catalog.is_none() {
+        return Err(syn::Error::new(key.span(), no_catalog(&key.value())));
+    }
     if let Some(catalog) = catalog {
         let names: Vec<String> = args.iter().map(|(n, _)| n.to_string()).collect();
         let mut errors: Option<syn::Error> = None;
