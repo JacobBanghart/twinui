@@ -1,9 +1,9 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, Use, ValueType, param_name, slot_param};
-use crate::lower::{self, Fill, Parent};
-use crate::text::{Code, camel, comment, local, num, pascal, reindent, row_locals, swift_str};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, Modifiers, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
+use crate::lower::{self, Axis, Branch, Fill, Kind, Lowered, Node, Overlay, Parent};
+use crate::text::{Code, camel, local, num, pascal, reindent, row_locals, swift_str};
 
 thread_local! {
     /// The screen's Modals are drawn over its root (an overlay), not where they sit in the layout.
@@ -44,47 +44,32 @@ struct Split {
 /// A component with children, written as a View of its own.
 #[derive(Clone)]
 struct Component {
-    /// The use's key and its parent: what has to match to use it again.
-    key: String,
+    /// Its place in [`Lowered::functions`].
+    function: usize,
     name: String,
-    /// Each slot's parameter, with the parent its children have there.
-    slots: Vec<(String, Parent)>,
-}
-
-thread_local! {
-    /// While a component's View is written: each slot's parameter, and where it went.
-    static SLOTS: std::cell::RefCell<Vec<(String, Option<Parent>)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// A use of a component with children: its View, written once per screen for each key and
 /// parent (`private struct ProfileSection<Content: View>: View`, the children a
 /// `@ViewBuilder` closure), and constructed where the use is.
-fn component(code: &mut Code, used: &Use, parent: Parent) {
-    let key = format!("{}|{parent:?}", used.key);
-    let existing = SPLIT.with(|s| s.borrow().as_ref().and_then(|s| s.components.iter().find(|c| c.key == key).cloned()));
-    let function = match existing {
-        Some(function) => function,
+fn component(code: &mut Code, lowered: &Lowered, index: usize, args: &[Arg], children: &[Vec<Node>]) {
+    let function = &lowered.functions[index];
+    let existing = SPLIT.with(|s| s.borrow().as_ref().and_then(|s| s.components.iter().find(|c| c.function == index).cloned()));
+    let name = match existing {
+        Some(component) => component.name,
         None => {
             let screen = SPLIT.with(|s| s.borrow().as_ref().map(|s| s.screen.clone())).unwrap_or_default();
             let taken = |name: &str| SPLIT.with(|s| s.borrow().as_ref().is_some_and(|s| s.components.iter().any(|c| c.name == name)));
-            let component = used.component.to_string();
-            let base = if ["Screen", "Store", "Model", "Observer"].contains(&component.as_str()) { format!("{screen}{component}View") } else { format!("{screen}{component}") };
-            let mut name = base.clone();
-            let mut n = 1;
-            while taken(&name) {
-                n += 1;
-                name = format!("{base}{n}");
-            }
+            let component = &function.component;
+            let name = lower::function_name(&screen, component, &taken);
             // The body, inline throughout (a piece moved out would need the parameters).
-            let outer = SLOTS.with(|s| s.replace(used.slots.iter().map(|(slot, _)| (slot_param(slot), None)).collect()));
             let mut body = code.nested();
-            in_component(|| inline(&mut body, &used.body, parent));
-            let places = SLOTS.with(|s| s.replace(outer));
-            let slots: Vec<(String, Parent)> = places.into_iter().map(|(name, place)| (name, place.unwrap_or(Parent::Column))).collect();
+            in_component(|| styled(&mut body, lowered, &function.body));
+            let slots = &function.slots;
             // `content` is `Content`; `top` is `TopContent`.
             let generic = |slot: &str| if slot == "content" { "Content".to_string() } else { format!("{}Content", crate::text::pascal(slot)) };
             let mut fields: Vec<(String, String)> = vec![("store".into(), format!("{screen}Store"))];
-            for (param, kind) in &used.params {
+            for (param, kind) in &function.params {
                 let ty = match kind {
                     ParamKind::Text | ParamKind::Id => "String",
                     ParamKind::Action => "() -> Void",
@@ -100,7 +85,7 @@ fn component(code: &mut Code, used: &Use, parent: Parent) {
                 for (field, ty) in &fields {
                     v.line(format!("var {field}: {ty}"));
                 }
-                for (slot, _) in &slots {
+                for (slot, _) in slots {
                     v.line(format!("var {slot}: {}", generic(slot)));
                 }
                 v.line("");
@@ -113,41 +98,40 @@ fn component(code: &mut Code, used: &Use, parent: Parent) {
                     for (field, _) in &fields {
                         v.line(format!("self.{field} = {field}"));
                     }
-                    for (slot, _) in &slots {
+                    for (slot, _) in slots {
                         v.line(format!("self.{slot} = {slot}()"));
                     }
                 });
                 v.line("");
                 v.block("var body: some View", "", |v| v.raw(&reindent(&body.finish(), code.depth(), 2)));
             });
-            let function = Component { key, name, slots };
             SPLIT.with(|s| {
                 if let Some(s) = s.borrow_mut().as_mut() {
                     s.views.push(v.finish());
-                    s.components.push(function.clone());
+                    s.components.push(Component { function: index, name: name.clone() });
                 }
             });
-            function
+            name
         }
     };
-    let mut args: Vec<String> = vec!["store: store".into()];
-    for ((param, _), arg) in used.params.iter().zip(&used.args) {
+    let mut passed: Vec<String> = vec!["store: store".into()];
+    for ((param, _), arg) in function.params.iter().zip(args) {
         let value = match arg {
             Arg::Text(source) => words(source),
             Arg::Action(on) => format!("{{ {} }}", action(on)),
             Arg::Bool { condition, field } => test(&Test { condition: condition.clone(), field: field.clone(), negated: false }),
             Arg::Icon { name, .. } => swift_str(name),
         };
-        args.push(format!("{}: {value}", camel(&param.to_string())));
+        passed.push(format!("{}: {value}", camel(&param.to_string())));
     }
-    code.line(format!("{}(", function.name));
+    code.line(format!("{name}("));
     code.indent(|code| {
         let last = function.slots.len();
-        for (i, arg) in args.iter().enumerate() {
-            code.line(format!("{arg}{}", if i + 1 < args.len() || last > 0 { "," } else { "" }));
+        for (i, arg) in passed.iter().enumerate() {
+            code.line(format!("{arg}{}", if i + 1 < passed.len() || last > 0 { "," } else { "" }));
         }
-        for (i, ((slot, parent), (_, children))) in function.slots.iter().zip(&used.slots).enumerate() {
-            code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| children.iter().for_each(|c| element(code, c, *parent)));
+        for (i, ((slot, _), children)) in function.slots.iter().zip(children).enumerate() {
+            code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| each(code, lowered, children));
         }
     });
     code.line(")");
@@ -185,21 +169,6 @@ fn in_row(field: &syn::Ident, item: &str, index: &str, body: impl FnOnce()) {
     });
     body();
     SPLIT.with(|s| s.borrow_mut().as_mut().map(|s| s.rows.truncate(depth.unwrap_or_default())));
-}
-
-/// What a piece is called in its view's comment: the first test ID in it, to find it by.
-fn landmark(elements: &[Element]) -> String {
-    let mut id = None;
-    for element in elements {
-        element.visit(&mut |e| {
-            if let (None, Element::Styled { style, .. }) = (&id, e) {
-                if let Some(TextSource::Literal(tag)) = &style.id {
-                    id = Some(tag.clone());
-                }
-            }
-        });
-    }
-    id.map_or("piece".into(), |id: String| format!("piece with `{}`", comment(&id)))
 }
 
 /// Emits a piece of view in place, or, if it's big (see [`SPLIT_LINES`]), as a private View of
@@ -240,6 +209,12 @@ fn piece(code: &mut Code, what: &str, emit: impl FnOnce(&mut Code)) {
 }
 
 pub fn emit(screen: &Screen) -> String {
+    print(&lower::lower(screen))
+}
+
+/// A lowered screen as SwiftUI.
+pub fn print(lowered: &Lowered) -> String {
+    let screen = lowered.screen;
     let name = screen.name.to_string();
     // What's in UniFFI's bindings goes by its name there; the store and the screen are ours.
     let model = pascal(&format!("{name}Model"));
@@ -374,16 +349,14 @@ pub fn emit(screen: &Screen) -> String {
             let items = screen.fields.iter().filter_map(|field| Some((field.name.to_string(), item_type(field.ty, screen)?))).collect();
             SPLIT.with(|s| *s.borrow_mut() = Some(Split { screen: name.clone(), in_component: 0, rows: vec![], items, views: vec![], components: vec![] }));
             // The root in place (a piece of it may not be); a big modal in the overlay is a view of its own.
-            inline(code, &screen.root, Parent::Root);
+            styled(code, lowered, &lowered.root);
             // Modals over the whole screen, as Compose's Dialog window (in place they'd sit in
             // the layout, sharing its height).
-            let mut modals = false;
-            screen.root.visit(&mut |e| modals |= matches!(e, Element::Modal { .. }));
-            if modals {
+            if !lowered.overlay.is_empty() {
                 code.indent(|code| {
                     code.block(".overlay", "", |code| {
                         IN_OVERLAY.with(|c| c.set(true));
-                        overlay(code, &screen.root);
+                        overlay(code, lowered, &lowered.overlay);
                         IN_OVERLAY.with(|c| c.set(false));
                     });
                 });
@@ -416,63 +389,23 @@ pub fn emit(screen: &Screen) -> String {
     fix_else(code.finish())
 }
 
-/// Whether a Modal is in this element, as [`overlay`] draws one: looked for in a use's children,
-/// not its body, unless that's what it is.
-fn has_modal(e: &Element) -> bool {
-    match e {
-        Element::Modal { .. } => true,
-        Element::Column { children, .. } | Element::Row { children, .. } | Element::Box { children, .. } | Element::Flow { children, .. } | Element::Scroll { children, .. } => children.iter().any(has_modal),
-        Element::Styled { inner, .. } => has_modal(inner),
-        Element::If { then, otherwise, .. } => then.iter().chain(otherwise).any(has_modal),
-        Element::List { header, .. } => header.iter().any(has_modal),
-        Element::Use(used) => matches!(used.body.untagged(), Element::Modal { .. }) || used.slots.iter().flat_map(|(_, children)| children).any(has_modal),
-        // The checker keeps a Modal out of rows, so it never needs a row's names here.
-        Element::For { .. } | Element::Slot(_) | Element::Progress { .. } | Element::Text { .. } | Element::Icon { .. } | Element::TextField { .. } | Element::Button { .. } | Element::Toggle { .. } | Element::Canvas { .. } | Element::Native { .. } | Element::Spacer | Element::Gap(_) | Element::Divider { .. } | Element::Image { .. } | Element::Photo { .. } => false,
-    }
-}
-
-/// Each of the screen's Modals, in order, for its overlay, inside the `if`s around it where it's
-/// written: what it's in decides whether it shows, as on Android. One in a Modal is drawn beside
-/// it while it shows. A component whose root is one is drawn there whole (its View); the children
-/// it's given are looked into, its body isn't.
-fn overlay(code: &mut Code, root: &Element) {
-    fn walk(code: &mut Code, e: &Element) {
-        if !has_modal(e) {
-            return;
-        }
-        match e {
-            Element::Modal { .. } => modal(code, e, e),
-            Element::Styled { inner, .. } if matches!(**inner, Element::Modal { .. }) => modal(code, e, inner),
-            Element::Styled { inner, .. } => walk(code, inner),
-            Element::If { test: t, then, otherwise } => {
+/// A screen's overlay, as [`lower`] has it.
+fn overlay(code: &mut Code, lowered: &Lowered, places: &[Overlay]) {
+    for place in places {
+        match place {
+            Overlay::Drawn(node) => element(code, lowered, node),
+            Overlay::Shown { shown, inner } => code.block(format!("if {}", state(shown)), "", |code| overlay(code, lowered, inner)),
+            Overlay::If { test: t, then, otherwise } => {
                 code.line(format!("if {} {{", test(t)));
-                code.indent(|code| then.iter().for_each(|c| walk(code, c)));
-                if otherwise.iter().any(has_modal) {
+                code.indent(|code| overlay(code, lowered, then));
+                if !otherwise.is_empty() {
                     code.line("} else {");
-                    code.indent(|code| otherwise.iter().for_each(|c| walk(code, c)));
+                    code.indent(|code| overlay(code, lowered, otherwise));
                 }
                 code.line("}");
             }
-            Element::Column { children, .. } | Element::Row { children, .. } | Element::Box { children, .. } | Element::Flow { children, .. } | Element::Scroll { children, .. } => children.iter().for_each(|c| walk(code, c)),
-            Element::List { header, .. } => header.iter().for_each(|c| walk(code, c)),
-            Element::Use(used) => {
-                if matches!(used.body.untagged(), Element::Modal { .. }) {
-                    element(code, e, Parent::Root);
-                }
-                used.slots.iter().flat_map(|(_, children)| children).for_each(|c| walk(code, c));
-            }
-            _ => {}
         }
     }
-    /// A Modal (`styled`, with what's written on it), then what's in it, while it shows.
-    fn modal(code: &mut Code, styled: &Element, modal: &Element) {
-        element(code, styled, Parent::Root);
-        let Element::Modal { shown, children, .. } = modal else { return };
-        if children.iter().any(has_modal) {
-            code.block(format!("if {}", state(shown)), "", |code| children.iter().for_each(|c| walk(code, c)));
-        }
-    }
-    walk(code, root);
 }
 
 /// `Code::block` puts `else` on its own line; Swift wants `} else {`.
@@ -494,8 +427,7 @@ fn fix_else(source: String) -> String {
 /// The View each `Native("Name", …)` in the screen makes, as a stub to start from: (name, Swift).
 pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
     let mut stubs = Vec::new();
-    screen.root.visit(&mut |e| {
-        let Element::Native { name, args } = e else { return };
+    for (name, args) in lower::natives(screen) {
         let props: Vec<String> = args
             .iter()
             .map(|(param, arg)| {
@@ -510,7 +442,7 @@ pub fn native_stubs(screen: &Screen) -> Vec<(String, String)> {
             })
             .collect();
         stubs.push((name.clone(), format!("struct {name}: View {{\n    {}\n    var body: some View {{ … }}\n}}", props.join("\n    "))));
-    });
+    }
     stubs
 }
 
@@ -669,15 +601,15 @@ fn fixed_at<'a>(style: &Modifiers, alignment: &'a str) -> Option<&'a str> {
     style.frame.is_none().then_some(alignment)
 }
 
-/// Where a `fill` element's content sits, if it fills here.
-fn fills<'a>(style: &Modifiers, parent: Parent, alignment: &'a str) -> Option<&'a str> {
-    (lower::fill(parent, style) != Fill::Natural).then_some(alignment)
+/// Where an element's content sits, if it fills here.
+fn fills<'a>(node: &Node, alignment: &'a str) -> Option<&'a str> {
+    (node.fill != Fill::Natural).then_some(alignment)
 }
 
 /// A TextField or a Toggle takes all the width it's offered: where one doesn't fill, this keeps it
 /// to its natural size, as Compose's does.
-fn natural_size(code: &mut Code, style: &Modifiers, parent: Parent) {
-    if fills(style, parent, "").is_none() && style.width.is_none() {
+fn natural_size(code: &mut Code, node: &Node) {
+    if node.fill == Fill::Natural && node.style.width.is_none() {
         code.indent(|code| code.line(".fixedSize(horizontal: true, vertical: false)"));
     }
 }
@@ -790,67 +722,49 @@ fn dress(code: &mut Code, style: &Modifiers, frame: Frame) {
     });
 }
 
-fn element(code: &mut Code, element: &Element, parent: Parent) {
-    piece(code, &landmark(std::slice::from_ref(element)), |code| match element {
-        Element::Styled { style, inner } => styled(code, inner, parent, style),
-        other => styled(code, other, parent, &Modifiers::default()),
-    });
+fn each(code: &mut Code, lowered: &Lowered, nodes: &[Node]) {
+    nodes.iter().for_each(|node| element(code, lowered, node));
 }
 
-fn inline(code: &mut Code, element: &Element, parent: Parent) {
-    match element {
-        Element::Styled { style, inner } => styled(code, inner, parent, style),
-        other => styled(code, other, parent, &Modifiers::default()),
-    }
+fn element(code: &mut Code, lowered: &Lowered, node: &Node) {
+    piece(code, &node.what, |code| styled(code, lowered, node));
 }
 
-fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers) {
-    match element {
-        Element::Styled { inner, .. } => styled(code, inner, parent, style),
+fn styled(code: &mut Code, lowered: &Lowered, node: &Node) {
+    let (parent, style) = (node.parent, &node.style);
+    match &node.kind {
         // A Modal-rooted component is drawn in the screen's overlay, as a Modal is.
-        Element::Use(used) if matches!(used.body.untagged(), Element::Modal { .. }) && !IN_OVERLAY.with(|c| c.get()) => {}
-        Element::Use(used) => component(code, used, parent),
-        Element::Slot(index) => {
-            let slot = SLOTS.with(|s| {
-                let mut s = s.borrow_mut();
-                let (name, place) = &mut s[*index];
-                *place = Some(parent);
-                name.clone()
-            });
-            code.line(slot);
-        }
-        Element::If { test: t, then, otherwise } => {
-            let value = test(t);
-            let (not, condition) = (if t.negated { "!" } else { "" }, &t.condition);
+        Kind::Use { modal: true, .. } if !IN_OVERLAY.with(|c| c.get()) => {}
+        Kind::Use { function, args, slots, .. } => component(code, lowered, *function, args, slots),
+        Kind::Slot(slot) => code.line(slot),
+        Kind::If { test: t, then, otherwise } => {
             // Each branch is a piece: a big one is a view of its own.
-            let branch = |code: &mut Code, children: &[Element], what: String| {
-                code.indent(|code| piece(code, &what, |code| children.iter().for_each(|c| self::element(code, c, parent))));
+            let branch = |code: &mut Code, branch: &Branch| {
+                code.indent(|code| piece(code, &branch.what, |code| each(code, lowered, &branch.nodes)));
             };
-            code.line(format!("if {value} {{"));
-            branch(code, then, format!("`if {not}{condition}`: {}", landmark(then)));
-            if !otherwise.is_empty() {
+            code.line(format!("if {} {{", test(t)));
+            branch(code, then);
+            if !otherwise.nodes.is_empty() {
                 code.line("} else {");
-                branch(code, otherwise, format!("`if {not}{condition}`'s else: {}", landmark(otherwise)));
+                branch(code, otherwise);
             }
             code.line("}");
         }
-        Element::For { field, item, index, reorder: Some(reorder), children } => {
+        Kind::For { field, item, index, reorder: Some(reorder), children } => {
             // Long-press and drag a row; each row's elements stack in a column of their own.
-            let (item, index) = (local(item), index.as_ref().map_or("_".to_string(), local));
             let moved = format!("store.model.{}(from: UInt32(from), to: UInt32(to))", camel(&reorder.to_string()));
             code.lambda(format!("TwinReorderable(items: store.{}, onMove: {{ from, to in {moved} }}) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| in_row(field, &item, &index, || children.iter().for_each(|c| self::element(code, c, Parent::Column))));
+                code.lambda("VStack(alignment: .leading, spacing: 0) {", "", |code| in_row(field, item, index, || each(code, lowered, children)));
             });
             dress(code, style, Frame::default());
         }
-        Element::For { field, item, index, reorder: None, children } => {
-            let (item, index) = (local(item), index.as_ref().map_or("_".to_string(), local));
+        Kind::For { field, item, index, reorder: None, children } => {
             code.lambda(format!("ForEach(Array(store.{}.enumerated()), id: \\.offset) {{ {index}, {item} in", camel(&field.to_string())), "", |code| {
-                in_row(field, &item, &index, || children.iter().for_each(|c| self::element(code, c, parent)));
+                in_row(field, item, index, || each(code, lowered, children));
             });
             dress(code, style, Frame::default());
         }
-        Element::Icon { symbol, bound, size, color, label } => {
+        Kind::Icon { symbol, bound, size, color, label } => {
             match bound {
                 Some(bound) => code.line(format!("Image(systemName: {})", binding(bound))),
                 None => code.line(format!("Image(systemName: {})", chosen(symbol, &|s| swift_str(&s.name)))),
@@ -865,34 +779,30 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fill: fills(style, parent, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
-        Element::Column { gap, center, children } => {
+        Kind::Column { gap, center, children } => {
             let across = if *center { ".center" } else { ".leading" };
             code.block(format!("VStack(alignment: {across}, spacing: {})", number(gap)), "", |code| {
-                for child in children {
-                    self::element(code, child, Parent::Column);
-                }
+                each(code, lowered, children);
             });
             let fixed = fixed_at(style, ".topLeading");
             if parent == Parent::Root {
                 dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed });
             } else {
-                dress(code, style, Frame { fill: fills(style, parent, across), fixed, ..Frame::default() });
+                dress(code, style, Frame { fill: fills(node, across), fixed, ..Frame::default() });
             }
         }
-        Element::Row { gap, center, top, children } => {
+        Kind::Row { gap, center, top, children, .. } => {
             let alignment = if *top { "alignment: .top, " } else { "" };
             code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| {
-                for child in children {
-                    self::element(code, child, Parent::Row);
-                }
+                each(code, lowered, children);
             });
-            dress(code, style, Frame { fill: fills(style, parent, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), ..Frame::default() });
         }
         // In the layout, nothing: the screen draws it in its overlay.
-        Element::Modal { .. } if !IN_OVERLAY.with(|c| c.get()) => {}
-        Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children } => {
+        Kind::Modal { .. } if !IN_OVERLAY.with(|c| c.get()) => {}
+        Kind::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children } => {
             // Over the screen, dimmed, as RN's transparent Modal.
             let shown = state(shown);
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
@@ -905,7 +815,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     // A Modal in it isn't drawn in it: [`overlay`] puts it beside this one.
                     IN_OVERLAY.with(|c| c.set(false));
                     code.block("VStack(spacing: 0)", "", |code| {
-                        children.iter().for_each(|c| self::element(code, c, Parent::Column));
+                        each(code, lowered, children);
                     });
                     IN_OVERLAY.with(|c| c.set(true));
                     code.indent(|code| {
@@ -920,7 +830,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 });
             });
         }
-        Element::Progress { value, color, track } => {
+        Kind::Progress { value, color, track } => {
             let color = color.as_ref().map_or("Color.accentColor".into(), paint);
             let track = track.as_ref().map_or("Color(.systemFill)".into(), paint);
             let fraction = format!("min(max({}, 0), 1)", state(value));
@@ -929,15 +839,15 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             code.indent(|code| {
                 code.line(format!(".overlay(alignment: .leading) {{ GeometryReader {{ g in RoundedRectangle(cornerRadius: {radius}).fill({color}).frame(width: g.size.width * {fraction}) }} }}"));
             });
-            dress(code, style, Frame { fill: fills(style, parent, ".leading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), ..Frame::default() });
         }
-        Element::Flow { gap, children } => {
+        Kind::Flow { gap, children } => {
             code.block(format!("TwinFlow(spacing: {})", number(gap)), "", |code| {
-                children.iter().for_each(|c| self::element(code, c, Parent::Flow));
+                each(code, lowered, children);
             });
             dress(code, style, Frame::default());
         }
-        Element::Box { align, children } => {
+        Kind::Box { align, children } => {
             let align = match align {
                 BoxAlign::Center => ".center",
                 BoxAlign::TopStart => ".topLeading",
@@ -946,11 +856,11 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 BoxAlign::BottomEnd => ".bottomTrailing",
             };
             code.block(format!("ZStack(alignment: {align})"), "", |code| {
-                children.iter().for_each(|c| self::element(code, c, Parent::Box));
+                each(code, lowered, children);
             });
-            dress(code, style, Frame { fill: fills(style, parent, align), fixed: fixed_at(style, align), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), ..Frame::default() });
         }
-        Element::Text { source, style: text_style, options } => {
+        Kind::Text { source, style: text_style, options } => {
             match source {
                 TextSource::Literal(text) => code.line(format!("Text({})", swift_str(text))),
                 source => code.line(format!("Text({})", words(source))),
@@ -1017,10 +927,10 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line(".multilineTextAlignment(.center)");
                 }
             });
-            let fill = fills(style, parent, if options.center { ".center" } else { ".leading" });
+            let fill = fills(node, if options.center { ".center" } else { ".leading" });
             dress(code, style, Frame { fill, fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
-        Element::TextField { field, placeholder, on_submit, look: Some(look) } => {
+        Kind::TextField { field, placeholder, on_submit, look: Some(look) } => {
             let prompt = match &look.placeholder_color {
                 Some(color) => format!("Text({}).foregroundStyle({})", words(placeholder), paint(color)),
                 None => format!("Text({})", words(placeholder)),
@@ -1055,10 +965,10 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line(format!(".onSubmit {{ {} }}", action(submit)));
                 }
             });
-            natural_size(code, style, parent);
+            natural_size(code, node);
             dress(code, style, Frame { fixed: multiline.then_some(".topLeading"), ..Frame::default() });
         }
-        Element::TextField { field, placeholder, on_submit, look: None } => {
+        Kind::TextField { field, placeholder, on_submit, look: None } => {
             code.line(format!("TextField({}, text: {})", words(placeholder), setter(field)));
             code.indent(|code| {
                 code.line(".textFieldStyle(.roundedBorder)");
@@ -1067,10 +977,10 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line(format!(".onSubmit {{ {} }}", action(submit)));
                 }
             });
-            natural_size(code, style, parent);
+            natural_size(code, node);
             dress(code, style, Frame::default());
         }
-        Element::Button { title, action: on_tap, style: button_style, label } => {
+        Kind::Button { title, action: on_tap, style: button_style, label } => {
             let role = if matches!(button_style, ButtonStyle::Destructive) { ", role: .destructive" } else { "" };
             code.block(format!("Button({}{role})", words(title)), "", |code| {
                 code.line(action(on_tap));
@@ -1084,20 +994,18 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     code.line(format!(".accessibilityLabel({})", words(label)));
                 }
             });
-            dress(code, style, Frame { fill: fills(style, parent, ".leading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), ..Frame::default() });
         }
-        Element::Toggle { title, field } => {
+        Kind::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
-            natural_size(code, style, parent);
+            natural_size(code, node);
             dress(code, style, Frame::default());
         }
-        Element::Scroll { gap, center, scrolled, children } => {
+        Kind::Scroll { gap, center, scrolled, children } => {
             let across = if *center { "center" } else { "leading" };
             code.block("ScrollView", "", |code| {
                 code.block(format!("VStack(alignment: .{across}, spacing: {})", number(gap)), "", |code| {
-                    for child in children {
-                        self::element(code, child, Parent::Column);
-                    }
+                    each(code, lowered, children);
                 });
                 code.indent(|code| {
                     padding(code, &style.padding);
@@ -1112,9 +1020,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             }
             dress(code, &style.without_padding(), Frame::default());
         }
-        Element::List { field, item, index, header, header_gap, on_select, key, children } => {
-            let index = index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), local);
-            let item = local(item);
+        Kind::List { field, item, index, header, header_gap, on_select, key, children } => {
             let side = |side: &Option<Num>| side.as_ref().map_or("0".to_string(), number);
             let (leading, trailing) = (side(&style.padding.start), side(&style.padding.end));
             let insets = |code: &mut Code, top: String, bottom: String| {
@@ -1126,9 +1032,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 if !header.is_empty() {
                     // The header is the list's first row, so it scrolls with the others.
                     code.block(format!("VStack(alignment: .leading, spacing: {})", number(header_gap)), "", |code| {
-                        for child in header {
-                            self::element(code, child, Parent::Column);
-                        }
+                        each(code, lowered, header);
                     });
                     code.indent(|code| {
                         code.line(".listRowSeparator(.hidden)");
@@ -1139,7 +1043,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                 let id = key.as_ref().map_or("offset".to_string(), |key| format!("element.{}", camel(&key.to_string())));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
                     code.block("HStack(spacing: 8)", "", |code| {
-                        in_row(field, &item, &index, || children.iter().for_each(|child| self::element(code, child, Parent::Row)));
+                        in_row(field, item, index, || each(code, lowered, children));
                     });
                     code.indent(|code| {
                         insets(code, "4".to_string(), "4".to_string());
@@ -1153,7 +1057,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             code.indent(|code| code.line(".listStyle(.plain)"));
             dress(code, &style.without_padding(), Frame::default());
         }
-        Element::Native { name, args } => {
+        Kind::Native { name, args } => {
             // The app's own View (its crate's ios/): each argument by label, in the order
             // written (a memberwise init takes them in the order the View declares them).
             let args: Vec<String> = args
@@ -1173,7 +1077,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             code.line(format!("{name}({})", args.join(", ")));
             dress(code, style, Frame::default());
         }
-        Element::Canvas { index, label, value } => {
+        Kind::Canvas { index, label, value } => {
             code.line(format!("TwinCanvas(target: store.canvas{index}, gate: store.canvas{index}Gate)"));
             code.indent(|code| {
                 // One accessibility element for the whole GPU surface: what it shows, and its
@@ -1187,7 +1091,7 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             });
             dress(code, style, Frame::default());
         }
-        Element::Image { asset, label, size, shape } => {
+        Kind::Image { asset, label, size, shape } => {
             code.line(format!("Image({})", swift_str(&asset.resource)));
             code.indent(|code| {
                 code.line(".resizable()");
@@ -1203,9 +1107,9 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fill: fills(style, parent, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
-        Element::Photo { source, label, size, shape } => {
+        Kind::Photo { source, label, size, shape } => {
             let shape = match shape {
                 crate::check::Shape::Square => "Rectangle()",
                 crate::check::Shape::Rounded => "RoundedRectangle(cornerRadius: 12)",
@@ -1213,24 +1117,24 @@ fn styled(code: &mut Code, element: &Element, parent: Parent, style: &Modifiers)
             };
             let label = label.as_ref().map_or("nil".into(), words);
             code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), number(size)));
-            dress(code, style, Frame { fill: fills(style, parent, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
         }
-        Element::Gap(size) => {
-            match parent {
-                Parent::Row | Parent::Flow => code.line(format!("Color.clear.frame(width: {})", number(size))),
-                _ => code.line(format!("Color.clear.frame(height: {})", number(size))),
+        Kind::Gap { size, axis } => {
+            match axis {
+                Axis::Horizontal => code.line(format!("Color.clear.frame(width: {})", number(size))),
+                Axis::Vertical => code.line(format!("Color.clear.frame(height: {})", number(size))),
             }
             dress(code, style, Frame::default());
         }
-        Element::Spacer => {
+        Kind::Spacer => {
             code.line("Spacer()");
             dress(code, style, Frame::default());
         }
-        Element::Divider { color, thickness } => {
+        Kind::Divider { color, thickness, axis } => {
             let color = color.as_ref().map_or("Color(.separator)".into(), paint);
-            match parent {
-                Parent::Row | Parent::Flow => code.line(format!("Rectangle().fill({color}).frame(width: {})", number(thickness))),
-                _ => code.line(format!("Rectangle().fill({color}).frame(height: {})", number(thickness))),
+            match axis {
+                Axis::Horizontal => code.line(format!("Rectangle().fill({color}).frame(width: {})", number(thickness))),
+                Axis::Vertical => code.line(format!("Rectangle().fill({color}).frame(height: {})", number(thickness))),
             }
             dress(code, style, Frame::default());
         }
