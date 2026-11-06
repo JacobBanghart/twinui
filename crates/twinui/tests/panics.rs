@@ -4,7 +4,11 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-uniffi::setup_scaffolding!();
+// What `screen!` exports against. Not `uniffi::setup_scaffolding!()`: the FFI functions it writes
+// are named after the package, which is the library under test, and the linker can refuse the
+// second copy (it does without incremental builds, as CI runs).
+#[doc(hidden)]
+pub struct UniFfiTag;
 
 const VIEW_LINE: u32 = line!() + 12;
 
