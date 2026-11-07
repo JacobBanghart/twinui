@@ -289,10 +289,10 @@ twinui::screen! {
                            save_tag: "contacts-save", save: save)
                 Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
                     Text(form_title, style: headline, color: text, margin_bottom: xl)
-                    FormField(heading: t("contacts:form.nameLabel"), value: form.name, hint: t("contacts:form.namePlaceholder"),
-                              tag: "contacts-form-name")
+                    FormField(heading: format!("{} *", t!("contacts:form.nameLabel")), value: form.name,
+                              hint: t("contacts:form.namePlaceholder"), tag: "contacts-form-name")
                     Column(padding_bottom: md) {
-                        Text(t("contacts:form.phoneLabel"), style: body_bold, color: text, margin_bottom: xs)
+                        Text(format!("{} *", t!("contacts:form.phoneLabel")), style: body_bold, color: text, margin_bottom: xs)
                         TextField(form.phone, placeholder: t("contacts:form.phonePlaceholder"), id: "contacts-form-phone",
                                   background: input_background, border: input_border, height: 44, keyboard: phone,
                                   on_change: format_phone)
