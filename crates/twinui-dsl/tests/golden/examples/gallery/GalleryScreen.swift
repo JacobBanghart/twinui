@@ -1094,7 +1094,7 @@ struct GalleryScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Names a fill: no edge, its `on` color")
+                    Text(String("Names a fill: no edge, its `on` color"))
                         .foregroundStyle(Tokens.onAccent)
                 }
                     .padding(16)
