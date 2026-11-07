@@ -259,8 +259,9 @@ fn localizations(project: &Project, out: &Path) -> Result<(String, String), Stri
     Ok((format!("  developmentLanguage: {}\n", catalog.source), release))
 }
 
-/// The static libraries for device and simulator, the project, and a simulator build.
-pub fn build(project: &Project) -> Result<PathBuf, String> {
+/// The static libraries for device and simulator, the project, and a simulator build: Debug, or
+/// with `release` the Release configuration.
+pub fn build(project: &Project, release: bool) -> Result<PathBuf, String> {
     if !cfg!(target_os = "macos") {
         return Err("building for iOS needs macOS (twinui generate ios works anywhere)".into());
     }
@@ -270,8 +271,15 @@ pub fn build(project: &Project) -> Result<PathBuf, String> {
     }
     run(&out, "xcodegen", &["generate"])?;
     let product = product_name(&project.package);
-    run(&out, "xcodebuild", &["-project", &format!("{product}.xcodeproj"), "-scheme", &product, "-sdk", "iphonesimulator", "-configuration", "Debug", "build"])?;
+    let args = xcodebuild_args(&product, release);
+    run(&out, "xcodebuild", &args.iter().map(String::as_str).collect::<Vec<_>>())?;
     Ok(out)
+}
+
+fn xcodebuild_args(product: &str, release: bool) -> Vec<String> {
+    let configuration = if release { "Release" } else { "Debug" };
+    let project = format!("{product}.xcodeproj");
+    ["-project", &project, "-scheme", product, "-sdk", "iphonesimulator", "-configuration", configuration, "build"].map(str::to_owned).to_vec()
 }
 
 /// UniFFI's Swift and C headers for every crate, from the host build's metadata, sorted: what
@@ -418,7 +426,7 @@ fn utf8(path: &Path) -> Result<Utf8PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{app_swift, header_keywords};
+    use super::{app_swift, header_keywords, xcodebuild_args};
     use crate::project::Project;
 
     /// The app's data stays off iCloud unless twinui.toml says otherwise, set before the
@@ -432,6 +440,13 @@ mod tests {
 
         project.config.app.backup = true;
         assert!(app_swift(&project).contains("TwinPlatform.start(backup: true)\n"));
+    }
+
+    /// `twinui build ios --release` builds the Release configuration, not Debug.
+    #[test]
+    fn release_builds_the_release_configuration() {
+        assert_eq!(xcodebuild_args("Notes", false).join(" "), "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Debug build");
+        assert_eq!(xcodebuild_args("Notes", true).join(" "), "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Release build");
     }
 
     /// A real header's lines around the `open` UniFFI writes, with what's in its comments.

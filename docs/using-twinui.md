@@ -117,6 +117,7 @@ twinui doctor                          # the release, the CLI, the pins, the too
 twinui build android --abis x86_64     # an APK for the emulator (both ABIs without --abis)
 twinui run android                     # …installed and started on the device or emulator
 twinui generate ios                    # anywhere; twinui build ios needs a Mac
+twinui build ios --release             # the Release configuration, for the simulator
 twinui build android --release         # an R8-shrunk APK and an AAB, signed with
                                        # TWINUI_KEYSTORE, TWINUI_KEYSTORE_PASSWORD,
                                        # TWINUI_KEY_ALIAS, TWINUI_KEY_PASSWORD (debug key without)
