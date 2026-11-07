@@ -1429,3 +1429,17 @@ fn list_rows_are_bare_on_ios() {
     assert!(swift.contains(".listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))"), "{swift}");
     assert!(swift.contains(".listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))"), "{swift}");
 }
+
+/// A Toggle is its whole row on Android (a toggleable Row around a Switch): on iOS too, through the
+/// runtime's TwinToggleStyle, so a tap on its words flips it.
+#[test]
+fn a_toggle_is_its_whole_row_on_ios() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S { on: bool }
+        view { Column { Toggle("Platform client", bind: on) } }
+    });
+    assert!(swift.contains(".toggleStyle(TwinToggleStyle())"), "{swift}");
+    assert!(kotlin.contains(".toggleable(value = store.on, role = Role.Switch"), "{kotlin}");
+    let runtime = include_str!("../../twinui/ios/TwinToggle.swift");
+    assert!(runtime.contains(".onTapGesture { configuration.isOn.toggle() }") && runtime.contains(".allowsHitTesting(false)"), "{runtime}");
+}

@@ -640,8 +640,10 @@ struct GalleryScreen: View {
                     .frame(height: 48)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 Toggle("Plain toggle", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                     .accessibilityIdentifier("gallery-toggle")
                 Toggle(translated("gallery:agree"), isOn: Binding(get: { store.formAgree }, set: { store.model.setFormAgree(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                 if store.formAgree {
                     Text("Agreed")
                 } else {
@@ -971,6 +973,7 @@ struct GalleryScreen: View {
                     .accessibilityIdentifier("gallery-boxed-field")
                     .padding(.vertical, 4)
                 Toggle("Boxed toggle", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                     .frame(minWidth: 120)
                     .opacity(0.9)
                     .padding(.top, 4)
@@ -1558,6 +1561,7 @@ private struct GalleryPart1: View {
                 .frame(minWidth: 280)
                 .fixedSize(horizontal: true, vertical: false)
             Toggle("Natural", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
+                .toggleStyle(TwinToggleStyle())
                 .fixedSize(horizontal: true, vertical: false)
             TwinCanvas(target: store.canvas3, gate: store.canvas3Gate)
                 .accessibilityElement()
