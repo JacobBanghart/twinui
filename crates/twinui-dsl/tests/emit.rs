@@ -1266,3 +1266,53 @@ fn a_labelled_tappable_keeps_its_click_for_talkback() {
     assert!(kotlin.contains(r#".clickable(enabled = store.on, role = Role.Button) { store.model.go() }.clearAndSetSemantics { contentDescription = "Not now" }"#), "{kotlin}");
     assert!(!kotlin.contains("}.clickable("), "nothing clears a clickable's semantics: {kotlin}");
 }
+
+/// A Modal is one accessibility container with the modal trait. On a stack that isn't an element,
+/// SwiftUI gives the trait to each element in it, and then VoiceOver and XCTest see only the last
+/// (nijii's Leave dialog was just "End Emergency"). Its ID stays its own too.
+#[test]
+fn a_modal_is_one_modal_container_on_ios() {
+    let (_, swift) = compose(quote::quote! {
+        struct S { open: bool }
+        impl S { fn hide(&mut self) {} }
+        view {
+            Column {
+                Modal(shown: open, on_dismiss: hide, id: "sheet") {
+                    Text("Title", id: "title")
+                    Text("Stay", action: hide, id: "stay")
+                }
+            }
+        }
+    });
+    let lines: Vec<&str> = swift.lines().map(str::trim).collect();
+    let modal = lines.iter().position(|l| *l == ".accessibilityAddTraits(.isModal)").unwrap_or_else(|| panic!("{swift}"));
+    assert_eq!(lines[modal - 1], ".accessibilityElement(children: .contain)", "{swift}");
+    let id = lines.iter().position(|l| *l == ".accessibilityIdentifier(\"sheet\")").unwrap_or_else(|| panic!("{swift}"));
+    assert_eq!(lines[id - 1], ".accessibilityElement(children: .contain)", "{swift}");
+}
+
+/// A decorative picture is hidden from VoiceOver, which takes it out of XCTest's tree, test ID and
+/// all (nijii's profile-photo); with an ID it's in an identified container instead. Without one,
+/// or with words of its own, it's as it was.
+#[test]
+fn a_decorative_picture_keeps_its_id_on_ios() {
+    let (_, swift) = compose(quote::quote! {
+        struct S { photo: String }
+        view {
+            Column {
+                Photo(photo, size: 40, shape: circle, id: "pic", decorative: true)
+                Icon("star.fill", size: 12, decorative: true, id: "star")
+                Icon("bell", size: 12, label: "Alerts", id: "bell")
+                Icon("house", size: 12, decorative: true)
+            }
+        }
+    });
+    let lines: Vec<&str> = swift.lines().map(str::trim).collect();
+    for id in ["pic", "star"] {
+        let at = lines.iter().position(|l| *l == format!(".accessibilityIdentifier(\"{id}\")")).unwrap_or_else(|| panic!("{swift}"));
+        assert_eq!(lines[at - 1], ".accessibilityElement(children: .contain)", "{id}: {swift}");
+    }
+    let bell = lines.iter().position(|l| *l == ".accessibilityIdentifier(\"bell\")").unwrap_or_else(|| panic!("{swift}"));
+    assert_ne!(lines[bell - 1], ".accessibilityElement(children: .contain)", "{swift}");
+    assert_eq!(swift.matches(".accessibilityElement(children: .contain)").count(), 2, "{swift}");
+}

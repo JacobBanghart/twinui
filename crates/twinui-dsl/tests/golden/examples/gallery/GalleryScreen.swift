@@ -1323,6 +1323,7 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 4)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                 }
                 if store.open {
@@ -1337,10 +1338,12 @@ struct GalleryScreen: View {
                                 .buttonStyle(.borderedProminent)
                         }
                             .frame(maxWidth: 340)
+                            .accessibilityElement(children: .contain)
                             .accessibilityIdentifier("gallery-modal")
                             .padding(16)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                 }
                 GallerySheet(
@@ -1372,6 +1375,7 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 20)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                 }
                 if store.on {
@@ -1381,10 +1385,12 @@ struct GalleryScreen: View {
                             VStack(spacing: 0) {
                                 Text("Shown under an if")
                             }
+                                .accessibilityElement(children: .contain)
                                 .accessibilityIdentifier("gallery-modal-in-if")
                                 .padding(.horizontal, 20)
                         }
                             .ignoresSafeArea(.container)
+                            .accessibilityElement(children: .contain)
                             .accessibilityAddTraits(.isModal)
                     }
                     if store.open {
@@ -1397,6 +1403,7 @@ struct GalleryScreen: View {
                                     .padding(.horizontal, 20)
                             }
                                 .ignoresSafeArea(.container)
+                                .accessibilityElement(children: .contain)
                                 .accessibilityAddTraits(.isModal)
                         }
                     }
@@ -1410,6 +1417,7 @@ struct GalleryScreen: View {
                                 .padding(.horizontal, 20)
                         }
                             .ignoresSafeArea(.container)
+                            .accessibilityElement(children: .contain)
                             .accessibilityAddTraits(.isModal)
                     }
                 }
@@ -1813,6 +1821,7 @@ private struct GallerySheet<Content: View>: View {
                     .padding(.horizontal, 20)
             }
                 .ignoresSafeArea(.container)
+                .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isModal)
         }
     }
