@@ -4,8 +4,10 @@ import UIKit
 
 enum TwinPlatform {
     /// At launch, before any screen: the Documents directory, the locale and the appearance.
+    /// `backup` is twinui.toml's.
     @MainActor
-    static func start() {
+    static func start(backup: Bool) {
+        excludeFromBackup(!backup)
         datePlatform(platform: TwinDates())
         // twinui::task's results come back on the main queue.
         taskMainLoop(main: TwinMainLoop())
@@ -29,6 +31,26 @@ enum TwinPlatform {
         token = NotificationCenter.default.addObserver(forName: UIWindow.didBecomeVisibleNotification, object: nil, queue: .main) { _ in
             if let token { NotificationCenter.default.removeObserver(token) }
             DispatchQueue.main.async { platformFirstFrame(startupMs: Int64((Date().timeIntervalSince(processStart)) * 1000)) }
+        }
+    }
+
+    /// What an app keeps stays on the phone unless it says otherwise (docs/opinions.md): iOS backs
+    /// these up to iCloud otherwise. The flag on a directory covers what's in it, whenever that's
+    /// written. First thing at every launch, before anything is written: a restore can lose the
+    /// flag, and an app that turns `backup` on needs it cleared.
+    private static func excludeFromBackup(_ excluded: Bool) {
+        let manager = FileManager.default
+        for directory in [FileManager.SearchPathDirectory.documentDirectory, .applicationSupportDirectory] {
+            guard var url = manager.urls(for: directory, in: .userDomainMask).first else { continue }
+            do {
+                // Application Support doesn't exist until something makes it.
+                try manager.createDirectory(at: url, withIntermediateDirectories: true)
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = excluded
+                try url.setResourceValues(values)
+            } catch {
+                NSLog("twinui: the backup flag on %@: %@", url.path, error.localizedDescription)
+            }
         }
     }
 

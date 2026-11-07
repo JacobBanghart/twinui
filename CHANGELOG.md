@@ -63,7 +63,8 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   rules that exclude everything, so its data reaches neither Google's cloud nor a new phone
   (`allowBackup` alone doesn't stop a transfer from Android 12). An app whose users' data should
   follow them says `backup = true` in `[app]`. An app that relied on Auto Backup loses it on this
-  release. f9f17c6
+  release. f9f17c6 A generated iOS app does the same: Documents and Application Support are
+  excluded from backups at every launch, so an app that relied on iCloud backup loses it too.
 - **twinui.toml:** an unknown key in `[http]` is an error (a misspelled `[[http.pin]]` gave zero
   pins and no complaint), and so is an `id` that isn't an app id (`com.example.app`). f9f17c6
 - **twinui-links:** `open`, `dial`, `sms` and `sms_to` take an answer instead of returning a bool,
