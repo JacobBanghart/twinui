@@ -23,7 +23,8 @@ appId: dev.twinui.feed
 - tapOn:
     id: feed-load
 - extendedWaitUntil:
-    visible: "Failed with the platform's client: certificate pinning: .*Pin verification failed.*"
+    # OkHttp's words on Android, the Security framework's on iOS.
+    visible: "Failed with the platform's client: certificate pinning: .*(Pin verification failed|do not meet pinning requirements).*"
     timeout: 20000
 - takeScreenshot: ${OUT}-pins-platform
 # …and with the Rust client (twinui-http's verifier, from the same config).
