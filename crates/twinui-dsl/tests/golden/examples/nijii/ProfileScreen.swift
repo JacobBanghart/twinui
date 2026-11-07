@@ -285,7 +285,7 @@ struct ProfileScreen: View {
                     ProfilePart12(store: store)
                 }
                     .padding(EdgeInsets(top: 16, leading: 16, bottom: 68, trailing: 16))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
             }
                 .background(Tokens.background)
         }

@@ -193,7 +193,7 @@ struct ContactsScreen: View {
                         ContactsPart7(store: store)
                     }
                         .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .containerRelativeFrame(.horizontal, alignment: .leading)
                 }
                     .background(Tokens.background)
             }
@@ -496,7 +496,7 @@ private struct ContactsPart2: View {
                 }
             }
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading)
         }
             .background(Tokens.background)
     }

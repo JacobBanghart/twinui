@@ -99,7 +99,7 @@ struct WelcomeScreen: View {
                     WelcomePart2(store: store)
                 }
                     .padding(EdgeInsets(top: 48, leading: 24, bottom: 24, trailing: 24))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
                     .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
             }
                 .coordinateSpace(name: "scrolled")

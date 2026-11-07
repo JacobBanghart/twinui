@@ -105,7 +105,7 @@ struct ContactsScreen: View {
                     ContactsPart4(store: store)
                 }
                     .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
             }
                 .background(Tokens.background)
         }

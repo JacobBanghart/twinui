@@ -710,6 +710,34 @@ fn named_and_optional_slots() {
     assert!(!layout.contains("SDialog"), "{swift}");
 }
 
+/// A Modal in the children of a Modal-rooted component: SwiftUI's overlay draws it beside the
+/// component, as it does a Modal in a Modal, so it isn't drawn in the slot as well.
+#[test]
+fn a_modal_in_a_modal_components_slot_is_drawn_once() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { outer: bool, inner: bool }
+            impl S { fn dismiss(&mut self) {} }
+            component Sheet(open) {
+                Modal(shown: open, on_dismiss: dismiss) { Card { children } }
+            }
+            view {
+                Column {
+                    Sheet(open: outer) {
+                        Text("In the sheet")
+                        Modal(shown: inner, on_dismiss: dismiss) { Text("On top of it") }
+                    }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let (_, swift) = emit_both(&screen);
+    assert_eq!(swift.matches("Text(\"On top of it\")").count(), 1, "{swift}");
+    assert_eq!(swift.matches("Text(\"In the sheet\")").count(), 1, "{swift}");
+}
+
 #[test]
 fn a_slot_in_a_row_is_a_slot() {
     let screen = twinui_dsl::parse_screen(
