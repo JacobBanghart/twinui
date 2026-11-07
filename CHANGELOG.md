@@ -224,6 +224,10 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **Image assets:** an asset whose format changed (logo.png, now logo.webp) no longer fails the
+  next Android build with a duplicate resource: the CLI removes the `twin_asset_` drawables and
+  image sets an earlier build left, the old file of a changed asset and the whole of a removed
+  one. A WebP asset was already accepted on both platforms; tests now hold that too.
 - **iOS:** a component with children used in a Row beside something that fills, and what a use
   puts in a slot in a Row, keep their natural width first, as they do written in place (a
   component as a function of its own lost `.layoutPriority(1)`). No example's generated code
