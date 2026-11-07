@@ -82,8 +82,12 @@ struct NoteDetailScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Button("‹ Notes") {
+            Button {
                 store.model.back()
+            } label: {
+                Text("‹ Notes")
+                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .frame(minWidth: 58, minHeight: 40)
             }
                 .buttonStyle(.borderless)
             Text(store.text)
@@ -91,8 +95,12 @@ struct NoteDetailScreen: View {
             Text(store.added)
                 .font(.caption)
                 .foregroundStyle(Tokens.textSecondary)
-            Button("Delete note", role: .destructive) {
+            Button(role: .destructive) {
                 store.model.delete()
+            } label: {
+                Text("Delete note")
+                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .frame(minWidth: 58, minHeight: 40)
             }
                 .buttonStyle(.borderless)
             if store.hasOthers {

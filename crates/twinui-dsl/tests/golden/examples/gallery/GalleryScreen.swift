@@ -497,6 +497,8 @@ struct GalleryScreen: View {
                             } label: {
                                 Text("Chip")
                                     .twinFont(Tokens.label)
+                                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                    .frame(minWidth: 58, minHeight: 40)
                             }
                                 .buttonStyle(.borderless)
                                 .accessibilityIdentifier("gallery-chip")
@@ -659,6 +661,8 @@ struct GalleryScreen: View {
                     } label: {
                         Text("Monthly")
                             .twinFont(Tokens.label)
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Monthly plan")
@@ -677,6 +681,8 @@ struct GalleryScreen: View {
                     } label: {
                         Text("Yearly")
                             .twinFont(Tokens.label)
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                 }
@@ -693,6 +699,8 @@ struct GalleryScreen: View {
                 } label: {
                     Text(translated("gallery:plain"))
                         .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(translated("gallery:open-rows"))
@@ -701,6 +709,8 @@ struct GalleryScreen: View {
                 } label: {
                     Text("Destructive")
                         .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Close")
@@ -969,6 +979,8 @@ struct GalleryScreen: View {
                 } label: {
                     Text("Boxed button")
                         .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .frame(width: 160, height: 44)
@@ -1188,6 +1200,8 @@ struct GalleryScreen: View {
                             } label: {
                                 Text("In a panel")
                                     .twinFont(Tokens.label)
+                                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                    .frame(minWidth: 58, minHeight: 40)
                             }
                                 .buttonStyle(.borderless)
                         }
@@ -1245,6 +1259,8 @@ struct GalleryScreen: View {
                 } label: {
                     Text("Load")
                         .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("gallery-load")
@@ -1273,6 +1289,8 @@ struct GalleryScreen: View {
                         } label: {
                             Text("Remove")
                                 .twinFont(Tokens.label)
+                                .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                .frame(minWidth: 58, minHeight: 40)
                         }
                             .buttonStyle(.borderless)
                             .accessibilityIdentifier(object_.title)
@@ -1530,6 +1548,8 @@ private struct GalleryPart1: View {
             } label: {
                 Text("Share")
                     .twinFont(Tokens.label)
+                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .frame(minWidth: 58, minHeight: 40)
             }
                 .buttonStyle(.borderless)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1749,6 +1769,8 @@ private struct GalleryPart5: View {
             } label: {
                 Text("✕")
                     .twinFont(Tokens.label)
+                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .frame(minWidth: 58, minHeight: 40)
             }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Remove")

@@ -148,20 +148,36 @@ struct NotesScreen: View {
                 FocusSlider(minutes: Binding(get: { store.focusMinutes }, set: { store.model.setFocusMinutes(value: $0) }), longest: 30, label: "Focus length")
                     .accessibilityIdentifier("notes-focus-length")
                 HStack(spacing: 0) {
-                    Button("Remind in 10 s") {
+                    Button {
                         store.model.remind()
+                    } label: {
+                        Text("Remind in 10 s")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
-                    Button("Focus") {
+                    Button {
                         store.model.focus()
+                    } label: {
+                        Text("Focus")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
-                    Button("Stop") {
+                    Button {
                         store.model.stopFocus()
+                    } label: {
+                        Text("Stop")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
-                    Button("Call") {
+                    Button {
                         store.model.call()
+                    } label: {
+                        Text("Call")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                 }
@@ -172,8 +188,12 @@ struct NotesScreen: View {
                         .textCase(.uppercase)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("notes-status")
-                    Button("Clear", role: .destructive) {
+                    Button(role: .destructive) {
                         store.model.clear()
+                    } label: {
+                        Text("Clear")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("notes-clear")
@@ -186,8 +206,12 @@ struct NotesScreen: View {
                             .foregroundStyle(Tokens.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityIdentifier("notes-alarms-off")
-                        Button("Allow") {
+                        Button {
                             store.model.allowAlarms()
+                        } label: {
+                            Text("Allow")
+                                .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                .frame(minWidth: 58, minHeight: 40)
                         }
                             .buttonStyle(.borderless)
                             .accessibilityIdentifier("notes-allow-alarms")
@@ -234,8 +258,12 @@ struct NotesScreen: View {
                         .font(.caption)
                         .foregroundStyle(Tokens.textSecondary)
                         .layoutPriority(1)
-                    Button("✕") {
+                    Button {
                         store.model.remove(index: UInt32(index))
+                    } label: {
+                        Text("✕")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Delete note")
