@@ -200,7 +200,9 @@ struct NotesScreen: View {
                                 .textCase(.uppercase)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 16))
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 16, height: 16)
                                 .foregroundStyle(Tokens.primary)
                                 .accessibilityHidden(true)
                         }
