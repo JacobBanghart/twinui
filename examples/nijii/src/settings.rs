@@ -24,6 +24,7 @@ twinui::screen! {
         last_tap_ms: i64,
         deleting: bool,
         language: String,
+        exact_alarms_off: bool,
     }
 
     impl Settings {
@@ -32,6 +33,14 @@ twinui::screen! {
             self.theme = store.setting(Store::THEME_PREFERENCE).ok().flatten().unwrap_or_else(|| "system".into());
             self.device_id = store.device_id().unwrap_or_else(|_| "—".into());
             self.language = twinui::i18n::language();
+        }
+
+        /// Each time Settings shows, so coming back from the system's page is enough.
+        fn check_exact_alarms(&mut self) {
+            self.exact_alarms_off = twinui_notifications::exact_alarms() == Some(false);
+        }
+        fn allow_exact_alarms(&mut self) {
+            twinui_notifications::open_exact_alarm_settings();
         }
 
         fn back(&mut self) {
@@ -148,7 +157,7 @@ twinui::screen! {
         }
     }
 
-    view(on_enter: appeared) {
+    view(on_enter: appeared, on_resume: check_exact_alarms) {
         Column(background: background) {
             ScreenHeader(heading: t("settings:screenTitle"), tag: "settings-title", back_tag: "settings-back")
             Scroll(gap: 0, padding: xl, background: background, padding_bottom: 36) {
@@ -162,6 +171,12 @@ twinui::screen! {
                                     chosen: theme == "light", tap: choose_light)
                         ThemeOption(symbol: "🌙", name: t("settings:themeOptions.dark"), tag: "settings-theme-dark",
                                     chosen: theme == "dark", tap: choose_dark)
+                    }
+                }
+                if exact_alarms_off {
+                    SettingsCard(symbol: "bell", symbol_color: text, heading: t("settings:sections.alerts.title"),
+                                 words: t("settings:sections.alerts.description"), margin_bottom: 28) {
+                        Button(t("common:openSettings"), action: allow_exact_alarms, id: "settings-allow-alarms")
                     }
                 }
                 SettingsCard(symbol: "trash.fill", symbol_color: error, heading: t("settings:sections.deleteAccount.title"),
