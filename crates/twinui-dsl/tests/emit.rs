@@ -1316,3 +1316,26 @@ fn a_decorative_picture_keeps_its_id_on_ios() {
     assert_ne!(lines[bell - 1], ".accessibilityElement(children: .contain)", "{swift}");
     assert_eq!(swift.matches(".accessibilityElement(children: .contain)").count(), 2, "{swift}");
 }
+
+/// SwiftUI reads a string literal as markdown (a LocalizedStringKey): words with what markdown
+/// reads are passed as a String, so iOS shows the backticks Compose does. Other words, and test
+/// IDs, stay literals.
+#[test]
+fn literal_words_are_not_markdown_on_ios() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S { on: bool, name: String }
+        impl S { fn go(&mut self) {} }
+        view { Column {
+            Text("its `on` color", id: "a/*b*/c")
+            Text("Plain words")
+            Button("*Not* bold", action: go)
+            Toggle("[not a link](x)", bind: on)
+            TextField(name, placeholder: "snake_case")
+        } }
+    });
+    for expected in [r#"Text(String("its `on` color"))"#, r#"Button(String("*Not* bold"))"#, r#"Toggle(String("[not a link](x)")"#, r#"TextField(String("snake_case"), text:"#, r#"Text("Plain words")"#, r#".accessibilityIdentifier("a/*b*/c")"#] {
+        assert!(swift.contains(expected), "{expected} in {swift}");
+    }
+    assert!(kotlin.contains(r#""its `on` color""#), "{kotlin}");
+}
+
