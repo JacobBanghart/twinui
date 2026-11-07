@@ -136,6 +136,8 @@ class HomeStore(val model: HomeModel) : HomeObserver {
     var info: List<InfoItem> by mutableStateOf(emptyList())
         private set
     private var infoVersion: ULong = 0uL
+    var askingExactAlarms: Boolean by mutableStateOf(model.askingExactAlarms())
+        private set
     var title: String by mutableStateOf(model.title())
         private set
     var sweep: Double by mutableStateOf(model.sweep())
@@ -198,6 +200,7 @@ class HomeStore(val model: HomeModel) : HomeObserver {
                 "photo" -> this.photo = model.photo()
                 "emergency" -> this.emergency = model.emergency()
                 "info" -> applyInfo()
+                "asking_exact_alarms" -> this.askingExactAlarms = model.askingExactAlarms()
                 "title" -> this.title = model.title()
                 "sweep" -> this.sweep = model.sweep()
                 "button_title" -> this.buttonTitle = model.buttonTitle()
@@ -222,6 +225,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
     TwinScreenLifecycle(
         route = "Home",
         onEnter = { store.model.appeared() },
+        onResume = { store.model.checkExactAlarms() },
         onTick = { store.model.tick() },
     )
     Column(
@@ -294,6 +298,17 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
                 tint = Tokens.textSecondary,
                 modifier = Modifier.size(16.dp),
             )
+        }
+        if (store.askingExactAlarms) {
+            Dialog(onDismissRequest = { store.model.exactAlarmsAnswered() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+                val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+                SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
+                Box(Modifier.fillMaxSize().background(Tokens.overlay).clickable(interactionSource = null, indication = null) { store.model.exactAlarmsAnswered() }.padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+                    Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.semantics { testTagsAsResourceId = true }) {
+                        HomePart4(store)
+                    }
+                }
+            }
         }
     }
 }
@@ -478,6 +493,60 @@ private fun ColumnScope.HomePart3(store: HomeStore) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** HomeScreen's piece with `home-alarms-not-now`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.HomePart4(store: HomeStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = translated("settings:sections.alerts.title"),
+            style = Tokens.title,
+            color = Tokens.text,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = translated("settings:sections.alerts.description"),
+            style = Tokens.modalText,
+            color = Tokens.textSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f).testTag("home-alarms-not-now").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.exactAlarmsAnswered() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = translated("common:notNow"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.text,
+                )
+            }
+            Row(
+                modifier = Modifier.weight(1f).testTag("home-alarms-allow").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.allowExactAlarms() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = translated("common:openSettings"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.onPrimary,
+                )
             }
         }
     }
