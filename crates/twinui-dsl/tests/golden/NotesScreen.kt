@@ -147,6 +147,8 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         private set
     var focusMinutes: Double by mutableStateOf(model.focusMinutes())
         private set
+    var alarmsOff: Boolean by mutableStateOf(model.alarmsOff())
+        private set
     var hasNotes: Boolean by mutableStateOf(model.hasNotes())
         private set
     var summary: String by mutableStateOf(model.summary())
@@ -201,6 +203,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
                 "notes" -> applyNotes()
                 "paused" -> this.paused = model.paused()
                 "focus_minutes" -> this.focusMinutes = model.focusMinutes()
+                "alarms_off" -> this.alarmsOff = model.alarmsOff()
                 "has_notes" -> this.hasNotes = model.hasNotes()
                 "summary" -> this.summary = model.summary()
                 "latest" -> this.latest = model.latest()
@@ -219,6 +222,10 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.shared) {
+    TwinScreenLifecycle(
+        route = "Notes",
+        onResume = { store.model.checkAlarms() },
+    )
     LazyColumn(modifier = modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())) {
         item {
             Column(
@@ -327,6 +334,26 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         modifier = Modifier.testTag("notes-clear"),
                     ) {
                         Text("Clear")
+                    }
+                }
+                if (store.alarmsOff) {
+                    Row(
+                        modifier = Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Reminders may come late with the phone locked",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Tokens.textSecondary,
+                            modifier = Modifier.weight(1f).testTag("notes-alarms-off"),
+                        )
+                        TextButton(
+                            onClick = { store.model.allowAlarms() },
+                            modifier = Modifier.testTag("notes-allow-alarms"),
+                        ) {
+                            Text("Allow")
+                        }
                     }
                 }
                 if (store.hasNotes) {

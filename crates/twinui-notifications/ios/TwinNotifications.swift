@@ -38,6 +38,10 @@ enum TwinNotifications {
             nil
         }
 
+        func openExactAlarmSettings() -> Bool {
+            false
+        }
+
         func requestPermission() {
             center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
                 DispatchQueue.main.async {

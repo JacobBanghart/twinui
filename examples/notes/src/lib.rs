@@ -29,6 +29,9 @@ twinui::screen! {
         focus_minutes: f64,
         /// What the last reminder, focus or call button did.
         status: String,
+        /// The phone holds exact alarms back (Android 12 and up lets the user, and from 14 they
+        /// start off), so a reminder may come late with the phone locked.
+        alarms_off: bool,
     }
 
     /// One note: what was typed, and when.
@@ -99,6 +102,15 @@ twinui::screen! {
             if self.status.is_empty() { self.summary() } else { self.status.clone() }
         }
 
+        /// Each time the app comes back, from the system's page too: no restart needed.
+        fn check_alarms(&mut self) {
+            self.alarms_off = twinui_notifications::exact_alarms() == Some(false);
+        }
+
+        fn allow_alarms(&mut self) {
+            twinui_notifications::open_exact_alarm_settings();
+        }
+
         /// A notification in 10 seconds with the newest note, also with the app closed.
         fn remind(&mut self) {
             twinui_notifications::request_permission(|_| {});
@@ -153,7 +165,7 @@ twinui::screen! {
         }
     }
 
-    view {
+    view(on_resume: check_alarms) {
         // One scrolling list: everything above the notes is its header, so nothing is cut
         // off in landscape.
         List(notes, padding: lg, on_select: open) |note, index| {
@@ -180,6 +192,12 @@ twinui::screen! {
                 Row(gap: 8) {
                     Text(status_line, style: caption, upper: true, id: "notes-status", fill: true)
                     Button("Clear", action: clear, style: destructive, id: "notes-clear")
+                }
+                if alarms_off {
+                    Row(gap: 8) {
+                        Text("Reminders may come late with the phone locked", style: caption, fill: true, id: "notes-alarms-off")
+                        Button("Allow", action: allow_alarms, style: plain, id: "notes-allow-alarms")
+                    }
                 }
                 if has_notes {
                     Card(action: open_latest, id: "notes-latest", radius: card, gap: sm, shadow: 4) {

@@ -122,6 +122,8 @@ mod capabilities {
         channels: Mutex<Vec<String>>,
         ongoing: Mutex<Option<Ongoing>>,
         opened: Mutex<Vec<String>>,
+        exact: Mutex<Option<bool>>,
+        exact_pages: Mutex<u32>,
     }
 
     impl NotificationsPlatform for Phone {
@@ -129,7 +131,11 @@ mod capabilities {
             true
         }
         fn exact_alarms(&self) -> Option<bool> {
-            None
+            *self.exact.lock().unwrap()
+        }
+        fn open_exact_alarm_settings(&self) -> bool {
+            *self.exact_pages.lock().unwrap() += 1;
+            true
         }
         fn request_permission(&self) {}
         fn create_channel(&self, channel: Channel) {
@@ -159,6 +165,29 @@ mod capabilities {
 
     /// The installed platforms are the process's: one of these tests at a time.
     static SERIAL: Mutex<()> = Mutex::new(());
+
+    /// The row shows while the phone holds exact alarms back, opens the system's page, and goes
+    /// when the app comes back to find them allowed, with no restart.
+    #[test]
+    fn exact_alarms_are_asked_for_and_noticed() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let phone = Arc::new(Phone::default());
+        twinui_notifications::install_notifications_platform(phone.clone());
+        let model = NotesModel::new();
+
+        model.check_alarms();
+        assert!(!model.alarms_off(), "nothing to allow where there's no such setting");
+
+        *phone.exact.lock().unwrap() = Some(false);
+        model.check_alarms();
+        assert!(model.alarms_off());
+        model.allow_alarms();
+        assert_eq!(*phone.exact_pages.lock().unwrap(), 1);
+
+        *phone.exact.lock().unwrap() = Some(true);
+        model.check_alarms();
+        assert!(!model.alarms_off());
+    }
 
     #[test]
     fn reminder_focus_and_call() {
