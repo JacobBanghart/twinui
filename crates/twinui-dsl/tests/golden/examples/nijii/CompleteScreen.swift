@@ -67,8 +67,9 @@ struct CompleteScreen: View {
                     CompletePart1(store: store)
                 }
                     .padding(EdgeInsets(top: 60, leading: 24, bottom: 0, trailing: 24))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
             }
+                .scrollDismissesKeyboard(.interactively)
                 .background(Tokens.background)
             HStack(spacing: 0) {
                 Text(translated("onboarding:complete.goHome"))

@@ -15,14 +15,19 @@
 #   nijii     scripts/nijii-check with the Android build (examples/nijii is its own workspace;
 #             skipped without ../nijii-rust, unless STRICT=1)
 #   semver    scripts/semver-check: the runtime and capabilities' Rust API against the last tag
+#   ios       every example built for the iOS simulator with `twinui build ios` (macOS only, not
+#             in the default stages elsewhere; nijii when ../nijii-rust is beside the checkout)
 #
-# Not here, because they need an emulator or a Mac: nijii's Maestro flows (PORT=5580
-# scripts/nijii-flows), scripts/ui-diff, and `twinui build ios` (docs/releasing.md).
+# Not here, because they need an emulator or a simulator: nijii's Maestro flows (PORT=5580
+# scripts/nijii-flows), scripts/ui-diff.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 stages=("$@")
-[ ${#stages[@]} -gt 0 ] || stages=(rust editor swift android nijii semver)
+if [ ${#stages[@]} -eq 0 ]; then
+  stages=(rust editor swift android nijii semver)
+  [ "$(uname)" != Darwin ] || stages+=(ios)
+fi
 cli() { nice -n 10 mise exec -- cargo run -q --locked -p twinui-cli -- "$@"; }
 for stage in "${stages[@]}"; do
   echo "== verify: $stage"
@@ -47,7 +52,22 @@ for stage in "${stages[@]}"; do
       ;;
     nijii) BUILD=1 scripts/nijii-check ;;
     semver) scripts/semver-check ;;
-    *) echo "verify: no stage $stage (rust, editor, swift, android, nijii, semver)" >&2; exit 2 ;;
+    ios)
+      [ "$(uname)" = Darwin ] || { echo "verify: the ios stage needs a Mac" >&2; exit 2; }
+      # A Mac building for iOS needs none of the Android toolchain.
+      export MISE_DISABLE_TOOLS=android-sdk,java,cargo:cargo-ndk
+      for dir in examples/*/; do
+        app=$(basename "$dir")
+        [ -f "$dir/twinui.toml" ] || continue
+        if [ "$app" = nijii ] && [ ! -d "$root/../nijii-rust/core" ]; then
+          echo "-- nijii: skipped (no ../nijii-rust beside this repo)"
+          continue
+        fi
+        echo "-- $app"
+        cli build ios --app "examples/$app"
+      done
+      ;;
+    *) echo "verify: no stage $stage (rust, editor, swift, android, nijii, semver, ios)" >&2; exit 2 ;;
   esac
 done
 echo "== verify: ok (${stages[*]})"

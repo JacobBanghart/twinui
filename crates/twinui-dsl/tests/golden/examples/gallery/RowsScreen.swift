@@ -100,6 +100,7 @@ struct RowsScreen: View {
                         store.model.pick(index: UInt32(index))
                     }
                         .buttonStyle(.borderless)
+                        .layoutPriority(1)
                     GalleryRowMark(text: item.value, tap: { store.model.pick(index: UInt32(index)) })
                     if item.exprIndexRem2Eq0 {
                         Text(item.exprItemToUppercase)
@@ -114,6 +115,7 @@ struct RowsScreen: View {
             .listStyle(.plain)
             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("rows-list")
             .padding(.top, 2)
             .twinLifecycle(

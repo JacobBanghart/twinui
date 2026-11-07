@@ -237,44 +237,20 @@ struct ProfileScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .center) {
-                HStack(spacing: 0) {
-                    Text(translated("profile:screenTitle"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.title)
-                        .lineLimit(1)
-                        .accessibilityIdentifier("profile-title")
+            ProfilePart1(store: store)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ProfilePart2(store: store)
+                    ProfilePart6(store: store)
+                    ProfilePart9(store: store)
+                    ProfilePart11(store: store)
+                    ProfilePart13(store: store)
                 }
-                    .frame(maxWidth: .infinity, alignment: .center)
-                HStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 22))
-                            .foregroundStyle(Tokens.tint)
-                            .accessibilityLabel(translated("common:back"))
-                    }
-                        .padding(.trailing, 22)
-                        .twinTappable(in: Rectangle()) { store.model.back() }
-                        .accessibilityIdentifier("profile-back")
-                    Spacer()
-                    HStack(spacing: 0) {
-                        Text(translated("profile:save"))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                            .lineLimit(1)
-                    }
-                        .padding(.horizontal, 12).padding(.vertical, 4)
-                        .frame(minWidth: 72)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.save() }
-                        .accessibilityIdentifier("profile-save")
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(EdgeInsets(top: 16, leading: 16, bottom: 68, trailing: 16))
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
             }
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(12)
-            ProfilePart12(store: store)
+                .scrollDismissesKeyboard(.interactively)
+                .background(Tokens.background)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -283,6 +259,103 @@ struct ProfileScreen: View {
                 onEnter: { store.model.appeared() }
             )
             .navigationBarBackButtonHidden(true) // back: store.model.back()
+    }
+}
+
+/// ProfileScreen's piece with `profile-title`.
+private struct ProfilePart1: View {
+    var store: ProfileStore
+
+    var body: some View {
+        ZStack(alignment: .center) {
+            HStack(spacing: 0) {
+                Text(translated("profile:screenTitle"))
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.title)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("profile-title")
+            }
+                .frame(maxWidth: .infinity, alignment: .center)
+            HStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    Image(systemName: "chevron.left")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
+                        .foregroundStyle(Tokens.tint)
+                        .accessibilityLabel(translated("common:back"))
+                }
+                    .padding(.trailing, 22)
+                    .twinTappable(in: Rectangle()) { store.model.back() }
+                    .accessibilityIdentifier("profile-back")
+                    .layoutPriority(1)
+                Spacer()
+                HStack(spacing: 0) {
+                    Text(translated("profile:save"))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.bodyBold)
+                        .lineLimit(1)
+                }
+                    .padding(.horizontal, 12).padding(.vertical, 4)
+                    .frame(minWidth: 72)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.save() }
+                    .accessibilityIdentifier("profile-save")
+                    .layoutPriority(1)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(12)
+    }
+}
+
+/// ProfileScreen's piece with `profile-photo`.
+private struct ProfilePart2: View {
+    var store: ProfileStore
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 0) {
+            if store.hasPhoto {
+                TwinPhoto(path: store.exprFormPhotoUriCloneUnwrapOrDefault, size: 120, shape: Circle(), label: nil)
+                    .accessibilityIdentifier("profile-photo")
+            }
+            if !store.hasPhoto {
+                Image(systemName: "camera.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 38, height: 38)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .accessibilityHidden(true)
+                    .frame(width: 120, height: 120)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+            }
+            HStack(spacing: 12) {
+                Text(translated("profile:takePhoto"))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.bodyBold)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.takePhoto() }
+                    .accessibilityIdentifier("profile-photo-take")
+                Text(translated("profile:choosePhoto"))
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.bodyBold)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.choosePhoto() }
+                    .accessibilityIdentifier("profile-photo-library")
+            }
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 12)
+        }
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 
@@ -308,7 +381,9 @@ private struct ProfileSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.system(size: 16))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
                     .frame(width: 36, height: 36)
@@ -319,7 +394,9 @@ private struct ProfileSection<Content: View>: View {
                     .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: (store.expandedIsPersonal ? "chevron.up" : "chevron.down"))
-                    .font(.system(size: 16))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -343,7 +420,7 @@ private struct ProfileSection<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-height`.
-private struct ProfilePart2: View {
+private struct ProfilePart4: View {
     var store: ProfileStore
 
     var body: some View {
@@ -393,7 +470,7 @@ private struct ProfilePart2: View {
 }
 
 /// ProfileScreen's piece with `profile-field-hairColor`.
-private struct ProfilePart3: View {
+private struct ProfilePart5: View {
     var store: ProfileStore
 
     var body: some View {
@@ -441,7 +518,7 @@ private struct ProfilePart3: View {
 }
 
 /// ProfileScreen's piece with `profile-field-name`.
-private struct ProfilePart4: View {
+private struct ProfilePart6: View {
     var store: ProfileStore
 
     var body: some View {
@@ -509,13 +586,16 @@ private struct ProfilePart4: View {
                             .accessibilityIdentifier("profile-field-dateOfBirth")
                         HStack(spacing: 0) {
                             Image(systemName: "calendar")
-                                .font(.system(size: 18))
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 18, height: 18)
                                 .foregroundStyle(Tokens.textSecondary)
                                 .accessibilityLabel(translated("profile:dateModal.title"))
                         }
                             .padding(.horizontal, 8)
                             .twinTappable(in: Rectangle()) { store.model.pickDob() }
                             .accessibilityIdentifier("profile-dob-calendar")
+                            .layoutPriority(1)
                     }
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -524,8 +604,8 @@ private struct ProfilePart4: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                     .padding(.bottom, 16)
-                ProfilePart2(store: store)
-                ProfilePart3(store: store)
+                ProfilePart4(store: store)
+                ProfilePart5(store: store)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.identifyingMarks"))
                         .foregroundStyle(Tokens.text)
@@ -535,8 +615,15 @@ private struct ProfilePart4: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), prompt: Text(translated("profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formIdentifyingMarks.isEmpty {
+                                Text(translated("profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.identifyingMarksPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -575,7 +662,9 @@ private struct ProfileSection2<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.system(size: 16))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
                     .frame(width: 36, height: 36)
@@ -586,7 +675,9 @@ private struct ProfileSection2<Content: View>: View {
                     .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: (store.expandedIsMedical ? "chevron.up" : "chevron.down"))
-                    .font(.system(size: 16))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -610,7 +701,7 @@ private struct ProfileSection2<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-hand-left`.
-private struct ProfilePart6: View {
+private struct ProfilePart8: View {
     var store: ProfileStore
 
     var body: some View {
@@ -664,7 +755,7 @@ private struct ProfilePart6: View {
 }
 
 /// ProfileScreen's piece with `profile-field-medicalConditions`.
-private struct ProfilePart7: View {
+private struct ProfilePart9: View {
     var store: ProfileStore
 
     var body: some View {
@@ -680,8 +771,15 @@ private struct ProfilePart7: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), prompt: Text(translated("profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formMedicalConditions.isEmpty {
+                                Text(translated("profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.medicalConditionsPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -699,8 +797,15 @@ private struct ProfilePart7: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), prompt: Text(translated("profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formMedications.isEmpty {
+                                Text(translated("profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.medicationsPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -718,8 +823,15 @@ private struct ProfilePart7: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), prompt: Text(translated("profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formAllergies.isEmpty {
+                                Text(translated("profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.allergiesPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -741,8 +853,15 @@ private struct ProfilePart7: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), prompt: Text(translated("profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formCognitiveStatus.isEmpty {
+                                Text(translated("profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.cognitiveStatusPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -754,7 +873,7 @@ private struct ProfilePart7: View {
                         .accessibilityIdentifier("profile-field-cognitiveStatus")
                 }
                     .padding(.bottom, 16)
-                ProfilePart6(store: store)
+                ProfilePart8(store: store)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.mobilityLevel"))
                         .foregroundStyle(Tokens.text)
@@ -816,7 +935,9 @@ private struct ProfileSection3<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.system(size: 16))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
                     .frame(width: 36, height: 36)
@@ -827,7 +948,9 @@ private struct ProfileSection3<Content: View>: View {
                     .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: (store.expandedIsCommunication ? "chevron.up" : "chevron.down"))
-                    .font(.system(size: 16))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -851,7 +974,7 @@ private struct ProfileSection3<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-communicationPreference`.
-private struct ProfilePart9: View {
+private struct ProfilePart11: View {
     var store: ProfileStore
 
     var body: some View {
@@ -867,8 +990,15 @@ private struct ProfilePart9: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), prompt: Text(translated("profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formCommunicationPreference.isEmpty {
+                                Text(translated("profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.communicationPreferencePlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -890,8 +1020,15 @@ private struct ProfilePart9: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), prompt: Text(translated("profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formEscalationSigns.isEmpty {
+                                Text(translated("profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.escalationSignsPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -912,8 +1049,15 @@ private struct ProfilePart9: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), prompt: Text(translated("profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formDeescalationTechniques.isEmpty {
+                                Text(translated("profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.deescalationTechniquesPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -930,8 +1074,15 @@ private struct ProfilePart9: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), prompt: Text(translated("profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formApproachGuidance.isEmpty {
+                                Text(translated("profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.approachGuidancePlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -953,8 +1104,15 @@ private struct ProfilePart9: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), prompt: Text(translated("profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formLikes.isEmpty {
+                                Text(translated("profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.likesPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -975,8 +1133,15 @@ private struct ProfilePart9: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), prompt: Text(translated("profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formDislikesTriggers.isEmpty {
+                                Text(translated("profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.dislikesTriggersPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -1037,7 +1202,9 @@ private struct ProfileSection4<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.system(size: 16))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
                     .frame(width: 36, height: 36)
@@ -1048,7 +1215,9 @@ private struct ProfileSection4<Content: View>: View {
                     .twinFont(Tokens.bodyBold)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: (store.expandedIsDevices ? "chevron.up" : "chevron.down"))
-                    .font(.system(size: 16))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -1071,7 +1240,7 @@ private struct ProfileSection4<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-locativeDeviceInfo`.
-private struct ProfilePart11: View {
+private struct ProfilePart13: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1091,8 +1260,15 @@ private struct ProfilePart11: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), prompt: Text(translated("profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formLocativeDeviceInfo.isEmpty {
+                                Text(translated("profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.locativeDeviceInfoPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -1113,8 +1289,15 @@ private struct ProfilePart11: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), prompt: Text(translated("profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formIdBracelets.isEmpty {
+                                Text(translated("profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.idBraceletsPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -1171,62 +1354,5 @@ private struct ProfilePart11: View {
                     .padding(.bottom, 16)
             }
         )
-    }
-}
-
-/// ProfileScreen's piece with `profile-photo`.
-private struct ProfilePart12: View {
-    var store: ProfileStore
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .center, spacing: 0) {
-                    if store.hasPhoto {
-                        TwinPhoto(path: store.exprFormPhotoUriCloneUnwrapOrDefault, size: 120, shape: Circle(), label: nil)
-                            .accessibilityIdentifier("profile-photo")
-                    }
-                    if !store.hasPhoto {
-                        Image(systemName: "camera.fill")
-                            .font(.system(size: 38))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                            .frame(width: 120, height: 120)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.surface))
-                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
-                            .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    }
-                    HStack(spacing: 12) {
-                        Text(translated("profile:takePhoto"))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                            .padding(.horizontal, 16).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.takePhoto() }
-                            .accessibilityIdentifier("profile-photo-take")
-                        Text(translated("profile:choosePhoto"))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                            .padding(.horizontal, 16).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.choosePhoto() }
-                            .accessibilityIdentifier("profile-photo-library")
-                    }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 12)
-                }
-                    .padding(.bottom, 24)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                ProfilePart4(store: store)
-                ProfilePart7(store: store)
-                ProfilePart9(store: store)
-                ProfilePart11(store: store)
-            }
-                .padding(EdgeInsets(top: 16, leading: 16, bottom: 68, trailing: 16))
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .background(Tokens.background)
     }
 }

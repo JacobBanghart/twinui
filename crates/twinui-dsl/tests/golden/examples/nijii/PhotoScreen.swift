@@ -71,7 +71,9 @@ struct PhotoScreen: View {
             dots: {
                 HStack(spacing: 0) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                         .frame(width: 44, height: 44)
@@ -121,8 +123,8 @@ struct PhotoScreen: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .opacity(store.exprNotPhotoIsEmptyAndNotSaving ? 1 : 0.5)
-                    .allowsHitTesting(store.exprNotPhotoIsEmptyAndNotSaving)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.keep() }
+                    .disabled(!store.exprNotPhotoIsEmptyAndNotSaving)
                     .accessibilityIdentifier("onboarding-photo-continue")
             },
             content: {
@@ -216,8 +218,9 @@ private struct PhotoOnboardingStep<DotsContent: View, FooterContent: View, Conte
                     content
                 }
                     .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
             }
+                .scrollDismissesKeyboard(.interactively)
                 .background(Tokens.background)
             VStack(alignment: .leading, spacing: 12) {
                 footer
