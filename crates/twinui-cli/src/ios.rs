@@ -73,8 +73,8 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
     // The screens' Image assets, as image sets named after them.
     let catalog = out.join("Sources/Assets.xcassets");
     let assets: Vec<_> = project.screens.iter().flat_map(|s| s.assets()).map(|a| (a.file, a.resource)).collect();
-    image_sets(&assets, &project.dir.join("assets"), &catalog)?;
-    if has_icon || !assets.is_empty() {
+    let sets = image_assets(&assets, &project.dir.join("assets"), &catalog, &out.join("Sources/Images"))?;
+    if has_icon || sets > 0 {
         write(&catalog.join("Contents.json"), "{\n  \"info\" : {\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }\n}\n")?;
     }
     // XcodeGen sets AppIcon either way, which a catalog of images alone fails on.
@@ -388,14 +388,23 @@ fn duplicate_types(files: &[PathBuf]) -> Result<(), String> {
     ))
 }
 
-/// Image assets as image sets (`twin_asset_<stem>.imageset`, holding the file as it is), and
-/// nothing an earlier build left: the set of an asset since removed, or the old file of one whose
-/// format changed (logo.png, now logo.webp), which the catalog would warn about.
-fn image_sets(assets: &[(String, String)], from: &Path, catalog: &Path) -> Result<(), String> {
+/// Image assets: a PNG or JPEG as an image set (`twin_asset_<stem>.imageset`, holding the file as
+/// it is); a WebP, which an asset catalog drops ("not a valid extension"), as a file of the bundle
+/// (`Images/twin_asset_<stem>.webp`, which the generated Swift loads with UIKit). Nothing an
+/// earlier build left stays: the old file of an asset whose format changed (logo.png, now
+/// logo.webp) or what's left of one removed. Returns how many image sets there are.
+fn image_assets(assets: &[(String, String)], from: &Path, catalog: &Path, loose: &Path) -> Result<usize, String> {
     let mut sets = Vec::new();
+    let mut files = Vec::new();
     for (file, resource) in assets {
         let path = from.join(file);
         let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        if file.to_ascii_lowercase().ends_with(".webp") {
+            let shipped = loose.join(format!("{resource}.webp"));
+            write(&shipped, bytes)?;
+            files.push(shipped);
+            continue;
+        }
         let set = catalog.join(format!("{resource}.imageset"));
         write(&set.join(file), bytes)?;
         write(&set.join("Contents.json"), format!(
@@ -409,13 +418,18 @@ fn image_sets(assets: &[(String, String)], from: &Path, catalog: &Path) -> Resul
         }
         sets.push(set);
     }
+    let ours = |p: &Path| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("twin_asset_"));
     for stale in std::fs::read_dir(catalog).into_iter().flatten().flatten().map(|e| e.path()) {
-        let ours = stale.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("twin_asset_") && n.ends_with(".imageset"));
-        if ours && !sets.contains(&stale) {
+        if ours(&stale) && stale.extension().is_some_and(|e| e == "imageset") && !sets.contains(&stale) {
             std::fs::remove_dir_all(&stale).map_err(|e| format!("{}: {e}", stale.display()))?;
         }
     }
-    Ok(())
+    for stale in std::fs::read_dir(loose).into_iter().flatten().flatten().map(|e| e.path()) {
+        if ours(&stale) && !files.contains(&stale) {
+            std::fs::remove_file(&stale).map_err(|e| format!("{}: {e}", stale.display()))?;
+        }
+    }
+    Ok(sets.len())
 }
 
 /// `notes` → `Notes`: the Xcode target and scheme.
@@ -439,36 +453,40 @@ fn utf8(path: &Path) -> Result<Utf8PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{app_swift, header_keywords, image_sets};
+    use super::{app_swift, header_keywords, image_assets};
     use crate::project::Project;
     use crate::util::write;
 
-    /// A WebP asset is its image set's one file, as it is, and what an earlier build left goes:
-    /// the PNG it was before and the set of an asset since removed. The app icon's set stays.
+    /// A WebP asset ships as a file of the bundle, as it is (an asset catalog drops one), a PNG
+    /// in its image set; what an earlier build left goes: the image set of the PNG the WebP was
+    /// before, the set of an asset since removed, a WebP since removed. The app icon's set stays.
     #[test]
-    fn an_asset_that_changed_format_leaves_no_old_file() {
-        let dir = std::env::temp_dir().join(format!("twinui-ios-image-sets-{}", std::process::id()));
+    fn a_webp_asset_ships_beside_the_catalog_and_nothing_old_stays() {
+        let dir = std::env::temp_dir().join(format!("twinui-ios-image-assets-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let webp = webp::Encoder::from_rgba(&[200, 100, 50, 255].repeat(16), 4, 4).encode(90.0).to_vec();
         write(&dir.join("assets/logo.webp"), &webp).unwrap();
-        let catalog = dir.join("Assets.xcassets");
-        for old in ["twin_asset_logo.imageset/logo.png", "twin_asset_gone.imageset/gone.png", "AppIcon.appiconset/icon.png"] {
+        write(&dir.join("assets/badge.png"), "a png").unwrap();
+        let (catalog, loose) = (dir.join("Assets.xcassets"), dir.join("Images"));
+        for old in ["twin_asset_logo.imageset/logo.png", "twin_asset_gone.imageset/gone.png", "AppIcon.appiconset/icon.png", "twin_asset_badge.imageset/badge.jpg"] {
             write(&catalog.join(old), "stale").unwrap();
         }
-        let assets = [("logo.webp".to_string(), "twin_asset_logo".to_string())];
-        image_sets(&assets, &dir.join("assets"), &catalog).unwrap();
+        write(&loose.join("twin_asset_old.webp"), "stale").unwrap();
+        let assets = [("logo.webp".to_string(), "twin_asset_logo".to_string()), ("badge.png".to_string(), "twin_asset_badge".to_string())];
+        assert_eq!(image_assets(&assets, &dir.join("assets"), &catalog, &loose).unwrap(), 1);
 
         let names = |d: &std::path::Path| {
             let mut names: Vec<_> = std::fs::read_dir(d).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
             names.sort();
             names
         };
-        assert_eq!(names(&catalog), ["AppIcon.appiconset", "twin_asset_logo.imageset"]);
-        let set = catalog.join("twin_asset_logo.imageset");
-        assert_eq!(names(&set), ["Contents.json", "logo.webp"]);
-        assert_eq!(std::fs::read(set.join("logo.webp")).unwrap(), webp);
+        assert_eq!(names(&loose), ["twin_asset_logo.webp"]);
+        assert_eq!(std::fs::read(loose.join("twin_asset_logo.webp")).unwrap(), webp);
+        assert_eq!(names(&catalog), ["AppIcon.appiconset", "twin_asset_badge.imageset"]);
+        let set = catalog.join("twin_asset_badge.imageset");
+        assert_eq!(names(&set), ["Contents.json", "badge.png"]);
         let contents = std::fs::read_to_string(set.join("Contents.json")).unwrap();
-        assert!(contents.contains("\"filename\" : \"logo.webp\""), "{contents}");
+        assert!(contents.contains("\"filename\" : \"badge.png\""), "{contents}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
