@@ -1128,3 +1128,20 @@ fn components_rs_is_a_module_of_the_crate() {
     assert!(screen().is_ok());
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// A Modal is over the whole screen: not in a row, written there or as a component's root.
+#[test]
+fn a_modal_in_a_row_is_an_error() {
+    let message = errors(quote! {
+        struct S { names: Vec<String>, open: bool }
+        view { Column { List(names) |name, index| { Text(name) Modal(shown: open) { Text("x") } } } }
+    });
+    assert!(message.contains("a Modal can't be in a `for` or a List row"), "{message}");
+
+    let message = errors(quote! {
+        struct S { names: Vec<String>, open: bool }
+        component Sheet(shown) { Modal(shown: shown) { children } }
+        view { Column { for name, index in names { Sheet(shown: open) { Text(name) } } } }
+    });
+    assert!(message.contains("a Modal can't be in a `for` or a List row"), "{message}");
+}
