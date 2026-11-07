@@ -103,9 +103,10 @@ it here first.
   format string's capture, in a call. An argument an expression can't read (a `t()`, an action),
   and a parameter left out where nothing can go instead, say so.
 - **What an app keeps stays on the phone unless it says otherwise.** A generated Android app has
-  Auto Backup off and excludes everything from a transfer to a new phone; `backup = true` in
-  `[app]` opts in, to both. An app can't promise its data stays on the device if the platform
-  copies it by default.
+  Auto Backup off and excludes everything from a transfer to a new phone. A generated iOS app
+  excludes its Documents and Application Support from backups at every launch, before anything is
+  written (`isExcludedFromBackup`). `backup = true` in `[app]` opts in to all of it. An app can't
+  promise its data stays on the device if the platform copies it by default.
 - **A pin holds on the whole connection.** A pinned host, by name or address, is reached over
   verified TLS or not at all: a pin matches only certificates a signed path from the leaf reaches,
   `http:` to a pinned host is an error, and a request that starts on `https:` never follows a
