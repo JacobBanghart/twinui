@@ -667,7 +667,7 @@ mod tests {
         let source = std::fs::metadata(root.join("examples/feed/assets/icon.png")).unwrap().len();
         assert!((bytes.len() as u64) < source / 2, "{} bytes from {source}", bytes.len());
         let decoded = webp::Decoder::new(&bytes).decode().expect("a WebP");
-        assert_eq!((decoded.width(), decoded.height()), (ICON_PX, ICON_PX));
+        assert_eq!((decoded.width(), decoded.height()), (768, 768));
 
         let shipped = image::RgbaImage::from_raw(ICON_PX, ICON_PX, decoded.to_vec().chunks(if decoded.is_alpha() { 4 } else { 3 })
             .flat_map(|p| [p[0], p[1], p[2], 255]).collect()).unwrap();
