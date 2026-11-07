@@ -944,9 +944,13 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     }
                 });
             });
-            if let Some(field) = scrolled {
-                code.indent(|code| code.line(format!(".coordinateSpace(name: \"{field}\")")));
-            }
+            code.indent(|code| {
+                // A number or phone keypad has no Return key: dragging the page closes it.
+                code.line(".scrollDismissesKeyboard(.interactively)");
+                if let Some(field) = scrolled {
+                    code.line(format!(".coordinateSpace(name: \"{field}\")"));
+                }
+            });
             dress(code, &style.without_padding(), Frame { container: true, ..Frame::default() });
         }
         Kind::List { field, item, index, header, header_gap, on_select, key, children } => {

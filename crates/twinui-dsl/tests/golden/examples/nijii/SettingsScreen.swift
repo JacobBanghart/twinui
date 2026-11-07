@@ -541,6 +541,7 @@ private struct SettingsPart7: View {
                 .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
                 .containerRelativeFrame(.horizontal, alignment: .leading)
         }
+            .scrollDismissesKeyboard(.interactively)
             .background(Tokens.background)
     }
 }

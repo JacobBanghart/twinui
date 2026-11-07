@@ -107,6 +107,7 @@ struct ContactsScreen: View {
                     .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
                     .containerRelativeFrame(.horizontal, alignment: .leading)
             }
+                .scrollDismissesKeyboard(.interactively)
                 .background(Tokens.background)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

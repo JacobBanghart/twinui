@@ -138,6 +138,7 @@ struct HomeScreen: View {
                 .padding(EdgeInsets(top: 20, leading: 16, bottom: 16, trailing: 16))
                 .containerRelativeFrame(.horizontal, alignment: .leading)
         }
+            .scrollDismissesKeyboard(.interactively)
             .background(Tokens.background)
             .twinLifecycle(
                 route: "Home",
