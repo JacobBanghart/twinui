@@ -84,6 +84,7 @@ struct KeyedScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier(entry.title)
                     Text(entry.exprEntryId)
+                        .layoutPriority(1)
                 }
             }
         }

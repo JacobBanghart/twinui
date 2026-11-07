@@ -104,6 +104,7 @@ struct SettingsScreen: View {
                         .clipShape(RoundedRectangle(cornerRadius: 0))
                         .twinTappable(in: RoundedRectangle(cornerRadius: 0)) { store.model.back() }
                         .accessibilityIdentifier("settings-back")
+                        .layoutPriority(1)
                     HStack(spacing: 0) {
                         Text("Settings")
                             .foregroundStyle(Tokens.text)

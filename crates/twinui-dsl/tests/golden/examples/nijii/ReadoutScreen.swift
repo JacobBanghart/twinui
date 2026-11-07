@@ -309,6 +309,7 @@ struct ReadoutScreen: View {
                     .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("readout-back")
+                    .layoutPriority(1)
                 HStack(spacing: 0) {
                     Text(translated("readout:screenTitle"))
                         .foregroundStyle(Tokens.text)
@@ -731,6 +732,7 @@ private struct ReadoutPart8: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.callContact(index: UInt32(index)) }
                             .accessibilityIdentifier(contact.tag)
+                            .layoutPriority(1)
                     }
                 }
             }

@@ -144,6 +144,7 @@ struct FeedScreen: View {
                 }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("feed-race")
+                    .layoutPriority(1)
                 Text(store.exprCount)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("feed-count")
@@ -152,6 +153,7 @@ struct FeedScreen: View {
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("feed-http")
+                    .layoutPriority(1)
             }
             Text(store.status)
                 .font(.caption)
