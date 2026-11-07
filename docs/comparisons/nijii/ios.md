@@ -211,4 +211,66 @@ numbers.
 - A real phone, a signed build, VoiceOver itself (the simulator has none: the probe above stands in).
 - KMP wasn't driven through the states (the first run's problem): the screens are compared with the
   goldens it's held to, and only its launch and size were measured directly.
-LAUNCH_NOTE
+
+## Cold start, phase by phase (lane ios-start, 2026-11-07)
+
+Release simulator builds on nijii-1 (iOS 26.4): twinui as nijii's app at e64e0d1 on this lane, KMP
+as BackToSafety main 9fb6bff, both seeded the same (Margaret Smith, two contacts). In-app phases
+from a probe (wall-clock marks against the kernel's process start time, local builds only), median
+of 15 interleaved launches each; pre-main from Instruments' App Launch template. Scripts and data:
+the lane's `target/ios-start/`.
+
+| ms from process start | twinui (before the fix) | KMP |
+|---|---|---|
+| dyld, runtimes, static initializers (traced: 461 vs 470; static initializers 13.6 vs 22.8) | 352 | 352 |
+| `App.init` | 16.1 | 6.3 |
+| … `UITraitCollection.current` (UIKit's one-time setup, paid later anyway) | 7.2 | |
+| … locale (`Bundle.preferredLocalizations`) 2.0, backup flag 1.2, first UniFFI call 0.05, capabilities 0.4 | 3.7 | |
+| … nijii's `start()` (catalog: compiled in, nothing parsed; SQLite open, seed, settings) | 0.7 | |
+| … notification delegate 1.9, analytics 0.2 (no key) | | 2.1 |
+| Store and translations (KMP's AppModel, in the scene's first body: Kotlin/Native's first call 0.17, `openStore` 3.8, locale JSON 1.5) | | 5.6 |
+| Window visible | 410 | 412 |
+| Root view's body | 427 | 427 |
+| KMP: a blank frame drawn | | 433 |
+| Home's body (twinui: the store and model 0.07 ms before it) | 444 | 457 |
+| `on_enter` (0.24 ms) / KMP's `load()` (8.1 ms, async) | 464 | 429–437 |
+| First Home frame drawn | **494**, all content | 506, empty; content 528 |
+
+twinui's own work before its first frame is about 5 ms. The rest is UIKit and SwiftUI: the
+scene and window (~40 ms), the NavigationStack (~17 ms) and Home's layout and drawing (~50 ms),
+the same in both apps. twinui had all of Home on screen 34 ms before KMP had its content.
+
+**The fade is the system's.** Both apps fade in over ~250 ms: iOS's launch transition, from the
+launch screen to the app's first frame. Nothing in the generated App or root animates. A 200 ms
+sleep in `App.init` moved the video's first frame by +205 ms, so the fade starts at the app's own
+first frame. KMP's first frame is that blank one, 60 ms before twinui's Home, so its fade
+started first and its content arrived under it, while twinui's fade waited for Home. That was
+lane ios-perf's result the same day (nijii 09875be on twinui 4b12641): first frame a tie, settled
+Home 10 ms later than KMP's. Since 98831cf twinui's first frame is the theme's background alone
+(the launch screen's color), and the NavigationStack and Home are built on the next turn, under
+the fade. The first frame looks like the launch screen, so no empty Home shows.
+
+**After the fix:** 50 launches per side, interleaved (5 batches × 10 ABBA pairs), the ios-perf
+harness unchanged, the same seeding; bootstrap 95% CI of the difference of medians.
+
+| ms from the launch command | twinui | KMP | twinui − KMP | 95% CI |
+|---|---|---|---|---|
+| (a) first non-blank frame | 517 | 527 | −10 | [−19, −4] |
+| content shown | 526 | 532 | −7 | [−14, −0] |
+| (c) settled Home | **718** | 774 | **−56** | [−65, −47] |
+
+twinui settled first in all five batches (by 49–61 ms). From SpringBoard's first response, (c) is
+−63 [−72, −55]. Two twinui recordings were glitches (settled before the launch command) and are
+left out; with them in, the numbers move by less than 1 ms. analyze.py flags 25 twinui launches
+with frames "with other content". All 37 such frames are the full Home at 27–38% of the fade,
+before SpringBoard's zoom has ended: the window is still scaled, with its corners rounded, so the
+pixels don't line up. Home now shows before the zoom finishes. KMP's flagged frames are its empty
+Home, as before.
+
+The Mac wasn't quiet: two other lanes' simulators were booted and the 1-minute load average was
+2.6–8.2 (batch medians 3.1–4.8). A 56 ms difference is far outside that noise, which is ±10 ms.
+
+**About the harness.** t0 is placed by the status-bar clock flip in the video. That flip renders
+about 100 ms after its command, so every time in the table is about 100 ms earlier than the real
+time after the launch command (the probe's marks against the same launches show it). Both apps
+are shifted alike, so the differences hold.
