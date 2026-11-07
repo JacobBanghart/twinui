@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
@@ -111,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinIcon
 import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
@@ -397,7 +397,7 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
+                    TwinIcon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                         contentDescription = translated("common:back"),
                         tint = Tokens.tint,
@@ -460,7 +460,7 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = translated("common:back"),
                     tint = Tokens.tint,
@@ -548,7 +548,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
+                    TwinIcon(
                         imageVector = twinIcon(category.icon),
                         contentDescription = null,
                         tint = (if (category.chosen) Tokens.onPrimary else Tokens.icon),
@@ -569,7 +569,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.Warning,
                     contentDescription = null,
                     tint = Tokens.warning,
@@ -756,7 +756,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.Delete,
                     contentDescription = null,
                     tint = Tokens.error,
@@ -781,7 +781,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
+        TwinIcon(
             imageVector = Icons.Filled.PinDrop,
             contentDescription = null,
             tint = Tokens.primary,
@@ -806,7 +806,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Add,
                 contentDescription = null,
                 tint = Tokens.onPrimary,
@@ -880,7 +880,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow, 
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = twinIcon(place.icon),
                 contentDescription = null,
                 tint = Tokens.accent,
@@ -895,7 +895,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow, 
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).testTag(place.exprFormatDestinationsItemIndexName),
             )
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Edit,
                 contentDescription = translated("common:edit"),
                 tint = Tokens.accent,
@@ -909,7 +909,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow, 
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.LocationOn,
                     contentDescription = null,
                     tint = Tokens.accent,
@@ -940,7 +940,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Info,
                 contentDescription = null,
                 tint = Tokens.accent,
@@ -977,7 +977,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.Add,
                     contentDescription = null,
                     tint = Tokens.onPrimary,
@@ -1006,7 +1006,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = twinIcon(store.detailIcon),
                 contentDescription = null,
                 tint = Tokens.accent,
@@ -1039,7 +1039,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
+                    TwinIcon(
                         imageVector = Icons.Filled.LocationOn,
                         contentDescription = null,
                         tint = Tokens.textSecondary,
@@ -1065,7 +1065,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.DirectionsWalk,
                     contentDescription = null,
                     tint = Tokens.textSecondary,
@@ -1090,7 +1090,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.HelpOutline,
                     contentDescription = null,
                     tint = Tokens.textSecondary,
@@ -1115,7 +1115,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.Notes,
                     contentDescription = null,
                     tint = Tokens.textSecondary,
@@ -1151,7 +1151,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.Edit,
                     contentDescription = null,
                     tint = Tokens.onPrimary,

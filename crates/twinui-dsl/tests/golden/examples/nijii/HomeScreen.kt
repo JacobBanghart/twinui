@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
@@ -111,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinIcon
 import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
@@ -248,7 +248,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.Warning,
                     contentDescription = null,
                     tint = Tokens.onPrimary,
@@ -269,7 +269,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
                         color = Tokens.onPrimarySoft,
                     )
                 }
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = Tokens.onPrimaryFaint,
@@ -286,7 +286,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Settings,
                 contentDescription = null,
                 tint = Tokens.textSecondary,
@@ -298,7 +298,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
+            TwinIcon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = Tokens.textSecondary,
@@ -358,14 +358,14 @@ private fun ColumnScope.HomePart1(store: HomeStore) {
                 )
             }
             if (store.exprPhotoIsEmpty) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.Person,
                     contentDescription = translated("profile:screenTitle"),
                     tint = Tokens.textSecondary,
                     modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).wrapContentSize().size(28.dp),
                 )
             }
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Edit,
                 contentDescription = null,
                 tint = Tokens.onPrimary,
@@ -463,7 +463,7 @@ private fun ColumnScope.HomePart3(store: HomeStore) {
                     color = Tokens.tint,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = Tokens.tint,

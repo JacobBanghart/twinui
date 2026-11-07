@@ -152,7 +152,6 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.material.icons.Icons",
     "androidx.compose.material.icons.automirrored.filled.*",
     "androidx.compose.material.icons.filled.*",
-    "androidx.compose.material3.Icon",
     "androidx.compose.foundation.background",
     "androidx.compose.foundation.border",
     "androidx.compose.ui.platform.testTag",
@@ -256,6 +255,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.unit.sp",
     "dev.twinui.runtime.TwinCanvas",
     "dev.twinui.runtime.TwinFrameGate",
+    "dev.twinui.runtime.TwinIcon",
     "dev.twinui.runtime.TwinMain",
     "dev.twinui.runtime.TwinNative",
     "dev.twinui.runtime.TwinPhoto",
@@ -733,7 +733,8 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
         }
         Kind::Icon { symbol, bound, size, color, label } => {
-            code.line("Icon(");
+            // Material's Icon, with one bitmap per vector and size (TwinIcon.kt).
+            code.line("TwinIcon(");
             code.indent(|code| {
                 match bound {
                     // A component's parameter: the ImageVector itself.
