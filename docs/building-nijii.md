@@ -86,7 +86,7 @@ fn allow_exact_alarms(&mut self) {
 view(on_enter: appeared, on_resume: check_exact_alarms) {   // the view's arguments
 
 if exact_alarms_off {                    // after the appearance card, its margin_bottom: 28 kept
-    SettingsCard(symbol: "bell.fill", symbol_color: text, heading: t("settings:sections.alerts.title"),
+    SettingsCard(symbol: "bell", symbol_color: text, heading: t("settings:sections.alerts.title"),
                  words: t("settings:sections.alerts.description"), margin_bottom: 28) {
         Button(t("common:openSettings"), action: allow_exact_alarms, id: "settings-allow-alarms")
     }
