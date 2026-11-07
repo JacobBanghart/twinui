@@ -253,11 +253,11 @@ twinui::screen! {
                     Row(gap: md, fill: true) {
                         Row(look: [card, dialog_button], gap: 0, justify: center, action: exact_alarms_answered,
                             id: "home-alarms-not-now", background: clear, border: border) {
-                            Text(t("common:notNow"), style: body_bold, color: text)
+                            Text(t("common:notNow"), style: body_bold, color: text, align: center)
                         }
                         Row(look: [card, dialog_button], gap: 0, justify: center, action: allow_exact_alarms,
                             id: "home-alarms-allow", background: primary) {
-                            Text(t("common:openSettings"), style: body_bold, color: on_primary)
+                            Text(t("common:openSettings"), style: body_bold, color: on_primary, align: center)
                         }
                     }
                 }
