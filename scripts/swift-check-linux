@@ -14,8 +14,7 @@
 # Not checked: anything that imports SwiftUI or UIKit (the views, the runtime, the adapters).
 # Those exist only in Apple's SDKs; that needs xcodebuild on macOS (.github/workflows/ci.yml).
 #
-#   scripts/swift-check-linux [app …]      (default: every examples/* with a twinui.toml; nijii
-#                                          only when the nijii-rust checkout is beside this repo)
+#   scripts/swift-check-linux [app …]      (default: every examples/* with a twinui.toml)
 
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -24,19 +23,12 @@ apps=("$@")
 if [ ${#apps[@]} -eq 0 ]; then
   for dir in examples/*/; do
     [ -f "$dir/twinui.toml" ] || continue
-    app=$(basename "$dir")
-    # examples/nijii is its own workspace on the private nijii-rust (docs/building-nijii.md).
-    if [ "$app" = nijii ] && [ ! -d "$root/../nijii-rust/core" ]; then
-      echo "swift-check-linux: skipping nijii (no ../nijii-rust beside this repo)" >&2
-      continue
-    fi
-    apps+=("$app")
+    apps+=("$(basename "$dir")")
   done
 fi
 
 # Each app's generated iOS project, relative to the repo (the check runs in a container that sees
-# only the repo): target/twinui/<app>/ios under the app's workspace's target directory, which is
-# examples/nijii/target for nijii and target/ for the rest.
+# only the repo): target/twinui/<app>/ios under the workspace's target directory.
 pairs=()
 for app in "${apps[@]}"; do
   nice -n 10 mise exec -- cargo run -q -p twinui-cli -- generate ios --app "examples/$app" >/dev/null

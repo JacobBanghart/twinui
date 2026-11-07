@@ -2,37 +2,32 @@
 # One command for a visual diff, on the Android emulator. Prints the summary table and where the
 # report is; the images and per-ID tables are in the report.
 #
-#   scripts/ui-diff nijii [state ...]     nijii's hand-written Compose app vs examples/nijii-home
 #   scripts/ui-diff base <ref> [state…]   examples/nijii-home at a git ref vs the working tree
 #                                         (the before/after for a PR: `scripts/ui-diff base main`)
 #
-# States default to `home` (others: <example>/ui-states, test IDs tapped from Home);
+# States default to `home` (others: examples/nijii-home/ui-states, test IDs tapped from Home);
 # modes to light, dark and large-text (MODES limits them); data to every dataset in
 # examples/nijii-home/datasets, from empty to unreasonable (DATASETS limits them), put into
-# both apps by scripts/ui-diff-seed. Files are <mode>/<state>@<dataset>.*
+# the app by scripts/ui-diff-seed. Files are <mode>/<state>@<dataset>.*
 # Output: target/ui-diff/<name>/ (OUT overrides; e.g. docs/comparisons/… to commit it).
 #
 # GPU picks the emulator's renderer (default guest; swiftshader_indirect for the tablet and fold,
 # whose display context breaks under guest when the font scale changes).
 #
-# The reference side is cached by commit (nijii's HEAD, or the ref's SHA) under
+# The reference side is cached by the ref's commit under
 # ~/.cache/twinui-ui-diff, so it is captured once. The emulator (AVD $AVD on port 5580) is
 # booted if none is running, and stopped at the end only if this script booted it.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(dirname "$here")"
-kind="${1:?usage: ui-diff nijii|base <ref> [state ...]}"; shift
+kind="${1:?usage: ui-diff base <ref> [state ...]}"; shift
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
 ADB="$ANDROID_HOME/platform-tools/adb"
+# The dev box's Pixel 7 AVD, named for the app it was made for.
 AVD="${AVD:-nijii-pixel7}"
-# The hand-written nijii to compare with: nijii-app (its KMP app) or the rust-port worktree.
-export NIJII="${NIJII:-$HOME/github/nijii-app}"
-# The twinui app: examples/nijii-home, or examples/nijii (nijii's own app id and database).
-export EXAMPLE="${EXAMPLE:-examples/nijii-home}"
+EXAMPLE=examples/nijii-home
 example="$root/$EXAMPLE"
 APPID="$(sed -n 's/^id = "\(.*\)"/\1/p' "$example/twinui.toml" | head -1)"
-# An app with nijii's id keeps nijii's database, so it's seeded the same way as nijii.
-twin_seed=twinui; [ "$APPID" = com.backtosafety.app ] && twin_seed=nijii
 CACHE="${CACHE:-$HOME/.cache/twinui-ui-diff}"
 log="$root/target/ui-diff/log.txt"; mkdir -p "$(dirname "$log")"; : >"$log"
 quiet() { "$@" >>"$log" 2>&1 || { echo "ui-diff: failed: $* (see $log)" >&2; tail -20 "$log" >&2; exit 1; }; }
@@ -43,10 +38,9 @@ datasets="${DATASETS:-$(cd "$datadir" && ls *.json | grep -v '^_' | sed 's/\.jso
 # What the captures depend on: the datasets and the states (not the accepted list).
 datahash="$(cat "$datadir"/*.json $(ls "$example"/ui-states/* | grep -v /accepted$) 2>/dev/null | sha1sum | cut -c1-8)"
 case "$kind" in
-  nijii) ref_label=hand-written; key="nijii-$(git -C "$NIJII" rev-parse --short HEAD)-$datahash" ;;
   base) base="${1:?ui-diff base <ref>}"; shift; ref_label="$base"
         sha="$(git -C "$root" rev-parse --short "$base")"; key="twinui-$sha-$datahash" ;;
-  *) echo "ui-diff: nijii or base" >&2; exit 2 ;;
+  *) echo "ui-diff: base <ref>" >&2; exit 2 ;;
 esac
 states=("${@:-home}")
 modes="${MODES:-light dark large-text}"
@@ -61,7 +55,7 @@ ensure_device() { # boot the emulator unless one is up (again, after one went aw
   [ "$avail" -ge 8 ] || { echo "ui-diff: only ${avail} GB available; not booting an emulator" >&2; exit 1; }
   local boot
   for boot in 1 2; do
-    # Host lavapipe rendering: without it tcmalloc keeps every frame's memory (see flow-emulator).
+    # Host lavapipe rendering: without it tcmalloc keeps every frame's memory.
     TCMALLOC_AGGRESSIVE_DECOMMIT=true nohup nice -n 10 ionice -c2 -n7 "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "${ANDROID_SERIAL#emulator-}" \
       -read-only -no-window -no-audio -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >>"$root/target/ui-diff/emulator.log" 2>&1 &
     booted_here=1
@@ -90,12 +84,12 @@ dataset_done() { # dataset_done <dir> <dataset>: every mode and state captured
   local m s
   for m in $modes; do for s in "${states[@]}"; do [ -f "$1/$m/$s@$2.xml" ] || return 1; done; done
 }
-capture_all() { # capture_all <side: nijii|twinui> <app id> <out dir>: every dataset, state, mode
+capture_all() { # capture_all <out dir>: every dataset, state, mode
   local d
   for d in $datasets; do
-    dataset_done "$3" "$d" && continue
-    quiet "$here/ui-diff-seed" "$1" "$datadir/$d.json"
-    quiet env APP="$2" MODES="$modes" SUFFIX="@$d" RESUME=1 RESEED="$here/ui-diff-seed $1 $datadir/$d.json" "$here/ui-diff-capture" "$3" "${states[@]}"
+    dataset_done "$1" "$d" && continue
+    quiet "$here/ui-diff-seed" "$datadir/$d.json"
+    quiet env APP="$APPID" MODES="$modes" SUFFIX="@$d" RESUME=1 RESEED="$here/ui-diff-seed $datadir/$d.json" "$here/ui-diff-capture" "$1" "${states[@]}"
   done
 }
 # An emulator can go away mid-run (the large ones do, now and then): boot it again, reinstall,
@@ -119,38 +113,17 @@ with_retries() { # with_retries <function> <dir it fills>
 }
 
 reference() {
-  case "$kind" in
-    nijii)
-      apk="$CACHE/$key.apk"
-      if [ ! -f "$apk" ]; then
-        # Its build script prints the APK's path (the KMP and rust-port layouts differ).
-        built="$(cd "$NIJII" && mise exec -- maestro/build-android.sh 2>>"$log" | tail -1)"
-        [ -f "$built" ] || { echo "ui-diff: nijii's build failed (see $log)" >&2; exit 1; }
-        mkdir -p "$CACHE"; cp "$built" "$apk"
-      fi
-      # The read-only AVD image may carry a differently signed build of the same app.
-      timeout 120 "$ADB" uninstall com.backtosafety.app >/dev/null 2>&1 || true
-      quiet timeout 300 "$ADB" install "$apk"
-      capture_all nijii com.backtosafety.app "$refdir"
-      ;;
-    base)
-      tree="$CACHE/worktrees/$sha"
-      [ -d "$tree" ] || quiet git -C "$root" worktree add --detach "$tree" "$sha"
-      # examples/nijii (its own workspace, with its own target/) finds nijii-core at
-      # ../nijii-rust beside the checkout: give the cached worktrees the same neighbour (only
-      # read, never written).
-      [ -e "$CACHE/worktrees/nijii-rust" ] || [ ! -d "$root/../nijii-rust" ] || ln -s "$(cd "$root/../nijii-rust" && pwd)" "$CACHE/worktrees/nijii-rust"
-      timeout 120 "$ADB" uninstall "$APPID" >/dev/null 2>&1 || true
-      quiet bash -c "cd '$tree' && mise exec -- cargo run -q -p twinui-cli -- run android --app $EXAMPLE --abis x86_64 --serial $ANDROID_SERIAL"
-      capture_all "$twin_seed" "$APPID" "$refdir"
-      ;;
-  esac
+  tree="$CACHE/worktrees/$sha"
+  [ -d "$tree" ] || quiet git -C "$root" worktree add --detach "$tree" "$sha"
+  timeout 120 "$ADB" uninstall "$APPID" >/dev/null 2>&1 || true
+  quiet bash -c "cd '$tree' && mise exec -- cargo run -q -p twinui-cli -- run android --app $EXAMPLE --abis x86_64 --serial $ANDROID_SERIAL"
+  capture_all "$refdir"
 }
 working_tree() {
-  # Clean: no data from the reference (an app with nijii's id replaces nijii's build).
+  # Clean: no data from the reference.
   timeout 120 "$ADB" uninstall "$APPID" >/dev/null 2>&1 || true
   quiet bash -c "cd '$root' && mise exec -- cargo run -q -p twinui-cli -- run android --app $EXAMPLE --abis x86_64 --serial $ANDROID_SERIAL"
-  capture_all "$twin_seed" "$APPID" "$now"
+  capture_all "$now"
 }
 
 # -- the reference side, once per commit --------------------------------------------------------
