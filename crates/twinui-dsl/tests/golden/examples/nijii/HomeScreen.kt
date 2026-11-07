@@ -152,6 +152,10 @@ class HomeStore(val model: HomeModel) : HomeObserver {
         private set
     var exprFormatSelfButtonTitleSelf: String by mutableStateOf(model.exprFormatSelfButtonTitleSelf())
         private set
+    var exprFormatTHomeQuickactionsContactsSelf: String by mutableStateOf(model.exprFormatTHomeQuickactionsContactsSelf())
+        private set
+    var exprFormatTHomeQuickactionsPlacesTHome: String by mutableStateOf(model.exprFormatTHomeQuickactionsPlacesTHome())
+        private set
     var exprInfoIsEmpty: Boolean by mutableStateOf(model.exprInfoIsEmpty())
         private set
 
@@ -208,6 +212,8 @@ class HomeStore(val model: HomeModel) : HomeObserver {
                 "contacts_subtitle" -> this.contactsSubtitle = model.contactsSubtitle()
                 "expr_photo_is_empty" -> this.exprPhotoIsEmpty = model.exprPhotoIsEmpty()
                 "expr_format_self_button_title_self" -> this.exprFormatSelfButtonTitleSelf = model.exprFormatSelfButtonTitleSelf()
+                "expr_format_t_home_quickactions_contacts_self" -> this.exprFormatTHomeQuickactionsContactsSelf = model.exprFormatTHomeQuickactionsContactsSelf()
+                "expr_format_t_home_quickactions_places_t_home" -> this.exprFormatTHomeQuickactionsPlacesTHome = model.exprFormatTHomeQuickactionsPlacesTHome()
                 "expr_info_is_empty" -> this.exprInfoIsEmpty = model.exprInfoIsEmpty()
             }
         }
@@ -343,26 +349,20 @@ private fun ColumnScope.HomePart1(store: HomeStore) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Box(modifier = Modifier.testTag("home-profile"), contentAlignment = Alignment.BottomEnd) {
+        Box(modifier = Modifier.testTag("home-profile").clickable(role = Role.Button) { store.model.openProfile() }, contentAlignment = Alignment.BottomEnd) {
             if (!store.exprPhotoIsEmpty) {
-                Column(
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.openProfile() },
-                    verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    TwinPhoto(
-                        path = store.photo,
-                        contentDescription = null,
-                        modifier = Modifier.testTag("home-photo").size(56.dp).clip(CircleShape),
-                    )
-                }
+                TwinPhoto(
+                    path = store.photo,
+                    contentDescription = translated("profile:screenTitle"),
+                    modifier = Modifier.testTag("home-photo").size(56.dp).clip(CircleShape),
+                )
             }
             if (store.exprPhotoIsEmpty) {
                 Icon(
                     imageVector = Icons.Filled.Person,
-                    contentDescription = null,
+                    contentDescription = translated("profile:screenTitle"),
                     tint = Tokens.textSecondary,
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).clickable(role = Role.Button) { store.model.openProfile() }.wrapContentSize().size(28.dp),
+                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).wrapContentSize().size(28.dp),
                 )
             }
             Icon(
@@ -385,7 +385,7 @@ private fun ColumnScope.HomePart2(store: HomeStore) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.weight(1f).testTag("home-contacts").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openContacts() }.padding(17.dp),
+            modifier = Modifier.weight(1f).testTag("home-contacts").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clearAndSetSemantics { contentDescription = store.exprFormatTHomeQuickactionsContactsSelf; role = Role.Button }.clickable(role = Role.Button) { store.model.openContacts() }.padding(17.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -408,7 +408,7 @@ private fun ColumnScope.HomePart2(store: HomeStore) {
             )
         }
         Column(
-            modifier = Modifier.weight(1f).testTag("home-places").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openPlaces() }.padding(17.dp),
+            modifier = Modifier.weight(1f).testTag("home-places").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clearAndSetSemantics { contentDescription = store.exprFormatTHomeQuickactionsPlacesTHome; role = Role.Button }.clickable(role = Role.Button) { store.model.openPlaces() }.padding(17.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

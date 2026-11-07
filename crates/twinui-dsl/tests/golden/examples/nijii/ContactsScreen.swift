@@ -27,6 +27,8 @@ final class ContactsStore {
     private(set) var formRoleIsNeighbor: Bool
     private(set) var formRoleIsFriend: Bool
     private(set) var formRoleIsOther: Bool
+    private(set) var exprFormatTContactsFormNamelabel: String
+    private(set) var exprFormatTContactsFormPhonelabel: String
     private(set) var exprEditingIsSome: Bool
     private(set) var exprContactsIsEmpty: Bool
     private(set) var tCommonNContacts: String
@@ -49,6 +51,8 @@ final class ContactsStore {
         formRoleIsNeighbor = model.formRoleIsNeighbor()
         formRoleIsFriend = model.formRoleIsFriend()
         formRoleIsOther = model.formRoleIsOther()
+        exprFormatTContactsFormNamelabel = model.exprFormatTContactsFormNamelabel()
+        exprFormatTContactsFormPhonelabel = model.exprFormatTContactsFormPhonelabel()
         exprEditingIsSome = model.exprEditingIsSome()
         exprContactsIsEmpty = model.exprContactsIsEmpty()
         tCommonNContacts = model.tCommonNContacts()
@@ -109,6 +113,12 @@ final class ContactsStore {
             case "form_role_is_other":
                 let formRoleIsOther = model.formRoleIsOther()
                 if formRoleIsOther != self.formRoleIsOther { self.formRoleIsOther = formRoleIsOther }
+            case "expr_format_t_contacts_form_namelabel":
+                let exprFormatTContactsFormNamelabel = model.exprFormatTContactsFormNamelabel()
+                if exprFormatTContactsFormNamelabel != self.exprFormatTContactsFormNamelabel { self.exprFormatTContactsFormNamelabel = exprFormatTContactsFormNamelabel }
+            case "expr_format_t_contacts_form_phonelabel":
+                let exprFormatTContactsFormPhonelabel = model.exprFormatTContactsFormPhonelabel()
+                if exprFormatTContactsFormPhonelabel != self.exprFormatTContactsFormPhonelabel { self.exprFormatTContactsFormPhonelabel = exprFormatTContactsFormPhonelabel }
             case "expr_editing_is_some":
                 let exprEditingIsSome = model.exprEditingIsSome()
                 if exprEditingIsSome != self.exprEditingIsSome { self.exprEditingIsSome = exprEditingIsSome }
@@ -385,7 +395,7 @@ private struct ContactsPart3: View {
                     .twinFont(Tokens.headline)
                     .padding(.bottom, 24)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("contacts:form.nameLabel"))
+                    Text(store.exprFormatTContactsFormNamelabel)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
@@ -403,7 +413,7 @@ private struct ContactsPart3: View {
                 }
                     .padding(.bottom, 12)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("contacts:form.phoneLabel"))
+                    Text(store.exprFormatTContactsFormPhonelabel)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
