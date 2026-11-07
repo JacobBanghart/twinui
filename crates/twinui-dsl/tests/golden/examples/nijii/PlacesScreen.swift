@@ -39,6 +39,7 @@ final class PlacesStore {
     private(set) var formRiskIsHigh: Bool
     private(set) var formRiskIsMedium: Bool
     private(set) var formRiskIsLow: Bool
+    private(set) var exprFormatTDestinationsFormNamelabel: String
     private(set) var exprEditingIsSome: Bool
     private(set) var exprPlacesIsEmpty: Bool
     private(set) var tCommonNLocations: String
@@ -73,6 +74,7 @@ final class PlacesStore {
         formRiskIsHigh = model.formRiskIsHigh()
         formRiskIsMedium = model.formRiskIsMedium()
         formRiskIsLow = model.formRiskIsLow()
+        exprFormatTDestinationsFormNamelabel = model.exprFormatTDestinationsFormNamelabel()
         exprEditingIsSome = model.exprEditingIsSome()
         exprPlacesIsEmpty = model.exprPlacesIsEmpty()
         tCommonNLocations = model.tCommonNLocations()
@@ -168,6 +170,9 @@ final class PlacesStore {
             case "form_risk_is_low":
                 let formRiskIsLow = model.formRiskIsLow()
                 if formRiskIsLow != self.formRiskIsLow { self.formRiskIsLow = formRiskIsLow }
+            case "expr_format_t_destinations_form_namelabel":
+                let exprFormatTDestinationsFormNamelabel = model.exprFormatTDestinationsFormNamelabel()
+                if exprFormatTDestinationsFormNamelabel != self.exprFormatTDestinationsFormNamelabel { self.exprFormatTDestinationsFormNamelabel = exprFormatTDestinationsFormNamelabel }
             case "expr_editing_is_some":
                 let exprEditingIsSome = model.exprEditingIsSome()
                 if exprEditingIsSome != self.exprEditingIsSome { self.exprEditingIsSome = exprEditingIsSome }
@@ -338,7 +343,7 @@ private struct PlacesPart2: View {
                     .twinFont(Tokens.body)
                     .padding(.bottom, 24)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(translated("destinations:form.nameLabel"))
+                    Text(store.exprFormatTDestinationsFormNamelabel)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
