@@ -52,30 +52,7 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
     write(&tokens, twinui_dsl::theme::emit_swift(&project.theme))?;
     files.push(tokens);
 
-    let installs: String = project
-        .capabilities
-        .iter()
-        .filter_map(|c| c.meta.ios_install.as_ref())
-        .map(|install| format!("        {install}()\n"))
-        .collect::<String>()
-        + &app.start.as_ref().map_or(String::new(), |f| format!("        {}()\n", twinui_dsl::text::camel(f)));
-    // Every screen is a route; TwinNavRoot binds a NavigationStack to the Rust stack.
-    let routes: String = project
-        .screens
-        .iter()
-        .map(|screen| format!("        case \"{0}\":\n            {0}Screen()\n", screen.name))
-        .collect();
-    write(&out.join("Sources/App.swift"), format!(
-        "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start()\n        TwinDialogs.install()\n{installs}        TwinNavigation.shared.start(root: \"{root}\")\n    }}\n\n    \
-         var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n                .tint(Tokens.Platform.tint)\n                .onOpenURL {{ platformOpened(url: $0.absoluteString) }}\n        }}\n    }}\n}}\n\n\
-         /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
-         @Environment(\\.colorScheme) private var colorScheme\n\n    \
-         var body: some View {{\n        NavigationStack(path: navigation.path) {{\n            screen(navigation.stack.first ?? \"{root}\")\n                \
-         .navigationDestination(for: String.self) {{ screen($0) }}\n        }}\n        \
-         .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n    }}\n\n    @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
-         switch route {{\n{routes}        default:\n            Text(\"No screen named \\(route)\")\n        }}\n    }}\n}}\n",
-        root = app.root,
-    ))?;
+    write(&out.join("Sources/App.swift"), app_swift(project))?;
 
     // The icon: one 1024 px image; Xcode makes the sizes.
     let icon_set = out.join("Sources/Assets.xcassets/AppIcon.appiconset");
@@ -211,6 +188,37 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
     ))?;
     eprintln!("twinui: iOS project in {}", out.display());
     Ok(out)
+}
+
+/// The app's entry point: the runtime, then each capability, then the app's `start`, before any
+/// screen.
+fn app_swift(project: &Project) -> String {
+    let app = &project.config.app;
+    let installs: String = project
+        .capabilities
+        .iter()
+        .filter_map(|c| c.meta.ios_install.as_ref())
+        .map(|install| format!("        {install}()\n"))
+        .collect::<String>()
+        + &app.start.as_ref().map_or(String::new(), |f| format!("        {}()\n", twinui_dsl::text::camel(f)));
+    // Every screen is a route; TwinNavRoot binds a NavigationStack to the Rust stack.
+    let routes: String = project
+        .screens
+        .iter()
+        .map(|screen| format!("        case \"{0}\":\n            {0}Screen()\n", screen.name))
+        .collect();
+    format!(
+        "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start(backup: {backup})\n        TwinDialogs.install()\n{installs}        TwinNavigation.shared.start(root: \"{root}\")\n    }}\n\n    \
+         var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n                .tint(Tokens.Platform.tint)\n                .onOpenURL {{ platformOpened(url: $0.absoluteString) }}\n        }}\n    }}\n}}\n\n\
+         /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
+         @Environment(\\.colorScheme) private var colorScheme\n\n    \
+         var body: some View {{\n        NavigationStack(path: navigation.path) {{\n            screen(navigation.stack.first ?? \"{root}\")\n                \
+         .navigationDestination(for: String.self) {{ screen($0) }}\n        }}\n        \
+         .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n    }}\n\n    @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
+         switch route {{\n{routes}        default:\n            Text(\"No screen named \\(route)\")\n        }}\n    }}\n}}\n",
+        root = app.root,
+        backup = app.backup,
+    )
 }
 
 /// The app's languages for iOS: a `<locale>.lproj/InfoPlist.strings` per locale of the catalog,
@@ -407,7 +415,21 @@ fn utf8(path: &Path) -> Result<Utf8PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::header_keywords;
+    use super::{app_swift, header_keywords};
+    use crate::project::Project;
+
+    /// The app's data stays off iCloud unless twinui.toml says otherwise, set before the
+    /// capabilities and the app's `start` can write anything.
+    #[test]
+    fn backup_is_off_until_the_app_says_so() {
+        let mut project = Project::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/notes")).unwrap();
+        let app = app_swift(&project);
+        let start = app.find("TwinPlatform.start(backup: false)\n").expect("off by default");
+        assert!(start < app.find("start()\n").unwrap() && start < app.find("TwinNotifications.install()").unwrap(), "{app}");
+
+        project.config.app.backup = true;
+        assert!(app_swift(&project).contains("TwinPlatform.start(backup: true)\n"));
+    }
 
     /// A real header's lines around the `open` UniFFI writes, with what's in its comments.
     #[test]

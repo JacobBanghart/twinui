@@ -90,8 +90,9 @@ pub struct AppConfig {
     pub links: Vec<String>,
     #[serde(default = "default_min_sdk")]
     pub min_sdk: u32,
-    /// Lets Android back up the app's data (Auto Backup, and a transfer to a new phone). Off by
-    /// default: what an app keeps stays on the phone unless it says otherwise.
+    /// Lets the phone back up the app's data (Android's Auto Backup and transfer to a new phone,
+    /// iCloud on iOS). Off by default: what an app keeps stays on the phone unless it says
+    /// otherwise.
     #[serde(default)]
     pub backup: bool,
     /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB").
