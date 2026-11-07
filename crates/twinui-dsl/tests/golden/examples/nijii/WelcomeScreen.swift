@@ -102,6 +102,7 @@ struct WelcomeScreen: View {
                     .containerRelativeFrame(.horizontal, alignment: .leading)
                     .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
             }
+                .scrollDismissesKeyboard(.interactively)
                 .coordinateSpace(name: "scrolled")
                 .background(Tokens.background)
             VStack(alignment: .leading, spacing: 16) {
