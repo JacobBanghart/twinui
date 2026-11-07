@@ -1,39 +1,86 @@
-# nijii on iOS: the first run (2026-11-06)
+# nijii on iOS
 
-twinui on the owner's Mac: macOS 27.2, Xcode 26.4, iOS 26.4 simulators (iPhone 17 Pro). The KMP app
-is `main` at 9fb6bff. "Goldens" are nijii-rust's `spec/goldens/ios`, which the hand-written apps are
-held to.
+twinui on the owner's Mac: macOS 27.2, iOS 26.4 simulators (iPhone 17 Pro). The KMP app is `main`
+at 9fb6bff. "Goldens" are nijii-rust's `spec/goldens/ios`, which the hand-written apps are held to.
 
-## What couldn't run
+Two runs. The first (2026-11-06, Xcode 26.4) couldn't tap anything: macOS 27.2 refused that Xcode's
+DTServiceHub (`AMFI: … com.apple.private.amfi.version-restriction entitlement version`), so XCTest,
+Maestro and agent-device's taps never started. It proved rendering, lifecycle, capabilities and the
+accessibility tree through `agent-device open <app> <link>`, snapshots, screenshots, and a debug link
+on the Mac's build copy. The second (2026-11-07, Xcode 27.2) ran the flows and the touch items below.
 
-**XCTest doesn't start on this Mac, so nothing has tapped a generated screen.** macOS 27.2 refuses
-to load Xcode 26.4's DTServiceHub:
-
-```
-AMFI: …/DTServiceHub: code signature validation failed fatally … dynamic: com.apple.DTServiceHub
-disallowed without correct com.apple.private.amfi.version-restriction entitlement version
-```
-
-Maestro stops at `iOS driver not ready in time`, and agent-device's taps at `Runner did not accept
-connection: this Xcode cannot start its simulator service on this macOS`. The fix is an Xcode as new
-as macOS (Command Line Tools 27.2 are on offer, so Xcode 27.2 exists); Xcode needs an Apple ID, and
-the Mac's Actions runner builds with it too, so that's the owner's. Then:
+## The flows
 
 ```sh
 SIM=<udid> scripts/nijii-flows-ios     # nijii's 14 flows, unchanged, on the Mac
 ```
 
-**Maestro: 0 of 14 flows have run.** One was tried (`onboarding`); it failed in the driver, before
-the app.
+nijii's own Maestro flows, unchanged, on a Debug build (nijii's clock links are on in debuggable
+builds). The first run of all 14: 9 passed. The 5 that failed were all twinui's, none the flows'
+or nijii's views:
 
-Everything below was reached without a tap: `agent-device open <app> <link>`, its snapshots and
-screenshots, and a debug link on the Mac's build copy (never committed) that called each screen's
-model from Rust. So what's proven is rendering, lifecycle, capabilities and the accessibility tree,
-not touch.
+| Flow | Failed at | Cause |
+|---|---|---|
+| destinations | `Walked the river path every morning` in the detail | a Modal's elements gone from XCTest's tree |
+| emergency-catchup, emergency-countdown | `emergency-modal-leave-leave` | the same: the Leave dialog was just "End Emergency" |
+| emergency-outcomes | `emergency-modal-leave-stay` | the same |
+| profile-photo | `profile-photo` visible | a decorative picture's test ID gone from XCTest's tree |
 
-## What the run found
+With the fixes, **14 of 14 pass** (seconds, one run, the whole set):
 
-Every one of these passed the Linux checks and on Android. Fixed unless it says otherwise.
+| flow | result | s |
+|---|---|---|
+| alerts-and-calls | pass | 46 |
+| contacts-import | pass | 33 |
+| contacts | pass | 51 |
+| destinations | pass | 59 |
+| emergency-catchup | pass | 50 |
+| emergency-countdown | pass | 40 |
+| emergency-outcomes | pass | 39 |
+| emergency-resume | pass | 42 |
+| onboarding | pass | 54 |
+| profile-photo | pass | 38 |
+| profile | pass | 57 |
+| readout | pass | 38 |
+| settings-dev-mode | pass | 26 |
+| settings | pass | 33 |
+
+The flows' iOS branches (written for nijii's RN app) all held: `hide-keyboard` drags the form down
+into the keyboard, `open-link` confirms "Open in …?" (twinui's links open without it: the step is
+optional), `call-unavailable` answers "Can't Place Calls", the photo picker's `Photo, …` and
+`Choose`.
+
+## Touch, through agent-device
+
+On nijii-1 through agent-device (T3's device panel), on Debug builds unless it says Release.
+
+| Item | | Evidence |
+|---|---|---|
+| Nested tappables | proven | Places' card is one Button with Edit and the address (maps) as Buttons inside it. A tap on Edit opens the form and not the detail; on the address, Maps (with the address); on the card's name, the detail |
+| List rows | **fixed**, proven | Places' (and Contacts') rows are a TwinReorderable. A long press and drag on a card did nothing: the row's gesture lost to the card's Button. Now a drag reorders either way and opens nothing; taps as above |
+| `enabled: false` | proven | onboarding's Name with the field empty: Continue reads `enabled=false` in the tree, and a tap at its center leaves the screen as it was. With a name, the same tap goes on to Photo |
+| Text entry, keyboard | proven | typed into single-line and multi-line fields; the field scrolls to just above the keyboard (its text line shows; a multi-line box's lower edge is under it); Return closes a single-line field's keyboard; dragging the form down into the keyboard closes it (`.scrollDismissesKeyboard(.interactively)`: a drag that stops short of the keyboard doesn't) |
+| Notification prompt, Allow | proven | a Release build, fresh install: after onboarding, the system's "Would Like to Send You Notifications" on Home; Allow |
+| Banner, tap to the search | **fixed**, proven | with the clock link 20 s before "Time to Call 911", from the home screen: the banner (`TIME SENSITIVE`); a tap **crashed the app** (below). Now it opens the running search with its catch-up dialog, and Back goes to Home (one Emergency screen, not two). From a killed app too: the tap starts it on the search |
+| Failed call | proven | Call 911 → "Can't Place Calls · This device can't make phone calls. Call 911 from a phone." → OK, back on the search |
+| `task::spawn` from a tap (feed) | proven | Task shows Loading and the draft field takes typing meanwhile; page 1 lands; Twice ends "The server refused page 3" with page 1 kept; Task again lands page 4, and page 2 never shows |
+| VoiceOver order, Home | proven | 8 stops: "Caring for", "Margaret Smith", then Buttons "Edit Profile", "Start Emergency Search, 15-minute guided timer with checklist", "Contacts, None added", "Places, Likely spots", "Emergency Info, 911 Script", "Settings". No emoji (they're inside their Buttons) |
+| VoiceOver's activate, Home | proven | each of those six is one element with the button trait, and `accessibilityActivate()` (what VoiceOver's double tap calls) returns true and opens its screen |
+
+The simulator has no VoiceOver. Order and activation are from a probe on the Mac's build copy, never
+committed: a link that walks UIKit's accessibility tree from the key window as VoiceOver does
+(`accessibilityElements`, in order, stopping at elements) and calls `accessibilityActivate()` on the
+one with a given ID. So `.accessibilityLabel` on a `.twinTappable` Button keeps its activate action,
+unlike Android before ec56ac8.
+
+Whether a Modal keeps VoiceOver in it: Maestro's tree (XCTest's, which honours modal views as
+VoiceOver does) with Places' detail up has the detail's 13 elements and nothing behind it.
+agent-device's tree lists both.
+
+## What the runs found
+
+Every one of these passed the Linux checks and on Android. Fixed unless it says otherwise. The
+first run's, then the second's.
 
 | Found | Effect |
 |---|---|
@@ -51,9 +98,14 @@ Every one of these passed the Linux checks and on Android. Fixed unless it says 
 | `geo:` links don't exist on iOS | **"open in Maps" did nothing**, with nothing on the screen |
 | An HStack shared its width out, where a Compose Row gives `fill` the rest | a natural Text wrapped beside a `fill`: the 911 sheet's phone number on two lines |
 | No `log` backend; a panic's line only on stderr | on a phone, a crash said nothing |
+| `.isModal` on a Modal's ZStack went to every element in it, and only the last was kept | XCTest saw nijii's Leave dialog as "End Emergency" alone, Places' detail as nothing: 4 flows failed |
+| A decorative Icon, Image or Photo is `.accessibilityHidden`, which takes its test ID too | `profile-photo` not found: 1 flow failed |
+| The notification delegate's `async` methods ran off the main thread, and UIKit finished a tapped notification's response there | **tapping an alert crashed the app**: "Call must be made on main thread" |
+| A reorderable row's long press was a `.gesture`, which loses to a Button in the row | Places' and Contacts' cards couldn't be reordered |
+| Not fixed: nijii's screen models outlive Delete Account | onboarding's Name shows the deleted name. nijii's view code, both platforms; left for whoever owns examples/nijii (lane-unnijii is moving it) |
 
-Android had these too, so they were fixed afterwards in nijii's shared view code. That's proven on
-Android and by the generated Swift; the iOS app hasn't been run since:
+Android had these too, so they were fixed afterwards in nijii's shared view code (on iOS since by
+the flows and the trees above):
 
 - The Date of Birth field in Profile drew its default border inside its row (a line on each side).
 - The contact form's Name and Phone had no ` *`, which the goldens do.
@@ -66,25 +118,25 @@ Android and by the generated Swift; the iOS app hasn't been run since:
 | Check | | Evidence |
 |---|---|---|
 | `.twinTappable`: test IDs | proven | every one of the goldens' 118 IDs found, on all 16 states |
-| `.twinTappable`: VoiceOver labels | proven, `home-profile` not since its fix | one Button per tappable, its words as the label; `home-profile` above |
-| `.twinTappable`: `enabled` | fixed | the tree reads Continue as disabled; the tap itself isn't proven |
-| `.twinTappable`: nested, List rows | not proven by touch | Places' card, Edit and maps are three elements with their own IDs and bounds; which one a finger hits needs XCTest |
+| `.twinTappable`: VoiceOver labels | proven | one Button per tappable, its words as the label; `home-profile` reads "Edit Profile" |
+| `.twinTappable`: `enabled` | proven | above |
+| `.twinTappable`: nested, List rows | proven, fixed | above |
 | Component functions, slots, the overlay | proven, fixed | they compile and draw (the Leave dialog); the double draw above |
 | A Modal in a `for` | proven | a compile error, written there or as a component's root; tests |
-| Dial, SMS, open | proven | `tel:` answers false → "Can't Place Calls"; a text → the error modal; `geo:` → Maps |
+| Dial, SMS, open | proven | `tel:` answers false → "Can't Place Calls", by a tap too; a text → the error modal; `geo:` → Maps, by a tap on a place's address |
 | TwinLanguage | proven | English ↔ Spanish live on Settings, Home and Contacts' rows, and kept across a relaunch |
 | TwinFont, Dynamic Type, `max_scale` | proven, one gap | XXXL and AX5 screens; the countdown stops at 1.3×. At AX5 a Modal's message truncates, and `lines: 1` text is cut as written |
 | iCloud exclusion | proven | below |
-| Notifications | proven but for the banner and its tap | below |
-| Tasks, main thread | proven | below; `twinui::task::spawn` in feed needs a tap |
+| Notifications | proven, fixed | below and above |
+| Tasks, main thread | proven | below, and feed's by taps above |
 
 **iCloud.** Read with `URLResourceValues` by a binary built for the simulator and run inside it
 (the Mac's own Foundation says true for everything under CoreSimulator): Documents and Application
 Support `true`, Library and tmp `false`. With `backup = true` over the same install, both `false`.
 They're set first thing in `TwinApp.init`, before `start`.
 
-**Notifications.** Provisional authorization on the build copy, as nothing can tap Allow, so nothing
-was shown as a banner.
+**Notifications.** The first run's, on provisional authorization (nothing could tap Allow); the
+prompt, the banner and its tap are above.
 
 - Leaving the emergency screen, to another app or back to Home, arms both alerts: 576 s and 875 s, 25 s
   into a search, `.timeSensitive`.
@@ -92,7 +144,7 @@ was shown as a banner.
 - After `abort()` mid-search, a plain relaunch has both pending again: 545 s and 844 s. Coming back
   to the screen cancels them.
 - A Release build shows the system's prompt on Home.
-- Not proven: the banner, the time-sensitive entitlement on a signed build, tapping an alert.
+- Not proven: the time-sensitive entitlement on a signed build (the simulator's banner says `TIME SENSITIVE`).
 
 **Main thread.** From a worker thread: `on_main` ran with `pthread_main_np() == 1`, and a navigation
 push from that worker reached SwiftUI.
@@ -154,8 +206,9 @@ numbers.
 
 ## Not done
 
-- The flows, and any tap (above). `twinui run ios`.
-- A real phone, or a signed build.
-- Text entry: the keyboard, and what's on screen with it up.
-- KMP wasn't driven through the states here (the same problem): the screens are compared with the
+- `twinui run ios`; `twinui build ios --release` (`--release` is Android's: the Release builds here
+  were xcodebuild on the generated project).
+- A real phone, a signed build, VoiceOver itself (the simulator has none: the probe above stands in).
+- KMP wasn't driven through the states (the first run's problem): the screens are compared with the
   goldens it's held to, and only its launch and size were measured directly.
+LAUNCH_NOTE
