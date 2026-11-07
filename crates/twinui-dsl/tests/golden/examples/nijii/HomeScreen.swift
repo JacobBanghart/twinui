@@ -170,11 +170,13 @@ struct HomeScreen: View {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture { store.model.exactAlarmsAnswered() }
                         VStack(spacing: 0) {
-                            HomePart4(store: store)
+                            HomePart5(store: store)
                         }
                             .frame(maxWidth: 340)
                             .padding(.horizontal, 24)
                     }
+                        .ignoresSafeArea(.container)
+                        .accessibilityAddTraits(.isModal)
                 }
             }
             .twinLifecycle(
@@ -410,7 +412,7 @@ private struct HomePart4: View {
 }
 
 /// HomeScreen's piece with `home-alarms-not-now`.
-private struct HomePart4: View {
+private struct HomePart5: View {
     var store: HomeStore
 
     var body: some View {
