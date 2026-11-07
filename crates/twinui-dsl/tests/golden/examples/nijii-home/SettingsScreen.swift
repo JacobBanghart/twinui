@@ -149,6 +149,7 @@ struct SettingsScreen: View {
                     .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
                     .containerRelativeFrame(.horizontal, alignment: .leading)
             }
+                .scrollDismissesKeyboard(.interactively)
                 .background(Tokens.background)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

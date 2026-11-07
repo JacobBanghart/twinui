@@ -606,6 +606,7 @@ private struct EmergencyPart5: View {
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 48, trailing: 16))
                 .containerRelativeFrame(.horizontal, alignment: .leading)
         }
+            .scrollDismissesKeyboard(.interactively)
             .background(Tokens.background)
     }
 }

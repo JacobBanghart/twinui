@@ -1341,6 +1341,7 @@ struct GalleryScreen: View {
                 .containerRelativeFrame(.horizontal, alignment: .leading)
                 .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
         }
+            .scrollDismissesKeyboard(.interactively)
             .coordinateSpace(name: "scrolled")
             .background(Tokens.card)
             .accessibilityElement(children: .contain)
@@ -1399,6 +1400,7 @@ struct GalleryScreen: View {
                                     .containerRelativeFrame(.horizontal, alignment: .center)
                                     .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
                             }
+                                .scrollDismissesKeyboard(.interactively)
                                 .coordinateSpace(name: "scrolled")
                         }
                             .padding(.horizontal, 20)

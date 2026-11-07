@@ -171,6 +171,7 @@ private struct AppearanceOnboardingStep<DotsContent: View, FooterContent: View, 
                     .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
                     .containerRelativeFrame(.horizontal, alignment: .leading)
             }
+                .scrollDismissesKeyboard(.interactively)
                 .background(Tokens.background)
             VStack(alignment: .leading, spacing: 12) {
                 footer
