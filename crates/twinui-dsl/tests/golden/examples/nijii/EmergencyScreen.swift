@@ -662,6 +662,7 @@ private struct EmergencyDialog<TopContent: View, Content: View>: View {
                     .padding(.horizontal, 24)
             }
                 .ignoresSafeArea(.container)
+                .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isModal)
         }
     }
@@ -710,6 +711,7 @@ private struct EmergencyDialog2<Content: View>: View {
                     .padding(.horizontal, 24)
             }
                 .ignoresSafeArea(.container)
+                .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isModal)
         }
     }

@@ -319,6 +319,7 @@ private struct ProfilePart2: View {
         VStack(alignment: .center, spacing: 0) {
             if store.hasPhoto {
                 TwinPhoto(path: store.exprFormPhotoUriCloneUnwrapOrDefault, size: 120, shape: Circle(), label: nil)
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("profile-photo")
             }
             if !store.hasPhoto {
