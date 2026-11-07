@@ -799,22 +799,40 @@ mod tests {
         let app = app();
         store().clear_all_data().unwrap();
         *app.phone.exact.lock().unwrap() = Some(false);
-        assert!(!should_ask_for_exact_alarms(), "over onboarding");
+        assert!(!should_ask_for_exact_alarms(true), "over onboarding");
 
         onboarded_and_unasked();
-        assert!(should_ask_for_exact_alarms());
+        assert!(should_ask_for_exact_alarms(true));
+        assert!(!should_ask_for_exact_alarms(false), "on the first Home of the process");
         *app.phone.exact.lock().unwrap() = Some(true);
-        assert!(!should_ask_for_exact_alarms(), "they're allowed");
+        assert!(!should_ask_for_exact_alarms(true), "they're allowed");
         *app.phone.exact.lock().unwrap() = None;
-        assert!(!should_ask_for_exact_alarms(), "iOS has no such setting");
+        assert!(!should_ask_for_exact_alarms(true), "iOS has no such setting");
         *app.phone.exact.lock().unwrap() = Some(false);
         app.phone.notifications.store(false, Ordering::SeqCst);
-        assert!(!should_ask_for_exact_alarms(), "notifications aren't allowed yet");
+        assert!(!should_ask_for_exact_alarms(true), "notifications aren't allowed yet");
         app.phone.notifications.store(true, Ordering::SeqCst);
 
         open_search();
         assert!(store().active_emergency().unwrap().is_some());
-        assert!(!should_ask_for_exact_alarms(), "during a search");
+        assert!(!should_ask_for_exact_alarms(true), "during a search");
+    }
+
+    /// Not on the Home that opening the app shows, resumed or not: only once Home is back from
+    /// another screen.
+    #[test]
+    fn home_asks_about_exact_alarms_only_back_from_another_screen() {
+        let _app = app();
+        let home = HomeModel::new();
+        let back = || home.with_state(|m| m.back_on_home());
+        home.appeared();
+        assert!(!back(), "the first Home of the process");
+        home.check_exact_alarms();
+        assert!(!back(), "resumed");
+        home.appeared();
+        assert!(back(), "back from another screen");
+        home.check_exact_alarms();
+        assert!(back(), "and resumed there");
     }
 
     /// Either answer ends it: it's stored, so it doesn't come back after a restart.
@@ -827,12 +845,12 @@ mod tests {
         onboarded_and_unasked();
         home.allow_exact_alarms();
         assert_eq!(app.phone.exact_pages.load(Ordering::SeqCst), 1);
-        assert!(!should_ask_for_exact_alarms());
+        assert!(!should_ask_for_exact_alarms(true));
 
         onboarded_and_unasked();
         home.exact_alarms_answered();
         assert_eq!(app.phone.exact_pages.load(Ordering::SeqCst), 1, "not now opens nothing");
-        assert!(!should_ask_for_exact_alarms());
+        assert!(!should_ask_for_exact_alarms(true));
     }
 
     /// With exact alarms off, as they start from Android 14, a search starts and its countdown and
