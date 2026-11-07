@@ -224,10 +224,16 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **iOS: WebP image assets show.** check.rs accepted `Image(asset: "logo.webp")` and the CLI put
+  the file in an image set, which Xcode's asset catalog drops with only a warning ("not a valid
+  extension"): the app built and the image was blank. A WebP now ships as a file of the bundle
+  (`Sources/Images/twin_asset_<stem>.webp`), and the SwiftUI is `Image(uiImage: UIImage(named:
+  "twin_asset_<stem>.webp") ?? UIImage())`; PNG and JPEG assets stay in the catalog. Android was
+  right already (a WebP drawable).
 - **Image assets:** an asset whose format changed (logo.png, now logo.webp) no longer fails the
-  next Android build with a duplicate resource: the CLI removes the `twin_asset_` drawables and
-  image sets an earlier build left, the old file of a changed asset and the whole of a removed
-  one. A WebP asset was already accepted on both platforms; tests now hold that too.
+  next Android build with a duplicate resource: the CLI removes the `twin_asset_` drawables, image
+  sets and bundle files an earlier build left, the old file of a changed asset and the whole of a
+  removed one.
 - **iOS:** a component with children used in a Row beside something that fills, and what a use
   puts in a slot in a Row, keep their natural width first, as they do written in place (a
   component as a function of its own lost `.layoutPriority(1)`). No example's generated code
