@@ -2,7 +2,7 @@
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
-use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Piece, Style};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Piece, Style};
 use crate::text::{Code, camel, local, num, pascal, reindent, state, swift_str, test, value};
 
 /// A screen's view as it's written.
@@ -682,6 +682,12 @@ fn slot_beside_fill(lowered: &Lowered, node: &Node, slot: &str) -> bool {
 
 fn element(e: &mut Emitter, code: &mut Code, node: &Node) {
     piece(e, code, &node.piece, |e, code| styled(e, code, node));
+    // A root of its natural size at the top and the start, as on Android: the screen would
+    // center it.
+    let placed = !matches!(node.kind, Kind::Use { .. } | Kind::Slot(_) | Kind::If { .. } | Kind::For { .. } | Kind::Modal { .. });
+    if node.parent == Parent::Root && node.fill == Fill::Natural && placed {
+        code.indent(|code| code.line(".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)"));
+    }
 }
 
 fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {

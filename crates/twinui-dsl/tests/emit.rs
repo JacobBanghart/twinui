@@ -797,6 +797,23 @@ fn a_component_with_children_at_the_root_gets_the_screens_modifier() {
     assert!(kotlin.contains("modifier = modifier.fillMaxSize()"), "{kotlin}");
 }
 
+/// The host gives a screen's root the whole screen (Compose passes its size on as the least the
+/// root takes): what says `fill: false` there keeps its natural size, at the top and the start.
+#[test]
+fn a_root_that_says_fill_false_keeps_its_natural_size() {
+    for root in [quote::quote! { Row(fill: false) { Spacer() Text(name) } }, quote::quote! { Column(fill: false) { Text(name) } }] {
+        let screen = twinui_dsl::parse_screen(quote::quote! { struct S { name: String } view { #root } }, None).unwrap();
+        let (kotlin, swift) = emit_both(&screen);
+        assert!(kotlin.contains("modifier = modifier.wrapContentSize(Alignment.TopStart),"), "{kotlin}");
+        assert!(!kotlin.contains("modifier.fillMax"), "{kotlin}");
+        assert!(swift.contains(".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)"), "{swift}");
+    }
+    // Without it, a root Column is the screen.
+    let screen = twinui_dsl::parse_screen(quote::quote! { struct S { name: String } view { Column { Text(name) } } }, None).unwrap();
+    let (kotlin, _) = emit_both(&screen);
+    assert!(kotlin.contains("modifier = modifier.fillMaxSize(),"), "{kotlin}");
+}
+
 #[test]
 fn big_children_are_split_inside_the_content() {
     let (kotlin, swift) = split_from(&sections_screen(), 8);

@@ -9,7 +9,7 @@ final class TwinPostHog: PostHogPlatform, @unchecked Sendable {
     }
 
     func setup(config: Config) {
-        let options = PostHogConfig(apiKey: config.key, host: config.host)
+        let options = PostHogConfig(projectToken: config.key, host: config.host)
         options.captureApplicationLifecycleEvents = true
         // Screens come from the app (twinui_posthog::screen), by route.
         options.captureScreenViews = false
