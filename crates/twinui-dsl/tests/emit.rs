@@ -756,6 +756,31 @@ fn a_slot_in_a_row_is_a_slot() {
     assert_eq!(kotlin.matches("Modifier.weight(1f)").count(), 1, "{kotlin}");
 }
 
+/// Beside what fills a Row, SwiftUI gives a natural element its width first: a component's call
+/// and what a use puts in a slot in a Row too, as they would get written in place.
+#[test]
+fn a_component_in_a_row_keeps_its_natural_width_first() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { name: String, count: String }
+            component Line(title) { Row(gap: 4) { Text(title, fill: true) children } }
+            component Badge(number) { Box(align: top_end) { children Text(number) } }
+            view {
+                Column {
+                    Line(title: name) { Text(count) }
+                    Row { Column(fill: true) { Text(name) } Badge(number: count) { Text("Inbox") } }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let (_, swift) = emit_both(&screen);
+    assert!(swift.contains("content: {\n                    Text(store.count)\n                        .layoutPriority(1)\n"), "the slot's Text: {swift}");
+    let badge = &swift[swift.find("                SBadge(\n").expect("the Badge's call")..];
+    assert!(badge.contains("\n                )\n                    .layoutPriority(1)\n"), "the Badge's call: {swift}");
+}
+
 #[test]
 fn a_component_with_children_at_the_root_gets_the_screens_modifier() {
     let screen = twinui_dsl::parse_screen(

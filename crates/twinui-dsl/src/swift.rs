@@ -90,11 +90,19 @@ fn component(e: &mut Emitter, code: &mut Code, index: usize, args: &[Arg], child
         for (i, arg) in passed.iter().enumerate() {
             code.line(format!("{arg}{}", if i + 1 < passed.len() || last > 0 { "," } else { "" }));
         }
-        for (i, ((slot, _), children)) in function.slots.iter().zip(children).enumerate() {
+        for (i, ((slot, place), children)) in function.slots.iter().zip(children).enumerate() {
             // A Modal in the children of a Modal-rooted use: [`overlay`] puts it beside this one.
             code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| {
                 let in_overlay = std::mem::replace(&mut e.in_overlay, false);
-                each(e, code, children);
+                // A slot in a Row: its children are that Row's, beside what the body puts there.
+                let fills = *place == lower::Parent::Row
+                    && (slot_beside_fill(e.lowered, &function.body, slot) || children.iter().any(|child| fills_row(e.lowered, child)));
+                for child in children {
+                    element(e, code, child);
+                    if fills && natural_first(e.lowered, child) {
+                        code.indent(|code| code.line(".layoutPriority(1)"));
+                    }
+                }
                 e.in_overlay = in_overlay;
             });
         }
@@ -634,14 +642,42 @@ fn each(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
 /// A row's children. What fills takes what the rest leave, as a Compose Row measures them; an
 /// HStack otherwise shares the width out, and a natural Text beside a `fill` wraps.
 fn row(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
-    let fills = nodes.iter().any(|node| node.fill != Fill::Natural || matches!(node.kind, Kind::Spacer));
+    let fills = nodes.iter().any(|node| fills_row(e.lowered, node));
     for node in nodes {
         element(e, code, node);
-        let single = matches!(node.kind, Kind::Text { .. } | Kind::Button { .. } | Kind::Row { .. } | Kind::Column { .. } | Kind::Box { .. });
-        if fills && single && node.fill == Fill::Natural {
+        if fills && natural_first(e.lowered, node) {
             code.indent(|code| code.line(".layoutPriority(1)"));
         }
     }
+}
+
+/// Whether `node` takes a Row's free width: a component's call as its body's root does, as it
+/// would written in place.
+fn fills_row(lowered: &Lowered, node: &Node) -> bool {
+    match &node.kind {
+        Kind::Use { function, modal: false, .. } => fills_row(lowered, &lowered.functions[*function].body),
+        Kind::Spacer => true,
+        _ => node.fill != Fill::Natural,
+    }
+}
+
+/// Whether `node`, beside what fills a Row, keeps its natural width first (see [`row`]).
+fn natural_first(lowered: &Lowered, node: &Node) -> bool {
+    match &node.kind {
+        Kind::Use { function, modal: false, .. } => natural_first(lowered, &lowered.functions[*function].body),
+        Kind::Text { .. } | Kind::Button { .. } | Kind::Row { .. } | Kind::Column { .. } | Kind::Box { .. } => node.fill == Fill::Natural,
+        _ => false,
+    }
+}
+
+/// Whether the Row a function's body puts `slot` in has something else that fills it.
+fn slot_beside_fill(lowered: &Lowered, node: &Node, slot: &str) -> bool {
+    if let Kind::Row { children, .. } = &node.kind
+        && children.iter().any(|child| matches!(&child.kind, Kind::Slot(name) if name == slot))
+    {
+        return children.iter().any(|child| fills_row(lowered, child));
+    }
+    node.kind.children().into_iter().any(|child| slot_beside_fill(lowered, child, slot))
 }
 
 fn element(e: &mut Emitter, code: &mut Code, node: &Node) {
