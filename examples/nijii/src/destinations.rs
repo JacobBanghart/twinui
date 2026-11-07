@@ -336,7 +336,7 @@ twinui::screen! {
                 Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
                     Text(form_title, style: headline, color: text, margin_bottom: sm)
                     Text(t("destinations:form.hint"), color: text_secondary, margin_bottom: xl)
-                    Field(heading: t("destinations:form.nameLabel"), value: form.name, hint: t("destinations:form.namePlaceholder"),
+                    Field(heading: format!("{} *", t!("destinations:form.nameLabel")), value: form.name, hint: t("destinations:form.namePlaceholder"),
                           tag: "destinations-form-name")
                     Text(t("destinations:form.categoryLabel"), style: body_bold, color: text, margin_bottom: xs)
                     Flow(gap: sm) {
