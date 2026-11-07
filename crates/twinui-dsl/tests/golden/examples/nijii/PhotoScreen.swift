@@ -121,8 +121,8 @@ struct PhotoScreen: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .opacity(store.exprNotPhotoIsEmptyAndNotSaving ? 1 : 0.5)
-                    .allowsHitTesting(store.exprNotPhotoIsEmptyAndNotSaving)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.keep() }
+                    .disabled(!store.exprNotPhotoIsEmptyAndNotSaving)
                     .accessibilityIdentifier("onboarding-photo-continue")
             },
             content: {

@@ -108,8 +108,8 @@ struct NameScreen: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .opacity(store.exprNotNameTrimIsEmpty ? 1 : 0.5)
-                    .allowsHitTesting(store.exprNotNameTrimIsEmpty)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.save() }
+                    .disabled(!store.exprNotNameTrimIsEmpty)
                     .accessibilityIdentifier("onboarding-name-continue")
             },
             content: {
