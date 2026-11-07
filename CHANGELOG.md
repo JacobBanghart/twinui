@@ -8,8 +8,8 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
-Everything since main (434bd08, the untagged 0.1.0): the port of nijii, the spikes and their
-decisions (docs/decisions.md). The next release is breaking (0.2.0): `scripts/semver-check
+Everything since main (434bd08, the untagged 0.1.0): the port of nijii (in its own repository
+now: Maintainers), the spikes and their decisions (docs/decisions.md). The next release is breaking (0.2.0): `scripts/semver-check
 main` finds 7 major changes in the capabilities' Rust API alone.
 
 ### Breaking
@@ -165,7 +165,7 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   launch, on the color its first screen fills, light and dark, until that screen is drawn
   (`androidx.core:core-splashscreen`). It comes from `assets/icon.png`, `icon-background` and
   theme.toml's `background`; there's nothing to set, and without an icon it's Android's default,
-  as in the launcher. examples/nijii gains an `assets/icon.png`, made from its logo.
+  as in the launcher. nijii gained an `assets/icon.png`, made from its logo.
 
 ### Changed
 
@@ -223,6 +223,10 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **iOS:** a component with children used in a Row beside something that fills, and what a use
+  puts in a slot in a Row, keep their natural width first, as they do written in place (a
+  component as a function of its own lost `.layoutPriority(1)`). No example's generated code
+  changes. 8634614
 - **iOS:** the generated project links (arm64 simulator only; a catalog of images without an icon),
   no screen shows a system navigation bar over its own header, and Rust's `log` lines and a panic's
   one line reach NSLog (only Android had a logger). docs/comparisons/nijii/ios.md has the rest.
@@ -263,16 +267,27 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Maintainers
 
-- `scripts/verify ios` builds every example for the simulator; `scripts/nijii-flows-ios` runs nijii's
-  flows on a Mac.
-- examples/nijii, the whole of nijii on its own core (14 of its Maestro flows pass), is its own
-  Cargo workspace, outside twinui's, so the repository and CI build without the private
-  nijii-rust (M3; docs/building-nijii.md, scripts/nijii-check).
+- `scripts/verify ios` builds every example for the simulator.
+- **nijii moved out.** nijii (Back to Safety), ported whole here as examples/nijii (14 of its
+  Maestro flows pass), is in its own private repository:
+  [JacobBanghart/BackToSafety-twinui](https://github.com/JacobBanghart/BackToSafety-twinui),
+  branch `twinui-app`, directory `twinui/`, pinned to f247720, where its flows pass and its
+  generated code matches what twinui's goldens held byte for byte. Why: twinui is the framework
+  only, for apps in their own repositories (the owner's decision). nijii depends on twinui from
+  git as any app does, and twinui's checks and CI no longer reach into a private app's checkout
+  (M3's own workspace, `../nijii-rust`, the checks that skipped without it, a catalog-less parse
+  for its goldens). With it went its goldens, scripts/nijii-check, nijii-flows, nijii-flows-ios,
+  flow-emulator and emulator-memory, scripts/verify's `nijii` stage, docs/building-nijii.md, and
+  scripts/ui-diff's comparison with the hand-written app (`ui-diff base <ref>` stays, on
+  examples/nijii-home). The tests that used nijii as their big input
+  (`split_screens_are_the_whole_screens_cut_up`, `component_functions_are_the_components_written_in_place`,
+  tests/lower.rs) read a test-only app instead, crates/twinui-dsl/tests/big-app, and the
+  splitting test also cuts every screen at 20, 10, 5 and 1 lines.
 - examples/gallery (every element, attribute and keyword, held to it by tests/coverage.rs),
   examples/feed and examples/biglist; goldens of every example's generated code.
 - `scripts/swift-check-linux` (parse all Swift, typecheck bindings and stores on Linux),
   `scripts/semver-check` (cargo-semver-checks on the runtime and capabilities),
-  `scripts/release`, `scripts/nijii-flows`, `scripts/flow-emulator`, `scripts/emulator-memory`.
+  `scripts/release`.
 - `scripts/editor-check`, the `editor` stage of scripts/verify and CI (D2): starts the toolchain's
   rust-analyzer on the gallery and holds its hover, go to definition and completion inside
   `view { }` to scripts/editor-probes.json, with a deadline, so a change in rust-analyzer or in

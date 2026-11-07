@@ -4,7 +4,7 @@
 #
 #   rust      scripts/verify rust editor swift: cargo test --workspace (the checker, emitters,
 #             goldens of every example's generated Kotlin/Swift, the gallery's coverage of every
-#             element x attribute x keyword, the apps' model tests), scripts/editor-check
+#             element x attribute x keyword, the examples' model tests), scripts/editor-check
 #             (rust-analyzer started on the gallery, held to its hover, go to definition and
 #             completion inside `view { }`, with a deadline of its own), then
 #             scripts/swift-check-linux (parses all Swift, typechecks the bindings and screen stores
@@ -16,9 +16,8 @@
 #             Kotlin, and UniFFI's bindings. Runs only after rust passes.
 #   ios       DISABLED: see the job.
 #
-# examples/nijii isn't built here: it's its own workspace on the private nijii-rust
-# (docs/building-nijii.md), checked on the dev machine and by scripts/release. Its goldens are
-# in the rust job (they read only its screens).
+# Apps on twinui are built in their own repositories' CI: nijii (Back to Safety) in
+# JacobBanghart/BackToSafety-twinui, on a twinui commit it pins.
 #
 # Where it runs: rust and android on the self-hosted runner `devbox`, the dev machine under its own
 # `gh-runner` user, so they use no Actions minutes. It's one runner, so jobs run one at a time (Nice
@@ -26,8 +25,7 @@
 # /var/lib/gh-runner, where mise-action's toolchains stay between runs and a workspace's leftovers
 # can trip the next run. `gh-runner` can't read /home/jqwop itself, but it's in the docker group,
 # which is root on this machine in all but name: a job here is trusted code, so only this private
-# repository's own branches should run on it. There's no ../nijii-rust beside the checkout, which is
-# what the tests' missing-catalog path is for.
+# repository's own branches should run on it.
 #
 # Docs-only pushes don't run it; a newer push to a PR cancels the older run; android doesn't start
 # when rust fails.
