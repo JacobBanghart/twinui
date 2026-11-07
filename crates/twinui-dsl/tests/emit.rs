@@ -338,6 +338,31 @@ fn a_modal_can_keep_taps_outside() {
     assert!(swift.contains(".onTapGesture {  }") && !swift.contains(".onTapGesture { store.model.hide() }"), "{swift}");
 }
 
+/// A WebP asset is a drawable on Android, as a PNG is; on iOS, which drops a WebP from an asset
+/// catalog, UIKit loads it from the bundle (the CLI ships it there).
+#[test]
+fn a_webp_asset_loads_from_the_bundle_on_ios() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S {}
+            view {
+                Column {
+                    Image(asset: "logo.webp", decorative: true, size: 180)
+                    Image(asset: "badge.png", decorative: true)
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let (kotlin, swift) = emit_both(&screen);
+    for drawable in ["painterResource(R.drawable.twin_asset_logo)", "painterResource(R.drawable.twin_asset_badge)"] {
+        assert!(kotlin.contains(drawable), "{drawable} in {kotlin}");
+    }
+    assert!(swift.contains("Image(uiImage: UIImage(named: \"twin_asset_logo.webp\") ?? UIImage())\n"), "{swift}");
+    assert!(swift.contains("Image(\"twin_asset_badge\")\n"), "{swift}");
+}
+
 #[test]
 fn lifecycle_hooks_go_to_the_runtime_in_one_call() {
     let screen = twinui_dsl::parse_screen(
