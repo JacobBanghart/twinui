@@ -151,6 +151,7 @@ struct BigListScreen: View {
                         .accessibilityIdentifier("other")
                 }
                 Toggle("Tick row 0 every second", isOn: Binding(get: { store.ticking }, set: { store.model.setTicking(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                 Text(store.summary)
                     .font(.headline)
                     .accessibilityIdentifier("summary")

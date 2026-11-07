@@ -1023,6 +1023,8 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         }
         Kind::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
+            // The whole row toggles, as on Android (the runtime's TwinToggle.swift).
+            code.indent(|code| code.line(".toggleStyle(TwinToggleStyle())"));
             natural_size(code, node);
             dress(code, style, Frame::default());
         }

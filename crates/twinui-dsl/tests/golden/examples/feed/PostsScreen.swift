@@ -100,6 +100,7 @@ struct PostsScreen: View {
                     .onSubmit { store.model.load() }
                     .accessibilityIdentifier("feed-url")
                 Toggle("Platform client", isOn: Binding(get: { store.platform }, set: { store.model.setPlatform(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                 HStack(spacing: 8) {
                     Button("Load") {
                         store.model.load()
