@@ -14,7 +14,7 @@
 //!   --serial <serial>     the adb device to run on
 //!   --release             Android: an R8-shrunk APK and an AAB, signed with the key in
 //!                         TWINUI_KEYSTORE / _PASSWORD, TWINUI_KEY_ALIAS / _PASSWORD (debug key
-//!                         without them)
+//!                         without them). iOS: the Release configuration (for the simulator)
 
 mod android;
 mod doctor;
@@ -54,23 +54,7 @@ fn run() -> Result<(), String> {
     }
     // `doctor` takes no platform.
     let platform = if command == "doctor" { String::new() } else { args.next().ok_or_else(|| USAGE.to_string())? };
-    let mut app = PathBuf::from(".");
-    let mut abis = vec!["arm64-v8a".to_string(), "x86_64".to_string()];
-    let mut serial = None;
-    let mut release = false;
-    while let Some(flag) = args.next() {
-        if flag == "--release" {
-            release = true;
-            continue;
-        }
-        let value = args.next().ok_or_else(|| format!("{flag} needs a value\n{USAGE}"))?;
-        match flag.as_str() {
-            "--app" => app = PathBuf::from(value),
-            "--abis" => abis = value.split(',').map(str::to_owned).collect(),
-            "--serial" => serial = Some(value),
-            _ => return Err(format!("unknown option {flag}\n{USAGE}")),
-        }
-    }
+    let Options { app, abis, serial, release } = options(args)?;
 
     if command == "doctor" {
         return doctor::run(&app);
@@ -85,8 +69,61 @@ fn run() -> Result<(), String> {
         ("build", "android") => android::build(&project, &android).map(|apk| eprintln!("twinui: {}", apk.display())),
         ("run", "android") => android::run_app(&project, &android, serial.as_deref()),
         ("generate", "ios") => ios::generate(&project).map(drop),
-        ("build", "ios") => ios::build(&project).map(drop),
+        ("build", "ios") => ios::build(&project, release).map(drop),
         ("run", "ios") => Err("twinui run ios isn't there yet: twinui build ios, then run from Xcode".into()),
         _ => Err(USAGE.into()),
+    }
+}
+
+/// What follows the command and platform.
+#[derive(Debug)]
+struct Options {
+    app: PathBuf,
+    abis: Vec<String>,
+    serial: Option<String>,
+    release: bool,
+}
+
+fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
+    let mut options = Options {
+        app: PathBuf::from("."),
+        abis: vec!["arm64-v8a".to_string(), "x86_64".to_string()],
+        serial: None,
+        release: false,
+    };
+    while let Some(flag) = args.next() {
+        if flag == "--release" {
+            options.release = true;
+            continue;
+        }
+        let value = args.next().ok_or_else(|| format!("{flag} needs a value\n{USAGE}"))?;
+        match flag.as_str() {
+            "--app" => options.app = PathBuf::from(value),
+            "--abis" => options.abis = value.split(',').map(str::to_owned).collect(),
+            "--serial" => options.serial = Some(value),
+            _ => return Err(format!("unknown option {flag}\n{USAGE}")),
+        }
+    }
+    Ok(options)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::options;
+
+    fn parse(args: &[&str]) -> Result<super::Options, String> {
+        options(args.iter().map(|a| a.to_string()))
+    }
+
+    /// `--release` is a switch wherever it is, for either platform: it once reached only
+    /// Android, and `twinui build ios --release` built Debug.
+    #[test]
+    fn release_is_a_switch_anywhere() {
+        assert!(!parse(&["--app", "examples/notes"]).unwrap().release);
+        let options = parse(&["--release", "--app", "examples/notes"]).unwrap();
+        assert!(options.release && options.app.ends_with("examples/notes"));
+        assert!(parse(&["--app", "examples/notes", "--release"]).unwrap().release);
+        assert!(parse(&["--app"]).unwrap_err().starts_with("--app needs a value"));
+        assert!(parse(&["--debug", "x"]).unwrap_err().starts_with("unknown option --debug"));
     }
 }
