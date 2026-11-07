@@ -518,6 +518,9 @@ struct Frame<'a> {
     fixed: Option<&'a str>,
     /// It holds other elements.
     container: bool,
+    /// VoiceOver skips it (decorative). Hidden, it's gone for XCTest too, ID and all, so an ID
+    /// goes on a container around it, as on a container's.
+    hidden: bool,
 }
 
 /// The box model as SwiftUI modifiers (each wraps what's before it, so inside out): padding, size,
@@ -618,7 +621,7 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
         }
         if let Some(id) = &style.id {
             // A container that isn't an element gives its ID to everything in it, over their own.
-            if frame.container && style.action.is_none() && style.label.is_none() {
+            if (frame.container || frame.hidden) && style.action.is_none() && style.label.is_none() {
                 code.line(".accessibilityElement(children: .contain)");
             }
             code.line(format!(".accessibilityIdentifier({})", words(id)));
@@ -701,7 +704,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden: label.is_none(), ..Frame::default() });
         }
         Kind::Column { gap, center, children } => {
             let across = if *center { ".center" } else { ".leading" };
@@ -710,7 +713,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
             let fixed = fixed_at(style, ".topLeading");
             if node.fill == Fill::All {
-                dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed, container: true });
+                dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed, container: true, ..Frame::default() });
             } else {
                 dress(code, style, Frame { fill: fills(node, across), fixed, container: true, ..Frame::default() });
             }
@@ -743,15 +746,20 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                             code.line(format!(".frame(maxWidth: {})", number(width)));
                         }
                         if let Some(id) = &style.id {
+                            // Its own, not its children's (as `dress` gives a container's).
+                            code.line(".accessibilityElement(children: .contain)");
                             code.line(format!(".accessibilityIdentifier({})", words(id)));
                         }
                         padding(code, margin);
                     });
                 });
                 // Centered on the screen, not on what's left of it under the status bar; and
-                // VoiceOver stays in it, as a Dialog keeps TalkBack.
+                // VoiceOver stays in it, as a Dialog keeps TalkBack. The trait on a stack that
+                // isn't an element goes to each element in it, and then only the last is read
+                // (and found by XCTest): one container is the modal.
                 code.indent(|code| {
                     code.line(".ignoresSafeArea(.container)");
+                    code.line(".accessibilityElement(children: .contain)");
                     code.line(".accessibilityAddTraits(.isModal)");
                 });
             });
@@ -1049,7 +1057,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden: label.is_none(), ..Frame::default() });
         }
         Kind::Photo { source, label, size, shape } => {
             let shape = match shape {
@@ -1057,9 +1065,10 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 crate::check::Shape::Rounded => format!("RoundedRectangle(cornerRadius: {})", number(&lower::ROUNDED)),
                 crate::check::Shape::Circle => "Circle()".to_string(),
             };
+            let hidden = label.is_none();
             let label = label.as_ref().map_or("nil".into(), words);
             code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), number(size)));
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden, ..Frame::default() });
         }
         Kind::Gap { size, axis } => {
             match axis {

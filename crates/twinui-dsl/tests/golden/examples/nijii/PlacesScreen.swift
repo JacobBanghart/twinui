@@ -267,6 +267,7 @@ struct PlacesScreen: View {
                             .padding(.horizontal, 20)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                 }
             }

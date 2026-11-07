@@ -186,6 +186,7 @@ struct HomeScreen: View {
                             .padding(.horizontal, 24)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                 }
             }

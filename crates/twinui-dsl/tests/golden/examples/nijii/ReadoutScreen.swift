@@ -401,6 +401,7 @@ private struct ReadoutPart2: View {
             if !store.exprSelfPhotoIsEmpty {
                 VStack(alignment: .center, spacing: 0) {
                     TwinPhoto(path: store.photo, size: 80, shape: Rectangle(), label: nil)
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("readout-photo")
                 }
                     .frame(width: 80, height: 80)
