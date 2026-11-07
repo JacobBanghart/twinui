@@ -209,15 +209,27 @@ fn app_swift(project: &Project) -> String {
         .iter()
         .map(|screen| format!("        case \"{0}\":\n            {0}Screen()\n", screen.name))
         .collect();
+    // The first frame's color: the theme's `background` (as Android's window), or the system's,
+    // which is the generated launch screen's.
+    let background = if project.theme.colors.contains_key("background") { "Tokens.background" } else { "Color(uiColor: .systemBackground)" };
     format!(
         "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start(backup: {backup})\n        TwinDialogs.install()\n{installs}        TwinNavigation.shared.start(root: \"{root}\")\n    }}\n\n    \
          var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n                .tint(Tokens.Platform.tint)\n                .onOpenURL {{ platformOpened(url: $0.absoluteString) }}\n        }}\n    }}\n}}\n\n\
          /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
+         /// Off for the app's first frame, which is the background alone: iOS starts its launch\n    \
+         /// transition (a fade from the launch screen) at an app's first frame, so the stack and the\n    \
+         /// first screen are built while it runs rather than before it starts.\n    \
+         @State private var started = false\n    \
          @Environment(\\.colorScheme) private var colorScheme\n\n    \
-         var body: some View {{\n        NavigationStack(path: navigation.path) {{\n            screen(navigation.stack.first ?? \"{root}\")\n                \
-         .navigationDestination(for: String.self) {{ screen($0).toolbar(.hidden, for: .navigationBar) }}\n                \
-         .toolbar(.hidden, for: .navigationBar)\n        }}\n        \
-         .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n    }}\n\n    @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
+         var body: some View {{\n        if started {{\n            NavigationStack(path: navigation.path) {{\n                screen(navigation.stack.first ?? \"{root}\")\n                    \
+         .navigationDestination(for: String.self) {{ screen($0).toolbar(.hidden, for: .navigationBar) }}\n                    \
+         .toolbar(.hidden, for: .navigationBar)\n            }}\n            \
+         .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n            \
+         // The run loop's next turn is after the first screen's first frame.\n            \
+         .onAppear {{ DispatchQueue.main.async {{ TwinPlatform.firstScreenDrawn() }} }}\n        \
+         }} else {{\n            {background}\n                .ignoresSafeArea()\n                \
+         .onAppear {{ DispatchQueue.main.async {{ started = true }} }}\n        }}\n    }}\n\n    \
+         @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
          switch route {{\n{routes}        default:\n            Text(\"No screen named \\(route)\")\n        }}\n    }}\n}}\n",
         root = app.root,
         backup = app.backup,
@@ -440,6 +452,24 @@ mod tests {
 
         project.config.app.backup = true;
         assert!(app_swift(&project).contains("TwinPlatform.start(backup: true)\n"));
+    }
+
+    /// The app's first frame is the background alone, in the theme's `background` or the
+    /// system's: the stack and the first screen come on the next turn, under iOS's launch fade.
+    /// on_first_frame waits for the first screen.
+    #[test]
+    fn the_first_frame_is_the_background() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let home = app_swift(&Project::load(&examples.join("nijii-home")).unwrap());
+        let root = &home[home.find("struct TwinNavRoot").unwrap()..];
+        let background = root.find("            Tokens.background\n                .ignoresSafeArea()\n").expect(&home);
+        let stack = root.find("NavigationStack(path:").unwrap();
+        assert!(root.find("if started {").unwrap() < stack && stack < background, "{home}");
+        assert!(root[background..].contains(".onAppear { DispatchQueue.main.async { started = true } }"), "{home}");
+        assert!(root[stack..background].contains(".onAppear { DispatchQueue.main.async { TwinPlatform.firstScreenDrawn() } }"), "{home}");
+
+        // feed's theme has no `background`.
+        assert!(app_swift(&Project::load(&examples.join("feed")).unwrap()).contains("            Color(uiColor: .systemBackground)\n"));
     }
 
     /// `twinui build ios --release` builds the Release configuration, not Debug.
