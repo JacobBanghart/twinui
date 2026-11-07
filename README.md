@@ -340,7 +340,8 @@ Maestro flows pass against it unchanged, and so do its upgrade tests (over the K
 rust-port apps, and from its fixture) and drag-to-reorder gesture tests.
 docs/comparisons/nijii/report.md has the visual diff against the hand-written app, the
 release size and the line counts (4,406 lines of Rust against 11,285 of Kotlin and Swift).
-iOS is generated but hasn't been compiled yet (the Mac was offline).
+iOS: every example builds and runs on the simulator (2026-11-06). nijii's taps and Maestro flows
+are still unproven there: docs/comparisons/nijii/ios.md says what is and why.
 
 Earlier (2026-10-31), with the Notes example:
 
@@ -361,7 +362,9 @@ the foreground-service reason comes from twinui.toml.
 
 Not yet:
 
-- **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
+- **iOS taps aren't proven**: every example builds and runs on the simulator, but XCTest can't start
+  on the Mac until Xcode is as new as macOS, so nothing has tapped a generated screen
+  (docs/comparisons/nijii/ios.md).
 - `twinui run ios`; iOS archives and signing (Android release builds, signing and icons are in).
 - Images are bundled assets (`Image`) or files (`Photo`, a path or file:// URI), not URLs;
   navigation has no route parameters (the opening screen fills in the next).
