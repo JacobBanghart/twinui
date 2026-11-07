@@ -517,8 +517,8 @@ struct GalleryScreen: View {
                     .opacity(store.strict ? 0.5 : 1)
                     .opacity(0.9)
                     .opacity(store.on ? 1 : 0.5)
-                    .allowsHitTesting(store.on)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.show() }
+                    .disabled(!store.on)
                     .accessibilityLabel(store.summary)
                     .accessibilityIdentifier("gallery-card")
                 HStack(spacing: 8) {
@@ -755,8 +755,8 @@ struct GalleryScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .opacity(store.exprRatioGt0p5 ? 0.5 : 1)
                     .opacity(store.exprNotStrict ? 1 : 0.5)
-                    .allowsHitTesting(store.exprNotStrict)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.show() }
+                    .disabled(!store.exprNotStrict)
                     .accessibilityLabel("Looked")
                 Text("Values chosen by the state")
                     .foregroundStyle(Tokens.muted)
@@ -817,8 +817,8 @@ struct GalleryScreen: View {
                     .overlay(Rectangle().strokeBorder(Tokens.accent, lineWidth: 1))
                     .opacity(store.strict ? 0.5 : 1)
                     .opacity(store.on ? 1 : 0.5)
-                    .allowsHitTesting(store.on)
                     .twinTappable(in: Rectangle()) { store.model.show() }
+                    .disabled(!store.on)
                     .accessibilityLabel(store.summary)
                 Text("Words of a label")
                     .accessibilityElement(children: .ignore)

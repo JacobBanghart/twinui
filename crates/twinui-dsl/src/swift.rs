@@ -589,12 +589,19 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
         }
         if let Some(enabled) = &style.enabled {
             code.line(format!(".opacity({} ? 1 : 0.5)", state(enabled)));
-            code.line(format!(".allowsHitTesting({})", state(enabled)));
+            // Inside a tap's Button this wouldn't stop it: the Button takes its label's shape.
+            if style.action.is_none() {
+                code.line(format!(".allowsHitTesting({})", state(enabled)));
+            }
         }
         if let Some(on_tap) = &style.action {
             // Tappable as a whole, with a pressed state (decision D9i); a Button is one element
             // for VoiceOver, its label's words read as the button's.
             code.line(format!(".twinTappable(in: {outline}) {{ {} }}", action(on_tap)));
+            // What's off is off for VoiceOver too, which reads it dimmed.
+            if let Some(enabled) = &style.enabled {
+                code.line(format!(".disabled(!{})", state(enabled)));
+            }
             if let Some(label) = &style.label {
                 code.line(format!(".accessibilityLabel({})", words(label)));
             }
