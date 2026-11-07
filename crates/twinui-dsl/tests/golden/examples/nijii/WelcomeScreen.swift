@@ -154,6 +154,7 @@ private struct WelcomePart1: View {
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    .layoutPriority(1)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(translated("onboarding:welcome.features.timer.title"))
                         .foregroundStyle(Tokens.text)
@@ -175,6 +176,7 @@ private struct WelcomePart1: View {
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    .layoutPriority(1)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(translated("onboarding:welcome.features.readout.title"))
                         .foregroundStyle(Tokens.text)
@@ -196,6 +198,7 @@ private struct WelcomePart1: View {
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    .layoutPriority(1)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(translated("onboarding:welcome.features.privacy.title"))
                         .foregroundStyle(Tokens.text)

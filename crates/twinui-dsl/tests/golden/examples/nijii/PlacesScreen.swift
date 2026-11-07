@@ -244,6 +244,7 @@ struct PlacesScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if store.showForm {
+                PlacesPart1(store: store)
                 PlacesPart2(store: store)
             } else {
                 PlacesPart5(store: store)
@@ -272,8 +273,57 @@ struct PlacesScreen: View {
     }
 }
 
-/// PlacesScreen's piece with `destinations-form-name`.
+/// PlacesScreen's piece with `destinations-title`.
 private struct PlacesPart1: View {
+    var store: PlacesStore
+
+    var body: some View {
+        ZStack(alignment: .center) {
+            HStack(spacing: 0) {
+                Text(store.heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.title)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("destinations-title")
+            }
+                .frame(maxWidth: .infinity, alignment: .center)
+            HStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    Image(systemName: "chevron.left")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
+                        .foregroundStyle(Tokens.tint)
+                        .accessibilityLabel(translated("common:back"))
+                }
+                    .padding(.trailing, 22)
+                    .twinTappable(in: Rectangle()) { store.model.back() }
+                    .accessibilityIdentifier("destinations-back")
+                    .layoutPriority(1)
+                Spacer()
+                HStack(spacing: 0) {
+                    Text(store.saveWords)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.bodyBold)
+                        .lineLimit(1)
+                }
+                    .padding(.horizontal, 12).padding(.vertical, 4)
+                    .frame(minWidth: 72)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.save() }
+                    .accessibilityIdentifier("destinations-save")
+                    .layoutPriority(1)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(12)
+    }
+}
+
+/// PlacesScreen's piece with `destinations-form-name`.
+private struct PlacesPart2: View {
     var store: PlacesStore
 
     var body: some View {
@@ -532,54 +582,6 @@ private struct PlacesPart1: View {
     }
 }
 
-/// PlacesScreen's `if show_form`: piece with `destinations-title`.
-private struct PlacesPart2: View {
-    var store: PlacesStore
-
-    var body: some View {
-        ZStack(alignment: .center) {
-            HStack(spacing: 0) {
-                Text(store.heading)
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.title)
-                    .lineLimit(1)
-                    .accessibilityIdentifier("destinations-title")
-            }
-                .frame(maxWidth: .infinity, alignment: .center)
-            HStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    Image(systemName: "chevron.left")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 22, height: 22)
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityLabel(translated("common:back"))
-                }
-                    .padding(.trailing, 22)
-                    .twinTappable(in: Rectangle()) { store.model.back() }
-                    .accessibilityIdentifier("destinations-back")
-                Spacer()
-                HStack(spacing: 0) {
-                    Text(store.saveWords)
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                        .lineLimit(1)
-                }
-                    .padding(.horizontal, 12).padding(.vertical, 4)
-                    .frame(minWidth: 72)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.save() }
-                    .accessibilityIdentifier("destinations-save")
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(12)
-        PlacesPart1(store: store)
-    }
-}
-
 /// PlacesScreen's piece.
 private struct PlacesPart3: View {
     var store: PlacesStore
@@ -777,6 +779,7 @@ private struct PlacesPart5: View {
                 .padding(.trailing, 22)
                 .twinTappable(in: Rectangle()) { store.model.back() }
                 .accessibilityIdentifier("destinations-back")
+                .layoutPriority(1)
             HStack(spacing: 0) {
                 Text(store.heading)
                     .foregroundStyle(Tokens.text)
@@ -858,6 +861,7 @@ private struct PlacesPart6: View {
                         Text(store.detailAddress)
                             .foregroundStyle(Tokens.text)
                             .twinFont(Tokens.body)
+                            .layoutPriority(1)
                     }
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -879,6 +883,7 @@ private struct PlacesPart6: View {
                     Text(store.detailDistance)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.body)
+                        .layoutPriority(1)
                 }
             }
             if store.hasDetailReason {
@@ -896,6 +901,7 @@ private struct PlacesPart6: View {
                     Text(store.detailReason)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.body)
+                        .layoutPriority(1)
                 }
             }
             if !store.exprSelfDetailNotesIsEmpty {
@@ -913,6 +919,7 @@ private struct PlacesPart6: View {
                     Text(store.detailNotes)
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.body)
+                        .layoutPriority(1)
                 }
             }
             HStack(spacing: 12) {

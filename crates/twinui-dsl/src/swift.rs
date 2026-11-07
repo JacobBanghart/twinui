@@ -631,6 +631,19 @@ fn each(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
     nodes.iter().for_each(|node| element(e, code, node));
 }
 
+/// A row's children. What fills takes what the rest leave, as a Compose Row measures them; an
+/// HStack otherwise shares the width out, and a natural Text beside a `fill` wraps.
+fn row(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
+    let fills = nodes.iter().any(|node| node.fill != Fill::Natural || matches!(node.kind, Kind::Spacer));
+    for node in nodes {
+        element(e, code, node);
+        let single = matches!(node.kind, Kind::Text { .. } | Kind::Button { .. } | Kind::Row { .. } | Kind::Column { .. } | Kind::Box { .. });
+        if fills && single && node.fill == Fill::Natural {
+            code.indent(|code| code.line(".layoutPriority(1)"));
+        }
+    }
+}
+
 fn element(e: &mut Emitter, code: &mut Code, node: &Node) {
     piece(e, code, &node.piece, |e, code| styled(e, code, node));
 }
@@ -704,9 +717,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         }
         Kind::Row { gap, center, top, children, .. } => {
             let alignment = if *top { "alignment: .top, " } else { "" };
-            code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| {
-                each(e, code, children);
-            });
+            code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| row(e, code, children));
             dress(code, style, Frame { fill: fills(node, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), container: true, ..Frame::default() });
         }
         // In the layout, nothing: the screen draws it in its overlay.
@@ -975,9 +986,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 let source = format!("store.{}", camel(&field.to_string()));
                 let id = key.as_ref().map_or("offset".to_string(), |key| format!("element.{}", camel(&key.to_string())));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
-                    code.block(format!("HStack(spacing: {})", number(&lower::ROW_GAP)), "", |code| {
-                        each(e, code, children);
-                    });
+                    code.block(format!("HStack(spacing: {})", number(&lower::ROW_GAP)), "", |code| row(e, code, children));
                     code.indent(|code| {
                         insets(code, number(&lower::ROW_PADDING), number(&lower::ROW_PADDING));
                         if let Some(action) = on_select {

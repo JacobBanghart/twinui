@@ -159,6 +159,7 @@ struct BigListScreen: View {
                     }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Toggle done")
+                        .layoutPriority(1)
                 }
                     .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
             }

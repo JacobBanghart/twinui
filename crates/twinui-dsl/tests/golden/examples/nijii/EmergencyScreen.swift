@@ -199,6 +199,7 @@ struct EmergencyScreen: View {
                         .padding(.trailing, 22)
                         .twinTappable(in: Rectangle()) { store.model.askToLeave() }
                         .accessibilityIdentifier("emergency-back")
+                        .layoutPriority(1)
                     Spacer()
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -332,6 +333,7 @@ private struct EmergencyPart1: View {
                     .padding(.vertical, 4)
                     .twinTappable(in: Rectangle()) { store.model.dismissWearing() }
                     .accessibilityIdentifier("emergency-wearing-dismiss")
+                    .layoutPriority(1)
             }
         }
             .padding(17)
@@ -427,6 +429,7 @@ private struct EmergencyPart3: View {
                         .padding(.horizontal, 8).padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.error))
                         .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .layoutPriority(1)
                 }
             } else {
                 Text(step.title)
@@ -505,6 +508,7 @@ private struct EmergencyPart4: View {
                     .background(RoundedRectangle(cornerRadius: 9999).fill((step.urgent ? Tokens.urgentWash : Tokens.stepNumberBg)))
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((step.urgent ? Tokens.error : Tokens.stepNumberBg), lineWidth: (step.urgent ? 1.5 : 1)))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    .layoutPriority(1)
                 EmergencyPart3(store: store, step: step)
             }
                 .padding((step.urgent ? 14 : 13))
@@ -583,6 +587,7 @@ private struct EmergencyPart5: View {
                         Text(store.exprFormatSelfStepsDoneStepsLen)
                             .foregroundStyle(Tokens.textSecondary)
                             .twinFont(Tokens.bodyBold)
+                            .layoutPriority(1)
                     }
                     ForEach(Array(store.steps.enumerated()), id: \.offset) { index, step in
                         EmergencyPart4(store: store, step: step, index: index)

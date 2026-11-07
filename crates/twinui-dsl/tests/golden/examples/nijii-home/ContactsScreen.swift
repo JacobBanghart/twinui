@@ -89,6 +89,7 @@ struct ContactsScreen: View {
                     .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("contacts-back")
+                    .layoutPriority(1)
                 HStack(spacing: 0) {
                     Text("Contacts")
                         .foregroundStyle(Tokens.text)

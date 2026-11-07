@@ -237,52 +237,14 @@ struct ProfileScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .center) {
-                HStack(spacing: 0) {
-                    Text(translated("profile:screenTitle"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.title)
-                        .lineLimit(1)
-                        .accessibilityIdentifier("profile-title")
-                }
-                    .frame(maxWidth: .infinity, alignment: .center)
-                HStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        Image(systemName: "chevron.left")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 22, height: 22)
-                            .foregroundStyle(Tokens.tint)
-                            .accessibilityLabel(translated("common:back"))
-                    }
-                        .padding(.trailing, 22)
-                        .twinTappable(in: Rectangle()) { store.model.back() }
-                        .accessibilityIdentifier("profile-back")
-                    Spacer()
-                    HStack(spacing: 0) {
-                        Text(translated("profile:save"))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                            .lineLimit(1)
-                    }
-                        .padding(.horizontal, 12).padding(.vertical, 4)
-                        .frame(minWidth: 72)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.save() }
-                        .accessibilityIdentifier("profile-save")
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(12)
+            ProfilePart1(store: store)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ProfilePart1(store: store)
-                    ProfilePart5(store: store)
-                    ProfilePart8(store: store)
-                    ProfilePart10(store: store)
-                    ProfilePart12(store: store)
+                    ProfilePart2(store: store)
+                    ProfilePart6(store: store)
+                    ProfilePart9(store: store)
+                    ProfilePart11(store: store)
+                    ProfilePart13(store: store)
                 }
                     .padding(EdgeInsets(top: 16, leading: 16, bottom: 68, trailing: 16))
                     .containerRelativeFrame(.horizontal, alignment: .leading)
@@ -300,8 +262,57 @@ struct ProfileScreen: View {
     }
 }
 
-/// ProfileScreen's piece with `profile-photo`.
+/// ProfileScreen's piece with `profile-title`.
 private struct ProfilePart1: View {
+    var store: ProfileStore
+
+    var body: some View {
+        ZStack(alignment: .center) {
+            HStack(spacing: 0) {
+                Text(translated("profile:screenTitle"))
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.title)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("profile-title")
+            }
+                .frame(maxWidth: .infinity, alignment: .center)
+            HStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    Image(systemName: "chevron.left")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
+                        .foregroundStyle(Tokens.tint)
+                        .accessibilityLabel(translated("common:back"))
+                }
+                    .padding(.trailing, 22)
+                    .twinTappable(in: Rectangle()) { store.model.back() }
+                    .accessibilityIdentifier("profile-back")
+                    .layoutPriority(1)
+                Spacer()
+                HStack(spacing: 0) {
+                    Text(translated("profile:save"))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.bodyBold)
+                        .lineLimit(1)
+                }
+                    .padding(.horizontal, 12).padding(.vertical, 4)
+                    .frame(minWidth: 72)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.save() }
+                    .accessibilityIdentifier("profile-save")
+                    .layoutPriority(1)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(12)
+    }
+}
+
+/// ProfileScreen's piece with `profile-photo`.
+private struct ProfilePart2: View {
     var store: ProfileStore
 
     var body: some View {
@@ -409,7 +420,7 @@ private struct ProfileSection<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-height`.
-private struct ProfilePart3: View {
+private struct ProfilePart4: View {
     var store: ProfileStore
 
     var body: some View {
@@ -459,7 +470,7 @@ private struct ProfilePart3: View {
 }
 
 /// ProfileScreen's piece with `profile-field-hairColor`.
-private struct ProfilePart4: View {
+private struct ProfilePart5: View {
     var store: ProfileStore
 
     var body: some View {
@@ -507,7 +518,7 @@ private struct ProfilePart4: View {
 }
 
 /// ProfileScreen's piece with `profile-field-name`.
-private struct ProfilePart5: View {
+private struct ProfilePart6: View {
     var store: ProfileStore
 
     var body: some View {
@@ -584,6 +595,7 @@ private struct ProfilePart5: View {
                             .padding(.horizontal, 8)
                             .twinTappable(in: Rectangle()) { store.model.pickDob() }
                             .accessibilityIdentifier("profile-dob-calendar")
+                            .layoutPriority(1)
                     }
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -592,8 +604,8 @@ private struct ProfilePart5: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                     .padding(.bottom, 16)
-                ProfilePart3(store: store)
                 ProfilePart4(store: store)
+                ProfilePart5(store: store)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.identifyingMarks"))
                         .foregroundStyle(Tokens.text)
@@ -689,7 +701,7 @@ private struct ProfileSection2<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-hand-left`.
-private struct ProfilePart7: View {
+private struct ProfilePart8: View {
     var store: ProfileStore
 
     var body: some View {
@@ -743,7 +755,7 @@ private struct ProfilePart7: View {
 }
 
 /// ProfileScreen's piece with `profile-field-medicalConditions`.
-private struct ProfilePart8: View {
+private struct ProfilePart9: View {
     var store: ProfileStore
 
     var body: some View {
@@ -861,7 +873,7 @@ private struct ProfilePart8: View {
                         .accessibilityIdentifier("profile-field-cognitiveStatus")
                 }
                     .padding(.bottom, 16)
-                ProfilePart7(store: store)
+                ProfilePart8(store: store)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(translated("profile:fields.mobilityLevel"))
                         .foregroundStyle(Tokens.text)
@@ -962,7 +974,7 @@ private struct ProfileSection3<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-communicationPreference`.
-private struct ProfilePart10: View {
+private struct ProfilePart11: View {
     var store: ProfileStore
 
     var body: some View {
@@ -1228,7 +1240,7 @@ private struct ProfileSection4<Content: View>: View {
 }
 
 /// ProfileScreen's piece with `profile-field-locativeDeviceInfo`.
-private struct ProfilePart12: View {
+private struct ProfilePart13: View {
     var store: ProfileStore
 
     var body: some View {
