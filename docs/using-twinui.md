@@ -69,7 +69,7 @@ root = "Counter"             # the screen! the app opens on
 # start = "start"            # a #[uniffi::export] fn the app calls once at launch (open a database)
 # links = ["myapp"]          # URL schemes; each link reaches twinui::platform::on_link
 # min-sdk = 26               # Android's minimum API level (default 26: adaptive icons)
-# icon-background = "#FFFFFF"  # behind assets/icon.png (1024 px, opaque) on Android
+# icon-background = "#FFFFFF"  # behind assets/icon.png (1024 px, opaque) on Android, in the launcher and the splash
 # backup = true              # let Android back the app's data up, and move it to a new phone (off by default)
 ```
 
