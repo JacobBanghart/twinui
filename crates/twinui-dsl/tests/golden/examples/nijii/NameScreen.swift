@@ -66,7 +66,9 @@ struct NameScreen: View {
             dots: {
                 HStack(spacing: 0) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                         .frame(width: 44, height: 44)

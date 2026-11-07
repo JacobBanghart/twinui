@@ -114,7 +114,9 @@ struct SettingsScreen: View {
             HStack(spacing: 0) {
                 HStack(spacing: 0) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 22))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                 }
@@ -163,7 +165,9 @@ private struct SettingsSettingsCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .foregroundStyle(Tokens.text)
                     .accessibilityHidden(true)
                 Text(heading)
@@ -261,7 +265,9 @@ private struct SettingsSettingsCard2<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .foregroundStyle(Tokens.error)
                     .accessibilityHidden(true)
                 Text(heading)
@@ -303,7 +309,9 @@ private struct SettingsSettingsCard3<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .foregroundStyle(Tokens.text)
                     .accessibilityHidden(true)
                 Text(heading)
@@ -339,7 +347,9 @@ private struct SettingsPart5: View {
             content: {
                 HStack(spacing: 8) {
                     Image(systemName: "globe")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .foregroundStyle(Tokens.text)
                         .accessibilityHidden(true)
                     Text(translated("settings:languageSection.title"))
@@ -505,7 +515,9 @@ private struct SettingsPart7: View {
                     content: {
                         HStack(spacing: 8) {
                             Image(systemName: "trash.fill")
-                                .font(.system(size: 18))
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 18, height: 18)
                                 .foregroundStyle(Tokens.onPrimary)
                                 .accessibilityHidden(true)
                             Text(store.deleteWords)

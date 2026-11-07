@@ -91,7 +91,9 @@ struct SettingsScreen: View {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 0) {
                             Image(systemName: "chevron.left")
-                                .font(.system(size: 22))
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 22, height: 22)
                                 .foregroundStyle(Tokens.tint)
                                 .accessibilityLabel("Back")
                             Color.clear.frame(width: 22)
@@ -114,7 +116,40 @@ struct SettingsScreen: View {
                 }
             }
                 .padding(12)
-            SettingsPart3(store: store)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "pencil")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 20, height: 20)
+                                .foregroundStyle(Tokens.text)
+                                .accessibilityHidden(true)
+                            Text("Appearance")
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.subtitle)
+                        }
+                            .padding(.bottom, 8)
+                        Text("Choose your preferred color theme.")
+                            .foregroundStyle(Tokens.textSecondary)
+                            .twinFont(Tokens.body)
+                            .padding(.bottom, 16)
+                        SettingsPart1(store: store)
+                    }
+                        .padding(17)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .padding(.bottom, 28)
+                    SettingsPart2(store: store)
+                    SettingsPart3(store: store)
+                }
+                    .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+                .background(Tokens.background)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -234,8 +269,58 @@ private struct SettingsPart1: View {
     }
 }
 
-/// SettingsScreen's piece with `settings-version`.
+/// SettingsScreen's piece with `settings-delete-account`.
 private struct SettingsPart2: View {
+    var store: SettingsStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "trash.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(Tokens.error)
+                    .accessibilityHidden(true)
+                Text("Delete Account")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.subtitle)
+            }
+                .padding(.bottom, 8)
+            Text("Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.body)
+                .padding(.bottom, 16)
+            HStack(spacing: 8) {
+                Image(systemName: "trash.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                    .foregroundStyle(Tokens.onPrimary)
+                    .accessibilityHidden(true)
+                Text("Delete Account")
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.bodyBold)
+            }
+                .padding(.horizontal, 20).padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.deleteAccount() }
+                .accessibilityIdentifier("settings-delete-account")
+        }
+            .padding(17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(.bottom, 28)
+    }
+}
+
+/// SettingsScreen's piece with `settings-version`.
+private struct SettingsPart3: View {
     var store: SettingsStore
 
     var body: some View {
@@ -317,82 +402,5 @@ private struct SettingsPart2: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-}
-
-/// SettingsScreen's piece with `settings-theme-system`.
-private struct SettingsPart3: View {
-    var store: SettingsStore
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 20))
-                            .foregroundStyle(Tokens.text)
-                            .accessibilityHidden(true)
-                        Text("Appearance")
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.subtitle)
-                    }
-                        .padding(.bottom, 8)
-                    Text("Choose your preferred color theme.")
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.body)
-                        .padding(.bottom, 16)
-                    SettingsPart1(store: store)
-                }
-                    .padding(17)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .padding(.bottom, 28)
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "trash.fill")
-                            .font(.system(size: 20))
-                            .foregroundStyle(Tokens.error)
-                            .accessibilityHidden(true)
-                        Text("Delete Account")
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.subtitle)
-                    }
-                        .padding(.bottom, 8)
-                    Text("Permanently delete all data stored on this device, including the profile, contacts, and incident history. This cannot be undone.")
-                        .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.body)
-                        .padding(.bottom, 16)
-                    HStack(spacing: 8) {
-                        Image(systemName: "trash.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .accessibilityHidden(true)
-                        Text("Delete Account")
-                            .foregroundStyle(Tokens.onPrimary)
-                            .twinFont(Tokens.bodyBold)
-                    }
-                        .padding(.horizontal, 20).padding(.vertical, 14)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.deleteAccount() }
-                        .accessibilityIdentifier("settings-delete-account")
-                }
-                    .padding(17)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .padding(.bottom, 28)
-                SettingsPart2(store: store)
-            }
-                .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-            .background(Tokens.background)
     }
 }

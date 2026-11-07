@@ -88,6 +88,7 @@ struct KeyedScreen: View {
             }
         }
             .listStyle(.plain)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("keyed-list")
             .twinLifecycle(
                 route: "Keyed",

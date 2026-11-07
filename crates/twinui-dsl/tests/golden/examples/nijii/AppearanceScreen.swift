@@ -76,7 +76,9 @@ struct AppearanceScreen: View {
             dots: {
                 HStack(spacing: 0) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                         .frame(width: 44, height: 44)
@@ -264,6 +266,7 @@ private struct AppearancePart2: View {
                     .twinFont(Tokens.bodyBold)
                 TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), prompt: Text(translated("onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                     .textFieldStyle(.plain)
+                    .lineLimit(2...)
                     .twinFont(Tokens.inputSmall)
                     .foregroundStyle(Tokens.text)
                     .padding(.horizontal, 16).padding(.vertical, 8)

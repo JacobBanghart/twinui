@@ -175,7 +175,9 @@ struct EmergencyScreen: View {
             ZStack(alignment: .center) {
                 HStack(spacing: 4) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 18))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 18, height: 18)
                         .foregroundStyle(Tokens.error)
                         .accessibilityHidden(true)
                     Text(translated("emergency:screenTitle"))
@@ -188,7 +190,9 @@ struct EmergencyScreen: View {
                 HStack(spacing: 0) {
                     HStack(spacing: 0) {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 22))
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 22, height: 22)
                             .foregroundStyle(Tokens.tint)
                             .accessibilityLabel(translated("common:back"))
                     }
@@ -205,6 +209,7 @@ struct EmergencyScreen: View {
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("emergency-screen")
             .overlay {
                 EmergencyDialog(
@@ -214,7 +219,9 @@ struct EmergencyScreen: View {
                     message: translated("emergency:modal.found.message"),
                     top: {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 40))
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 40, height: 40)
                             .foregroundStyle(Tokens.success)
                             .accessibilityHidden(true)
                             .frame(width: 72, height: 72)
@@ -294,7 +301,9 @@ private struct EmergencyPart1: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 22))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 22, height: 22)
                     .foregroundStyle(Tokens.onPrimary)
                     .accessibilityHidden(true)
                 Text(translated("emergency:actions.foundSafe"))
@@ -411,7 +420,9 @@ private struct EmergencyPart3: View {
         if step.checked {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 14))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
                     .foregroundStyle(Tokens.onPrimary)
                     .accessibilityHidden(true)
                     .frame(width: 32, height: 32)
@@ -520,6 +531,7 @@ private struct EmergencyPart4: View {
                             .twinFont(Tokens.caption)
                         TextField("", text: Binding(get: { store.wearing }, set: { store.model.setWearing(value: $0) }), prompt: Text(translated("emergency:wearing.placeholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
                             .textFieldStyle(.plain)
+                            .lineLimit(2...)
                             .twinFont(Tokens.field)
                             .foregroundStyle(Tokens.text)
                             .textInputAutocapitalization(.sentences)
@@ -628,6 +640,7 @@ private struct EmergencyDialog<TopContent: View, Content: View>: View {
                     .frame(maxWidth: 340)
                     .padding(.horizontal, 24)
             }
+                .ignoresSafeArea(.container)
         }
     }
 }
@@ -674,6 +687,7 @@ private struct EmergencyDialog2<Content: View>: View {
                     .frame(maxWidth: 340)
                     .padding(.horizontal, 24)
             }
+                .ignoresSafeArea(.container)
         }
     }
 }
