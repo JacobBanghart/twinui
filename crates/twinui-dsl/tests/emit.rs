@@ -1381,6 +1381,19 @@ fn a_natural_plain_field_is_as_wide_as_materials() {
     assert!(after.trim_start().starts_with(".fixedSize(horizontal: true, vertical: false)"), "{swift}");
 }
 
+/// A fixed Spacer takes room along its stack and none across, as Compose's does: SwiftUI's
+/// Color.clear takes all the height a Row offers it (nijii-home's Settings header was 365 pt).
+#[test]
+fn a_fixed_spacer_takes_nothing_across_on_ios() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S {}
+        view { Column { Row { Text("a") Spacer(size: 22) } Spacer(size: 8) Text("b") } }
+    });
+    assert!(swift.contains("Color.clear.frame(width: 22, height: 0)"), "{swift}");
+    assert!(swift.contains("Color.clear.frame(width: 0, height: 8)"), "{swift}");
+    assert!(kotlin.contains("Spacer(Modifier.width(22.dp))") && kotlin.contains("Spacer(Modifier.height(8.dp))"), "{kotlin}");
+}
+
 /// A List's rows are Compose's LazyColumn rows on iOS too: no separator line, no cell fill of their
 /// own (the List's background shows through), and the List's padding at their sides, none when it
 /// has none (not the system's 16 pt inset).
