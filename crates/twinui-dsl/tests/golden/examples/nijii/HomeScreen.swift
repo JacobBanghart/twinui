@@ -22,6 +22,8 @@ final class HomeStore {
     private(set) var contactsSubtitle: String
     private(set) var exprPhotoIsEmpty: Bool
     private(set) var exprFormatSelfButtonTitleSelf: String
+    private(set) var exprFormatTHomeQuickactionsContactsSelf: String
+    private(set) var exprFormatTHomeQuickactionsPlacesTHome: String
     private(set) var exprInfoIsEmpty: Bool
 
     init(model: HomeModel = HomeModel.shared()) {
@@ -37,6 +39,8 @@ final class HomeStore {
         contactsSubtitle = model.contactsSubtitle()
         exprPhotoIsEmpty = model.exprPhotoIsEmpty()
         exprFormatSelfButtonTitleSelf = model.exprFormatSelfButtonTitleSelf()
+        exprFormatTHomeQuickactionsContactsSelf = model.exprFormatTHomeQuickactionsContactsSelf()
+        exprFormatTHomeQuickactionsPlacesTHome = model.exprFormatTHomeQuickactionsPlacesTHome()
         exprInfoIsEmpty = model.exprInfoIsEmpty()
         applyInfo()
         model.observe(observer: HomeObserverRelay { [weak self] names in self?.refresh(names) })
@@ -80,6 +84,12 @@ final class HomeStore {
             case "expr_format_self_button_title_self":
                 let exprFormatSelfButtonTitleSelf = model.exprFormatSelfButtonTitleSelf()
                 if exprFormatSelfButtonTitleSelf != self.exprFormatSelfButtonTitleSelf { self.exprFormatSelfButtonTitleSelf = exprFormatSelfButtonTitleSelf }
+            case "expr_format_t_home_quickactions_contacts_self":
+                let exprFormatTHomeQuickactionsContactsSelf = model.exprFormatTHomeQuickactionsContactsSelf()
+                if exprFormatTHomeQuickactionsContactsSelf != self.exprFormatTHomeQuickactionsContactsSelf { self.exprFormatTHomeQuickactionsContactsSelf = exprFormatTHomeQuickactionsContactsSelf }
+            case "expr_format_t_home_quickactions_places_t_home":
+                let exprFormatTHomeQuickactionsPlacesTHome = model.exprFormatTHomeQuickactionsPlacesTHome()
+                if exprFormatTHomeQuickactionsPlacesTHome != self.exprFormatTHomeQuickactionsPlacesTHome { self.exprFormatTHomeQuickactionsPlacesTHome = exprFormatTHomeQuickactionsPlacesTHome }
             case "expr_info_is_empty":
                 let exprInfoIsEmpty = model.exprInfoIsEmpty()
                 if exprInfoIsEmpty != self.exprInfoIsEmpty { self.exprInfoIsEmpty = exprInfoIsEmpty }
@@ -209,13 +219,8 @@ private struct HomePart1: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             ZStack(alignment: .bottomTrailing) {
                 if !store.exprPhotoIsEmpty {
-                    VStack(alignment: .center, spacing: 0) {
-                        TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: nil)
-                            .accessibilityIdentifier("home-photo")
-                    }
-                        .frame(width: 56, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 9999))
-                        .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.openProfile() }
+                    TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: translated("profile:screenTitle"))
+                        .accessibilityIdentifier("home-photo")
                 }
                 if store.exprPhotoIsEmpty {
                     Image(systemName: "person.fill")
@@ -223,12 +228,11 @@ private struct HomePart1: View {
                         .scaledToFit()
                         .frame(width: 28, height: 28)
                         .foregroundStyle(Tokens.textSecondary)
-                        .accessibilityHidden(true)
+                        .accessibilityLabel(translated("profile:screenTitle"))
                         .frame(width: 56, height: 56)
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                         .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 9999))
-                        .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.openProfile() }
                 }
                 Image(systemName: "pencil")
                     .resizable()
@@ -241,7 +245,7 @@ private struct HomePart1: View {
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
             }
-                .accessibilityElement(children: .contain)
+                .twinTappable(in: Rectangle()) { store.model.openProfile() }
                 .accessibilityIdentifier("home-profile")
                 .layoutPriority(1)
         }
@@ -328,6 +332,7 @@ private struct HomePart3: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openContacts() }
+                .accessibilityLabel(store.exprFormatTHomeQuickactionsContactsSelf)
                 .accessibilityIdentifier("home-contacts")
             VStack(alignment: .center, spacing: 0) {
                 Text("📍")
@@ -351,6 +356,7 @@ private struct HomePart3: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openPlaces() }
+                .accessibilityLabel(store.exprFormatTHomeQuickactionsPlacesTHome)
                 .accessibilityIdentifier("home-places")
         }
             .padding(.bottom, 16)

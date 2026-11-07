@@ -434,7 +434,7 @@ private fun ColumnScope.ProfilePart3(store: ProfileStore) {
                 textStyle = Tokens.field.copy(color = Tokens.text),
                 cursorBrush = SolidColor(Tokens.text),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f).height(42.dp).testTag("profile-field-dateOfBirth").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.border, RoundedCornerShape(0.dp)),
+                modifier = Modifier.weight(1f).height(42.dp).testTag("profile-field-dateOfBirth").clip(RoundedCornerShape(0.dp)).background(Tokens.clear).border(1.dp, Tokens.clear, RoundedCornerShape(0.dp)),
                 decorationBox = { inner ->
                     Box(Modifier, contentAlignment = Alignment.CenterStart) {
                         if (store.formDateOfBirth.isEmpty()) Text("MM/DD/YYYY", style = Tokens.field, color = Tokens.inputPlaceholder)
