@@ -213,6 +213,13 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   `Theme.Twin` and `Theme.Twin.Splash` (res/values/twin_splash.xml), and a light app's window is
   no longer Material's dark default under the first screen.
 
+- **iOS:** the app's first frame is the theme's `background` alone (the system's without one, as
+  the generated launch screen), and `TwinNavRoot` builds the NavigationStack and the first screen
+  on the next turn of the run loop. iOS starts its launch fade at an app's first frame, so the
+  screen is now built under the fade instead of before it: nijii's Home settles about 70 ms sooner
+  on the simulator. `on_first_frame` on iOS waits for the first screen's frame, as on Android.
+  No screen's generated code changes. 98831cf
+
 - **Android:** the app icon is `res/drawable-xxxhdpi/twin_icon_foreground.webp`, 768 px, the largest
   Android draws it, in place of the PNG `assets/icon.png` copied into `drawable-nodpi`. nijii's
   release APK is 288 KB smaller. iOS still takes the 1024 px source.
