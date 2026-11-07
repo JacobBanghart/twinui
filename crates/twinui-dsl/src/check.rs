@@ -508,7 +508,7 @@ pub enum Element {
     Toggle { title: TextSource, field: Ident },
     /// A vertically scrolling column; its padding is around the content, inside the scroll.
     /// `scrolled`: a bool field, true while the content is scrolled past its top (by more than
-    /// 10 points; Android: pixels, as nijii's).
+    /// 10 points; Android: pixels).
     Scroll { gap: Num, center: bool, scrolled: Option<Ident>, children: Vec<Element> },
     /// Rows for each item; the header scrolls with them, laid out as a column.
     List {
