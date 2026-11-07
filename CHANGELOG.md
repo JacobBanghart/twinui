@@ -212,6 +212,10 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   `Theme.Twin` and `Theme.Twin.Splash` (res/values/twin_splash.xml), and a light app's window is
   no longer Material's dark default under the first screen.
 
+- **Android:** the app icon is `res/drawable-xxxhdpi/twin_icon_foreground.webp`, 768 px, the largest
+  Android draws it, in place of the PNG `assets/icon.png` copied into `drawable-nodpi`. nijii's
+  release APK is 288 KB smaller. iOS still takes the 1024 px source.
+
 ### Platforms
 
 Unchanged: AGP 9.4.1, Gradle 9.8.0, Kotlin 2.4.20, Compose BOM 2026.09.00, compileSdk 37,
