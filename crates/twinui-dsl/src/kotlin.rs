@@ -697,9 +697,14 @@ fn filling(fill: Fill) -> &'static str {
 }
 
 /// The modifier an element starts from: the screen's own at the root, and what it takes there.
+/// The host gives the root the whole screen as the least it takes, so one of its natural size
+/// lets go of that, at the top and the start.
 fn base(node: &Node) -> String {
-    let start = if node.parent == Parent::Root { "modifier" } else { "Modifier" };
-    format!("{start}{}", filling(node.fill))
+    match (node.parent, node.fill) {
+        (Parent::Root, Fill::Natural) => "modifier.wrapContentSize(Alignment.TopStart)".into(),
+        (Parent::Root, fill) => format!("modifier{}", filling(fill)),
+        (_, fill) => format!("Modifier{}", filling(fill)),
+    }
 }
 
 fn each(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
