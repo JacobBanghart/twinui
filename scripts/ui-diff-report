@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two captures (scripts/ui-diff-capture, or nijii's maestro/capture.sh with KEEP_XML=1).
+"""Compare two captures (scripts/ui-diff-capture).
 
   scripts/ui-diff-report <before-dir> <after-dir> <out-dir> [before-label] [after-label]
 
