@@ -91,7 +91,12 @@ fn component(e: &mut Emitter, code: &mut Code, index: usize, args: &[Arg], child
             code.line(format!("{arg}{}", if i + 1 < passed.len() || last > 0 { "," } else { "" }));
         }
         for (i, ((slot, _), children)) in function.slots.iter().zip(children).enumerate() {
-            code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| each(e, code, children));
+            // A Modal in the children of a Modal-rooted use: [`overlay`] puts it beside this one.
+            code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| {
+                let in_overlay = std::mem::replace(&mut e.in_overlay, false);
+                each(e, code, children);
+                e.in_overlay = in_overlay;
+            });
         }
     });
     code.line(")");
@@ -931,7 +936,9 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 });
                 code.indent(|code| {
                     padding(code, &style.padding);
-                    code.line(format!(".frame(maxWidth: .infinity, alignment: .{across})"));
+                    // The viewport's width, not the widest row's: a row too wide overflows where
+                    // it is, as in Compose, and doesn't shift the whole page.
+                    code.line(format!(".containerRelativeFrame(.horizontal, alignment: .{across})"));
                     if let Some(field) = scrolled {
                         code.line(format!(".twinScrolled({}, in: \"{field}\")", setter(field)));
                     }

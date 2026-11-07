@@ -604,7 +604,7 @@ private struct EmergencyPart5: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             }
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 48, trailing: 16))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading)
         }
             .background(Tokens.background)
     }
