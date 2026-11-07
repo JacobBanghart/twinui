@@ -43,7 +43,17 @@ breaking_bump=$([ "$major" -gt "$pmajor" ] || { [ "$major" = 0 ] && [ "$minor" -
 if grep -q '^### Breaking' <<<"$unreleased" && [ "$breaking_bump" = no ]; then
   die "[Unreleased] has a Breaking group, but $previous → $version isn't a breaking release (docs/versioning.md)"
 fi
-echo "release: $tag from $branch at $(git rev-parse --short HEAD) (now $current; last release ${previous:-none})"
+# scripts/verify's semver stage compares the Rust API with the last release. The first release has
+# no tag before it, and semver-check would skip: SEMVER_BASE names the commit instead (0.2.0:
+# 434bd08, main's untagged 0.1.0). Checked here, not after the half hour verify takes.
+export SEMVER_BASE="${SEMVER_BASE:-$previous}"
+if [ -z "${SKIP_VERIFY:-}" ]; then
+  [ -n "$SEMVER_BASE" ] || die "no release tag before $tag to check the Rust API against: SEMVER_BASE=<commit> scripts/release $version"
+  git rev-parse -q --verify "$SEMVER_BASE^{commit}" >/dev/null || die "SEMVER_BASE $SEMVER_BASE isn't a commit here (git fetch?)"
+  command -v cargo-semver-checks >/dev/null || mise exec -- cargo semver-checks --version >/dev/null 2>&1 \
+    || die "needs cargo-semver-checks (cargo binstall cargo-semver-checks, or cargo install --locked cargo-semver-checks)"
+fi
+echo "release: $tag from $branch at $(git rev-parse --short HEAD) (now $current; last release ${previous:-none}; Rust API against ${SEMVER_BASE:-nothing})"
 
 # -- the version, everywhere ------------------------------------------------------------------
 edit() {
@@ -62,8 +72,8 @@ PY
 }
 restore() { git checkout -q -- Cargo.toml Cargo.lock CHANGELOG.md 2>/dev/null || true; }
 
-edit
 if [ -n "${CHECK:-}" ]; then trap restore EXIT; fi
+edit
 if [ -z "${SKIP_VERIFY:-}" ]; then
   # Everything that runs here.
   scripts/verify \
