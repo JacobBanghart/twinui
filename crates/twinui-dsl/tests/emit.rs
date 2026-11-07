@@ -515,7 +515,7 @@ fn split_screens_are_the_whole_screens_cut_up() {
         cuts.push((split_at, pieces, row_pieces));
     }
     // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Trip's big rows
-    // (a stop is some 200 lines) into pieces that take its locals.
+    // (a stop is over 200 lines) into pieces that take its locals.
     let (_, pieces, rows) = cuts[0];
     assert!(pieces >= 40 && rows.0 >= 6 && rows.1 >= 6, "cut from {} lines: {pieces} pieces, {rows:?} out of rows", cuts[0].0);
     // At a line, every element that may move is a piece, in every screen.
