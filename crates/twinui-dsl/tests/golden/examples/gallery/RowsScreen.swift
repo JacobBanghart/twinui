@@ -118,10 +118,10 @@ struct RowsScreen: View {
                             .accessibilityIdentifier(item.exprFormatRowsEvenIndex)
                     }
                 }
+                    .twinTappable(in: Rectangle()) { store.model.pick(index: UInt32(index)) }
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     .listRowBackground(Color.clear)
-                    .twinTappable(in: Rectangle()) { store.model.pick(index: UInt32(index)) }
             }
         }
             .listStyle(.plain)

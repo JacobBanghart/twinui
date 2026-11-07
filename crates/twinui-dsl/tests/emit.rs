@@ -1401,8 +1401,11 @@ fn a_fixed_spacer_takes_nothing_across_on_ios() {
 fn list_rows_are_bare_on_ios() {
     let (_, swift) = compose(quote::quote! {
         struct S { items: Vec<String> }
-        view { List(items) |item| { header { Text("Head") } Text(item) } }
+        impl S { fn open(&mut self, index: u32) {} }
+        view { List(items, on_select: open) |item| { header { Text("Head") } Text(item) } }
     });
+    // The tap inside them: on a wrapper around them, the List doesn't see the separator hidden.
+    assert!(swift.find(".twinTappable(").unwrap() < swift.rfind(".listRowSeparator(.hidden)").unwrap(), "{swift}");
     assert_eq!(swift.matches(".listRowBackground(Color.clear)").count(), 2, "{swift}");
     assert_eq!(swift.matches(".listRowSeparator(.hidden)").count(), 2, "{swift}");
     assert!(swift.contains(".listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))"), "{swift}");
