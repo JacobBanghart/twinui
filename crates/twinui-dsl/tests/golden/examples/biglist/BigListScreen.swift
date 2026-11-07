@@ -133,6 +133,7 @@ struct BigListScreen: View {
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 8, trailing: 12))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.rows.enumerated()), id: \.element.id) { index, row in
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -161,7 +162,9 @@ struct BigListScreen: View {
                         .accessibilityLabel("Toggle done")
                         .layoutPriority(1)
                 }
+                    .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                    .listRowBackground(Color.clear)
             }
         }
             .listStyle(.plain)

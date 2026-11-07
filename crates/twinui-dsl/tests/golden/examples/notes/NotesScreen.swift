@@ -225,6 +225,7 @@ struct NotesScreen: View {
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.notes.enumerated()), id: \.offset) { index, note in
                 HStack(spacing: 8) {
                     Text(note.text)
@@ -240,7 +241,9 @@ struct NotesScreen: View {
                         .accessibilityLabel("Delete note")
                         .layoutPriority(1)
                 }
+                    .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
                     .twinTappable(in: Rectangle()) { store.model.open(index: UInt32(index)) }
             }
         }

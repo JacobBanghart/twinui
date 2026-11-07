@@ -1380,3 +1380,18 @@ fn a_natural_plain_field_is_as_wide_as_materials() {
     let after = swift.split(".frame(minWidth: 280)\n").nth(1).unwrap();
     assert!(after.trim_start().starts_with(".fixedSize(horizontal: true, vertical: false)"), "{swift}");
 }
+
+/// A List's rows are Compose's LazyColumn rows on iOS too: no separator line, no cell fill of their
+/// own (the List's background shows through), and the List's padding at their sides, none when it
+/// has none (not the system's 16 pt inset).
+#[test]
+fn list_rows_are_bare_on_ios() {
+    let (_, swift) = compose(quote::quote! {
+        struct S { items: Vec<String> }
+        view { List(items) |item| { header { Text("Head") } Text(item) } }
+    });
+    assert_eq!(swift.matches(".listRowBackground(Color.clear)").count(), 2, "{swift}");
+    assert_eq!(swift.matches(".listRowSeparator(.hidden)").count(), 2, "{swift}");
+    assert!(swift.contains(".listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))"), "{swift}");
+    assert!(swift.contains(".listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))"), "{swift}");
+}
