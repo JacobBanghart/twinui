@@ -103,8 +103,6 @@ pub fn install() {
             let _ = FIRST.set(line.clone());
             let _ = LAST.try_with(|l| *l.borrow_mut() = Some(line.clone()));
             log::error!("{line}");
-            #[cfg(target_os = "ios")]
-            eprintln!("twinui: {line}");
             if CATCHING.try_with(std::cell::Cell::get).unwrap_or(0) > 0 {
                 return;
             }
