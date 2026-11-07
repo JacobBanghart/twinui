@@ -64,7 +64,7 @@ waits for onboarding and for notifications to be allowed, and never shows during
 
 Debuggable builds leave the dialog out, as they leave out the notifications prompt. Maestro's
 `launchApp` grants notifications, and exact alarms are off on API 36, so it would sit over all 14
-flows, and over every `scripts/ui-diff` capture. The flows and the diffs don't cover it: check it on
-a release build (`twinui build android --app examples/nijii --abis x86_64 --release`), with
-`adb shell appops set <uid> SCHEDULE_EXACT_ALARM allow|default`. The Settings card is in every
-build, and shows on those emulators.
+flows. Neither the flows nor `scripts/ui-diff` cover it, so check it on a release build
+(`twinui build android --app examples/nijii --abis x86_64 --release`), turning the setting with
+`adb shell cmd appops set --uid com.backtosafety.app SCHEDULE_EXACT_ALARM allow` (`default` takes it
+back, and stops the process). The Settings card is in every build, and shows on those emulators.
