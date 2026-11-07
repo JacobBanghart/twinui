@@ -144,5 +144,6 @@ typechecked, never compiled (M2). The decisions above are built, except:
 - **Beyond the hand-written app:** nijii runs an ongoing foreground service with a search, which
   the hand-written app doesn't. From Android 14 exact alarms are off until the user allows them,
   so it's what keeps alerts on time with the phone locked. twinui can send the user to allow them
-  (`open_exact_alarm_settings`), and an alert already set turns exact when they do. nijii doesn't
-  ask yet: its catalog has no words to say why (D13b; docs/building-nijii.md, "Waiting on words").
+  (`open_exact_alarm_settings`), and an alert already set turns exact when they do. nijii asks in
+  Settings and once on Home (docs/building-nijii.md, "Exact alarms"); the owner made a one-off
+  exception to D13b to add those words to nijii-rust's catalog.
