@@ -14,6 +14,7 @@ final class HomeStore {
     private(set) var emergency: Bool
     private(set) var info: [InfoItem] = []
     private var infoVersion: UInt64 = 0
+    private(set) var askingExactAlarms: Bool
     private(set) var title: String
     private(set) var sweep: Double
     private(set) var buttonTitle: String
@@ -28,6 +29,7 @@ final class HomeStore {
         hasProfile = model.hasProfile()
         photo = model.photo()
         emergency = model.emergency()
+        askingExactAlarms = model.askingExactAlarms()
         title = model.title()
         sweep = model.sweep()
         buttonTitle = model.buttonTitle()
@@ -54,6 +56,9 @@ final class HomeStore {
                 if emergency != self.emergency { self.emergency = emergency }
             case "info":
                 applyInfo()
+            case "asking_exact_alarms":
+                let askingExactAlarms = model.askingExactAlarms()
+                if askingExactAlarms != self.askingExactAlarms { self.askingExactAlarms = askingExactAlarms }
             case "title":
                 let title = model.title()
                 if title != self.title { self.title = title }
@@ -160,9 +165,22 @@ struct HomeScreen: View {
         }
             .scrollDismissesKeyboard(.interactively)
             .background(Tokens.background)
+            .overlay {
+                if store.askingExactAlarms {
+                    ZStack {
+                        Tokens.overlay.ignoresSafeArea().onTapGesture { store.model.exactAlarmsAnswered() }
+                        VStack(spacing: 0) {
+                            HomePart4(store: store)
+                        }
+                            .frame(maxWidth: 340)
+                            .padding(.horizontal, 24)
+                    }
+                }
+            }
             .twinLifecycle(
                 route: "Home",
                 onEnter: { store.model.appeared() },
+                onResume: { store.model.checkExactAlarms() },
                 onTick: { store.model.tick() }
             )
     }
@@ -388,5 +406,59 @@ private struct HomePart4: View {
             .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openReadout() }
             .accessibilityIdentifier("home-readout")
             .padding(.bottom, 16)
+    }
+}
+
+/// HomeScreen's piece with `home-alarms-not-now`.
+private struct HomePart4: View {
+    var store: HomeStore
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 12) {
+            Text(translated("settings:sections.alerts.title"))
+                .foregroundStyle(Tokens.text)
+                .twinFont(Tokens.title)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, alignment: .center)
+            Text(translated("settings:sections.alerts.description"))
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.modalText)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, alignment: .center)
+            HStack(spacing: 12) {
+                HStack(spacing: 0) {
+                    Text(translated("common:notNow"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.bodyBold)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.exactAlarmsAnswered() }
+                    .accessibilityIdentifier("home-alarms-not-now")
+                HStack(spacing: 0) {
+                    Text(translated("common:openSettings"))
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.bodyBold)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.allowExactAlarms() }
+                    .accessibilityIdentifier("home-alarms-allow")
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.surface))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }

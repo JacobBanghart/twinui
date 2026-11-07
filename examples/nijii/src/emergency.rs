@@ -665,6 +665,7 @@ mod tests {
     use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
     use nijii_core::emergency_away::AlertScheduler as _;
+    use crate::home::{should_ask_for_exact_alarms, HomeModel};
     use twinui_links::{LinksPlatform, TextResult};
     use twinui_notifications::{Alert, Channel, NotificationsPlatform, Ongoing};
 
@@ -677,6 +678,8 @@ mod tests {
         /// Whether a dialer takes a call: an iPad's doesn't.
         dials: AtomicBool,
         text: Mutex<TextResult>,
+        /// Whether notifications are allowed.
+        notifications: AtomicBool,
         /// What exact_alarms answers: Android's setting, or none on iOS.
         exact: Mutex<Option<bool>>,
         /// Times the system's exact-alarm page opened.
@@ -694,7 +697,7 @@ mod tests {
 
     impl NotificationsPlatform for Phone {
         fn enabled(&self) -> bool {
-            true
+            self.notifications.load(Ordering::SeqCst)
         }
         fn exact_alarms(&self) -> Option<bool> {
             *self.exact.lock().unwrap()
@@ -748,6 +751,7 @@ mod tests {
                     cleared: AtomicUsize::new(0),
                     dials: AtomicBool::new(true),
                     text: Mutex::new(TextResult::HandedOff),
+                    notifications: AtomicBool::new(true),
                     exact: Mutex::new(Some(true)),
                     exact_pages: AtomicUsize::new(0),
                 });
@@ -766,6 +770,7 @@ mod tests {
         phone.alerts.lock().unwrap().clear();
         *phone.ongoing.lock().unwrap() = None;
         phone.dials.store(true, Ordering::SeqCst);
+        phone.notifications.store(true, Ordering::SeqCst);
         *phone.exact.lock().unwrap() = Some(true);
         phone.exact_pages.store(0, Ordering::SeqCst);
         App { phone, _serial: serial }
@@ -778,6 +783,56 @@ mod tests {
         model.update(|m| m.shown());
         model.update(|m| m.tick());
         model
+    }
+
+    /// Onboarded, with no answer yet: what Home's dialog about exact alarms needs from the store.
+    fn onboarded_and_unasked() {
+        store().clear_all_data().unwrap();
+        for step in nijii_core::Store::ONBOARDING_STEPS {
+            store().complete_step(step).unwrap();
+        }
+    }
+
+    /// Home asks about exact alarms only when it has something to say and nothing's in the way.
+    #[test]
+    fn home_asks_about_exact_alarms_only_when_it_helps() {
+        let app = app();
+        store().clear_all_data().unwrap();
+        *app.phone.exact.lock().unwrap() = Some(false);
+        assert!(!should_ask_for_exact_alarms(), "over onboarding");
+
+        onboarded_and_unasked();
+        assert!(should_ask_for_exact_alarms());
+        *app.phone.exact.lock().unwrap() = Some(true);
+        assert!(!should_ask_for_exact_alarms(), "they're allowed");
+        *app.phone.exact.lock().unwrap() = None;
+        assert!(!should_ask_for_exact_alarms(), "iOS has no such setting");
+        *app.phone.exact.lock().unwrap() = Some(false);
+        app.phone.notifications.store(false, Ordering::SeqCst);
+        assert!(!should_ask_for_exact_alarms(), "notifications aren't allowed yet");
+        app.phone.notifications.store(true, Ordering::SeqCst);
+
+        open_search();
+        assert!(store().active_emergency().unwrap().is_some());
+        assert!(!should_ask_for_exact_alarms(), "during a search");
+    }
+
+    /// Either answer ends it: it's stored, so it doesn't come back after a restart.
+    #[test]
+    fn home_asks_about_exact_alarms_once() {
+        let app = app();
+        *app.phone.exact.lock().unwrap() = Some(false);
+        let home = HomeModel::shared();
+
+        onboarded_and_unasked();
+        home.allow_exact_alarms();
+        assert_eq!(app.phone.exact_pages.load(Ordering::SeqCst), 1);
+        assert!(!should_ask_for_exact_alarms());
+
+        onboarded_and_unasked();
+        home.exact_alarms_answered();
+        assert_eq!(app.phone.exact_pages.load(Ordering::SeqCst), 1, "not now opens nothing");
+        assert!(!should_ask_for_exact_alarms());
     }
 
     /// With exact alarms off, as they start from Android 14, a search starts and its countdown and

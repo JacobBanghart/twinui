@@ -7,3 +7,7 @@ contacts-item-*-edit	touch target: 48 dp around the 44 dp circle
 contacts-item-*-name	twinui's ID is the text's own width; nijii's fills the row
 onboarding-*-skip	touch target: 48 dp around the 40 dp Skip button
 emergency-screen	the screen container: nijii's runs under the status bar (edge to edge), twinui's starts below it; what it holds lines up
+settings-delete-account	below the exact-alarm card, which shows on Android 14 and up and the hand-written app doesn't have
+settings-version*	below the exact-alarm card
+settings-device-id*	below the exact-alarm card
+settings-allow-alarms	the exact-alarm card: twinui only
