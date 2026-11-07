@@ -358,26 +358,10 @@ fn lifecycle_hooks_go_to_the_runtime_in_one_call() {
     assert!(swift.contains(modifier), "{swift}");
 }
 
-/// Every screen! in examples/nijii, checked as the CLI does (with its theme and components).
-fn nijii_screens() -> Vec<twinui_dsl::Screen> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/nijii");
-    let mut screens = Vec::new();
-    for entry in std::fs::read_dir(root.join("src")).unwrap() {
-        let file = syn::parse_file(&std::fs::read_to_string(entry.unwrap().path()).unwrap()).unwrap();
-        struct Find(Vec<proc_macro2::TokenStream>);
-        impl<'a> Visit<'a> for Find {
-            fn visit_item_macro(&mut self, item: &'a syn::ItemMacro) {
-                if item.mac.path.segments.last().is_some_and(|s| s.ident == "screen") {
-                    self.0.push(item.mac.tokens.clone());
-                }
-            }
-        }
-        let mut find = Find(Vec::new());
-        find.visit_file(&file);
-        screens.extend(find.0.into_iter().map(|tokens| common::parse_screen(tokens, &root).unwrap()));
-    }
-    screens.sort_by_key(|s| s.name.to_string());
-    screens
+/// Every screen of every example and of the test-only app (tests/big-app), checked as the CLI
+/// does (with its theme and components).
+fn every_screen() -> Vec<twinui_dsl::Screen> {
+    common::apps().iter().flat_map(|app| common::screens(app)).collect()
 }
 
 /// The split pieces put back where they're called: `call` finds a call's name on a line, and
@@ -450,76 +434,93 @@ fn split_from(screen: &twinui_dsl::Screen, lines: usize) -> (String, String) {
 
 /// Splitting a screen into pieces changes only where its code is: with every piece put back,
 /// it's the screen emitted whole, so the same UI and the same test IDs (Maestro's flows find
-/// them). And no piece, nor what's left of the screen, is big.
+/// them). And no piece, nor what's left of the screen, is big. Every screen is cut where twinui
+/// cuts it and at smaller sizes too, down to every element that may move, so each kind of
+/// element, row and branch is a piece somewhere.
 #[test]
 fn split_screens_are_the_whole_screens_cut_up() {
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
-    let (mut pieces, mut row_pieces) = (0, (0, 0));
-    for screen in nijii_screens() {
-        let name = screen.name.to_string();
-        let mut lowered = twinui_dsl::lower::lower(&screen);
-        lowered.split_at = usize::MAX;
-        let (whole_kt, whole_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
-        lowered.split_at = twinui_dsl::lower::SPLIT_LINES;
-        let (split_kt, split_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
-        let swift_with_parts = split_swift.clone();
+    // (where it's cut, pieces, (Compose's row pieces, SwiftUI's))
+    let mut cuts = Vec::new();
+    let screens = every_screen();
+    for split_at in [twinui_dsl::lower::SPLIT_LINES, 20, 10, 5, 1] {
+        let (mut pieces, mut row_pieces) = (0, (0, 0));
+        for screen in &screens {
+            let name = screen.name.to_string();
+            let mut lowered = twinui_dsl::lower::lower(screen);
+            lowered.split_at = usize::MAX;
+            let (whole_kt, whole_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
+            lowered.split_at = split_at;
+            let (split_kt, split_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
+            let swift_with_parts = split_swift.clone();
 
-        let part = format!("{name}Part");
-        // A call on a line of its own: the piece's name, and the rest of its arguments (a row's
-        // locals, or nothing).
-        let called = |line: &str, store: &str| -> Option<(String, String)> {
-            let (called, args) = line.trim().strip_suffix(')')?.split_once('(')?;
-            let rest = args.strip_prefix(store)?;
-            called.starts_with(&part).then(|| (called.to_string(), rest.to_string()))
-        };
-        let kt_call = |line: &str| called(line, "store").map(|(name, _)| name);
-        let kt_piece = |line: &str| {
-            let rest = line.strip_prefix("private fun ")?;
-            let rest = rest.split_once('.').filter(|(receiver, _)| !receiver.contains('(')).map_or(rest, |(_, r)| r);
-            let (piece, params) = rest.strip_suffix(") {")?.split_once('(')?;
-            (piece.starts_with(&part) && params.starts_with(&format!("store: {name}Store"))).then(|| piece.to_string())
-        };
-        let inlined_kt = inline_pieces(&split_kt, kt_call, kt_piece, 1);
-        if inlined_kt != whole_kt && std::env::var_os("SPLIT_DUMP").is_some() {
-            std::fs::write("/tmp/split-inlined.kt", &inlined_kt).unwrap();
-            std::fs::write("/tmp/split-whole.kt", &whole_kt).unwrap();
+            let part = format!("{name}Part");
+            // A call on a line of its own: the piece's name, and the rest of its arguments (a row's
+            // locals, or nothing).
+            let called = |line: &str, store: &str| -> Option<(String, String)> {
+                let (called, args) = line.trim().strip_suffix(')')?.split_once('(')?;
+                let rest = args.strip_prefix(store)?;
+                called.starts_with(&part).then(|| (called.to_string(), rest.to_string()))
+            };
+            let kt_call = |line: &str| called(line, "store").map(|(name, _)| name);
+            let kt_piece = |line: &str| {
+                let rest = line.strip_prefix("private fun ")?;
+                let rest = rest.split_once('.').filter(|(receiver, _)| !receiver.contains('(')).map_or(rest, |(_, r)| r);
+                let (piece, params) = rest.strip_suffix(") {")?.split_once('(')?;
+                (piece.starts_with(&part) && params.starts_with(&format!("store: {name}Store"))).then(|| piece.to_string())
+            };
+            let inlined_kt = inline_pieces(&split_kt, kt_call, kt_piece, 1);
+            if inlined_kt != whole_kt && std::env::var_os("SPLIT_DUMP").is_some() {
+                std::fs::write("/tmp/split-inlined.kt", &inlined_kt).unwrap();
+                std::fs::write("/tmp/split-whole.kt", &whole_kt).unwrap();
+            }
+            assert!(inlined_kt == whole_kt, "{name}, cut from {split_at} lines: Compose");
+            let swift_call = |line: &str| called(line, "store: store").map(|(name, _)| name);
+            // (A component with children is a View of its own too, but not a piece: it stays.)
+            let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").filter(|n| n.starts_with(&part)).map(str::to_string);
+            // Swift's piece starts with its properties and a blank line before its body.
+            let mut properties = false;
+            let split_swift: String = split_swift
+                .lines()
+                .filter(|line| {
+                    properties |= swift_piece(line).is_some();
+                    let keep = !properties || swift_piece(line).is_some();
+                    properties &= *line != "    var body: some View {";
+                    keep
+                })
+                .map(|line| format!("{line}\n"))
+                .collect();
+            let inlined = inline_pieces(&split_swift, swift_call, swift_piece, 2);
+            if inlined != whole_swift && std::env::var_os("SPLIT_DUMP").is_some() {
+                std::fs::write("/tmp/split-inlined.swift", &inlined).unwrap();
+                std::fs::write("/tmp/split-whole.swift", &whole_swift).unwrap();
+                std::fs::write("/tmp/split-split.swift", &split_swift).unwrap();
+            }
+            assert!(inlined == whole_swift, "{name}, cut from {split_at} lines: SwiftUI");
+
+            // What moved out of a row, on each platform (their lines differ, so their cuts do too).
+            let row_calls = |code: &str, store: &str| code.lines().filter_map(|l| called(l, store)).filter(|(_, rest)| !rest.is_empty()).count();
+            row_pieces.0 += row_calls(&split_kt, "store");
+            row_pieces.1 += row_calls(&swift_with_parts, "store: store");
+
+            pieces += split_kt.lines().filter_map(kt_piece).count();
+            // Where twinui cuts, what's left of the screen's own composable is small too. Not the
+            // gallery's or Notes': what's cut is a big element, and each holds a long run of small
+            // ones (the gallery's Scroll some 200, Notes' List header some 20), none a piece.
+            if split_at == twinui_dsl::lower::SPLIT_LINES && name != "Gallery" && name != "Notes" {
+                let screen_fn = split_kt.split(&format!("fun {name}Screen(")).nth(1).unwrap().split("\n}\n").next().unwrap();
+                assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
+            }
         }
-        assert!(inlined_kt == whole_kt, "{name}: Compose");
-        let swift_call = |line: &str| called(line, "store: store").map(|(name, _)| name);
-        // (A component with children is a View of its own too, but not a piece: it stays.)
-        let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").filter(|n| n.starts_with(&part)).map(str::to_string);
-        // Swift's piece starts with its properties and a blank line before its body.
-        let mut properties = false;
-        let split_swift: String = split_swift
-            .lines()
-            .filter(|line| {
-                properties |= swift_piece(line).is_some();
-                let keep = !properties || swift_piece(line).is_some();
-                properties &= *line != "    var body: some View {";
-                keep
-            })
-            .map(|line| format!("{line}\n"))
-            .collect();
-        let inlined = inline_pieces(&split_swift, swift_call, swift_piece, 2);
-        if inlined != whole_swift && std::env::var_os("SPLIT_DUMP").is_some() {
-            std::fs::write("/tmp/split-inlined.swift", &inlined).unwrap();
-            std::fs::write("/tmp/split-whole.swift", &whole_swift).unwrap();
-            std::fs::write("/tmp/split-split.swift", &split_swift).unwrap();
-        }
-        assert!(inlined == whole_swift, "{name}: SwiftUI");
-
-        // What moved out of a row, on each platform (their lines differ, so their cuts do too).
-        let row_calls = |code: &str, store: &str| code.lines().filter_map(|l| called(l, store)).filter(|(_, rest)| !rest.is_empty()).count();
-        row_pieces.0 += row_calls(&split_kt, "store");
-        row_pieces.1 += row_calls(&swift_with_parts, "store: store");
-
-        pieces += split_kt.matches("private fun ").count();
-        // What's left of the screen's own composable is small too.
-        let screen_fn = split_kt.split(&format!("fun {name}Screen(")).nth(1).unwrap().split("\n}\n").next().unwrap();
-        assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
+        cuts.push((split_at, pieces, row_pieces));
     }
-    assert!(pieces > 50, "nijii's screens split into {pieces} pieces");
-    assert!(row_pieces.0 >= 3 && row_pieces.1 >= 3, "nijii's big rows (Emergency, Places, Contacts) split into {row_pieces:?} pieces");
+    // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Trip's big rows
+    // (a stop is some 200 lines) into pieces that take its locals.
+    let (_, pieces, rows) = cuts[0];
+    assert!(pieces >= 40 && rows.0 >= 6 && rows.1 >= 6, "cut from {} lines: {pieces} pieces, {rows:?} out of rows", cuts[0].0);
+    // At a line, every element that may move is a piece, in every screen.
+    let (_, pieces, rows) = cuts[4];
+    assert!(pieces >= 1000 && rows.0 >= 130 && rows.1 >= 130, "cut from 1 line: {pieces} pieces, {rows:?} out of rows");
 }
 
 /// A big row's pieces take what they read of its locals, nested rows' too, around a component
@@ -945,15 +946,15 @@ fn inline_components(source: &str, kotlin: bool) -> String {
 }
 
 /// A component with children as a function of its own changes only where its code is: with each
-/// function put back at its calls, it's every nijii screen with its components written in place
+/// function put back at its calls, it's every screen with its components written in place
 /// (Compose and SwiftUI), so the same UI and the same test IDs.
 #[test]
 fn component_functions_are_the_components_written_in_place() {
     twinui_dsl::inline_components(true);
-    let inline: Vec<(String, String)> = nijii_screens().iter().map(|s| split_from(s, usize::MAX)).collect();
+    let inline: Vec<(String, String)> = every_screen().iter().map(|s| split_from(s, usize::MAX)).collect();
     twinui_dsl::inline_components(false);
     let mut functions = 0;
-    for (screen, (inline_kt, inline_swift)) in nijii_screens().iter().zip(inline) {
+    for (screen, (inline_kt, inline_swift)) in every_screen().iter().zip(inline) {
         let name = screen.name.to_string();
         let (kt, swift) = split_from(screen, usize::MAX);
         functions += kt.matches("component, as ").count();
@@ -970,7 +971,9 @@ fn component_functions_are_the_components_written_in_place() {
         }
         assert!(back == inline_swift, "{name}: SwiftUI");
     }
-    assert!(functions >= 9, "nijii's components with children make {functions} functions");
+    // tests/big-app's components with children: in a Column, a Row, a Box and a Modal, at a
+    // screen's root, with named slots and an optional one, in rows and in each other's slots.
+    assert!(functions >= 40, "the components with children make {functions} functions");
 }
 
 fn compose(tokens: proc_macro2::TokenStream) -> (String, String) {

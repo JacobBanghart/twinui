@@ -1,13 +1,13 @@
 //! The layer between the checker and the emitters. Both emitters get one tree, and what they'd
 //! have to agree on is held here, on the tree, not on the text each makes of it. Every example's
-//! screens are its cases, and the gallery has every element and attribute (tests/coverage.rs).
+//! screens are its cases, and the test-only app's (tests/big-app, an app's size and shapes); the
+//! gallery has every element and attribute (tests/coverage.rs).
 
 mod common;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use quote::quote;
-use syn::visit::Visit;
 use twinui_dsl::lower::{Fill, Function, Ink, Kind, Lowered, Node, Overlay, Parent, RowType, lower};
 
 fn golden(app: &str, file: &str) -> String {
@@ -15,52 +15,20 @@ fn golden(app: &str, file: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// Every example's name, its Kotlin options and its screens, as the CLI finds them.
+/// Every example's name, its Kotlin options and its screens, as the CLI finds them, and the
+/// test-only app's (tests/big-app: bigger than any example, with no goldens).
 fn examples() -> Vec<(String, twinui_dsl::KotlinOptions, Vec<twinui_dsl::Screen>)> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
-    let mut apps: Vec<PathBuf> = std::fs::read_dir(root).unwrap().map(|e| e.unwrap().path()).filter(|p| p.join("twinui.toml").is_file()).collect();
-    apps.sort();
-    assert!(apps.len() >= 6, "examples/ wasn't read: {apps:?}");
-    assert!(apps.iter().any(|a| a.ends_with("gallery")) && apps.iter().any(|a| a.ends_with("nijii")), "{apps:?}");
-    apps.iter().map(|app| (app.file_name().unwrap().to_string_lossy().into_owned(), options(app), screens(app))).collect()
+    common::apps().iter().map(|app| (app.file_name().unwrap().to_string_lossy().into_owned(), options(app), common::screens(app))).collect()
 }
 
 fn options(app: &Path) -> twinui_dsl::KotlinOptions {
     let config: toml::Table = std::fs::read_to_string(app.join("twinui.toml")).unwrap().parse().unwrap();
-    let manifest: toml::Table = std::fs::read_to_string(app.join("Cargo.toml")).unwrap().parse().unwrap();
-    let library = manifest["lib"]["name"].as_str().unwrap().replace('-', "_");
+    // The test-only app is no crate: its library is its directory's name.
+    let library = match std::fs::read_to_string(app.join("Cargo.toml")) {
+        Ok(manifest) => manifest.parse::<toml::Table>().unwrap()["lib"]["name"].as_str().unwrap().replace('-', "_"),
+        Err(_) => app.file_name().unwrap().to_string_lossy().replace('-', "_"),
+    };
     twinui_dsl::KotlinOptions { package: config["app"]["id"].as_str().unwrap().to_string(), bindings_package: format!("uniffi.{library}"), library }
-}
-
-fn screens(app: &Path) -> Vec<twinui_dsl::Screen> {
-    #[derive(Default)]
-    struct Finder(Vec<proc_macro2::TokenStream>);
-    impl<'a> Visit<'a> for Finder {
-        fn visit_item_macro(&mut self, item: &'a syn::ItemMacro) {
-            if item.mac.path.segments.last().is_some_and(|s| s.ident == "screen") {
-                self.0.push(item.mac.tokens.clone());
-            }
-        }
-    }
-    let mut files = Vec::new();
-    let mut dirs = vec![app.join("src")];
-    while let Some(dir) = dirs.pop() {
-        for path in std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()) {
-            if path.is_dir() {
-                dirs.push(path);
-            } else if path.extension().is_some_and(|e| e == "rs") {
-                files.push(path);
-            }
-        }
-    }
-    files.sort();
-    let mut screens = Vec::new();
-    for file in files {
-        let mut finder = Finder::default();
-        finder.visit_file(&syn::parse_file(&std::fs::read_to_string(&file).unwrap()).unwrap());
-        screens.extend(finder.0.into_iter().map(|tokens| common::parse_screen(tokens, app).unwrap()));
-    }
-    screens
 }
 
 /// This node and everything in it.
@@ -101,7 +69,7 @@ fn each_node(lowered: &Lowered, f: &mut dyn FnMut(&Node)) {
 #[test]
 fn both_emitters_print_one_tree() {
     let mut printed = 0;
-    for (app, options, screens) in examples() {
+    for (app, options, screens) in examples().into_iter().filter(|(app, ..)| app != "big-app") {
         for screen in screens {
             let lowered = lower(&screen);
             let (kotlin, swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
@@ -110,7 +78,7 @@ fn both_emitters_print_one_tree() {
             printed += 1;
         }
     }
-    assert!(printed >= 25, "{printed} screens");
+    assert!(printed >= 12, "{printed} screens");
 }
 
 /// A screen lowers to one tree: nothing in it depends on the order or the number of times it's
@@ -263,7 +231,7 @@ fn a_piece_reads_only_the_rows_around_it() {
             walk(&lowered.root, &mut |node| read += node.piece.reads.len());
         }
     }
-    assert!(read > 100, "rows are read: {read}");
+    assert!(read > 150, "rows are read: {read}");
 }
 
 /// A function's body says each of its slots; a use passes what it declares.
@@ -293,7 +261,7 @@ fn every_use_and_slot_is_lowered() {
             });
         }
     }
-    assert!(uses >= 9 && slots >= 9, "{uses} uses, {slots} slots");
+    assert!(uses >= 50 && slots >= 50, "{uses} uses, {slots} slots");
 }
 
 fn screen(tokens: proc_macro2::TokenStream) -> twinui_dsl::Screen {

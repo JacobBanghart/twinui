@@ -1053,17 +1053,11 @@ pub struct TokenDoc {
 
 /// [`check`], with a [`Partial`] alongside the errors.
 pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (syn::Error, Box<Partial>)> {
-    check_screen(raw, shader_root, true)
+    check_screen(raw, shader_root)
 }
 
-/// [`check`] of a screen whose crate's catalog isn't here: for a test that reads an app without
-/// its catalog (see `twinui_dsl::parse_screen_without_catalog`).
-pub fn check_without_catalog(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> {
-    check_screen(raw, shader_root, false).map_err(|(error, _)| error)
-}
-
-/// `keys`: `t()` is held to the crate's catalog, and a crate without one is an error.
-fn check_screen(raw: RawScreen, shader_root: Option<&Path>, keys: bool) -> Result<Screen, (syn::Error, Box<Partial>)> {
+/// `t()` is held to the crate's catalog, and a crate without one is an error.
+fn check_screen(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (syn::Error, Box<Partial>)> {
     let partial = |raw: &RawScreen, refs, tokens, components, exprs| {
         Box::new(Partial {
             name: raw.item_struct.ident.clone(),
@@ -1098,7 +1092,7 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>, keys: bool) -> Resul
         }
     }
     // Translation keys are checked against the crate's catalog (twinui.toml [i18n]).
-    let catalog = match shader_root.filter(|_| keys).map(crate::i18n::cached) {
+    let catalog = match shader_root.map(crate::i18n::cached) {
         Some(Ok(catalog)) => catalog,
         Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), early(&raw))),
         None => None,
@@ -1109,7 +1103,7 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>, keys: bool) -> Resul
     let has_components = !shared.is_empty();
     let shared_count = shared.len();
     let mut checker = Checker::new(theme, shared.into_iter().chain(raw.components.iter().cloned()).collect(), shared_count, shader_root);
-    checker.no_catalog = keys && shader_root.is_some() && catalog.is_none();
+    checker.no_catalog = shader_root.is_some() && catalog.is_none();
     checker.catalog = catalog;
     // Slots misused in the screen's own components (`components!` reports the shared ones').
     for component in &raw.components {
