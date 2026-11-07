@@ -972,6 +972,11 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     code.line(".submitLabel(.done)");
                     code.line(format!(".onSubmit {{ {} }}", action(submit)));
                 }
+                // At its natural width, as wide as Material's field at least (280 dp), not just
+                // its words: the same share of a row on both.
+                if node.fill == Fill::Natural && style.width.is_none() {
+                    code.line(".frame(minWidth: 280)");
+                }
             });
             natural_size(code, node);
             dress(code, style, Frame::default());
