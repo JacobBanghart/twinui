@@ -403,6 +403,8 @@ private struct HomePart4: View {
                     Text(translated("common:notNow"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -415,6 +417,8 @@ private struct HomePart4: View {
                     Text(translated("common:openSettings"))
                         .foregroundStyle(Tokens.onPrimary)
                         .twinFont(Tokens.bodyBold)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
