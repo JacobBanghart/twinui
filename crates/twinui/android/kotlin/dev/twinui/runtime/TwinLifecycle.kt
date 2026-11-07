@@ -46,6 +46,12 @@ object TwinLifecycle {
 
     fun phase(route: String): TwinPhase = phases[route] ?: TwinPhase.Gone
 
+    /** Whether a screen has entered in this process; not state, so reading it recomposes nothing. */
+    private var entered = false
+
+    /** No screen has entered yet in this process. */
+    internal fun first(): Boolean = !entered
+
     /** Up or down to `target` a step at a time, calling each step's action: enter, start, resume … pause, stop, exit. */
     internal fun move(route: String, target: TwinPhase, hooks: TwinHooks) {
         var phase = phase(route)
@@ -53,6 +59,7 @@ object TwinLifecycle {
             if (phase < target) {
                 phase = TwinPhase.entries[phase.ordinal + 1]
                 phases[route] = phase
+                entered = true
                 when (phase) {
                     TwinPhase.Entered -> hooks.onEnter?.invoke()
                     TwinPhase.Started -> hooks.onStart?.invoke()
@@ -106,6 +113,12 @@ fun TwinScreenLifecycle(
     val top = stack.isEmpty() || stack.last() == route
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalContext.current.activity()
+    // The process's first screen enters as it first composes, as iOS's onAppear does, rather
+    // than after its first frame: what its on_enter loads is in that frame, so the splash gives
+    // way to the screen with its data, never to an empty one. Nothing is leaving it, and the
+    // effect below finds it entered. Later screens enter after composing, once the one they
+    // cover has left.
+    if (top && TwinLifecycle.first()) TwinLifecycle.raise(route, TwinPhase.Entered, hooks)
     DisposableEffect(lifecycle, top) {
         // An activity going for a configuration change: a new one is coming with the same screen.
         fun recreating() = activity?.isChangingConfigurations == true
