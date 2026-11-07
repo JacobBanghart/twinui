@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
@@ -111,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinIcon
 import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
@@ -437,7 +437,7 @@ fun ReadoutScreen(modifier: Modifier = Modifier, store: ReadoutStore = ReadoutSt
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = translated("common:back"),
                     tint = Tokens.tint,
@@ -481,7 +481,7 @@ private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.PhoneInTalk,
                     contentDescription = null,
                     tint = Tokens.success,
@@ -493,7 +493,7 @@ private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
                     color = Tokens.success,
                 )
             }
-            Icon(
+            TwinIcon(
                 imageVector = (if (store.expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                 contentDescription = null,
                 tint = Tokens.textSecondary,
@@ -561,7 +561,7 @@ private fun RowScope.ReadoutPart2(store: ReadoutStore) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.DateRange,
                     contentDescription = null,
                     tint = Tokens.textSecondary,
@@ -595,7 +595,7 @@ private fun ColumnScope.ReadoutSection(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = symbol,
                 contentDescription = null,
                 tint = Tokens.primary,
@@ -654,7 +654,7 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
+                    TwinIcon(
                         imageVector = Icons.Filled.Warning,
                         contentDescription = null,
                         tint = Tokens.warning,
@@ -710,7 +710,7 @@ private fun ColumnScope.ReadoutSection2(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = symbol,
                 contentDescription = null,
                 tint = Tokens.error,
@@ -804,7 +804,7 @@ private fun ColumnScope.ReadoutSection3(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = symbol,
                 contentDescription = null,
                 tint = Tokens.success,
@@ -853,7 +853,7 @@ private fun ColumnScope.ReadoutPart8(store: ReadoutStore, contact: ContactRow, i
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Phone,
                 contentDescription = null,
                 tint = Tokens.onPrimary,
@@ -882,7 +882,7 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (store.copiedIsScript) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
                     tint = Tokens.onPrimary,
@@ -894,7 +894,7 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
                     color = Tokens.onPrimary,
                 )
             } else {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.ContentPaste,
                     contentDescription = null,
                     tint = Tokens.onPrimary,
@@ -913,7 +913,7 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (store.copiedIsAll) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
                     tint = Tokens.success,
@@ -925,7 +925,7 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
                     color = Tokens.text,
                 )
             } else {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.Share,
                     contentDescription = null,
                     tint = Tokens.text,
@@ -977,7 +977,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
                 }
             }
             if (store.exprSelfPhotoIsEmpty) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.Person,
                     contentDescription = null,
                     tint = Tokens.primary,
@@ -1022,7 +1022,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Warning,
                 contentDescription = null,
                 tint = Tokens.warning,

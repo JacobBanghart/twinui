@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
@@ -111,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinIcon
 import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
@@ -270,7 +270,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
             heading = translated("emergency:modal.found.title"),
             message = translated("emergency:modal.found.message"),
             top = {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
                     tint = Tokens.success,
@@ -343,7 +343,7 @@ private fun ColumnScope.EmergencyPart1(store: EmergencyStore) {
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Warning,
                 contentDescription = null,
                 tint = Tokens.error,
@@ -368,7 +368,7 @@ private fun ColumnScope.EmergencyPart1(store: EmergencyStore) {
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = translated("common:back"),
                     tint = Tokens.tint,
@@ -444,7 +444,7 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
                 tint = Tokens.onPrimary,
@@ -573,7 +573,7 @@ private fun ColumnScope.EmergencyPart5(store: EmergencyStore, step: EmergencySte
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
                 tint = Tokens.onPrimary,

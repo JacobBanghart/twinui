@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
@@ -111,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinIcon
 import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
@@ -292,7 +292,7 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = translated("common:back"),
                     tint = Tokens.tint,
@@ -331,7 +331,7 @@ private fun ColumnScope.ContactsPart2(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Star,
                 contentDescription = null,
                 tint = (if (store.formRoleIsPrimaryCaregiver) Tokens.onPrimary else Tokens.icon),
@@ -349,7 +349,7 @@ private fun ColumnScope.ContactsPart2(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Favorite,
                 contentDescription = null,
                 tint = (if (store.formRoleIsCaregiver) Tokens.onPrimary else Tokens.icon),
@@ -367,7 +367,7 @@ private fun ColumnScope.ContactsPart2(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.People,
                 contentDescription = null,
                 tint = (if (store.formRoleIsFamily) Tokens.onPrimary else Tokens.icon),
@@ -385,7 +385,7 @@ private fun ColumnScope.ContactsPart2(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Home,
                 contentDescription = null,
                 tint = (if (store.formRoleIsNeighbor) Tokens.onPrimary else Tokens.icon),
@@ -403,7 +403,7 @@ private fun ColumnScope.ContactsPart2(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Person,
                 contentDescription = null,
                 tint = (if (store.formRoleIsFriend) Tokens.onPrimary else Tokens.icon),
@@ -421,7 +421,7 @@ private fun ColumnScope.ContactsPart2(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.MoreVert,
                 contentDescription = null,
                 tint = (if (store.formRoleIsOther) Tokens.onPrimary else Tokens.icon),
@@ -626,7 +626,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.Delete,
                     contentDescription = null,
                     tint = Tokens.error,
@@ -656,7 +656,7 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Add,
                 contentDescription = null,
                 tint = Tokens.onPrimary,
@@ -675,7 +675,7 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Download,
                 contentDescription = null,
                 tint = Tokens.tint,
@@ -723,13 +723,13 @@ private fun ColumnScope.ContactsPart5(store: ContactsStore, contact: ContactsCon
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Phone,
                 contentDescription = translated("contacts:actions.call"),
                 tint = Tokens.onPrimary,
                 modifier = Modifier.padding(end = 8.dp).size(44.dp).testTag(contact.exprFormatContactsItemIndexCall).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.call(index.toUInt()) }.wrapContentSize().size(16.dp),
             )
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Edit,
                 contentDescription = translated("common:edit"),
                 tint = Tokens.onPrimary,
@@ -747,7 +747,7 @@ private fun ColumnScope.ContactsPart5(store: ContactsStore, contact: ContactsCon
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
+                    TwinIcon(
                         imageVector = Icons.Filled.CheckCircle,
                         contentDescription = null,
                         tint = Tokens.primary,
@@ -778,7 +778,7 @@ private fun ColumnScope.ContactsPart6(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Add,
                 contentDescription = null,
                 tint = Tokens.onPrimary,
@@ -797,7 +797,7 @@ private fun ColumnScope.ContactsPart6(store: ContactsStore) {
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Download,
                 contentDescription = null,
                 tint = Tokens.tint,
@@ -824,7 +824,7 @@ private fun ColumnScope.ContactsPart7(store: ContactsStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.People,
                 contentDescription = null,
                 tint = Tokens.primary,
@@ -886,7 +886,7 @@ private fun ColumnScope.ContactsPart8(store: ContactsStore) {
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = translated("common:back"),
                     tint = Tokens.tint,
