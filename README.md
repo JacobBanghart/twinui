@@ -8,8 +8,9 @@ scroll physics and the design language come from the OS instead of being re-impl
 A prototype with one real app behind it. nijii (Back to Safety) is ported whole: about 4,400 lines
 of Rust against 11,285 of hand-written Kotlin and Swift on the same core, 0.33 MB larger on arm64,
 and all 14 of its Maestro flows pass unchanged on Android. On iOS it builds and runs, but nothing
-has tapped it yet ([Status](#status)). twinui has 20 elements and 7 capability crates. The app crate
-holds only Rust and a `twinui.toml`; the Android and iOS projects are generated.
+has tapped it yet ([Status](#status)). It's a consumer of twinui in its own repository; this one
+is the framework. twinui has 20 elements and 7 capability crates. The app crate holds only Rust
+and a `twinui.toml`; the Android and iOS projects are generated.
 
 **Building an app on twinui:** [docs/using-twinui.md](docs/using-twinui.md). Releases are git
 tags ([CHANGELOG.md](CHANGELOG.md), [docs/versioning.md](docs/versioning.md) for what counts as
@@ -379,16 +380,15 @@ report to `target/ui-diff/<name>/` (OUT= to put it in docs). It prints only the 
 
 ```sh
 scripts/ui-diff base main      # examples/nijii-home at main vs the working tree: a PR's visual diff
-scripts/ui-diff nijii home     # nijii's hand-written Compose app vs examples/nijii-home
+scripts/ui-diff base main settings contacts-list   # …in those states too
 ```
 
 The reference side is captured once per commit (cached in ~/.cache/twinui-ui-diff). The
 emulator is booted if none is running and stopped afterwards; if it goes away mid-run it's
 booted again and the run resumes. Options: `AVD=` (the device; twinui-small, twinui-tablet and
 twinui-fold are set up), `MODES=`, `DATASETS=` (examples/nijii-home/datasets: empty, typical,
-extreme, special, put into both apps by scripts/ui-diff-seed), `GPU=swiftshader_indirect` (the
-tablet and fold), `OUT=`. States beyond Home are test IDs to tap (examples/nijii-home/ui-states);
-known differences go in its `accepted` list and stay out of the summary's worst Δ.
+extreme, special, put into the app by scripts/ui-diff-seed), `GPU=swiftshader_indirect` (the
+tablet and fold), `OUT=`. States beyond Home are test IDs to tap (examples/nijii-home/ui-states).
 
 ## Layout
 
@@ -401,19 +401,25 @@ known differences go in its `accepted` list and stay out of the summary's worst 
 | `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics`, `crates/twinui-http` | capabilities |
 | `examples/notes` | the example app |
 | `examples/gallery` | every element, attribute and keyword once (tests/coverage.rs holds it to the checker): building it compiles every construct the emitters write |
-| `examples/nijii` | nijii (Back to Safety) on its own Rust core (`nijii-core`, a path dependency on the private rust-port checkout at ../nijii-rust): its own Cargo workspace, outside twinui's, so the repo builds without it (docs/building-nijii.md) |
-| `examples/nijii-home` | nijii's Home screen alone, for comparing against the hand-written one (`scripts/ui-diff`) |
+| `examples/nijii-home` | nijii's Home, Settings and Contacts on stand-in data: a small app with no outside dependency, which `scripts/ui-diff` compares across commits |
 | `examples/biglist` | a benchmark: a List of 100 to 10,000 records as it changes (docs/spikes/lists.md) |
 | `examples/feed` | the async and networking spikes: slow work off the UI thread, and posts from a public JSON API |
+| `crates/twinui-dsl/tests/big-app` | a test-only app the size and shape of a real one, never built: what the splitting and component-function tests cut up |
+
+nijii (Back to Safety) on twinui is in its own private repository:
+[JacobBanghart/BackToSafety-twinui](https://github.com/JacobBanghart/BackToSafety-twinui), branch
+`twinui-app`, directory `twinui/`. Its README's "The twinui app" says how it builds, runs its 14
+flows and moves to a new twinui commit.
 
 ## Status
 
 As of 2026-11-06.
 
-nijii (Back to Safety), the whole app, is ported in `examples/nijii`: every screen a
-`screen!` on nijii's own Rust core, with its analytics (PostHog). All 14 of nijii's own
-Maestro flows pass against it unchanged, and so do its upgrade tests (over the KMP and
-rust-port apps, and from its fixture) and drag-to-reorder gesture tests.
+nijii (Back to Safety), the whole app, is ported: every screen a `screen!` on nijii's own Rust
+core, with its analytics (PostHog). All 14 of nijii's own Maestro flows pass against it
+unchanged, and so do its upgrade tests (over the KMP and rust-port apps, and from its fixture)
+and drag-to-reorder gesture tests. It was examples/nijii here until 2026-11-07; now it's in its
+own repository (above, [Layout](#layout)), on twinui f247720.
 docs/comparisons/nijii/report.md has the visual diff against the hand-written app, the
 release size and the line counts (about 4,400 lines of Rust against 11,285 of Kotlin and Swift).
 iOS: every example builds and runs on the simulator. nijii's taps and Maestro flows
