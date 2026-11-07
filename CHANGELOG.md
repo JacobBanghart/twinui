@@ -57,6 +57,8 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   (texts to several people): a test fake of `LinksPlatform` changes. 30db9f1, 4be2b8e
 - **twinui-notifications:** `request_permission` takes a callback with the answer, and
   `NotificationsPlatform` gains `exact_alarms`: fakes change. 684000b, f427d90
+- **twinui-notifications:** `NotificationsPlatform` gains `open_exact_alarm_settings`: fakes
+  change.
 - **Backup is off:** a generated Android app has `android:allowBackup="false"` and data-extraction
   rules that exclude everything, so its data reaches neither Google's cloud nor a new phone
   (`allowBackup` alone doesn't stop a transfer from Android 12). An app whose users' data should
@@ -153,6 +155,11 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   the pinned platform versions, the next Google Play targetSdk deadline, the tools. Capabilities
   may declare Maven repositories and R8 rules; a capability only in dev-dependencies stays out of
   the app. cea1ae9, 91382c5, e2db36c
+
+- **Exact alarms:** `twinui_notifications::open_exact_alarm_settings()` takes the user to the
+  system's page for them (Android 12 and up; false where there's nothing to open), and alerts
+  already scheduled turn exact the moment it's allowed, with no restart. examples/notes asks with
+  it.
 
 ### Changed
 

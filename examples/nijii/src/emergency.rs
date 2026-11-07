@@ -677,6 +677,10 @@ mod tests {
         /// Whether a dialer takes a call: an iPad's doesn't.
         dials: AtomicBool,
         text: Mutex<TextResult>,
+        /// What exact_alarms answers: Android's setting, or none on iOS.
+        exact: Mutex<Option<bool>>,
+        /// Times the system's exact-alarm page opened.
+        exact_pages: AtomicUsize,
     }
 
     impl LinksPlatform for Phone {
@@ -693,7 +697,12 @@ mod tests {
             true
         }
         fn exact_alarms(&self) -> Option<bool> {
-            Some(true)
+            *self.exact.lock().unwrap()
+        }
+        fn open_exact_alarm_settings(&self) -> bool {
+            let opens = *self.exact.lock().unwrap() == Some(false);
+            self.exact_pages.fetch_add(opens as usize, Ordering::SeqCst);
+            opens
         }
         fn request_permission(&self) {}
         fn create_channel(&self, _: Channel) {}
@@ -739,6 +748,8 @@ mod tests {
                     cleared: AtomicUsize::new(0),
                     dials: AtomicBool::new(true),
                     text: Mutex::new(TextResult::HandedOff),
+                    exact: Mutex::new(Some(true)),
+                    exact_pages: AtomicUsize::new(0),
                 });
                 twinui_notifications::install_notifications_platform(phone.clone());
                 twinui_links::install_links_platform(phone.clone());
@@ -755,6 +766,8 @@ mod tests {
         phone.alerts.lock().unwrap().clear();
         *phone.ongoing.lock().unwrap() = None;
         phone.dials.store(true, Ordering::SeqCst);
+        *phone.exact.lock().unwrap() = Some(true);
+        phone.exact_pages.store(0, Ordering::SeqCst);
         App { phone, _serial: serial }
     }
 
@@ -765,6 +778,21 @@ mod tests {
         model.update(|m| m.shown());
         model.update(|m| m.tick());
         model
+    }
+
+    /// With exact alarms off, as they start from Android 14, a search starts and its countdown and
+    /// alerts go out all the same, and nothing opens the system's page over it.
+    #[test]
+    fn a_search_never_waits_on_exact_alarms() {
+        let app = app();
+        *app.phone.exact.lock().unwrap() = Some(false);
+
+        let model = open_search();
+        assert!(model.with_state(|m| m.active.is_some()), "the search started");
+        assert!(app.phone.ongoing.lock().unwrap().is_some(), "with its countdown");
+        model.update(|m| m.left());
+        assert_eq!(app.phone.alerts.lock().unwrap().len(), 2, "both alerts are set, on time or late");
+        assert_eq!(app.phone.exact_pages.load(Ordering::SeqCst), 0);
     }
 
     /// A resume alone (the shade pulled down, a link opened) calls none of the screen's hooks,

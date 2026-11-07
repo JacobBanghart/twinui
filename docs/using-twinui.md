@@ -176,7 +176,7 @@ twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = 
 | Crate | What | twinui.toml |
 |---|---|---|
 | `twinui-links` | open URLs, dial, texts (one or several people); each answers whether the phone took it | — |
-| `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open. For an alert that must be on time with the phone locked, keep the ongoing notification up until it's over: from Android 14 exact alarms start off | `[notifications] ongoing-reason` (Android shows it to reviewers for the foreground service) |
+| `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open. For an alert that must be on time with the phone locked, keep the ongoing notification up until it's over: from Android 14 exact alarms start off. `exact_alarms()` says whether they're on, and `open_exact_alarm_settings()` takes the user to the system's page: say why first, ahead of the moment it matters, and read it again in `on_resume` | `[notifications] ongoing-reason` (Android shows it to reviewers for the foreground service) |
 | `twinui-contacts` | pick contacts from the phone's book | — |
 | `twinui-photos` | a photo from the camera or the library (and the `Photo` element shows it) | `[photos] camera-reason`, `library-reason` (iOS's permission prompts) |
 | `twinui-haptics` | warning, error and alarm haptics | — |

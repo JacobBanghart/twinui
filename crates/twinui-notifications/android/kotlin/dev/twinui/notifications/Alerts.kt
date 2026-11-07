@@ -216,6 +216,14 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 }
 
+/**
+ * The user allowed exact alarms: alerts already set become exact now, not at the next launch.
+ * (Taking it back stops the process, and the next launch re-arms them inexact.)
+ */
+class ExactAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = Alerts.rearm(context)
+}
+
 /** After a restart (or an update): alerts and the ongoing notification come back. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
