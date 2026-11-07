@@ -780,7 +780,7 @@ struct GalleryScreen: View {
                 GalleryBadge(value: store.ratio, caption: store.summary, on: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }), tap: { store.model.show() }, words: "Badge", size: 24)
                     .accessibilityIdentifier("gallery-native")
                 Rectangle().fill(Color(.separator)).frame(height: 1)
-                Color.clear.frame(height: 16)
+                Color.clear.frame(width: 0, height: 16)
                     .accessibilityIdentifier("gallery-gap")
                 Text("Expressions and looks")
                     .foregroundStyle(Tokens.muted)
@@ -819,7 +819,7 @@ struct GalleryScreen: View {
                         .scaledToFit()
                         .frame(width: (store.open ? 16 : 14), height: (store.open ? 16 : 14))
                         .accessibilityHidden(true)
-                    Color.clear.frame(height: (store.open ? 16 : 0))
+                    Color.clear.frame(width: 0, height: (store.open ? 16 : 0))
                 }
                     .padding((store.strict ? 16 : 8))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -831,7 +831,7 @@ struct GalleryScreen: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("gallery-chosen")
                 VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
+                    Color.clear.frame(width: 0, height: 0)
                 }
                     .padding(16)
                     .frame(width: store.exprSelfProgressTimes200, height: store.expr4PlusRatio, alignment: .topLeading)
