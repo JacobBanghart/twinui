@@ -21,6 +21,10 @@ enum TwinNotifications {
         private let center = UNUserNotificationCenter.current()
         /// The center's last answer: enabled() is synchronous and the center isn't.
         private var authorized = false
+        /// What's been scheduled since the last cancelAll: its removal, which runs once the center
+        /// has listed what's pending, leaves these alone.
+        private var scheduled = Set<String>()
+        private let lock = NSLock()
 
         func refresh() {
             center.getNotificationSettings { settings in
@@ -64,7 +68,11 @@ enum TwinNotifications {
             if alert.timeSensitive { content.interruptionLevel = .timeSensitive }
             let seconds = max(1, Double(alert.atMs) / 1000 - Date().timeIntervalSince1970)
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
-            center.add(UNNotificationRequest(identifier: Self.identifier(alert.id), content: content, trigger: trigger))
+            let identifier = Self.identifier(alert.id)
+            lock.lock()
+            scheduled.insert(identifier)
+            lock.unlock()
+            center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
         }
 
         func cancel(id: UInt32) {
@@ -73,8 +81,14 @@ enum TwinNotifications {
         }
 
         func cancelAll() {
+            lock.lock()
+            scheduled.removeAll()
+            lock.unlock()
             center.getPendingNotificationRequests { requests in
-                let ours = requests.map(\.identifier).filter { $0.hasPrefix(Self.prefix) }
+                self.lock.lock()
+                let since = self.scheduled
+                self.lock.unlock()
+                let ours = requests.map(\.identifier).filter { $0.hasPrefix(Self.prefix) && !since.contains($0) }
                 self.center.removePendingNotificationRequests(withIdentifiers: ours)
             }
             center.getDeliveredNotifications { delivered in
