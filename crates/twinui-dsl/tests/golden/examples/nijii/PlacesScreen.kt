@@ -187,6 +187,8 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
         private set
     var formRiskIsLow: Boolean by mutableStateOf(model.formRiskIsLow())
         private set
+    var exprFormatTDestinationsFormNamelabel: String by mutableStateOf(model.exprFormatTDestinationsFormNamelabel())
+        private set
     var exprEditingIsSome: Boolean by mutableStateOf(model.exprEditingIsSome())
         private set
     var exprPlacesIsEmpty: Boolean by mutableStateOf(model.exprPlacesIsEmpty())
@@ -294,6 +296,7 @@ class PlacesStore(val model: PlacesModel) : PlacesObserver {
                 "form_risk_is_high" -> this.formRiskIsHigh = model.formRiskIsHigh()
                 "form_risk_is_medium" -> this.formRiskIsMedium = model.formRiskIsMedium()
                 "form_risk_is_low" -> this.formRiskIsLow = model.formRiskIsLow()
+                "expr_format_t_destinations_form_namelabel" -> this.exprFormatTDestinationsFormNamelabel = model.exprFormatTDestinationsFormNamelabel()
                 "expr_editing_is_some" -> this.exprEditingIsSome = model.exprEditingIsSome()
                 "expr_places_is_empty" -> this.exprPlacesIsEmpty = model.exprPlacesIsEmpty()
                 "t_common_n_locations" -> this.tCommonNLocations = model.tCommonNLocations()
@@ -507,7 +510,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translated("destinations:form.nameLabel"),
+                text = store.exprFormatTDestinationsFormNamelabel,
                 style = Tokens.bodyBold,
                 color = Tokens.text,
                 modifier = Modifier.padding(bottom = 4.dp),
