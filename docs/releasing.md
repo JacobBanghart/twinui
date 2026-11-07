@@ -24,6 +24,11 @@ is breaking: docs/versioning.md's table, and `scripts/semver-check` for the Rust
    scripts/release 0.2.0           # …then the version, the dated changelog, the commit and tag
    ```
 
+   The Rust API is checked against the last tag, with cargo-semver-checks (`cargo binstall
+   cargo-semver-checks`; the script stops first without it). The first release has no tag before
+   it: name the commit, `SEMVER_BASE=434bd08 scripts/release 0.2.0` (main's untagged 0.1.0), in
+   both commands.
+
    It checks the branch, the clean tree, that the tag is new and after the last one, that every
    crate takes the workspace's version, that `[Unreleased]` has entries and no **Breaking**
    group in a non-breaking release; sets `[workspace.package] version` (and Cargo.lock);
