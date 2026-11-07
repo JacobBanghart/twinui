@@ -97,6 +97,7 @@ struct RowsScreen: View {
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 8, trailing: 16))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.items.enumerated()), id: \.offset) { index, item in
                 HStack(spacing: 8) {
                     Text(item.value)
@@ -117,7 +118,9 @@ struct RowsScreen: View {
                             .accessibilityIdentifier(item.exprFormatRowsEvenIndex)
                     }
                 }
+                    .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
                     .twinTappable(in: Rectangle()) { store.model.pick(index: UInt32(index)) }
             }
         }

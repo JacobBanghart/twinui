@@ -115,6 +115,7 @@ struct PostsScreen: View {
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.posts.enumerated()), id: \.offset) { index, post in
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -127,7 +128,9 @@ struct PostsScreen: View {
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                    .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
             }
         }
             .listStyle(.plain)

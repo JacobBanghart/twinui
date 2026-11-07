@@ -1043,10 +1043,11 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         Kind::List { field, item, index, header, header_gap, on_select, key, children } => {
             let side = |side: &Option<Num>| side.as_ref().map_or("0".to_string(), number);
             let (leading, trailing) = (side(&style.padding.start), side(&style.padding.end));
+            // A row as Compose's LazyColumn has it: the List's own padding at its sides (none is
+            // none, not the system's inset), on the List's fill, with no separator line.
             let insets = |code: &mut Code, top: String, bottom: String| {
-                if !style.padding.is_zero() {
-                    code.line(format!(".listRowInsets(EdgeInsets(top: {top}, leading: {leading}, bottom: {bottom}, trailing: {trailing}))"));
-                }
+                code.line(format!(".listRowInsets(EdgeInsets(top: {top}, leading: {leading}, bottom: {bottom}, trailing: {trailing}))"));
+                code.line(".listRowBackground(Color.clear)");
             };
             code.block("List", "", |code| {
                 if !header.is_empty() {
@@ -1064,6 +1065,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
                     code.block(format!("HStack(spacing: {})", number(&lower::ROW_GAP)), "", |code| row(e, code, children));
                     code.indent(|code| {
+                        code.line(".listRowSeparator(.hidden)");
                         insets(code, number(&lower::ROW_PADDING), number(&lower::ROW_PADDING));
                         if let Some(action) = on_select {
                             // The whole row; its own buttons (borderless) still get their taps.
