@@ -215,7 +215,8 @@ fn app_swift(project: &Project) -> String {
          /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
          @Environment(\\.colorScheme) private var colorScheme\n\n    \
          var body: some View {{\n        NavigationStack(path: navigation.path) {{\n            screen(navigation.stack.first ?? \"{root}\")\n                \
-         .navigationDestination(for: String.self) {{ screen($0) }}\n        }}\n        \
+         .navigationDestination(for: String.self) {{ screen($0).toolbar(.hidden, for: .navigationBar) }}\n                \
+         .toolbar(.hidden, for: .navigationBar)\n        }}\n        \
          .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n    }}\n\n    @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
          switch route {{\n{routes}        default:\n            Text(\"No screen named \\(route)\")\n        }}\n    }}\n}}\n",
         root = app.root,
