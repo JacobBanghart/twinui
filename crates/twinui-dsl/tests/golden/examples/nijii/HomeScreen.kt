@@ -535,6 +535,8 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
                     text = translated("common:notNow"),
                     style = Tokens.bodyBold,
                     color = Tokens.text,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
                 )
             }
             Row(
@@ -546,6 +548,8 @@ private fun ColumnScope.HomePart4(store: HomeStore) {
                     text = translated("common:openSettings"),
                     style = Tokens.bodyBold,
                     color = Tokens.onPrimary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
