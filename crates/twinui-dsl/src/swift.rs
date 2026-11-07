@@ -393,7 +393,18 @@ fn swift_type(ty: ValueType, screen: &Screen) -> String {
 
 /// The text a binding shows: numbers as their digits, a missing string as nothing.
 /// Words for people as an expression: a literal, a binding, or the app's translation of a key.
+/// Words a view shows. A string literal is a LocalizedStringKey to SwiftUI, which reads markdown
+/// in it (`code`, *emphasis*, links): words with what markdown would read go as a String, drawn
+/// as written.
 fn words(source: &TextSource) -> String {
+    match source {
+        TextSource::Literal(text) if text.contains(['*', '_', '~', '`', '[', '\\', '<', '&']) => format!("String({})", swift_str(text)),
+        source => string(source),
+    }
+}
+
+/// A String: a test ID, or words.
+fn string(source: &TextSource) -> String {
     match source {
         TextSource::Literal(text) => swift_str(text),
         TextSource::Bound(bound) => binding(bound),
@@ -632,7 +643,7 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
             if (frame.container || frame.hidden) && style.action.is_none() && style.label.is_none() {
                 code.line(".accessibilityElement(children: .contain)");
             }
-            code.line(format!(".accessibilityIdentifier({})", words(id)));
+            code.line(format!(".accessibilityIdentifier({})", string(id)));
         }
         padding(code, &style.margin);
     });
@@ -790,7 +801,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                         if let Some(id) = &style.id {
                             // Its own, not its children's (as `dress` gives a container's).
                             code.line(".accessibilityElement(children: .contain)");
-                            code.line(format!(".accessibilityIdentifier({})", words(id)));
+                            code.line(format!(".accessibilityIdentifier({})", string(id)));
                         }
                         padding(code, margin);
                     });
@@ -837,10 +848,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), container: true, ..Frame::default() });
         }
         Kind::Text { source, style: text_style, ink, options } => {
-            match source {
-                TextSource::Literal(text) => code.line(format!("Text({})", swift_str(text))),
-                source => code.line(format!("Text({})", words(source))),
-            }
+            code.line(format!("Text({})", words(source)));
             code.indent(|code| {
                 match text_style {
                     TextStyle::Title => code.line(".font(.title.bold())"),
