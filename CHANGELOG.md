@@ -160,6 +160,11 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   system's page for them (Android 12 and up; false where there's nothing to open), and alerts
   already scheduled turn exact the moment it's allowed, with no restart. examples/notes asks with
   it.
+- **Splash (Android):** every generated app shows its launcher icon from the first frame of a
+  launch, on the color its first screen fills, light and dark, until that screen is drawn
+  (`androidx.core:core-splashscreen`). It comes from `assets/icon.png`, `icon-background` and
+  theme.toml's `background`; there's nothing to set, and without an icon it's Android's default,
+  as in the launcher. examples/nijii gains an `assets/icon.png`, made from its logo.
 
 ### Changed
 
@@ -194,6 +199,10 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   app doesn't show it: the host gives the root the whole screen, so a root Row or Column laid out the
   same with no `fill:`, with `fill: true` and with `fill: false`, and a root Flow the same, before and
   after (measured on an emulator). No example's generated code changes. 4211697
+
+- **Android:** `MainActivity` calls `installSplashScreen()` first, the manifest names
+  `Theme.Twin` and `Theme.Twin.Splash` (res/values/twin_splash.xml), and a light app's window is
+  no longer Material's dark default under the first screen.
 
 ### Platforms
 
