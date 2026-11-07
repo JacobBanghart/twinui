@@ -306,13 +306,17 @@ fn kotlin(lowered: &Lowered) -> String {
 
 /// Nothing fills because of where it sits (D9d), at the root too: Compose's root Row and Flow
 /// used to, and SwiftUI's didn't; SwiftUI's root Box with `fill: true` did, and Compose's didn't.
+/// Compose's host gives the root the whole screen as its least, so a natural root lets go of it;
+/// both put it at the top and the start.
 #[test]
 fn the_root_fills_by_the_same_rule_as_anything_else() {
     let row = screen(quote! { struct S { a: String } view { Row(gap: 8) { Text("x") } } });
     let lowered = lower(&row);
     assert_eq!(lowered.root.fill, Fill::Natural);
-    assert!(kotlin(&lowered).contains("    modifier = modifier,\n"), "{}", kotlin(&lowered));
-    assert!(!twinui_dsl::swift::print(&lowered).contains("maxWidth"));
+    assert!(kotlin(&lowered).contains("    modifier = modifier.wrapContentSize(Alignment.TopStart),\n"), "{}", kotlin(&lowered));
+    let swift = twinui_dsl::swift::print(&lowered);
+    assert_eq!(swift.matches("maxWidth").count(), 1, "{swift}");
+    assert!(swift.contains("    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)\n"), "{swift}");
 
     let filled = screen(quote! { struct S { a: String } view { Box(fill: true) { Text("x") } } });
     let lowered = lower(&filled);
@@ -322,6 +326,8 @@ fn the_root_fills_by_the_same_rule_as_anything_else() {
 
     let column = screen(quote! { struct S { a: String } view { Column { Text("x") } } });
     assert_eq!(lower(&column).root.fill, Fill::All, "the screen's root column is the screen");
+    let column = screen(quote! { struct S { a: String } view { Column(fill: false) { Text("x") } } });
+    assert_eq!(lower(&column).root.fill, Fill::Natural, "unless it says otherwise");
 }
 
 /// A row's locals are read from the tree, not out of the emitted text: a word in a literal isn't
