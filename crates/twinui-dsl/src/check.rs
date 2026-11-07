@@ -63,6 +63,9 @@ pub struct Screen {
     pub canvases: Vec<Canvas>,
     /// The crate has a theme.toml (the proc macro makes cargo watch it).
     pub has_theme: bool,
+    /// theme.toml has a `label` text style: the controls' (Material's buttons wear it; the
+    /// SwiftUI Buttons are given it).
+    pub control_label: bool,
     /// The crate has shared components in src/components.rs (watched the same way).
     pub has_components: bool,
     /// The screen's lifecycle actions (`view(on_enter: …, on_start: …)`).
@@ -1241,6 +1244,7 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (s
         actions,
         canvases: checker.canvases,
         has_theme: shader_root.is_some_and(|root| root.join("theme.toml").is_file()),
+        control_label: checker.theme.text.contains_key("label"),
         has_components,
         hooks,
         on_back,

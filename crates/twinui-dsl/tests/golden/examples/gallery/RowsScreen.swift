@@ -78,13 +78,19 @@ struct RowsScreen: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: (store.exprPickedGt0 ? 8 : 12)) {
-                Button("‹ Back") {
+                Button {
                     store.model.back()
+                } label: {
+                    Text("‹ Back")
+                        .twinFont(Tokens.label)
                 }
                     .buttonStyle(.borderless)
                 Text(store.exprPicked)
-                Button("Keyed rows") {
+                Button {
                     store.model.keyed()
+                } label: {
+                    Text("Keyed rows")
+                        .twinFont(Tokens.label)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("rows-keyed")
@@ -96,8 +102,11 @@ struct RowsScreen: View {
                     Text(item.value)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier(item.value)
-                    Button("Pick") {
+                    Button {
                         store.model.pick(index: UInt32(index))
+                    } label: {
+                        Text("Pick")
+                            .twinFont(Tokens.label)
                     }
                         .buttonStyle(.borderless)
                         .layoutPriority(1)

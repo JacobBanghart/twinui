@@ -103,8 +103,11 @@ struct FAQScreen: View {
             if store.exprReadAndWrite {
                 Text("Both")
             }
-            Button("Lock") {
+            Button {
                 store.model.lock()
+            } label: {
+                Text("Lock")
+                    .twinFont(Tokens.label)
             }
                 .buttonStyle(.borderedProminent)
         }

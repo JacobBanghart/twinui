@@ -977,10 +977,23 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             dress(code, style, Frame::default());
         }
         Kind::Button { title, action: on_tap, style: button_style, label } => {
-            let role = if matches!(button_style, ButtonStyle::Destructive) { ", role: .destructive" } else { "" };
-            code.block(format!("Button({}{role})", words(title)), "", |code| {
-                code.line(action(on_tap));
-            });
+            let destructive = matches!(button_style, ButtonStyle::Destructive);
+            if e.lowered.screen.control_label {
+                // The theme's `label` style, which Material's buttons take from the typography.
+                code.block(if destructive { "Button(role: .destructive)" } else { "Button" }, " label: {", |code| {
+                    code.line(action(on_tap));
+                });
+                code.indent(|code| {
+                    code.line(format!("Text({})", words(title)));
+                    code.indent(|code| code.line(".twinFont(Tokens.label)"));
+                });
+                code.line("}");
+            } else {
+                let role = if destructive { ", role: .destructive" } else { "" };
+                code.block(format!("Button({}{role})", words(title)), "", |code| {
+                    code.line(action(on_tap));
+                });
+            }
             code.indent(|code| {
                 match button_style {
                     ButtonStyle::Prominent => code.line(".buttonStyle(.borderedProminent)"),
