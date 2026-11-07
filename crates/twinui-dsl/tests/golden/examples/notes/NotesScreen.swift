@@ -16,6 +16,7 @@ final class NotesStore {
     private var notesVersion: UInt64 = 0
     private(set) var paused: Bool
     private(set) var focusMinutes: Double
+    private(set) var alarmsOff: Bool
     private(set) var hasNotes: Bool
     private(set) var summary: String
     private(set) var latest: String?
@@ -27,6 +28,7 @@ final class NotesStore {
         draft = model.draft()
         paused = model.paused()
         focusMinutes = model.focusMinutes()
+        alarmsOff = model.alarmsOff()
         hasNotes = model.hasNotes()
         summary = model.summary()
         latest = model.latest()
@@ -50,6 +52,9 @@ final class NotesStore {
             case "focus_minutes":
                 let focusMinutes = model.focusMinutes()
                 if focusMinutes != self.focusMinutes { self.focusMinutes = focusMinutes }
+            case "alarms_off":
+                let alarmsOff = model.alarmsOff()
+                if alarmsOff != self.alarmsOff { self.alarmsOff = alarmsOff }
             case "has_notes":
                 let hasNotes = model.hasNotes()
                 if hasNotes != self.hasNotes { self.hasNotes = hasNotes }
@@ -172,6 +177,20 @@ struct NotesScreen: View {
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("notes-clear")
                 }
+                if store.alarmsOff {
+                    HStack(spacing: 8) {
+                        Text("Reminders may come late with the phone locked")
+                            .font(.caption)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("notes-alarms-off")
+                        Button("Allow") {
+                            store.model.allowAlarms()
+                        }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("notes-allow-alarms")
+                    }
+                }
                 if store.hasNotes {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 8) {
@@ -219,5 +238,9 @@ struct NotesScreen: View {
             }
         }
             .listStyle(.plain)
+            .twinLifecycle(
+                route: "Notes",
+                onResume: { store.model.checkAlarms() }
+            )
     }
 }

@@ -4,7 +4,11 @@ import android.Manifest
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import dev.twinui.runtime.TwinResult
@@ -45,6 +49,18 @@ object TwinNotifications {
         override fun enabled(): Boolean = NotificationManagerCompat.from(app).areNotificationsEnabled()
 
         override fun exactAlarms(): Boolean? = Alerts.canScheduleExact(app)
+
+        override fun openExactAlarmSettings(): Boolean {
+            if (Build.VERSION.SDK_INT < 31 || Alerts.canScheduleExact(app)) return false
+            val page = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", app.packageName, null))
+            val activity = TwinRuntime.activity ?: return false
+            return try {
+                activity.startActivity(page)
+                true
+            } catch (e: ActivityNotFoundException) {
+                false // A build of Android without that page.
+            }
+        }
 
         override fun requestPermission() {
             // Asked for since Android 13, from an activity.

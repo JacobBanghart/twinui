@@ -19,7 +19,8 @@
 //! where the phone allows it, persisted and re-armed after a restart; on iOS the notification
 //! center, which keeps them itself. With the phone locked, Android stops a wake lock and may hold
 //! an inexact alarm for minutes, unless the process is in the foreground: for an alert that must
-//! be on time, keep an [`Ongoing`] up until it's over.
+//! be on time, keep an [`Ongoing`] up until it's over, and ask for exact alarms ahead of time
+//! ([`open_exact_alarm_settings`]).
 //!
 //! A tapped alert is pushed to the app, on the UI thread ([`on_opened`]):
 //!
@@ -98,6 +99,8 @@ pub trait NotificationsPlatform: Send + Sync {
     fn enabled(&self) -> bool;
     /// Whether alarms ring on the minute (Android 12+ asks); none where there's no such thing (iOS).
     fn exact_alarms(&self) -> Option<bool>;
+    /// Opens the system's setting for exact alarms; false if there's nothing to open.
+    fn open_exact_alarm_settings(&self) -> bool;
     /// Shows the prompt; the answer comes back through [`notifications_permission_answered`].
     fn request_permission(&self);
     fn create_channel(&self, channel: Channel);
@@ -170,6 +173,16 @@ pub fn enabled() -> bool {
 /// no such setting.
 pub fn exact_alarms() -> Option<bool> {
     platform().and_then(|p| p.exact_alarms())
+}
+
+/// Takes the user to the system's page where they allow this app's exact alarms (Settings › Alarms
+/// & reminders, Android 12 and up); false if it didn't open: they're allowed already, or the phone
+/// has no such page (iOS). Say why first: the system's page doesn't. It's the user's to answer and
+/// they may never come back from it, so nothing should wait on this. Read [`exact_alarms`] again
+/// when the app comes back (a view's `on_resume`); alerts already scheduled turn exact by
+/// themselves the moment it's allowed.
+pub fn open_exact_alarm_settings() -> bool {
+    platform().is_some_and(|p| p.open_exact_alarm_settings())
 }
 
 /// Asks the user to allow notifications (where the platform asks, and they haven't answered);
