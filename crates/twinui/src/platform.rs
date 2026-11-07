@@ -22,8 +22,9 @@ type FirstFrame = Box<dyn FnOnce(i64) + Send>;
 /// The handler, or the startup time if the frame came first.
 static FIRST_FRAME: Mutex<(Option<FirstFrame>, Option<i64>)> = Mutex::new((None, None));
 
-/// Once, with how long the cold start took (ms from the process starting to the first frame
-/// on screen): the field measure of load time. If that frame has been drawn already, now.
+/// Once, with how long the cold start took (ms from the process starting to the first screen's
+/// first frame on screen): the field measure of load time. If that frame has been drawn already,
+/// now.
 pub fn on_first_frame(handle: impl FnOnce(i64) + Send + 'static) {
     let mut first = FIRST_FRAME.lock().unwrap_or_else(PoisonError::into_inner);
     match first.1 {
