@@ -96,7 +96,7 @@ struct SettingsScreen: View {
                                 .frame(width: 22, height: 22)
                                 .foregroundStyle(Tokens.tint)
                                 .accessibilityLabel("Back")
-                            Color.clear.frame(width: 22)
+                            Color.clear.frame(width: 22, height: 0)
                         }
                     }
                         .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
@@ -113,7 +113,7 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("settings-title")
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
-                    Color.clear.frame(width: 44)
+                    Color.clear.frame(width: 44, height: 0)
                 }
             }
                 .padding(12)
