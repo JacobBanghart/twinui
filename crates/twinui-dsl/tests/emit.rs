@@ -1363,3 +1363,20 @@ fn the_themes_label_style_dresses_buttons_on_ios() {
     let (_, plain) = looked("[text]\noverline = { size = 12 }\n", view);
     assert!(!plain.contains("Tokens.label") && plain.contains("Button(\"Drop\", role: .destructive) {"), "{plain}");
 }
+
+/// A plain field at its natural width is Material's 280 dp wide at least on Android
+/// (OutlinedTextField): on iOS too, not just as wide as its words, so a row shares out the same.
+#[test]
+fn a_natural_plain_field_is_as_wide_as_materials() {
+    let (_, swift) = compose(quote::quote! {
+        struct S { name: String }
+        view { Column {
+            Row { Text("Fills", fill: true) TextField(name, placeholder: "Natural", fill: false) }
+            TextField(name, placeholder: "Fills")
+            TextField(name, placeholder: "Fixed", fill: false, width: 120)
+        } }
+    });
+    assert_eq!(swift.matches(".frame(minWidth: 280)").count(), 1, "{swift}");
+    let after = swift.split(".frame(minWidth: 280)\n").nth(1).unwrap();
+    assert!(after.trim_start().starts_with(".fixedSize(horizontal: true, vertical: false)"), "{swift}");
+}
