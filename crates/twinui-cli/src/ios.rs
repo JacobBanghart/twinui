@@ -86,7 +86,8 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
     if has_icon || !assets.is_empty() {
         write(&catalog.join("Contents.json"), "{\n  \"info\" : {\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }\n}\n")?;
     }
-    let icon_setting = if has_icon { "        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n" } else { "" };
+    // XcodeGen sets AppIcon either way, which a catalog of images alone fails on.
+    let icon_setting = if has_icon { "        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n" } else { "        ASSETCATALOG_COMPILER_APPICON_NAME: \"\"\n" };
 
     let entitlements: Vec<&String> = project.capabilities.iter().flat_map(|c| &c.meta.ios_entitlements).collect();
     if !entitlements.is_empty() {
@@ -177,7 +178,8 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
          INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{info_plist_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
-         LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n{release_settings}",
+         LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n        \
+         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64\n{release_settings}",
         id = app.id,
         version = app.version,
         build = app.build,
