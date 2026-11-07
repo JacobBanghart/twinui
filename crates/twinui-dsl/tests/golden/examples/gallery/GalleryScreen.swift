@@ -603,9 +603,15 @@ struct GalleryScreen: View {
                     .frame(height: 48)
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text("Area"), axis: .vertical)
+                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), axis: .vertical)
                     .textFieldStyle(.plain)
                     .lineLimit(2...)
+                    .overlay(alignment: .topLeading) {
+                        if store.name.isEmpty {
+                            Text("Area").allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityLabel("Area")
                     .twinFont(Tokens.field)
                     .padding(.horizontal, 16).padding(.vertical, 8)
                     .frame(minHeight: 120, alignment: .topLeading)
@@ -1350,6 +1356,7 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 4)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityAddTraits(.isModal)
                 }
                 if store.open {
                     ZStack {
@@ -1367,6 +1374,7 @@ struct GalleryScreen: View {
                             .padding(16)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityAddTraits(.isModal)
                 }
                 GallerySheet(
                     store: store,
@@ -1396,6 +1404,7 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 20)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityAddTraits(.isModal)
                 }
                 if store.on {
                     if store.open {
@@ -1408,6 +1417,7 @@ struct GalleryScreen: View {
                                 .padding(.horizontal, 20)
                         }
                             .ignoresSafeArea(.container)
+                            .accessibilityAddTraits(.isModal)
                     }
                     if store.open {
                         if store.strict {
@@ -1419,6 +1429,7 @@ struct GalleryScreen: View {
                                     .padding(.horizontal, 20)
                             }
                                 .ignoresSafeArea(.container)
+                                .accessibilityAddTraits(.isModal)
                         }
                     }
                 } else {
@@ -1431,6 +1442,7 @@ struct GalleryScreen: View {
                                 .padding(.horizontal, 20)
                         }
                             .ignoresSafeArea(.container)
+                            .accessibilityAddTraits(.isModal)
                     }
                 }
             }
@@ -1781,6 +1793,7 @@ private struct GallerySheet<Content: View>: View {
                     .padding(.horizontal, 20)
             }
                 .ignoresSafeArea(.container)
+                .accessibilityAddTraits(.isModal)
         }
     }
 }

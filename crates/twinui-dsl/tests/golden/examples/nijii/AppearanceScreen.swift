@@ -264,9 +264,15 @@ private struct AppearancePart2: View {
                 Text(translated("onboarding:appearance.marksLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), prompt: Text(translated("onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), axis: .vertical)
                     .textFieldStyle(.plain)
                     .lineLimit(2...)
+                    .overlay(alignment: .topLeading) {
+                        if store.marks.isEmpty {
+                            Text(translated("onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityLabel(translated("onboarding:appearance.marksPlaceholder"))
                     .twinFont(Tokens.inputSmall)
                     .foregroundStyle(Tokens.text)
                     .padding(.horizontal, 16).padding(.vertical, 8)
