@@ -224,6 +224,8 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **CLI:** `twinui build ios --release` builds the Release configuration (for the simulator); it
+  built Debug, as `--release` reached only Android.
 - **iOS:** a component with children used in a Row beside something that fills, and what a use
   puts in a slot in a Row, keep their natural width first, as they do written in place (a
   component as a function of its own lost `.layoutPriority(1)`). No example's generated code
