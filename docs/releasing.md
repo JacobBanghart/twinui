@@ -35,8 +35,9 @@ is breaking: docs/versioning.md's table, and `scripts/semver-check` for the Rust
 3. What the script can't run, before pushing:
    - nijii's 14 Maestro flows on an emulator: `PORT=5580 scripts/nijii-flows`;
    - `scripts/ui-diff base <last tag>` for nijii's states, when the release changes visuals;
-   - `twinui build ios` for every example on a Mac (decision M2: once the owner's Mac is in the
-     loop). Until then the release notes say iOS was checked on Linux only.
+   - `scripts/verify ios` on a Mac (every example built for the simulator), and nijii's flows with
+     `SIM=<udid> scripts/nijii-flows-ios`, which need an Xcode as new as macOS. There's no Mac runner
+     for twinui, so CI doesn't do either.
 4. Push: `git push origin main v0.2.0` (the script prints it). CI runs on main.
 5. Check the release from outside: in a scratch app pinned to the tag (docs/using-twinui.md),
    `cargo install --locked --git https://github.com/JacobBanghart/twinui --tag v0.2.0 twinui-cli`,

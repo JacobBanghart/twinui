@@ -223,7 +223,7 @@ fn attributes_take_values_chosen_by_the_state() {
         "(store.expired ? Tokens.error : Tokens.primary)",
         ".fontWeight((store.expired ? Font.Weight.bold : Font.Weight.regular))",
         "Image(systemName: (store.open ? \"chevron.up\" : \"chevron.down\"))",
-        ".font(.system(size: (store.open ? 16 : 14)))",
+        ".frame(width: (store.open ? 16 : 14), height: (store.open ? 16 : 14))",
         "(!chip.chosen ? Tokens.clear : (chip.water ? Tokens.warning : Tokens.primary))",
     ] {
         assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");

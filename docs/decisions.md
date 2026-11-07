@@ -125,8 +125,9 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 
 ## What's built
 
-As of 2026-11-06, on the `nijii-port` branch, proven on Android only: iOS has been parsed and
-typechecked, never compiled (M2). The decisions above are built, except:
+As of 2026-11-06, on the `nijii-port` branch, proven on Android. On iOS every example builds and
+runs on the simulator, and what can be proven without a tap has been; taps and nijii's flows can't
+run yet (M2, docs/comparisons/nijii/ios.md). The decisions above are built, except:
 
 - **D9 differs:** elements take the attributes in the table for what they have, not all of them.
   Button and Toggle are native, so they take size, margin and opacity; Spacer takes `size` and `id`;
@@ -139,6 +140,9 @@ typechecked, never compiled (M2). The decisions above are built, except:
 - **D13g, D13h:** `_zero` plurals and translated iOS permission prompts wait for keys in
   nijii-rust's catalog, read-only here (D13b). The app's name is in the catalog.
 - **L2, L3, C3, M6, M7:** later or not now, as decided.
+- **Not asked for, from the first iOS run:** no screen shows a system navigation bar: each draws its
+  own header, on both platforms, and the edge swipe stays. A screen with no back button of its own
+  has only that swipe on iOS.
 - **Not asked for:** the Rust client holds pins too (N1 said the platform client), and
   `[platform] dynamic_color` is an opt-in beyond D11e.
 - **Beyond the hand-written app:** nijii runs an ongoing foreground service with a search, which

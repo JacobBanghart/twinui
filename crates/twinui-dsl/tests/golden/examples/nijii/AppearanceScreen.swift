@@ -76,7 +76,9 @@ struct AppearanceScreen: View {
             dots: {
                 HStack(spacing: 0) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                         .frame(width: 44, height: 44)
@@ -167,8 +169,9 @@ private struct AppearanceOnboardingStep<DotsContent: View, FooterContent: View, 
                     content
                 }
                     .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
             }
+                .scrollDismissesKeyboard(.interactively)
                 .background(Tokens.background)
             VStack(alignment: .leading, spacing: 12) {
                 footer
@@ -262,8 +265,15 @@ private struct AppearancePart2: View {
                 Text(translated("onboarding:appearance.marksLabel"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), prompt: Text(translated("onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), axis: .vertical)
                     .textFieldStyle(.plain)
+                    .lineLimit(2...)
+                    .overlay(alignment: .topLeading) {
+                        if store.marks.isEmpty {
+                            Text(translated("onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityLabel(translated("onboarding:appearance.marksPlaceholder"))
                     .twinFont(Tokens.inputSmall)
                     .foregroundStyle(Tokens.text)
                     .padding(.horizontal, 16).padding(.vertical, 8)

@@ -300,13 +300,16 @@ struct ReadoutScreen: View {
             HStack(spacing: 0) {
                 HStack(spacing: 0) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 22))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                 }
                     .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("readout-back")
+                    .layoutPriority(1)
                 HStack(spacing: 0) {
                     Text(translated("readout:screenTitle"))
                         .foregroundStyle(Tokens.text)
@@ -339,7 +342,9 @@ private struct ReadoutPart1: View {
             HStack(spacing: 0) {
                 HStack(spacing: 4) {
                     Image(systemName: "phone.connection.fill")
-                        .font(.system(size: 14))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 14, height: 14)
                         .foregroundStyle(Tokens.success)
                         .accessibilityHidden(true)
                     Text(translated("readout:sections.script.label"))
@@ -349,7 +354,9 @@ private struct ReadoutPart1: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: (store.expanded ? "chevron.up" : "chevron.down"))
-                    .font(.system(size: 16))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -401,7 +408,9 @@ private struct ReadoutPart2: View {
             }
             if store.exprSelfPhotoIsEmpty {
                 Image(systemName: "person.fill")
-                    .font(.system(size: 36))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 36, height: 36)
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
                     .frame(width: 80, height: 80)
@@ -423,7 +432,9 @@ private struct ReadoutPart2: View {
                 if store.hasDob {
                     HStack(spacing: 4) {
                         Image(systemName: "calendar")
-                            .font(.system(size: 12))
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 12, height: 12)
                             .foregroundStyle(Tokens.textSecondary)
                             .accessibilityHidden(true)
                         Text(store.dob)
@@ -460,7 +471,9 @@ private struct ReadoutSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: symbol)
-                    .font(.system(size: 14))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
                     .foregroundStyle(Tokens.primary)
                     .accessibilityHidden(true)
                 Text(heading)
@@ -511,7 +524,9 @@ private struct ReadoutPart4: View {
                 if store.needsVehicle {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 14))
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 14, height: 14)
                             .foregroundStyle(Tokens.warning)
                             .accessibilityHidden(true)
                         Text(store.vehicleNote)
@@ -564,7 +579,9 @@ private struct ReadoutSection2<Content: View>: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: symbol)
-                    .font(.system(size: 14))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
                     .foregroundStyle(Tokens.error)
                     .accessibilityHidden(true)
                 Text(heading)
@@ -653,7 +670,9 @@ private struct ReadoutSection3<Content: View>: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: symbol)
-                    .font(.system(size: 14))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
                     .foregroundStyle(Tokens.success)
                     .accessibilityHidden(true)
                 Text(heading)
@@ -677,46 +696,47 @@ private struct ReadoutPart8: View {
     var store: ReadoutStore
 
     var body: some View {
-        if !store.exprContactsIsEmpty {
-            ReadoutSection3(
-                store: store,
-                symbol: "phone.fill",
-                heading: translated("readout:contacts.title"),
-                content: {
-                    ForEach(Array(store.contacts.enumerated()), id: \.offset) { index, contact in
-                        Rectangle().fill(Tokens.border).frame(height: 1)
-                            .padding(.bottom, 12)
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(contact.name)
-                                    .foregroundStyle(Tokens.text)
-                                    .twinFont(Tokens.bodyBold)
-                                    .lineLimit(1)
-                                Text(contact.detail)
-                                    .foregroundStyle(Tokens.textSecondary)
-                                    .twinFont(Tokens.caption)
-                                    .lineLimit(1)
-                            }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            HStack(spacing: 4) {
-                                Image(systemName: "phone.fill")
-                                    .font(.system(size: 14))
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .accessibilityHidden(true)
-                                Text(contact.phone)
-                                    .foregroundStyle(Tokens.onPrimary)
-                                    .twinFont(Tokens.bodyBold)
-                            }
-                                .padding(.horizontal, 12).padding(.vertical, 8)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                                .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.callContact(index: UInt32(index)) }
-                                .accessibilityIdentifier(contact.tag)
+        ReadoutSection3(
+            store: store,
+            symbol: "phone.fill",
+            heading: translated("readout:contacts.title"),
+            content: {
+                ForEach(Array(store.contacts.enumerated()), id: \.offset) { index, contact in
+                    Rectangle().fill(Tokens.border).frame(height: 1)
+                        .padding(.bottom, 12)
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(contact.name)
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.bodyBold)
+                                .lineLimit(1)
+                            Text(contact.detail)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .twinFont(Tokens.caption)
+                                .lineLimit(1)
                         }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 4) {
+                            Image(systemName: "phone.fill")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 14, height: 14)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .accessibilityHidden(true)
+                            Text(contact.phone)
+                                .foregroundStyle(Tokens.onPrimary)
+                                .twinFont(Tokens.bodyBold)
+                        }
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.callContact(index: UInt32(index)) }
+                            .accessibilityIdentifier(contact.tag)
+                            .layoutPriority(1)
                     }
                 }
-            )
-        }
+            }
+        )
     }
 }
 
@@ -729,7 +749,9 @@ private struct ReadoutPart9: View {
             HStack(spacing: 8) {
                 if store.copiedIsScript {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 18))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 18, height: 18)
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
                     Text(translated("readout:copiedScriptButton"))
@@ -737,7 +759,9 @@ private struct ReadoutPart9: View {
                         .twinFont(Tokens.body)
                 } else {
                     Image(systemName: "doc.on.clipboard.fill")
-                        .font(.system(size: 18))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 18, height: 18)
                         .foregroundStyle(Tokens.onPrimary)
                         .accessibilityHidden(true)
                     Text(translated("readout:copyScriptButton"))
@@ -754,7 +778,9 @@ private struct ReadoutPart9: View {
             HStack(spacing: 8) {
                 if store.copiedIsAll {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 18))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 18, height: 18)
                         .foregroundStyle(Tokens.success)
                         .accessibilityHidden(true)
                     Text(translated("readout:copiedFullButton"))
@@ -762,7 +788,9 @@ private struct ReadoutPart9: View {
                         .twinFont(Tokens.body)
                 } else {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 18))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 18, height: 18)
                         .foregroundStyle(Tokens.text)
                         .accessibilityHidden(true)
                     Text(translated("readout:copyFullButton"))
@@ -829,7 +857,9 @@ private struct ReadoutPart10: View {
                 }
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 16))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
                         .foregroundStyle(Tokens.warning)
                         .accessibilityHidden(true)
                     Text(translated("readout:wearingCard"))
@@ -894,7 +924,9 @@ private struct ReadoutPart10: View {
                 if store.exprNotDevicesIsEmptyOrSelfHasHotline {
                     ReadoutPart6(store: store)
                 }
-                ReadoutPart8(store: store)
+                if !store.exprContactsIsEmpty {
+                    ReadoutPart8(store: store)
+                }
                 ReadoutPart9(store: store)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translated("readout:silverAlert.title"))
@@ -911,8 +943,9 @@ private struct ReadoutPart10: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             }
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 28, trailing: 16))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading)
         }
+            .scrollDismissesKeyboard(.interactively)
             .background(Tokens.background)
     }
 }

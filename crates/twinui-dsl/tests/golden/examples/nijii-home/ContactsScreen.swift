@@ -80,13 +80,16 @@ struct ContactsScreen: View {
             HStack(spacing: 0) {
                 HStack(spacing: 0) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 22))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel("Back")
                 }
                     .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("contacts-back")
+                    .layoutPriority(1)
                 HStack(spacing: 0) {
                     Text("Contacts")
                         .foregroundStyle(Tokens.text)
@@ -100,15 +103,12 @@ struct ContactsScreen: View {
                 .padding(12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if store.empty {
-                        ContactsPart1(store: store)
-                    } else {
-                        ContactsPart3(store: store)
-                    }
+                    ContactsPart4(store: store)
                 }
                     .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
             }
+                .scrollDismissesKeyboard(.interactively)
                 .background(Tokens.background)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -125,68 +125,47 @@ private struct ContactsPart1: View {
     var store: ContactsStore
 
     var body: some View {
-        VStack(alignment: .center, spacing: 0) {
-            Image(systemName: "person.2.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(Tokens.primary)
-                .accessibilityHidden(true)
-                .frame(width: 88, height: 88)
-                .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 9999))
-                .padding(.bottom, 20)
-            Text("No Emergency Contacts")
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.title)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.bottom, 12)
-            Text("Add people to call or text when they wander.")
-                .foregroundStyle(Tokens.textSecondary)
-                .twinFont(Tokens.body)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.bottom, 20)
+        HStack(spacing: 8) {
             HStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Tokens.onPrimary)
-                        .accessibilityHidden(true)
-                    Text("Add Contact")
-                        .foregroundStyle(Tokens.onPrimary)
-                        .twinFont(Tokens.bodyBold)
-                        .lineLimit(1)
-                }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.add() }
-                    .accessibilityIdentifier("contacts-empty-add")
-                HStack(spacing: 8) {
-                    Image(systemName: "square.and.arrow.down")
-                        .font(.system(size: 18))
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityHidden(true)
-                    Text("Import")
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                        .lineLimit(1)
-                }
-                    .padding(17)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.import() }
-                    .accessibilityIdentifier("contacts-empty-import")
+                Image(systemName: "plus")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(Tokens.onPrimary)
+                    .accessibilityHidden(true)
+                Text("Add Contact")
+                    .foregroundStyle(Tokens.onPrimary)
+                    .twinFont(Tokens.bodyBold)
+                    .lineLimit(1)
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.add() }
+                .accessibilityIdentifier("contacts-empty-add")
+            HStack(spacing: 8) {
+                Image(systemName: "square.and.arrow.down")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                    .foregroundStyle(Tokens.tint)
+                    .accessibilityHidden(true)
+                Text("Import")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.bodyBold)
+                    .lineLimit(1)
+            }
+                .padding(17)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.import() }
+                .accessibilityIdentifier("contacts-empty-import")
         }
-            .padding(EdgeInsets(top: 60, leading: 32, bottom: 32, trailing: 32))
-            .frame(maxWidth: .infinity, alignment: .center)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -211,7 +190,9 @@ private struct ContactsPart2: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 12)
             Image(systemName: "phone.fill")
-                .font(.system(size: 16))
+                .resizable()
+                .scaledToFit()
+                .frame(width: 16, height: 16)
                 .foregroundStyle(Tokens.onPrimary)
                 .accessibilityLabel("Call")
                 .frame(width: 44, height: 44)
@@ -222,7 +203,9 @@ private struct ContactsPart2: View {
                 .accessibilityIdentifier(contact.callId)
                 .padding(.trailing, 8)
             Image(systemName: "pencil")
-                .font(.system(size: 16))
+                .resizable()
+                .scaledToFit()
+                .frame(width: 16, height: 16)
                 .foregroundStyle(Tokens.onPrimary)
                 .accessibilityLabel("Edit")
                 .frame(width: 44, height: 44)
@@ -241,47 +224,17 @@ private struct ContactsPart2: View {
     }
 }
 
-/// ContactsScreen's `if empty`'s else: piece with `contacts-add`.
+/// ContactsScreen's piece with `contacts-add`.
 private struct ContactsPart3: View {
     var store: ContactsStore
 
     var body: some View {
-        Text(store.count)
-            .foregroundStyle(Tokens.textSecondary)
-            .twinFont(Tokens.body)
-            .padding(.bottom, 2)
-        Text("Press and hold any contact card to reorder emergency priority.")
-            .foregroundStyle(Tokens.textSecondary)
-            .twinFont(Tokens.caption)
-            .padding(.bottom, 2)
-        ForEach(Array(store.contacts.enumerated()), id: \.offset) { _, contact in
-            ZStack(alignment: .topTrailing) {
-                ContactsPart2(store: store, contact: contact)
-                if contact.alert {
-                    HStack(spacing: 0) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 11))
-                                .foregroundStyle(Tokens.primary)
-                                .accessibilityHidden(true)
-                            Text("IN ALERT CIRCLE")
-                                .foregroundStyle(Tokens.primary)
-                                .twinFont(Tokens.badge)
-                        }
-                            .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-                        .padding(.trailing, 12)
-                }
-            }
-                .padding(.bottom, 2)
-        }
         HStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "plus")
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .foregroundStyle(Tokens.onPrimary)
                     .accessibilityHidden(true)
                 Text("Add Contact")
@@ -298,7 +251,9 @@ private struct ContactsPart3: View {
                 .accessibilityIdentifier("contacts-add")
             HStack(spacing: 8) {
                 Image(systemName: "square.and.arrow.down")
-                    .font(.system(size: 18))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
                     .foregroundStyle(Tokens.tint)
                     .accessibilityHidden(true)
                 Text("Import")
@@ -316,5 +271,79 @@ private struct ContactsPart3: View {
         }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 18)
+    }
+}
+
+/// ContactsScreen's piece with `contacts-empty-add`.
+private struct ContactsPart4: View {
+    var store: ContactsStore
+
+    var body: some View {
+        if store.empty {
+            VStack(alignment: .center, spacing: 0) {
+                Image(systemName: "person.2.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 40, height: 40)
+                    .foregroundStyle(Tokens.primary)
+                    .accessibilityHidden(true)
+                    .frame(width: 88, height: 88)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.primaryLight, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    .padding(.bottom, 20)
+                Text("No Emergency Contacts")
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.title)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.bottom, 12)
+                Text("Add people to call or text when they wander.")
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.body)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.bottom, 20)
+                ContactsPart1(store: store)
+            }
+                .padding(EdgeInsets(top: 60, leading: 32, bottom: 32, trailing: 32))
+                .frame(maxWidth: .infinity, alignment: .center)
+        } else {
+            Text(store.count)
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.body)
+                .padding(.bottom, 2)
+            Text("Press and hold any contact card to reorder emergency priority.")
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.caption)
+                .padding(.bottom, 2)
+            ForEach(Array(store.contacts.enumerated()), id: \.offset) { _, contact in
+                ZStack(alignment: .topTrailing) {
+                    ContactsPart2(store: store, contact: contact)
+                    if contact.alert {
+                        HStack(spacing: 0) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 11, height: 11)
+                                    .foregroundStyle(Tokens.primary)
+                                    .accessibilityHidden(true)
+                                Text("IN ALERT CIRCLE")
+                                    .foregroundStyle(Tokens.primary)
+                                    .twinFont(Tokens.badge)
+                            }
+                                .padding(.horizontal, 8).padding(.vertical, 3)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
+                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primary, lineWidth: 1))
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                            .padding(.trailing, 12)
+                    }
+                }
+                    .padding(.bottom, 2)
+            }
+            ContactsPart3(store: store)
+        }
     }
 }

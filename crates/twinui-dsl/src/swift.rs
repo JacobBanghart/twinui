@@ -91,7 +91,12 @@ fn component(e: &mut Emitter, code: &mut Code, index: usize, args: &[Arg], child
             code.line(format!("{arg}{}", if i + 1 < passed.len() || last > 0 { "," } else { "" }));
         }
         for (i, ((slot, _), children)) in function.slots.iter().zip(children).enumerate() {
-            code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| each(e, code, children));
+            // A Modal in the children of a Modal-rooted use: [`overlay`] puts it beside this one.
+            code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| {
+                let in_overlay = std::mem::replace(&mut e.in_overlay, false);
+                each(e, code, children);
+                e.in_overlay = in_overlay;
+            });
         }
     });
     code.line(")");
@@ -511,6 +516,8 @@ struct Frame<'a> {
     tall: bool,
     /// Where its content sits in a fixed width or height, when that's not the middle.
     fixed: Option<&'a str>,
+    /// It holds other elements.
+    container: bool,
 }
 
 /// The box model as SwiftUI modifiers (each wraps what's before it, so inside out): padding, size,
@@ -589,12 +596,19 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
         }
         if let Some(enabled) = &style.enabled {
             code.line(format!(".opacity({} ? 1 : 0.5)", state(enabled)));
-            code.line(format!(".allowsHitTesting({})", state(enabled)));
+            // Inside a tap's Button this wouldn't stop it: the Button takes its label's shape.
+            if style.action.is_none() {
+                code.line(format!(".allowsHitTesting({})", state(enabled)));
+            }
         }
         if let Some(on_tap) = &style.action {
             // Tappable as a whole, with a pressed state (decision D9i); a Button is one element
             // for VoiceOver, its label's words read as the button's.
             code.line(format!(".twinTappable(in: {outline}) {{ {} }}", action(on_tap)));
+            // What's off is off for VoiceOver too, which reads it dimmed.
+            if let Some(enabled) = &style.enabled {
+                code.line(format!(".disabled(!{})", state(enabled)));
+            }
             if let Some(label) = &style.label {
                 code.line(format!(".accessibilityLabel({})", words(label)));
             }
@@ -603,6 +617,10 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
             code.line(format!(".accessibilityLabel({})", words(label)));
         }
         if let Some(id) = &style.id {
+            // A container that isn't an element gives its ID to everything in it, over their own.
+            if frame.container && style.action.is_none() && style.label.is_none() {
+                code.line(".accessibilityElement(children: .contain)");
+            }
             code.line(format!(".accessibilityIdentifier({})", words(id)));
         }
         padding(code, &style.margin);
@@ -611,6 +629,19 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
 
 fn each(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
     nodes.iter().for_each(|node| element(e, code, node));
+}
+
+/// A row's children. What fills takes what the rest leave, as a Compose Row measures them; an
+/// HStack otherwise shares the width out, and a natural Text beside a `fill` wraps.
+fn row(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
+    let fills = nodes.iter().any(|node| node.fill != Fill::Natural || matches!(node.kind, Kind::Spacer));
+    for node in nodes {
+        element(e, code, node);
+        let single = matches!(node.kind, Kind::Text { .. } | Kind::Button { .. } | Kind::Row { .. } | Kind::Column { .. } | Kind::Box { .. });
+        if fills && single && node.fill == Fill::Natural {
+            code.indent(|code| code.line(".layoutPriority(1)"));
+        }
+    }
 }
 
 fn element(e: &mut Emitter, code: &mut Code, node: &Node) {
@@ -657,7 +688,11 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 None => code.line(format!("Image(systemName: {})", chosen(symbol, &|s| swift_str(&s.name)))),
             }
             code.indent(|code| {
-                code.line(format!(".font(.system(size: {}))", number(size)));
+                // `size` is the box the symbol fits, as Compose's Icon: a font of that size draws
+                // it bigger and overflows.
+                code.line(".resizable()");
+                code.line(".scaledToFit()");
+                code.line(format!(".frame(width: {0}, height: {0})", number(size)));
                 if let Some(color) = color {
                     code.line(format!(".foregroundStyle({})", paint(color)));
                 }
@@ -675,17 +710,15 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
             let fixed = fixed_at(style, ".topLeading");
             if node.fill == Fill::All {
-                dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed });
+                dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed, container: true });
             } else {
-                dress(code, style, Frame { fill: fills(node, across), fixed, ..Frame::default() });
+                dress(code, style, Frame { fill: fills(node, across), fixed, container: true, ..Frame::default() });
             }
         }
         Kind::Row { gap, center, top, children, .. } => {
             let alignment = if *top { "alignment: .top, " } else { "" };
-            code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| {
-                each(e, code, children);
-            });
-            dress(code, style, Frame { fill: fills(node, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), ..Frame::default() });
+            code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| row(e, code, children));
+            dress(code, style, Frame { fill: fills(node, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), container: true, ..Frame::default() });
         }
         // In the layout, nothing: the screen draws it in its overlay.
         Kind::Modal { .. } if !e.in_overlay => {}
@@ -715,6 +748,12 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                         padding(code, margin);
                     });
                 });
+                // Centered on the screen, not on what's left of it under the status bar; and
+                // VoiceOver stays in it, as a Dialog keeps TalkBack.
+                code.indent(|code| {
+                    code.line(".ignoresSafeArea(.container)");
+                    code.line(".accessibilityAddTraits(.isModal)");
+                });
             });
         }
         Kind::Progress { value, color, track } => {
@@ -732,7 +771,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.block(format!("TwinFlow(spacing: {})", number(gap)), "", |code| {
                 each(e, code, children);
             });
-            dress(code, style, Frame::default());
+            dress(code, style, Frame { container: true, ..Frame::default() });
         }
         Kind::Box { align, children } => {
             let align = match align {
@@ -745,7 +784,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.block(format!("ZStack(alignment: {align})"), "", |code| {
                 each(e, code, children);
             });
-            dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), container: true, ..Frame::default() });
         }
         Kind::Text { source, style: text_style, ink, options } => {
             match source {
@@ -766,6 +805,8 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     Ink::Secondary => code.line(".foregroundStyle(.secondary)"),
                     Ink::Platform => {}
                 }
+                // SwiftUI's weight, or UIKit's for a theme style's font.
+                let token = matches!(text_style, TextStyle::Token(_));
                 let weight = options.weight.as_ref().map(|weight| {
                     let weight = chosen(weight, &|w| {
                         let w = match w {
@@ -774,10 +815,10 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                             crate::check::Weight::Semibold => "semibold",
                             crate::check::Weight::Bold => "bold",
                         };
-                        format!("Font.Weight.{w}")
+                        format!("{}.{w}", if token { "UIFont.Weight" } else { "Font.Weight" })
                     });
                     // `.semibold` alone, as before, when it doesn't depend on the state.
-                    weight.strip_prefix("Font.Weight").map_or(weight.clone(), String::from)
+                    weight.strip_prefix(if token { "UIFont.Weight" } else { "Font.Weight" }).map_or(weight.clone(), String::from)
                 });
                 if !matches!(text_style, TextStyle::Token(_)) {
                     if let Some(weight) = &weight {
@@ -820,10 +861,23 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 None => format!("Text({})", words(placeholder)),
             };
             let multiline = look.multiline;
-            let axis = if multiline { ", axis: .vertical" } else { "" };
-            code.line(format!("TextField(\"\", text: {}, prompt: {prompt}{axis})", setter(field)));
+            if multiline {
+                code.line(format!("TextField(\"\", text: {}, axis: .vertical)", setter(field)));
+            } else {
+                code.line(format!("TextField(\"\", text: {}, prompt: {prompt})", setter(field)));
+            }
             code.indent(|code| {
                 code.line(".textFieldStyle(.plain)");
+                // A prompt stays on one line, cut short, so it's drawn over the empty field.
+                if multiline {
+                    code.line(".lineLimit(2...)");
+                    code.block(".overlay(alignment: .topLeading)", "", |code| {
+                        code.block(format!("if store.{}.isEmpty", camel(&field.to_string())), "", |code| {
+                            code.line(format!("{prompt}.allowsHitTesting(false).accessibilityHidden(true)"));
+                        });
+                    });
+                    code.line(format!(".accessibilityLabel({})", words(placeholder)));
+                }
                 if let Some(style) = &look.style {
                     code.line(format!(".twinFont(Tokens.{})", camel(style)));
                 }
@@ -893,16 +947,22 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 });
                 code.indent(|code| {
                     padding(code, &style.padding);
-                    code.line(format!(".frame(maxWidth: .infinity, alignment: .{across})"));
+                    // The viewport's width, not the widest row's: a row too wide overflows where
+                    // it is, as in Compose, and doesn't shift the whole page.
+                    code.line(format!(".containerRelativeFrame(.horizontal, alignment: .{across})"));
                     if let Some(field) = scrolled {
                         code.line(format!(".twinScrolled({}, in: \"{field}\")", setter(field)));
                     }
                 });
             });
-            if let Some(field) = scrolled {
-                code.indent(|code| code.line(format!(".coordinateSpace(name: \"{field}\")")));
-            }
-            dress(code, &style.without_padding(), Frame::default());
+            code.indent(|code| {
+                // A number or phone keypad has no Return key: dragging the page closes it.
+                code.line(".scrollDismissesKeyboard(.interactively)");
+                if let Some(field) = scrolled {
+                    code.line(format!(".coordinateSpace(name: \"{field}\")"));
+                }
+            });
+            dress(code, &style.without_padding(), Frame { container: true, ..Frame::default() });
         }
         Kind::List { field, item, index, header, header_gap, on_select, key, children } => {
             let side = |side: &Option<Num>| side.as_ref().map_or("0".to_string(), number);
@@ -926,9 +986,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 let source = format!("store.{}", camel(&field.to_string()));
                 let id = key.as_ref().map_or("offset".to_string(), |key| format!("element.{}", camel(&key.to_string())));
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
-                    code.block(format!("HStack(spacing: {})", number(&lower::ROW_GAP)), "", |code| {
-                        each(e, code, children);
-                    });
+                    code.block(format!("HStack(spacing: {})", number(&lower::ROW_GAP)), "", |code| row(e, code, children));
                     code.indent(|code| {
                         insets(code, number(&lower::ROW_PADDING), number(&lower::ROW_PADDING));
                         if let Some(action) = on_select {
@@ -939,7 +997,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 });
             });
             code.indent(|code| code.line(".listStyle(.plain)"));
-            dress(code, &style.without_padding(), Frame::default());
+            dress(code, &style.without_padding(), Frame { container: true, ..Frame::default() });
         }
         Kind::Native { name, args } => {
             // The app's own View (its crate's ios/): each argument by label, in the order

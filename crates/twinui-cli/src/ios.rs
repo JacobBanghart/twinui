@@ -86,7 +86,8 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
     if has_icon || !assets.is_empty() {
         write(&catalog.join("Contents.json"), "{\n  \"info\" : {\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }\n}\n")?;
     }
-    let icon_setting = if has_icon { "        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n" } else { "" };
+    // XcodeGen sets AppIcon either way, which a catalog of images alone fails on.
+    let icon_setting = if has_icon { "        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n" } else { "        ASSETCATALOG_COMPILER_APPICON_NAME: \"\"\n" };
 
     let entitlements: Vec<&String> = project.capabilities.iter().flat_map(|c| &c.meta.ios_entitlements).collect();
     if !entitlements.is_empty() {
@@ -177,7 +178,8 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
          INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{info_plist_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
-         LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n{release_settings}",
+         LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n        \
+         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64\n{release_settings}",
         id = app.id,
         version = app.version,
         build = app.build,
@@ -213,7 +215,8 @@ fn app_swift(project: &Project) -> String {
          /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
          @Environment(\\.colorScheme) private var colorScheme\n\n    \
          var body: some View {{\n        NavigationStack(path: navigation.path) {{\n            screen(navigation.stack.first ?? \"{root}\")\n                \
-         .navigationDestination(for: String.self) {{ screen($0) }}\n        }}\n        \
+         .navigationDestination(for: String.self) {{ screen($0).toolbar(.hidden, for: .navigationBar) }}\n                \
+         .toolbar(.hidden, for: .navigationBar)\n        }}\n        \
          .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n    }}\n\n    @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
          switch route {{\n{routes}        default:\n            Text(\"No screen named \\(route)\")\n        }}\n    }}\n}}\n",
         root = app.root,
