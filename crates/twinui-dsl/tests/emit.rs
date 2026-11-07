@@ -440,86 +440,84 @@ fn split_from(screen: &twinui_dsl::Screen, lines: usize) -> (String, String) {
 #[test]
 fn split_screens_are_the_whole_screens_cut_up() {
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
-    // (where it's cut, pieces, (Compose's row pieces, SwiftUI's))
-    let mut cuts = Vec::new();
+    // Where it's cut; then, for each, the pieces and (Compose's, SwiftUI's) pieces out of rows.
+    let cut_at = [twinui_dsl::lower::SPLIT_LINES, 20, 10, 5, 1];
+    let mut cuts = [(0, (0, 0)); 5];
     let screens = every_screen();
-    for split_at in [twinui_dsl::lower::SPLIT_LINES, 20, 10, 5, 1] {
-        let (mut pieces, mut row_pieces) = (0, (0, 0));
-        for screen in &screens {
-            let name = screen.name.to_string();
-            let mut lowered = twinui_dsl::lower::lower(screen);
-            lowered.split_at = usize::MAX;
-            let (whole_kt, whole_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
-            lowered.split_at = split_at;
-            let (split_kt, split_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
-            let swift_with_parts = split_swift.clone();
+    for (screen, cut) in screens.iter().flat_map(|screen| (0..cut_at.len()).map(move |cut| (screen, cut))) {
+        let (split_at, (pieces, row_pieces)) = (cut_at[cut], &mut cuts[cut]);
+        let name = screen.name.to_string();
+        let mut lowered = twinui_dsl::lower::lower(screen);
+        lowered.split_at = usize::MAX;
+        let (whole_kt, whole_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
+        lowered.split_at = split_at;
+        let (split_kt, split_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
+        let swift_with_parts = split_swift.clone();
 
-            let part = format!("{name}Part");
-            // A call on a line of its own: the piece's name, and the rest of its arguments (a row's
-            // locals, or nothing).
-            let called = |line: &str, store: &str| -> Option<(String, String)> {
-                let (called, args) = line.trim().strip_suffix(')')?.split_once('(')?;
-                let rest = args.strip_prefix(store)?;
-                called.starts_with(&part).then(|| (called.to_string(), rest.to_string()))
-            };
-            let kt_call = |line: &str| called(line, "store").map(|(name, _)| name);
-            let kt_piece = |line: &str| {
-                let rest = line.strip_prefix("private fun ")?;
-                let rest = rest.split_once('.').filter(|(receiver, _)| !receiver.contains('(')).map_or(rest, |(_, r)| r);
-                let (piece, params) = rest.strip_suffix(") {")?.split_once('(')?;
-                (piece.starts_with(&part) && params.starts_with(&format!("store: {name}Store"))).then(|| piece.to_string())
-            };
-            let inlined_kt = inline_pieces(&split_kt, kt_call, kt_piece, 1);
-            if inlined_kt != whole_kt && std::env::var_os("SPLIT_DUMP").is_some() {
-                std::fs::write("/tmp/split-inlined.kt", &inlined_kt).unwrap();
-                std::fs::write("/tmp/split-whole.kt", &whole_kt).unwrap();
-            }
-            assert!(inlined_kt == whole_kt, "{name}, cut from {split_at} lines: Compose");
-            let swift_call = |line: &str| called(line, "store: store").map(|(name, _)| name);
-            // (A component with children is a View of its own too, but not a piece: it stays.)
-            let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").filter(|n| n.starts_with(&part)).map(str::to_string);
-            // Swift's piece starts with its properties and a blank line before its body.
-            let mut properties = false;
-            let split_swift: String = split_swift
-                .lines()
-                .filter(|line| {
-                    properties |= swift_piece(line).is_some();
-                    let keep = !properties || swift_piece(line).is_some();
-                    properties &= *line != "    var body: some View {";
-                    keep
-                })
-                .map(|line| format!("{line}\n"))
-                .collect();
-            let inlined = inline_pieces(&split_swift, swift_call, swift_piece, 2);
-            if inlined != whole_swift && std::env::var_os("SPLIT_DUMP").is_some() {
-                std::fs::write("/tmp/split-inlined.swift", &inlined).unwrap();
-                std::fs::write("/tmp/split-whole.swift", &whole_swift).unwrap();
-                std::fs::write("/tmp/split-split.swift", &split_swift).unwrap();
-            }
-            assert!(inlined == whole_swift, "{name}, cut from {split_at} lines: SwiftUI");
-
-            // What moved out of a row, on each platform (their lines differ, so their cuts do too).
-            let row_calls = |code: &str, store: &str| code.lines().filter_map(|l| called(l, store)).filter(|(_, rest)| !rest.is_empty()).count();
-            row_pieces.0 += row_calls(&split_kt, "store");
-            row_pieces.1 += row_calls(&swift_with_parts, "store: store");
-
-            pieces += split_kt.lines().filter_map(kt_piece).count();
-            // Where twinui cuts, what's left of the screen's own composable is small too. Not the
-            // gallery's or Notes': what's cut is a big element, and each holds a long run of small
-            // ones (the gallery's Scroll some 200, Notes' List header some 20), none a piece.
-            if split_at == twinui_dsl::lower::SPLIT_LINES && name != "Gallery" && name != "Notes" {
-                let screen_fn = split_kt.split(&format!("fun {name}Screen(")).nth(1).unwrap().split("\n}\n").next().unwrap();
-                assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
-            }
+        let part = format!("{name}Part");
+        // A call on a line of its own: the piece's name, and the rest of its arguments (a row's
+        // locals, or nothing).
+        let called = |line: &str, store: &str| -> Option<(String, String)> {
+            let (called, args) = line.trim().strip_suffix(')')?.split_once('(')?;
+            let rest = args.strip_prefix(store)?;
+            called.starts_with(&part).then(|| (called.to_string(), rest.to_string()))
+        };
+        let kt_call = |line: &str| called(line, "store").map(|(name, _)| name);
+        let kt_piece = |line: &str| {
+            let rest = line.strip_prefix("private fun ")?;
+            let rest = rest.split_once('.').filter(|(receiver, _)| !receiver.contains('(')).map_or(rest, |(_, r)| r);
+            let (piece, params) = rest.strip_suffix(") {")?.split_once('(')?;
+            (piece.starts_with(&part) && params.starts_with(&format!("store: {name}Store"))).then(|| piece.to_string())
+        };
+        let inlined_kt = inline_pieces(&split_kt, kt_call, kt_piece, 1);
+        if inlined_kt != whole_kt && std::env::var_os("SPLIT_DUMP").is_some() {
+            std::fs::write("/tmp/split-inlined.kt", &inlined_kt).unwrap();
+            std::fs::write("/tmp/split-whole.kt", &whole_kt).unwrap();
         }
-        cuts.push((split_at, pieces, row_pieces));
+        assert!(inlined_kt == whole_kt, "{name}, cut from {split_at} lines: Compose");
+        let swift_call = |line: &str| called(line, "store: store").map(|(name, _)| name);
+        // (A component with children is a View of its own too, but not a piece: it stays.)
+        let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").filter(|n| n.starts_with(&part)).map(str::to_string);
+        // Swift's piece starts with its properties and a blank line before its body.
+        let mut properties = false;
+        let split_swift: String = split_swift
+            .lines()
+            .filter(|line| {
+                properties |= swift_piece(line).is_some();
+                let keep = !properties || swift_piece(line).is_some();
+                properties &= *line != "    var body: some View {";
+                keep
+            })
+            .map(|line| format!("{line}\n"))
+            .collect();
+        let inlined = inline_pieces(&split_swift, swift_call, swift_piece, 2);
+        if inlined != whole_swift && std::env::var_os("SPLIT_DUMP").is_some() {
+            std::fs::write("/tmp/split-inlined.swift", &inlined).unwrap();
+            std::fs::write("/tmp/split-whole.swift", &whole_swift).unwrap();
+            std::fs::write("/tmp/split-split.swift", &split_swift).unwrap();
+        }
+        assert!(inlined == whole_swift, "{name}, cut from {split_at} lines: SwiftUI");
+
+        // What moved out of a row, on each platform (their lines differ, so their cuts do too).
+        let row_calls = |code: &str, store: &str| code.lines().filter_map(|l| called(l, store)).filter(|(_, rest)| !rest.is_empty()).count();
+        row_pieces.0 += row_calls(&split_kt, "store");
+        row_pieces.1 += row_calls(&swift_with_parts, "store: store");
+
+        *pieces += split_kt.lines().filter_map(kt_piece).count();
+        // Where twinui cuts, what's left of the screen's own composable is small too. Not the
+        // gallery's or Notes': what's cut is a big element, and each holds a long run of small
+        // ones (the gallery's Scroll some 200, Notes' List header some 20), none a piece.
+        if split_at == twinui_dsl::lower::SPLIT_LINES && name != "Gallery" && name != "Notes" {
+            let screen_fn = split_kt.split(&format!("fun {name}Screen(")).nth(1).unwrap().split("\n}\n").next().unwrap();
+            assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
+        }
     }
     // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Trip's big rows
     // (a stop is over 200 lines) into pieces that take its locals.
-    let (_, pieces, rows) = cuts[0];
-    assert!(pieces >= 40 && rows.0 >= 6 && rows.1 >= 6, "cut from {} lines: {pieces} pieces, {rows:?} out of rows", cuts[0].0);
+    let (pieces, rows) = cuts[0];
+    assert!(pieces >= 40 && rows.0 >= 6 && rows.1 >= 6, "cut from {} lines: {pieces} pieces, {rows:?} out of rows", cut_at[0]);
     // At a line, every element that may move is a piece, in every screen.
-    let (_, pieces, rows) = cuts[4];
+    let (pieces, rows) = cuts[4];
     assert!(pieces >= 1000 && rows.0 >= 130 && rows.1 >= 130, "cut from 1 line: {pieces} pieces, {rows:?} out of rows");
 }
 
