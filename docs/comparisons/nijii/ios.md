@@ -52,18 +52,21 @@ Every one of these passed the Linux checks and on Android. Fixed unless it says 
 | An HStack shared its width out, where a Compose Row gives `fill` the rest | a natural Text wrapped beside a `fill`: the 911 sheet's phone number on two lines |
 | No `log` backend; a panic's line only on stderr | on a phone, a crash said nothing |
 
-Not fixed, because Android has them too and the fix changes nijii's Kotlin:
+Android had these too, so they were fixed afterwards in nijii's shared view code. That's proven on
+Android and by the generated Swift; the iOS app hasn't been run since:
 
-- The Date of Birth field in Profile draws its default border inside its row (a line on each side).
-- The contact form's Name and Phone have no ` *`, which the goldens do.
-- `home-profile` has no accessibility label when there's no photo, and Home's tiles read their emoji.
+- The Date of Birth field in Profile drew its default border inside its row (a line on each side).
+- The contact form's Name and Phone had no ` *`, which the goldens do.
+- `home-profile` had no accessibility label, and Home's tiles read their emoji. Here twinui goes past
+  KMP, which has no label on `home-profile` and reads the emoji on both platforms. `home-profile` says
+  `profile:screenTitle`, and its tap now covers the pencil too, as KMP's does.
 
 ## The checks
 
 | Check | | Evidence |
 |---|---|---|
 | `.twinTappable`: test IDs | proven | every one of the goldens' 118 IDs found, on all 16 states |
-| `.twinTappable`: VoiceOver labels | proven, one gap | one Button per tappable, its words as the label; `home-profile` above |
+| `.twinTappable`: VoiceOver labels | proven, `home-profile` not since its fix | one Button per tappable, its words as the label; `home-profile` above |
 | `.twinTappable`: `enabled` | fixed | the tree reads Continue as disabled; the tap itself isn't proven |
 | `.twinTappable`: nested, List rows | not proven by touch | Places' card, Edit and maps are three elements with their own IDs and bounds; which one a finger hits needs XCTest |
 | Component functions, slots, the overlay | proven, fixed | they compile and draw (the Leave dialog); the double draw above |

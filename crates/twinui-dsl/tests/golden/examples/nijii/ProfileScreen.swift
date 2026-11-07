@@ -581,7 +581,7 @@ private struct ProfilePart6: View {
                             .onChange(of: store.formDateOfBirth) { store.model.formatDob() }
                             .frame(height: 42)
                             .background(RoundedRectangle(cornerRadius: 0).fill(Tokens.clear))
-                            .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.border, lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Tokens.clear, lineWidth: 1))
                             .clipShape(RoundedRectangle(cornerRadius: 0))
                             .accessibilityIdentifier("profile-field-dateOfBirth")
                         HStack(spacing: 0) {

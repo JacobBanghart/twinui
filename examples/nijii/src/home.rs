@@ -197,15 +197,15 @@ twinui::screen! {
                     }
                     Text(title, style: headline, color: text, lines: 1)
                 }
-                Box(id: "home-profile", align: bottom_end) {
+                // One button, the pencil too, read as the words on the children: a `label:` here
+                // would take `home-photo` out of the tree.
+                Box(action: open_profile, id: "home-profile", align: bottom_end) {
                     if !photo.is_empty() {
-                        Column(action: open_profile, frame: 56, radius: round) {
-                            Photo(photo, size: 56, shape: circle, id: "home-photo", decorative: true)
-                        }
+                        Photo(photo, size: 56, shape: circle, id: "home-photo", label: t("profile:screenTitle"))
                     }
                     if photo.is_empty() {
-                        Icon("person.fill", size: 28, color: text_secondary, decorative: true, action: open_profile,
-                             frame: 56, radius: round, background: primary_light, border: border)
+                        Icon("person.fill", size: 28, color: text_secondary, label: t("profile:screenTitle"), frame: 56,
+                             radius: round, background: primary_light, border: border)
                     }
                     Icon("pencil", size: 10, color: on_primary, decorative: true, frame: 20, radius: round,
                          background: tint, border: on_primary, border_width: 2)
@@ -213,10 +213,13 @@ twinui::screen! {
             }
             EmergencyButton(tone: if emergency { emergency_active } else { emergency_idle }, margin_bottom: lg)
             Row(gap: md, margin_bottom: lg) {
+                // Read as their words, not their emoji.
                 QuickAction(symbol: "📞", heading: t("home:quickActions.contacts"), detail: contacts_subtitle,
-                            tap: open_contacts, tag: "home-contacts")
+                            tap: open_contacts, tag: "home-contacts",
+                            label: format!("{}, {}", t!("home:quickActions.contacts"), self.contacts_subtitle()))
                 QuickAction(symbol: "📍", heading: t("home:quickActions.places"), detail: t("home:quickActions.placesSubtitle"),
-                            tap: open_places, tag: "home-places")
+                            tap: open_places, tag: "home-places",
+                            label: format!("{}, {}", t!("home:quickActions.places"), t!("home:quickActions.placesSubtitle")))
             }
             if has_profile {
                 Card(action: open_readout, id: "home-readout", padding: 17, gap: md, margin_bottom: lg) {
