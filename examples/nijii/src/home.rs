@@ -22,6 +22,8 @@ twinui::screen! {
         checked: i32,
         info: Vec<InfoItem>,
         asking_exact_alarms: bool,
+        /// Times Home has come to the top in this process.
+        entries: i32,
     }
 
     /// One line of the emergency info card.
@@ -34,6 +36,7 @@ twinui::screen! {
         /// Each time Home comes to the top (nijii's mount effect, RN's useFocusEffect); not when
         /// the app comes back to the foreground.
         fn appeared(&mut self) {
+            self.entries += 1;
             ask_for_notifications();
             let store = store();
             let profile = store.profile().ok().flatten();
@@ -69,10 +72,15 @@ twinui::screen! {
             self.check_exact_alarms();
         }
 
-        /// Whether to say why alerts can come late. Also on each resume: closing the system's
-        /// notifications dialog brings Home back without entering it.
+        /// Whether to say why alerts can come late. Also on each resume: back from the system's
+        /// page without entering Home.
         fn check_exact_alarms(&mut self) {
-            self.asking_exact_alarms = !twinui::platform::debuggable() && should_ask_for_exact_alarms();
+            self.asking_exact_alarms = !twinui::platform::debuggable() && should_ask_for_exact_alarms(self.back_on_home());
+        }
+        /// Whether Home is back from another screen: not the first Home of the process, which is
+        /// what opening the app shows, where the dialog could take a frightened user's first tap.
+        pub(crate) fn back_on_home(&self) -> bool {
+            self.entries > 1
         }
         fn allow_exact_alarms(&mut self) {
             self.exact_alarms_answered();
@@ -269,14 +277,16 @@ twinui::screen! {
     }
 }
 
-/// Whether Home's dialog about exact alarms has something to say: they're off, onboarding is done,
-/// no search is running, and it hasn't been answered. Not until notifications are allowed: there's
-/// no alert to be late before that, and the system's dialog is what's on screen. Debuggable builds
+/// Whether Home's dialog about exact alarms has something to say: Home is back from another screen
+/// (`back_on_home`), they're off, onboarding is done, no search is running, and it hasn't been
+/// answered. Not until notifications are allowed: there's no alert to be late before that, and the
+/// system's dialog is what's on screen. Debuggable builds
 /// never get as far (`check_exact_alarms`), for the reason [`ask_for_notifications`] gives: Maestro
 /// grants notifications and exact alarms start off, so it would sit over every flow.
-pub(crate) fn should_ask_for_exact_alarms() -> bool {
+pub(crate) fn should_ask_for_exact_alarms(back_on_home: bool) -> bool {
     let store = store();
-    twinui_notifications::exact_alarms() == Some(false)
+    back_on_home
+        && twinui_notifications::exact_alarms() == Some(false)
         && twinui_notifications::enabled()
         && store.is_onboarded().unwrap_or(false)
         && store.active_emergency().ok().flatten().is_none()
