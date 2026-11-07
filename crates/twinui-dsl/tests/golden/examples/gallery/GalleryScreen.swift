@@ -415,6 +415,7 @@ struct GalleryScreen: View {
                     Text("Natural width")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .layoutPriority(1)
                     TextField("In a row", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }))
                         .textFieldStyle(.roundedBorder)
                         .fixedSize(horizontal: true, vertical: false)
@@ -1182,42 +1183,7 @@ struct GalleryScreen: View {
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 if store.hasTiles {
-                    TwinReorderable(items: store.tiles, onMove: { from, to in store.model.moved(from: UInt32(from), to: UInt32(to)) }) { index, tile in
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 8) {
-                                Text(tile.title)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Text(tile.note ?? "")
-                                Text(tile.exprTileScore)
-                                Text(tile.exprTileWeight)
-                                if tile.done {
-                                    Image(systemName: "checkmark")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 20, height: 20)
-                                        .accessibilityLabel("Done")
-                                }
-                                Button("✕") {
-                                    store.model.remove(index: UInt32(index))
-                                }
-                                    .buttonStyle(.borderless)
-                                    .accessibilityLabel("Remove")
-                                GalleryRowMark(text: tile.title, tap: { store.model.remove(index: UInt32(index)) })
-                                if tile.exprTileScoreGt5AndIndexGt0 {
-                                    Text("High")
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                Text(tile.exprFormatIndexPlus1TileTitle)
-                                    .accessibilityIdentifier(tile.exprFormatGalleryTileIndex)
-                                Text(tile.tGalleryRow)
-                                Text("Done?")
-                                    .foregroundStyle((tile.done ? Tokens.accent : (tile.exprTileScoreGt5 ? Tokens.muted : Tokens.accent)))
-                            }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .accessibilityElement(children: .contain)
-                                .accessibilityIdentifier(tile.title)
-                        }
-                    }
+                    GalleryPart5(store: store)
                 }
                 ForEach(Array(store.words.enumerated()), id: \.offset) { _, word in
                     Text(word.value)
@@ -1469,6 +1435,7 @@ private struct GalleryPart1: View {
     var body: some View {
         HStack(spacing: 8) {
             Text("Natural")
+                .layoutPriority(1)
             Text("Takes what's free")
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 8) {
@@ -1683,6 +1650,57 @@ private struct GalleryPanel3<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.card))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.cardBorder, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// GalleryScreen's piece.
+private struct GalleryPart5: View {
+    var store: GalleryStore
+
+    var body: some View {
+        TwinReorderable(items: store.tiles, onMove: { from, to in store.model.moved(from: UInt32(from), to: UInt32(to)) }) { index, tile in
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(tile.title)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(tile.note ?? "")
+                        .layoutPriority(1)
+                    Text(tile.exprTileScore)
+                        .layoutPriority(1)
+                    Text(tile.exprTileWeight)
+                        .layoutPriority(1)
+                    if tile.done {
+                        Image(systemName: "checkmark")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 20, height: 20)
+                            .accessibilityLabel("Done")
+                    }
+                    Button("✕") {
+                        store.model.remove(index: UInt32(index))
+                    }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Remove")
+                        .layoutPriority(1)
+                    GalleryRowMark(text: tile.title, tap: { store.model.remove(index: UInt32(index)) })
+                    if tile.exprTileScoreGt5AndIndexGt0 {
+                        Text("High")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Text(tile.exprFormatIndexPlus1TileTitle)
+                        .accessibilityIdentifier(tile.exprFormatGalleryTileIndex)
+                        .layoutPriority(1)
+                    Text(tile.tGalleryRow)
+                        .layoutPriority(1)
+                    Text("Done?")
+                        .foregroundStyle((tile.done ? Tokens.accent : (tile.exprTileScoreGt5 ? Tokens.muted : Tokens.accent)))
+                        .layoutPriority(1)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier(tile.title)
+            }
+        }
     }
 }
 

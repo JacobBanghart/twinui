@@ -223,6 +223,7 @@ private struct HomePart1: View {
             }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("home-profile")
+                .layoutPriority(1)
         }
             .padding(.bottom, 24)
     }
@@ -361,6 +362,7 @@ private struct HomePart4: View {
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .layoutPriority(1)
             }
             if !store.exprInfoIsEmpty {
                 Rectangle().fill(Tokens.border).frame(height: 1)

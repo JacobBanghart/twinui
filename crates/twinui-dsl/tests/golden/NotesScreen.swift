@@ -135,6 +135,7 @@ struct NotesScreen: View {
                     }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("notes-add")
+                        .layoutPriority(1)
                 }
                 TwinCanvas(target: store.canvas0, gate: store.canvas0Gate)
                     .accessibilityElement()
@@ -176,6 +177,7 @@ struct NotesScreen: View {
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("notes-clear")
+                        .layoutPriority(1)
                 }
                 if store.alarmsOff {
                     HStack(spacing: 8) {
@@ -189,6 +191,7 @@ struct NotesScreen: View {
                         }
                             .buttonStyle(.borderless)
                             .accessibilityIdentifier("notes-allow-alarms")
+                            .layoutPriority(1)
                     }
                 }
                 if store.hasNotes {
@@ -229,11 +232,13 @@ struct NotesScreen: View {
                     Text(note.added)
                         .font(.caption)
                         .foregroundStyle(Tokens.textSecondary)
+                        .layoutPriority(1)
                     Button("✕") {
                         store.model.remove(index: UInt32(index))
                     }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Delete note")
+                        .layoutPriority(1)
                 }
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     .twinTappable(in: Rectangle()) { store.model.open(index: UInt32(index)) }

@@ -123,6 +123,7 @@ struct SettingsScreen: View {
                     .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("settings-back")
+                    .layoutPriority(1)
                 HStack(spacing: 0) {
                     Text(translated("settings:screenTitle"))
                         .foregroundStyle(Tokens.text)

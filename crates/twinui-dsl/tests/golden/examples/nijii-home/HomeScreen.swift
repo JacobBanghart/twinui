@@ -191,6 +191,7 @@ private struct HomePart1: View {
             }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("home-profile")
+                .layoutPriority(1)
         }
             .padding(.bottom, 24)
     }
@@ -362,6 +363,7 @@ private struct HomePart4: View {
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.primaryLight, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .layoutPriority(1)
             }
             if store.hasInfo {
                 Rectangle().fill(Tokens.border).frame(height: 1)
