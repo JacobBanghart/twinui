@@ -135,6 +135,7 @@ struct PhotoScreen: View {
                 HStack(spacing: 0) {
                     if !store.exprPhotoIsEmpty {
                         TwinPhoto(path: store.photo, size: 200, shape: Circle(), label: nil)
+                            .accessibilityElement(children: .contain)
                             .accessibilityIdentifier("onboarding-photo-preview")
                     }
                     if store.exprPhotoIsEmpty {
