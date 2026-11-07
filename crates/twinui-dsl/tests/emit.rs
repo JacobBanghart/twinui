@@ -1339,3 +1339,27 @@ fn literal_words_are_not_markdown_on_ios() {
     assert!(kotlin.contains(r#""its `on` color""#), "{kotlin}");
 }
 
+/// A theme's `label` style is the controls': Material's buttons take it from the typography, and
+/// SwiftUI's Buttons are given it. Without one, each platform's own button text.
+#[test]
+fn the_themes_label_style_dresses_buttons_on_ios() {
+    let theme = "[text]\nlabel = { size = 12, line = 16, weight = \"semibold\" }\n";
+    let view = quote::quote! { Column {
+        Button("Go", action: go)
+        Button("Plain", action: go, style: plain)
+        Button("Drop", action: go, style: destructive)
+    } };
+    let (kotlin, swift) = looked(theme, view.clone());
+    assert_eq!(swift.matches(".twinFont(Tokens.label)").count(), 3, "{swift}");
+    assert!(swift.contains("Button(role: .destructive) {"), "{swift}");
+    assert!(swift.contains("} label: {\n") && swift.contains("Text(\"Drop\")"), "{swift}");
+    let dir = std::env::temp_dir().join(format!("twinui-label-theme-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("theme.toml"), theme).unwrap();
+    let tokens = twinui_dsl::theme::emit_kotlin(&twinui_dsl::theme::Theme::load(&dir).unwrap(), "p");
+    std::fs::remove_dir_all(&dir).ok();
+    assert!(tokens.contains("labelLarge = "), "{tokens}");
+    assert!(kotlin.contains("TextButton("), "{kotlin}");
+    let (_, plain) = looked("[text]\noverline = { size = 12 }\n", view);
+    assert!(!plain.contains("Tokens.label") && plain.contains("Button(\"Drop\", role: .destructive) {"), "{plain}");
+}
