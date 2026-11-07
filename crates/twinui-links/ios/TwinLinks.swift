@@ -10,13 +10,21 @@ enum TwinLinks {
 
     private final class Adapter: LinksPlatform, @unchecked Sendable {
         func openUrl(id: UInt64, url: String) {
-            // iOS writes the body as sms:NUMBER&body=…, not ?body=.
-            let spelled = url.hasPrefix("sms:") ? url.replacingOccurrences(of: "?body=", with: "&body=") : url
-            guard let target = URL(string: spelled) else { return linksOpenFinished(id: id, opened: false) }
+            guard let target = URL(string: Self.spelled(url)) else { return linksOpenFinished(id: id, opened: false) }
             // Only open's answer knows: an iPad takes the call and has no dialer.
             DispatchQueue.main.async {
                 UIApplication.shared.open(target) { opened in linksOpenFinished(id: id, opened: opened) }
             }
+        }
+
+        /// iOS writes a text's body as sms:NUMBER&body=…, not ?body=, and has no geo: scheme (a place
+        /// is Apple Maps' URL, which opens the app, or the web where it's gone).
+        private static func spelled(_ url: String) -> String {
+            if url.hasPrefix("sms:") { return url.replacingOccurrences(of: "?body=", with: "&body=") }
+            if let query = url.range(of: "?q=").map({ url[$0.upperBound...] }), url.hasPrefix("geo:") {
+                return "https://maps.apple.com/?q=\(query)"
+            }
+            return url
         }
 
         func composeText(recipients: [String], body: String) {
