@@ -68,12 +68,18 @@ struct KeyedScreen: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 12) {
-                Button("‹ Back") {
+                Button {
                     store.model.back()
+                } label: {
+                    Text("‹ Back")
+                        .twinFont(Tokens.label)
                 }
                     .buttonStyle(.borderless)
-                Button("Add above") {
+                Button {
                     store.model.prepend()
+                } label: {
+                    Text("Add above")
+                        .twinFont(Tokens.label)
                 }
                     .buttonStyle(.borderless)
             }
