@@ -5,8 +5,11 @@ Write a mobile screen once in Rust (its state, its actions and its layout) and s
 wants custom GPU drawing. The widgets are the platform's own, so text input, accessibility,
 scroll physics and the design language come from the OS instead of being re-implemented.
 
-A prototype: one example app, a small widget set, two capabilities. The app crate holds only
-Rust and a `twinui.toml`; the Android and iOS projects are generated.
+A prototype with one real app behind it. nijii (Back to Safety) is ported whole: about 4,400 lines
+of Rust against 11,285 of hand-written Kotlin and Swift on the same core, 0.33 MB larger on arm64,
+and all 14 of its Maestro flows pass unchanged on Android. On iOS it builds and runs, but nothing
+has tapped it yet ([Status](#status)). twinui has 20 elements and 7 capability crates. The app crate
+holds only Rust and a `twinui.toml`; the Android and iOS projects are generated.
 
 **Building an app on twinui:** [docs/using-twinui.md](docs/using-twinui.md). Releases are git
 tags ([CHANGELOG.md](CHANGELOG.md), [docs/versioning.md](docs/versioning.md) for what counts as
@@ -40,6 +43,71 @@ twinui::screen! {
     }
 }
 ```
+
+## How it differs
+
+twinui is a compiler, not a UI layer that runs on the phone. A screen becomes ordinary Compose and
+SwiftUI source when the app builds, and that source is what runs: there's no JS engine, no renderer
+of its own and no view tree in Rust. What ships is a Rust library (the state and the logic), the
+generated screens, and about 1,800 lines of Kotlin and Swift runtime (navigation, lifecycle, dialogs,
+the canvas view and the like). The only pixels twinui draws itself are inside a `Canvas`.
+
+As of 2026-11, and the others move:
+
+| | You write | Who draws | On the phone |
+|---|---|---|---|
+| **twinui** | Rust, once | SwiftUI and Compose, generated at build time | Rust library, generated native UI |
+| **Kotlin Multiplatform, native UI** | Kotlin logic, then each UI by hand | SwiftUI and Compose | Kotlin library, your two UIs |
+| **Compose Multiplatform** | Kotlin, once | Compose on Android, its own canvas on iOS | Kotlin, the Compose runtime |
+| **React Native** | JS or TS, once | Native views, created and updated at run time | JS engine, your bundle |
+| **Expo UI** | JS or TS, once | SwiftUI and Compose, driven from React at run time | JS engine, your bundle |
+| **Flutter** | Dart, once | Its own widgets, through its own engine | Engine, compiled Dart |
+| **WaterUI** | Rust, once | UIKit on iOS, self-drawn on Android | Rust library and its backend |
+| **Tauri** | Web UI, Rust backend | The system's WebView | Rust binary, your web bundle |
+| **Electron** (desktop) | Web UI, JS | Bundled Chromium | Chromium, Node.js, your bundle |
+
+- **Kotlin Multiplatform** is the closest in shape: a shared core under native UI. It stops at the
+  logic, so every screen is still written twice, which is what twinui generates. nijii's
+  hand-written Compose and SwiftUI over a shared core are 11,285 lines; on that core, its twinui app
+  is about 4,400.
+- **Compose Multiplatform** shares the UI too, but on iOS it draws its components on a canvas. A
+  twinui screen is SwiftUI there.
+- **React Native** shows native widgets as well, through a tree that JS builds and diffs while the
+  app runs, and what TypeScript doesn't catch turns up there. In twinui it's a rustc error at the
+  right span. **Expo UI** is the nearest thing in TypeScript: real SwiftUI and Compose, with React
+  still driving them.
+- **Flutter** takes the other side. It has its own implementation of every control, so an app looks
+  the same on every OS version. twinui follows the OS, and that means text input, accessibility and
+  scroll physics are the OS's too.
+- **Tauri** is Rust behind a web UI, and **Electron** ships a browser with the app. Neither shows
+  native widgets.
+
+What that costs:
+
+- Phones only: no desktop and no web.
+- No hot reload and no previews. A change is a rebuild.
+- 20 elements, and what the two platforms can't do alike is an error or a `Native`.
+- One real app, unproven under touch on iOS, and seven capability crates against years of packages.
+
+### twinui and WaterUI
+
+WaterUI is the nearest Rust project, and from outside they look alike: an app crate that holds only
+Rust, and a CLI that generates and manages the native projects. Both are pre-1.0. They part over
+what happens to a view. This is WaterUI's `dev` branch in 2026-11; its 0.5.2 release still lists
+Android Views.
+
+| | twinui | WaterUI |
+|---|---|---|
+| A view is | input to a compiler: `screen!` becomes SwiftUI and Compose source | a Rust value, live while the app runs |
+| iOS | SwiftUI | UIKit, through objc2 |
+| Android | Compose, the platform's widgets | Hydrolysis: self-drawn, through HWUI `RenderNode` display lists |
+| Elsewhere | nothing | macOS (AppKit); Hydrolysis on macOS, Linux, Windows and web; GTK4, experimental |
+| Writing a screen | a checked DSL with one spelling per meaning | ordinary Rust functions and modifiers |
+| State | a plain struct behind a lock; the native store re-reads what changed | `Binding` and `Computed`; the views that read a value update |
+| Reading the UI | generated source, in Xcode and Android Studio | Rust; `water preview` renders a view to an image |
+
+WaterUI reaches far more platforms, and a screen is plain Rust. twinui gives up both so that every
+screen, on Android too, is the platform's current UI framework, in source you can open and debug.
 
 ## How it works
 
@@ -284,6 +352,9 @@ the key.
 |---|---|
 | `twinui` | `screen!`; the runtime: current activity and intents, theme, GPU canvas (`canvas` feature) |
 | `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks; each answers whether the phone took it |
+| `twinui-contacts` | pick a person from the address book with the platform's own picker; the answer comes back to a closure |
+| `twinui-photos` | a photo from the library or the camera, cropped square with the platform's own screens; a temporary JPEG's path comes back to a closure |
+| `twinui-posthog` | product analytics through PostHog's own Android and iOS SDKs: events, screen views and an identity; nothing is sent until `setup` runs with a project key |
 | `twinui-haptics` | `play(Haptic::Warning / Error / Alarm)`: iOS's notification feedback (and the long vibration for an alarm), Android's vibrator and reject haptic |
 | `twinui-http` | `send`/`get` with a callback answer: the platform's client (HttpURLConnection, URLSession) by default, or ureq + rustls (`rust` feature); certificate pins from twinui.toml, held by both clients (`HttpError::Pinning`); see docs/spikes/networking.md |
 | `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + an alarm, exact if the user allows it, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); a tapped alert pushed to `on_opened(|id| …)` on the UI thread, in front or from a cold start |
@@ -327,20 +398,25 @@ known differences go in its `accepted` list and stay out of the summary's worst 
 | `crates/twinui-macros` | the `screen!` proc macro |
 | `crates/twinui` | runtime (Rust + `android/` + `ios/`) |
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
-| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics` | capabilities |
+| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics`, `crates/twinui-http` | capabilities |
 | `examples/notes` | the example app |
 | `examples/gallery` | every element, attribute and keyword once (tests/coverage.rs holds it to the checker): building it compiles every construct the emitters write |
 | `examples/nijii` | nijii (Back to Safety) on its own Rust core (`nijii-core`, a path dependency on the private rust-port checkout at ../nijii-rust): its own Cargo workspace, outside twinui's, so the repo builds without it (docs/building-nijii.md) |
+| `examples/nijii-home` | nijii's Home screen alone, for comparing against the hand-written one (`scripts/ui-diff`) |
+| `examples/biglist` | a benchmark: a List of 100 to 10,000 records as it changes (docs/spikes/lists.md) |
+| `examples/feed` | the async and networking spikes: slow work off the UI thread, and posts from a public JSON API |
 
-## Status (2026-11-02)
+## Status
+
+As of 2026-11-06.
 
 nijii (Back to Safety), the whole app, is ported in `examples/nijii`: every screen a
 `screen!` on nijii's own Rust core, with its analytics (PostHog). All 14 of nijii's own
 Maestro flows pass against it unchanged, and so do its upgrade tests (over the KMP and
 rust-port apps, and from its fixture) and drag-to-reorder gesture tests.
 docs/comparisons/nijii/report.md has the visual diff against the hand-written app, the
-release size and the line counts (4,406 lines of Rust against 11,285 of Kotlin and Swift).
-iOS: every example builds and runs on the simulator (2026-11-06). nijii's taps and Maestro flows
+release size and the line counts (about 4,400 lines of Rust against 11,285 of Kotlin and Swift).
+iOS: every example builds and runs on the simulator. nijii's taps and Maestro flows
 are still unproven there: docs/comparisons/nijii/ios.md says what is and why.
 
 Earlier (2026-10-31), with the Notes example:
