@@ -147,7 +147,7 @@ struct SettingsScreen: View {
                     SettingsPart3(store: store)
                 }
                     .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
             }
                 .background(Tokens.background)
         }

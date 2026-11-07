@@ -1338,7 +1338,7 @@ struct GalleryScreen: View {
                 }
             }
                 .padding(.horizontal, 16).padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading)
                 .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
         }
             .coordinateSpace(name: "scrolled")
@@ -1396,7 +1396,7 @@ struct GalleryScreen: View {
                                 VStack(alignment: .center, spacing: 8) {
                                     Text("A plain modal")
                                 }
-                                    .frame(maxWidth: .infinity, alignment: .center)
+                                    .containerRelativeFrame(.horizontal, alignment: .center)
                                     .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
                             }
                                 .coordinateSpace(name: "scrolled")

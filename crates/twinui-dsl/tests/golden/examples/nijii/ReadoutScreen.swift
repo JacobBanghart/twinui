@@ -941,7 +941,7 @@ private struct ReadoutPart10: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             }
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 28, trailing: 16))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading)
         }
             .background(Tokens.background)
     }

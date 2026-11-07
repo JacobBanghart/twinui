@@ -525,7 +525,7 @@ private struct PlacesPart1: View {
                 }
             }
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading)
         }
             .background(Tokens.background)
     }
@@ -808,7 +808,7 @@ private struct PlacesPart5: View {
                 PlacesPart4(store: store)
             }
                 .padding(EdgeInsets(top: 16, leading: 16, bottom: 56, trailing: 16))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading)
         }
             .background(Tokens.background)
     }
