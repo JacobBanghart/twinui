@@ -163,6 +163,10 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
         private set
     var formRoleIsOther: Boolean by mutableStateOf(model.formRoleIsOther())
         private set
+    var exprFormatTContactsFormNamelabel: String by mutableStateOf(model.exprFormatTContactsFormNamelabel())
+        private set
+    var exprFormatTContactsFormPhonelabel: String by mutableStateOf(model.exprFormatTContactsFormPhonelabel())
+        private set
     var exprEditingIsSome: Boolean by mutableStateOf(model.exprEditingIsSome())
         private set
     var exprContactsIsEmpty: Boolean by mutableStateOf(model.exprContactsIsEmpty())
@@ -228,6 +232,8 @@ class ContactsStore(val model: ContactsModel) : ContactsObserver {
                 "form_role_is_neighbor" -> this.formRoleIsNeighbor = model.formRoleIsNeighbor()
                 "form_role_is_friend" -> this.formRoleIsFriend = model.formRoleIsFriend()
                 "form_role_is_other" -> this.formRoleIsOther = model.formRoleIsOther()
+                "expr_format_t_contacts_form_namelabel" -> this.exprFormatTContactsFormNamelabel = model.exprFormatTContactsFormNamelabel()
+                "expr_format_t_contacts_form_phonelabel" -> this.exprFormatTContactsFormPhonelabel = model.exprFormatTContactsFormPhonelabel()
                 "expr_editing_is_some" -> this.exprEditingIsSome = model.exprEditingIsSome()
                 "expr_contacts_is_empty" -> this.exprContactsIsEmpty = model.exprContactsIsEmpty()
                 "t_common_n_contacts" -> this.tCommonNContacts = model.tCommonNContacts()
@@ -450,7 +456,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translated("contacts:form.nameLabel"),
+                text = store.exprFormatTContactsFormNamelabel,
                 style = Tokens.bodyBold,
                 color = Tokens.text,
                 modifier = Modifier.padding(bottom = 4.dp),
@@ -476,7 +482,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translated("contacts:form.phoneLabel"),
+                text = store.exprFormatTContactsFormPhonelabel,
                 style = Tokens.bodyBold,
                 color = Tokens.text,
                 modifier = Modifier.padding(bottom = 4.dp),
