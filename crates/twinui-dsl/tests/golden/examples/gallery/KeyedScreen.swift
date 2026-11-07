@@ -84,6 +84,8 @@ struct KeyedScreen: View {
                     .buttonStyle(.borderless)
             }
                 .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.entries.enumerated()), id: \.element.id) { _, entry in
                 HStack(spacing: 8) {
                     Text(entry.title)
@@ -92,6 +94,9 @@ struct KeyedScreen: View {
                     Text(entry.exprEntryId)
                         .layoutPriority(1)
                 }
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
             }
         }
             .listStyle(.plain)
