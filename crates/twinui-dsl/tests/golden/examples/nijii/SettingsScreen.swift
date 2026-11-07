@@ -198,7 +198,7 @@ private struct SettingsPart2: View {
                     .twinFont(Tokens.emojiLarge)
                 Text(translated("settings:themeOptions.system"))
                     .foregroundStyle((store.themeIsSystem ? Tokens.tint : Tokens.text))
-                    .twinFont(Tokens.option, weight: (store.themeIsSystem ? Font.Weight.semibold : Font.Weight.regular))
+                    .twinFont(Tokens.option, weight: (store.themeIsSystem ? UIFont.Weight.semibold : UIFont.Weight.regular))
             }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -213,7 +213,7 @@ private struct SettingsPart2: View {
                     .twinFont(Tokens.emojiLarge)
                 Text(translated("settings:themeOptions.light"))
                     .foregroundStyle((store.themeIsLight ? Tokens.tint : Tokens.text))
-                    .twinFont(Tokens.option, weight: (store.themeIsLight ? Font.Weight.semibold : Font.Weight.regular))
+                    .twinFont(Tokens.option, weight: (store.themeIsLight ? UIFont.Weight.semibold : UIFont.Weight.regular))
             }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -228,7 +228,7 @@ private struct SettingsPart2: View {
                     .twinFont(Tokens.emojiLarge)
                 Text(translated("settings:themeOptions.dark"))
                     .foregroundStyle((store.themeIsDark ? Tokens.tint : Tokens.text))
-                    .twinFont(Tokens.option, weight: (store.themeIsDark ? Font.Weight.semibold : Font.Weight.regular))
+                    .twinFont(Tokens.option, weight: (store.themeIsDark ? UIFont.Weight.semibold : UIFont.Weight.regular))
             }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -354,7 +354,7 @@ private struct SettingsPart5: View {
                 HStack(spacing: 12) {
                     Text("English")
                         .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
-                        .twinFont(Tokens.option, weight: (store.languageIsEn ? Font.Weight.semibold : Font.Weight.regular))
+                        .twinFont(Tokens.option, weight: (store.languageIsEn ? UIFont.Weight.semibold : UIFont.Weight.regular))
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -365,7 +365,7 @@ private struct SettingsPart5: View {
                         .accessibilityIdentifier("settings-language-en")
                     Text("Español")
                         .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
-                        .twinFont(Tokens.option, weight: (store.languageIsEs ? Font.Weight.semibold : Font.Weight.regular))
+                        .twinFont(Tokens.option, weight: (store.languageIsEs ? UIFont.Weight.semibold : UIFont.Weight.regular))
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .center)
