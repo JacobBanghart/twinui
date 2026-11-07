@@ -241,10 +241,10 @@ struct NotesScreen: View {
                         .accessibilityLabel("Delete note")
                         .layoutPriority(1)
                 }
+                    .twinTappable(in: Rectangle()) { store.model.open(index: UInt32(index)) }
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     .listRowBackground(Color.clear)
-                    .twinTappable(in: Rectangle()) { store.model.open(index: UInt32(index)) }
             }
         }
             .listStyle(.plain)

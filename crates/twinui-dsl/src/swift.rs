@@ -1065,12 +1065,13 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
                     code.block(format!("HStack(spacing: {})", number(&lower::ROW_GAP)), "", |code| row(e, code, children));
                     code.indent(|code| {
-                        code.line(".listRowSeparator(.hidden)");
-                        insets(code, number(&lower::ROW_PADDING), number(&lower::ROW_PADDING));
                         if let Some(action) = on_select {
                             // The whole row; its own buttons (borderless) still get their taps.
                             code.line(format!(".twinTappable(in: Rectangle()) {{ store.model.{}(index: UInt32({index})) }}", camel(&action.to_string())));
                         }
+                        // Outside the tap: the List reads these off the row's outermost view.
+                        code.line(".listRowSeparator(.hidden)");
+                        insets(code, number(&lower::ROW_PADDING), number(&lower::ROW_PADDING));
                     });
                 });
             });
