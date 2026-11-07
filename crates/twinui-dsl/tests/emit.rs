@@ -1202,3 +1202,24 @@ fn a_tappable_is_a_button_on_ios() {
     assert_eq!(lines[at + 2], ".accessibilityIdentifier(\"tap\")", "{swift}");
     assert!(!swift.contains(".onTapGesture"), "{swift}");
 }
+
+/// A tappable with words of its own reads as one button with them, and TalkBack can still press
+/// it: Compose gathers a node's semantics from the end of its chain, and a clear drops what came
+/// after it, so the clickable (its click action, role, and enabled state) comes first. Its test ID
+/// stays on it, before both.
+#[test]
+fn a_labelled_tappable_keeps_its_click_for_talkback() {
+    let (kotlin, _) = compose(quote::quote! {
+        struct S { on: bool }
+        impl S { fn go(&mut self) {} }
+        view {
+            Column {
+                Text("Tap", action: go, label: "Go there", id: "tap")
+                Text("Off", action: go, label: "Not now", enabled: on)
+            }
+        }
+    });
+    assert!(kotlin.contains(r#".testTag("tap").clickable(role = Role.Button) { store.model.go() }.clearAndSetSemantics { contentDescription = "Go there" }"#), "{kotlin}");
+    assert!(kotlin.contains(r#".clickable(enabled = store.on, role = Role.Button) { store.model.go() }.clearAndSetSemantics { contentDescription = "Not now" }"#), "{kotlin}");
+    assert!(!kotlin.contains("}.clickable("), "nothing clears a clickable's semantics: {kotlin}");
+}
