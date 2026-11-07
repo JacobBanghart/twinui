@@ -226,7 +226,7 @@ private struct WelcomePart2: View {
                     .twinFont(Tokens.emojiSmall)
                 Text(translated("onboarding:welcome.themeOptions.light"))
                     .foregroundStyle((store.themeIsLight ? Tokens.tint : Tokens.textSecondary))
-                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsLight ? Font.Weight.semibold : Font.Weight.medium))
+                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsLight ? UIFont.Weight.semibold : UIFont.Weight.medium))
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -241,7 +241,7 @@ private struct WelcomePart2: View {
                     .twinFont(Tokens.emojiSmall)
                 Text(translated("onboarding:welcome.themeOptions.dark"))
                     .foregroundStyle((store.themeIsDark ? Tokens.tint : Tokens.textSecondary))
-                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsDark ? Font.Weight.semibold : Font.Weight.medium))
+                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsDark ? UIFont.Weight.semibold : UIFont.Weight.medium))
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -256,7 +256,7 @@ private struct WelcomePart2: View {
                     .twinFont(Tokens.emojiSmall)
                 Text(translated("onboarding:welcome.themeOptions.auto"))
                     .foregroundStyle((store.themeIsSystem ? Tokens.tint : Tokens.textSecondary))
-                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsSystem ? Font.Weight.semibold : Font.Weight.medium))
+                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsSystem ? UIFont.Weight.semibold : UIFont.Weight.medium))
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .center)
