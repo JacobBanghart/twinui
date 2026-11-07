@@ -103,50 +103,17 @@ struct HomeScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        if store.hasProfile {
-                            Text("Caring for")
-                                .foregroundStyle(Tokens.textSecondary)
-                                .twinFont(Tokens.caption, weight: .semibold, tracking: 0.8)
-                                .textCase(.uppercase)
-                        }
-                        Text(store.title)
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.headline)
-                            .lineLimit(1)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    ZStack(alignment: .bottomTrailing) {
-                        Image(systemName: "person.fill")
-                            .font(.system(size: 28))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityLabel("Profile")
-                            .frame(width: 56, height: 56)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
-                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
-                            .clipShape(RoundedRectangle(cornerRadius: 9999))
-                            .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.openProfile() }
-                        Image(systemName: "pencil")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .accessibilityHidden(true)
-                            .frame(width: 20, height: 20)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.tint))
-                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
-                            .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    }
-                        .accessibilityIdentifier("home-profile")
-                }
-                    .padding(.bottom, 24)
                 HomePart1(store: store)
                 HomePart2(store: store)
+                HomePart3(store: store)
                 if store.hasProfile {
-                    HomePart3(store: store)
+                    HomePart4(store: store)
                 }
                 HStack(spacing: 8) {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 18))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 18, height: 18)
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                     Text("Settings")
@@ -154,7 +121,9 @@ struct HomeScreen: View {
                         .twinFont(Tokens.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 16))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                 }
@@ -177,15 +146,66 @@ struct HomeScreen: View {
     }
 }
 
-/// HomeScreen's piece with `home-start-emergency`.
+/// HomeScreen's piece with `home-profile`.
 private struct HomePart1: View {
+    var store: HomeStore
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                if store.hasProfile {
+                    Text("Caring for")
+                        .foregroundStyle(Tokens.textSecondary)
+                        .twinFont(Tokens.caption, weight: .semibold, tracking: 0.8)
+                        .textCase(.uppercase)
+                }
+                Text(store.title)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.headline)
+                    .lineLimit(1)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ZStack(alignment: .bottomTrailing) {
+                Image(systemName: "person.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .accessibilityLabel("Profile")
+                    .frame(width: 56, height: 56)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.openProfile() }
+                Image(systemName: "pencil")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 10, height: 10)
+                    .foregroundStyle(Tokens.onPrimary)
+                    .accessibilityHidden(true)
+                    .frame(width: 20, height: 20)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.tint))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+            }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("home-profile")
+        }
+            .padding(.bottom, 24)
+    }
+}
+
+/// HomeScreen's piece with `home-start-emergency`.
+private struct HomePart2: View {
     var store: HomeStore
 
     var body: some View {
         if store.emergency {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 28))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
                     .foregroundStyle(Tokens.onPrimary)
                     .accessibilityHidden(true)
                     .frame(width: 44, height: 44)
@@ -202,7 +222,9 @@ private struct HomePart1: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .foregroundStyle(Tokens.onPrimaryFaint)
                     .accessibilityHidden(true)
             }
@@ -217,7 +239,9 @@ private struct HomePart1: View {
         } else {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 28))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
                     .foregroundStyle(Tokens.onPrimary)
                     .accessibilityHidden(true)
                     .frame(width: 44, height: 44)
@@ -234,7 +258,9 @@ private struct HomePart1: View {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .foregroundStyle(Tokens.onPrimaryFaint)
                     .accessibilityHidden(true)
             }
@@ -251,7 +277,7 @@ private struct HomePart1: View {
 }
 
 /// HomeScreen's piece with `home-contacts`.
-private struct HomePart2: View {
+private struct HomePart3: View {
     var store: HomeStore
 
     var body: some View {
@@ -310,7 +336,7 @@ private struct HomePart2: View {
 }
 
 /// HomeScreen's piece with `home-readout`.
-private struct HomePart3: View {
+private struct HomePart4: View {
     var store: HomeStore
 
     var body: some View {
@@ -325,7 +351,9 @@ private struct HomePart3: View {
                         .foregroundStyle(Tokens.tint)
                         .twinFont(Tokens.caption, weight: .semibold)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 14, height: 14)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityHidden(true)
                 }

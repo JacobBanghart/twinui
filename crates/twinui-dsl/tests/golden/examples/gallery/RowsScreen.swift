@@ -114,6 +114,7 @@ struct RowsScreen: View {
             .listStyle(.plain)
             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("rows-list")
             .padding(.top, 2)
             .twinLifecycle(

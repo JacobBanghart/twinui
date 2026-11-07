@@ -511,6 +511,8 @@ struct Frame<'a> {
     tall: bool,
     /// Where its content sits in a fixed width or height, when that's not the middle.
     fixed: Option<&'a str>,
+    /// It holds other elements.
+    container: bool,
 }
 
 /// The box model as SwiftUI modifiers (each wraps what's before it, so inside out): padding, size,
@@ -610,6 +612,10 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
             code.line(format!(".accessibilityLabel({})", words(label)));
         }
         if let Some(id) = &style.id {
+            // A container that isn't an element gives its ID to everything in it, over their own.
+            if frame.container && style.action.is_none() && style.label.is_none() {
+                code.line(".accessibilityElement(children: .contain)");
+            }
             code.line(format!(".accessibilityIdentifier({})", words(id)));
         }
         padding(code, &style.margin);
@@ -664,7 +670,11 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 None => code.line(format!("Image(systemName: {})", chosen(symbol, &|s| swift_str(&s.name)))),
             }
             code.indent(|code| {
-                code.line(format!(".font(.system(size: {}))", number(size)));
+                // `size` is the box the symbol fits, as Compose's Icon: a font of that size draws
+                // it bigger and overflows.
+                code.line(".resizable()");
+                code.line(".scaledToFit()");
+                code.line(format!(".frame(width: {0}, height: {0})", number(size)));
                 if let Some(color) = color {
                     code.line(format!(".foregroundStyle({})", paint(color)));
                 }
@@ -682,9 +692,9 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
             let fixed = fixed_at(style, ".topLeading");
             if node.fill == Fill::All {
-                dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed });
+                dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed, container: true });
             } else {
-                dress(code, style, Frame { fill: fills(node, across), fixed, ..Frame::default() });
+                dress(code, style, Frame { fill: fills(node, across), fixed, container: true, ..Frame::default() });
             }
         }
         Kind::Row { gap, center, top, children, .. } => {
@@ -692,7 +702,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| {
                 each(e, code, children);
             });
-            dress(code, style, Frame { fill: fills(node, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), container: true, ..Frame::default() });
         }
         // In the layout, nothing: the screen draws it in its overlay.
         Kind::Modal { .. } if !e.in_overlay => {}
@@ -722,6 +732,8 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                         padding(code, margin);
                     });
                 });
+                // Centered on the screen, not on what's left of it under the status bar.
+                code.indent(|code| code.line(".ignoresSafeArea(.container)"));
             });
         }
         Kind::Progress { value, color, track } => {
@@ -739,7 +751,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.block(format!("TwinFlow(spacing: {})", number(gap)), "", |code| {
                 each(e, code, children);
             });
-            dress(code, style, Frame::default());
+            dress(code, style, Frame { container: true, ..Frame::default() });
         }
         Kind::Box { align, children } => {
             let align = match align {
@@ -752,7 +764,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.block(format!("ZStack(alignment: {align})"), "", |code| {
                 each(e, code, children);
             });
-            dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), container: true, ..Frame::default() });
         }
         Kind::Text { source, style: text_style, ink, options } => {
             match source {
@@ -833,6 +845,10 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.line(format!("TextField(\"\", text: {}, prompt: {prompt}{axis})", setter(field)));
             code.indent(|code| {
                 code.line(".textFieldStyle(.plain)");
+                // Without a range the placeholder stays on one line, cut short.
+                if multiline {
+                    code.line(".lineLimit(2...)");
+                }
                 if let Some(style) = &look.style {
                     code.line(format!(".twinFont(Tokens.{})", camel(style)));
                 }
@@ -911,7 +927,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             if let Some(field) = scrolled {
                 code.indent(|code| code.line(format!(".coordinateSpace(name: \"{field}\")")));
             }
-            dress(code, &style.without_padding(), Frame::default());
+            dress(code, &style.without_padding(), Frame { container: true, ..Frame::default() });
         }
         Kind::List { field, item, index, header, header_gap, on_select, key, children } => {
             let side = |side: &Option<Num>| side.as_ref().map_or("0".to_string(), number);
@@ -948,7 +964,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 });
             });
             code.indent(|code| code.line(".listStyle(.plain)"));
-            dress(code, &style.without_padding(), Frame::default());
+            dress(code, &style.without_padding(), Frame { container: true, ..Frame::default() });
         }
         Kind::Native { name, args } => {
             // The app's own View (its crate's ios/): each argument by label, in the order

@@ -423,6 +423,7 @@ struct GalleryScreen: View {
                     Spacer()
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("gallery-row")
                 HStack(spacing: 0) {
                     Text("Centered")
@@ -446,6 +447,7 @@ struct GalleryScreen: View {
                         .padding(4)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .background(Tokens.card)
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("gallery-column")
                     VStack(alignment: .leading, spacing: 8) {
                         Text("C")
@@ -461,6 +463,7 @@ struct GalleryScreen: View {
                         .accessibilityHidden(true)
                     Text("Center")
                 }
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("gallery-stack")
                 ZStack(alignment: .topLeading) {
                     Text("Top start")
@@ -493,6 +496,7 @@ struct GalleryScreen: View {
                         Text(word.value)
                     }
                 }
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("gallery-flow")
                 Text("Cards")
                     .foregroundStyle(Tokens.muted)
@@ -524,7 +528,9 @@ struct GalleryScreen: View {
                 HStack(spacing: 8) {
                     VStack(alignment: .center, spacing: 0) {
                         Image(systemName: "camera.fill")
-                            .font(.system(size: 24))
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 24, height: 24)
                             .foregroundStyle(Tokens.muted)
                             .accessibilityHidden(true)
                     }
@@ -599,6 +605,7 @@ struct GalleryScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text("Area"), axis: .vertical)
                     .textFieldStyle(.plain)
+                    .lineLimit(2...)
                     .twinFont(Tokens.field)
                     .padding(.horizontal, 16).padding(.vertical, 8)
                     .frame(minHeight: 120, alignment: .topLeading)
@@ -668,15 +675,21 @@ struct GalleryScreen: View {
                     .textCase(.uppercase)
                 HStack(spacing: 8) {
                     Image(systemName: "info.circle.fill")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .accessibilityLabel("Info")
                         .accessibilityIdentifier("gallery-icon")
                     Image(systemName: "paintbrush.fill")
-                        .font(.system(size: 28))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 28, height: 28)
                         .foregroundStyle(Tokens.accent)
                         .accessibilityLabel(translated("gallery:brush"))
                     Image(systemName: store.symbol)
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .accessibilityHidden(true)
                     Image("twin_asset_swatch")
                         .resizable()
@@ -767,7 +780,9 @@ struct GalleryScreen: View {
                         .foregroundStyle((!store.on ? Tokens.muted : Tokens.accent))
                         .fontWeight((store.on ? Font.Weight.bold : Font.Weight.regular))
                     Image(systemName: (store.open ? "chevron.up" : "chevron.down"))
-                        .font(.system(size: (store.open ? 16 : 14)))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: (store.open ? 16 : 14), height: (store.open ? 16 : 14))
                         .accessibilityHidden(true)
                     Color.clear.frame(height: (store.open ? 16 : 0))
                 }
@@ -778,6 +793,7 @@ struct GalleryScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .shadow(color: .black.opacity((store.on ? 2 : 0) > 0 ? 0.12 : 0), radius: (store.on ? 2 : 0), y: (store.on ? 2 : 0) / 2)
                     .opacity((store.exprCountGt3 ? 0.5 : 1))
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("gallery-chosen")
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0)
@@ -824,7 +840,9 @@ struct GalleryScreen: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Grouped")
                 Image(systemName: "star.fill")
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .accessibilityLabel("Star")
                     .padding(2)
                     .frame(width: 48, height: 40, alignment: .topLeading)
@@ -856,7 +874,9 @@ struct GalleryScreen: View {
                         .lineLimit((store.open ? 1 : 2))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .foregroundStyle(Tokens.onAccent)
                         .accessibilityHidden(true)
                 }
@@ -957,6 +977,7 @@ struct GalleryScreen: View {
                     Text("As wide as its Column")
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("gallery-fills")
                 ZStack(alignment: .center) {
                     Text("As wide")
@@ -969,6 +990,7 @@ struct GalleryScreen: View {
                     .frame(width: 8, height: 8)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.accent))
                     .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("gallery-dot")
                 VStack(alignment: .center, spacing: 2) {
                     Text("A")
@@ -986,7 +1008,9 @@ struct GalleryScreen: View {
                     .frame(width: 56, height: 56)
                     .background(Tokens.card)
                 Image(systemName: "star.fill")
-                    .font(.system(size: 18))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
                     .accessibilityLabel("A star")
                     .frame(width: 44, height: 44)
                     .twinTappable(in: Rectangle()) { store.model.show() }
@@ -1019,7 +1043,9 @@ struct GalleryScreen: View {
                     Text("A Row in it")
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .accessibilityHidden(true)
                 }
                     .padding(16)
@@ -1036,7 +1062,9 @@ struct GalleryScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.show() }
                 Image(systemName: "star.fill")
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .accessibilityHidden(true)
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1158,7 +1186,9 @@ struct GalleryScreen: View {
                                 Text(tile.exprTileWeight)
                                 if tile.done {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 20))
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 20, height: 20)
                                         .accessibilityLabel("Done")
                                 }
                                 Button("✕") {
@@ -1178,6 +1208,7 @@ struct GalleryScreen: View {
                                     .foregroundStyle((tile.done ? Tokens.accent : (tile.exprTileScoreGt5 ? Tokens.muted : Tokens.accent)))
                             }
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityElement(children: .contain)
                                 .accessibilityIdentifier(tile.title)
                         }
                     }
@@ -1257,6 +1288,7 @@ struct GalleryScreen: View {
                     Text("14")
                     Text("15")
                 }
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("gallery/*a*/comment")
                 Text("Fills, around a slot and under a use")
                     .foregroundStyle(Tokens.muted)
@@ -1305,6 +1337,7 @@ struct GalleryScreen: View {
         }
             .coordinateSpace(name: "scrolled")
             .background(Tokens.card)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("gallery-scroll")
             .overlay {
                 if store.exprStrictAndCountGt3 {
@@ -1316,6 +1349,7 @@ struct GalleryScreen: View {
                             .frame(maxWidth: store.exprSelfProgressTimes400)
                             .padding(.horizontal, 4)
                     }
+                        .ignoresSafeArea(.container)
                 }
                 if store.open {
                     ZStack {
@@ -1332,6 +1366,7 @@ struct GalleryScreen: View {
                             .accessibilityIdentifier("gallery-modal")
                             .padding(16)
                     }
+                        .ignoresSafeArea(.container)
                 }
                 GallerySheet(
                     store: store,
@@ -1360,6 +1395,7 @@ struct GalleryScreen: View {
                         }
                             .padding(.horizontal, 20)
                     }
+                        .ignoresSafeArea(.container)
                 }
                 if store.on {
                     if store.open {
@@ -1371,6 +1407,7 @@ struct GalleryScreen: View {
                                 .accessibilityIdentifier("gallery-modal-in-if")
                                 .padding(.horizontal, 20)
                         }
+                            .ignoresSafeArea(.container)
                     }
                     if store.open {
                         if store.strict {
@@ -1381,6 +1418,7 @@ struct GalleryScreen: View {
                                 }
                                     .padding(.horizontal, 20)
                             }
+                                .ignoresSafeArea(.container)
                         }
                     }
                 } else {
@@ -1392,6 +1430,7 @@ struct GalleryScreen: View {
                             }
                                 .padding(.horizontal, 20)
                         }
+                            .ignoresSafeArea(.container)
                     }
                 }
             }
@@ -1427,7 +1466,9 @@ private struct GalleryPart1: View {
             }
                 .frame(maxWidth: .infinity, alignment: .topTrailing)
             Image(systemName: "star.fill")
-                .font(.system(size: 20))
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
                 .accessibilityHidden(true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Image("twin_asset_swatch")
@@ -1490,7 +1531,9 @@ private struct GalleryPanel<AsideContent: View, Content: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Image(systemName: symbol)
-                        .font(.system(size: 16))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
                         .foregroundStyle(Tokens.accent)
                         .accessibilityHidden(true)
                     Text(heading)
@@ -1544,7 +1587,9 @@ private struct GalleryPanel2<Content: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Image(systemName: symbol)
-                        .font(.system(size: 16))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
                         .foregroundStyle(Tokens.accent)
                         .accessibilityHidden(true)
                     Text(heading)
@@ -1597,7 +1642,9 @@ private struct GalleryPanel3<Content: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Image(systemName: symbol)
-                        .font(.system(size: 16))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
                         .foregroundStyle(Tokens.muted)
                         .accessibilityHidden(true)
                     Text(heading)
@@ -1733,6 +1780,7 @@ private struct GallerySheet<Content: View>: View {
                 }
                     .padding(.horizontal, 20)
             }
+                .ignoresSafeArea(.container)
         }
     }
 }
