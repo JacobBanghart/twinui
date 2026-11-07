@@ -654,12 +654,14 @@ fn around(style: &Style) -> String {
     match (&style.action, &style.label) {
         (Some(on_tap), label) => {
             // Clickable merges the content: TalkBack reads it as one button.
-            if let Some(label) = label {
-                // One description for the whole of it (and UI tests find it there).
-                out.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {}; role = Role.Button }}", words(label)));
-            }
             let enabled = style.enabled.as_ref().map_or(String::new(), |e| format!("enabled = {}, ", state(e)));
             out.push_str(&format!(".clickable({enabled}role = Role.Button) {{ {} }}", action(on_tap)));
+            if let Some(label) = label {
+                // One description for the whole of it (and UI tests find it there). After the
+                // clickable: a node's semantics are gathered from the end of the chain, and a
+                // clear drops what came after it, which here would be the click action.
+                out.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {} }}", words(label)));
+            }
         }
         (None, Some(label)) => out.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {} }}", words(label))),
         (None, None) => {}

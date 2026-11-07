@@ -728,7 +728,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             color = Tokens.muted,
         )
         Column(
-            modifier = Modifier.fillMaxWidth().height(80.dp).widthIn(min = 120.dp).testTag("gallery-card").alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).alpha(0.9f).shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.sweep(store.ratio.toFloat(), Tokens.accent)).border(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clearAndSetSemantics { contentDescription = store.summary; role = Role.Button }.clickable(enabled = store.on, role = Role.Button) { store.model.show() }.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().height(80.dp).widthIn(min = 120.dp).testTag("gallery-card").alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).alpha(0.9f).shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.sweep(store.ratio.toFloat(), Tokens.accent)).border(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.on, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = store.summary }.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -1025,7 +1025,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             modifier = Modifier.testTag(store.exprFormatGalleryCountWordsLen),
         )
         Column(
-            modifier = Modifier.fillMaxWidth().alpha(if (store.exprNotStrict) 1f else 0.5f).alpha(if (store.exprRatioGt0p5) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.paletteViolet300A20).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clearAndSetSemantics { contentDescription = "Looked"; role = Role.Button }.clickable(enabled = store.exprNotStrict, role = Role.Button) { store.model.show() }.padding(12.dp),
+            modifier = Modifier.fillMaxWidth().alpha(if (store.exprNotStrict) 1f else 0.5f).alpha(if (store.exprRatioGt0p5) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.paletteViolet300A20).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.exprNotStrict, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = "Looked" }.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -1083,7 +1083,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         Text(
             text = "A tappable leaf",
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).border(1.dp, Tokens.accent, androidx.compose.ui.graphics.RectangleShape).clearAndSetSemantics { contentDescription = store.summary; role = Role.Button }.clickable(enabled = store.on, role = Role.Button) { store.model.show() }.padding(8.dp),
+            modifier = Modifier.alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).border(1.dp, Tokens.accent, androidx.compose.ui.graphics.RectangleShape).clickable(enabled = store.on, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = store.summary }.padding(8.dp),
         )
         Text(
             text = "Words of a label",
@@ -1107,7 +1107,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             modifier = Modifier.padding(vertical = 2.dp).alpha(0.5f).shadow(1.dp).clickable(role = Role.Button) { store.model.show() }.size(48.dp).clipToBounds(),
         )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("gallery-boxed-row").clip(RoundedCornerShape((if (store.strict) 16.dp else 8.dp))).background(Tokens.accent).clearAndSetSemantics { contentDescription = "A tappable row"; role = Role.Button }.clickable(role = Role.Button) { store.model.show() }.padding(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("gallery-boxed-row").clip(RoundedCornerShape((if (store.strict) 16.dp else 8.dp))).background(Tokens.accent).clickable(role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = "A tappable row" }.padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy((if (store.open) 16.dp else 8.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
