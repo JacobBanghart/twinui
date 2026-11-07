@@ -3,6 +3,8 @@
 import UIKit
 
 enum TwinPlatform {
+    @MainActor private static var firstWindow: NSObjectProtocol?
+
     /// At launch, before any screen: the Documents directory, the locale and the appearance.
     /// `backup` is twinui.toml's.
     @MainActor
@@ -27,9 +29,11 @@ enum TwinPlatform {
         }
         // twinui::platform::on_first_frame: process start to the first frame on screen. The
         // first window appearing is near enough; the run loop's next turn is after its first draw.
-        var token: NSObjectProtocol?
-        token = NotificationCenter.default.addObserver(forName: UIWindow.didBecomeVisibleNotification, object: nil, queue: .main) { _ in
-            if let token { NotificationCenter.default.removeObserver(token) }
+        firstWindow = NotificationCenter.default.addObserver(forName: UIWindow.didBecomeVisibleNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                if let token = firstWindow { NotificationCenter.default.removeObserver(token) }
+                firstWindow = nil
+            }
             DispatchQueue.main.async { platformFirstFrame(startupMs: Int64((Date().timeIntervalSince(processStart)) * 1000)) }
         }
     }
