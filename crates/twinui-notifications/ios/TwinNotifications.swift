@@ -103,15 +103,23 @@ enum TwinNotifications {
 
         func hideOngoing() {}
 
+        // The completion handlers, not the `async` forms: this class isn't on the main actor, so
+        // an `async` one returns on another thread, and UIKit finishes a tapped notification's
+        // response there: "Call must be made on main thread", and the app is gone. The center
+        // calls these on the main thread.
+
         /// Shown while the app is open too, as on Android.
-        func userNotificationCenter(_: UNUserNotificationCenter, willPresent _: UNNotification) async -> UNNotificationPresentationOptions {
-            [.banner, .list, .sound]
+        func userNotificationCenter(_: UNUserNotificationCenter, willPresent _: UNNotification,
+                                    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+            completionHandler([.banner, .list, .sound])
         }
 
-        func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                    withCompletionHandler completionHandler: @escaping () -> Void) {
             if let id = response.notification.request.content.userInfo[Self.idKey] as? NSNumber {
                 notificationOpened(id: id.uint32Value)
             }
+            completionHandler()
         }
 
         private static let prefix = "twinui.alert."
