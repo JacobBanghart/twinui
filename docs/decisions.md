@@ -111,7 +111,7 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 |---|---|---|---|
 | M1 | Is twinui meant for teams that don't maintain it? | decided | Yes: twinui serves separate consumers. Releases, semver, changelog, CI. |
 | M2 | Mac for CI: hosted runners (~$50–60/month) or a Mac mini (~$500 once) | decided | The owner's Mac, when available. Android first until it's at 100%, then iOS. |
-| M3 | Move examples/nijii out of the workspace | decided | Yes: nijii leaves the workspace. |
+| M3 | Move examples/nijii out of the workspace | decided | Yes: nijii leaves the workspace. Then out of the repository (2026-11-07): nijii is in its own (JacobBanghart/BackToSafety-twinui, branch `twinui-app`, `twinui/`), on twinui from git, and twinui is the framework only (M1). |
 | M4 | Report UniFFI's keyword-in-C-header bug | decided | Skip; keep the workaround and the generate-time check. |
 | M5 | A declarative attribute table in the checker | decided | Yes, with the shared modifiers (D9). |
 | M6 | twinui.toml overrides for targetSdk, extra Gradle deps | decided | Not now. |
@@ -127,7 +127,9 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 
 As of 2026-11-06, on the `nijii-port` branch, proven on Android. On iOS every example builds and
 runs on the simulator, and what can be proven without a tap has been; taps and nijii's flows can't
-run yet (M2, docs/comparisons/nijii/ios.md). The decisions above are built, except:
+run yet (M2, docs/comparisons/nijii/ios.md). nijii, which proved them, has been in its own
+repository since 2026-11-07 (M3); what's below about it is about that app. The decisions above are
+built, except:
 
 - **D9 differs:** elements take the attributes in the table for what they have, not all of them.
   Button and Toggle are native, so they take size, margin and opacity; Spacer takes `size` and `id`;
@@ -138,7 +140,7 @@ run yet (M2, docs/comparisons/nijii/ios.md). The decisions above are built, exce
   a flattened leaf. `Text(align: center)` rounds differently, 1 px off, and pixel parity (D11c)
   outranked flatter code.
 - **D13g, D13h:** `_zero` plurals and translated iOS permission prompts wait for keys in
-  nijii-rust's catalog, read-only here (D13b). The app's name is in the catalog.
+  nijii's catalog, which nijii-rust keeps (D13b). The app's name is in the catalog.
 - **L2, L3, C3, M6, M7:** later or not now, as decided.
 - **Not asked for, from the first iOS run:** no screen shows a system navigation bar: each draws its
   own header, on both platforms, and the edge swipe stays. A screen with no back button of its own
@@ -149,5 +151,6 @@ run yet (M2, docs/comparisons/nijii/ios.md). The decisions above are built, exce
   the hand-written app doesn't. From Android 14 exact alarms are off until the user allows them,
   so it's what keeps alerts on time with the phone locked. twinui can send the user to allow them
   (`open_exact_alarm_settings`), and an alert already set turns exact when they do. nijii asks in
-  Settings and once on Home (docs/building-nijii.md, "Exact alarms"); the owner made a one-off
+  Settings and once on Home (how to check it on a release build: docs/building-nijii.md as of
+  f247720, "Exact alarms"); the owner made a one-off
   exception to D13b to add those words to nijii-rust's catalog.
