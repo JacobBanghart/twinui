@@ -401,6 +401,8 @@ pub struct Modifiers {
     /// It takes the space it's given: across a Column or a Box, a share of what's free in a Row
     /// (decision D9d: it says so, or it's what it means, or it keeps its natural size).
     pub fill: bool,
+    /// It said `fill: false`: a screen's root Column, the screen otherwise, keeps its natural size.
+    pub hug: bool,
     /// A fixed square, its content centered.
     pub frame: Option<Num>,
     pub width: Option<Num>,
@@ -435,9 +437,10 @@ impl Modifiers {
     /// Whether it says nothing at all. Every field by name, so a new one doesn't compile until
     /// it's here.
     fn is_empty(&self) -> bool {
-        let Modifiers { id, margin, fill, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = self;
+        let Modifiers { id, margin, fill, hug, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = self;
         id.is_none()
             && !fill
+            && !hug
             && *margin == Edges::default()
             && frame.is_none()
             && width.is_none()
@@ -1547,6 +1550,7 @@ impl<'a> Checker<'a> {
             self.error(node.kind.span(), "`fill: true` and a fixed `width:` or `frame:` say opposite things");
         }
         style.fill = fill.unwrap_or(natural) && !fixed;
+        style.hug = fill == Some(false);
     }
 
     /// Every theme token, with its values: the editor's hover, and its completion where a token
@@ -4161,6 +4165,7 @@ impl Read {
         Modifiers {
             id: None,
             fill: false,
+            hug: false,
             margin: self.edges("margin"),
             frame: shared!("frame", number),
             width: shared!("width", number),
