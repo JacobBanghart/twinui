@@ -53,45 +53,18 @@ it fail), and `scripts/swift-check-linux` leaves nijii out.
 - **SQLite:** examples/nijii/.cargo/config.toml trims SQLite the way nijii-core's own config does
   (cargo reads it from the directory the CLI runs cargo in: the app's).
 
-## Waiting on words
+## Exact alarms
 
-nijii doesn't ask for exact alarms yet. twinui can (`open_exact_alarm_settings`, and alerts already
-set turn exact when they're allowed), but saying why takes words nijii's catalog doesn't have, the
-catalog is nijii-rust's (D13b), and twinui has no way to add an app's own. `common:openSettings`
-is the button; the rest needs these two keys, in `settings.json`:
+From Android 14 exact alarms start off, so nijii asks, in two places. Settings has a card
+(`settings-allow-alarms`) while `twinui_notifications::exact_alarms()` is `Some(false)`, re-read on
+each resume, so coming back from the system's page is enough. Home has a one-time dialog
+(`home-alarms-allow`, `home-alarms-not-now`), remembered in the `exact_alarms_asked` setting after
+either answer; a tap outside and Back answer it too, so it's one tap from the emergency button. It
+waits for onboarding and for notifications to be allowed, and never shows during a search.
 
-```json
-"sections": {
-  "alerts": {
-    "title": "Alerts on Time",
-    "description": "During a search, the app warns you when 5 minutes are left and when it's time to call {{emergencyNumber}}. Android can delay those alerts unless you allow alarms and reminders for this app."
-  }
-}
-```
-
-Then, in examples/nijii/src/settings.rs, Settings gains the state, a card that shows only while
-Android holds exact alarms back, and a re-read on each resume, so coming back from the system's
-page is enough (nothing here asks during a search, and a search never waits on it):
-
-```rust
-exact_alarms_off: bool,                  // a field of Settings
-
-fn check_exact_alarms(&mut self) {
-    self.exact_alarms_off = twinui_notifications::exact_alarms() == Some(false);
-}
-fn allow_exact_alarms(&mut self) {
-    twinui_notifications::open_exact_alarm_settings();
-}
-
-view(on_enter: appeared, on_resume: check_exact_alarms) {   // the view's arguments
-
-if exact_alarms_off {                    // after the appearance card, its margin_bottom: 28 kept
-    SettingsCard(symbol: "bell", symbol_color: text, heading: t("settings:sections.alerts.title"),
-                 words: t("settings:sections.alerts.description"), margin_bottom: 28) {
-        Button(t("common:openSettings"), action: allow_exact_alarms, id: "settings-allow-alarms")
-    }
-}
-```
-
-Android 14 and up starts with exact alarms off, so this card changes Settings' pixels on such a
-phone, and `ui-states/accepted` needs an entry for it.
+Debuggable builds leave the dialog out, as they leave out the notifications prompt. Maestro's
+`launchApp` grants notifications, and exact alarms are off on API 36, so it would sit over all 14
+flows. Neither the flows nor `scripts/ui-diff` cover it, so check it on a release build
+(`twinui build android --app examples/nijii --abis x86_64 --release`), turning the setting with
+`adb shell cmd appops set --uid com.backtosafety.app SCHEDULE_EXACT_ALARM allow` (`default` takes it
+back, and stops the process). The Settings card is in every build, and shows on those emulators.
