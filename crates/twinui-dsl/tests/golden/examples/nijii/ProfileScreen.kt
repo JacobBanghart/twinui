@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
@@ -111,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinIcon
 import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
@@ -331,7 +331,7 @@ private fun ColumnScope.ProfilePart1(store: ProfileStore) {
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = translated("common:back"),
                     tint = Tokens.tint,
@@ -376,7 +376,7 @@ private fun ColumnScope.ProfileSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = symbol,
                 contentDescription = null,
                 tint = Tokens.primary,
@@ -388,7 +388,7 @@ private fun ColumnScope.ProfileSection(
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
+            TwinIcon(
                 imageVector = (if (store.expandedIsPersonal) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                 contentDescription = null,
                 tint = Tokens.textSecondary,
@@ -447,7 +447,7 @@ private fun ColumnScope.ProfilePart3(store: ProfileStore) {
                 horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.DateRange,
                     contentDescription = translated("profile:dateModal.title"),
                     tint = Tokens.textSecondary,
@@ -712,7 +712,7 @@ private fun ColumnScope.ProfileSection2(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = symbol,
                 contentDescription = null,
                 tint = Tokens.primary,
@@ -724,7 +724,7 @@ private fun ColumnScope.ProfileSection2(
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
+            TwinIcon(
                 imageVector = (if (store.expandedIsMedical) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                 contentDescription = null,
                 tint = Tokens.textSecondary,
@@ -991,7 +991,7 @@ private fun ColumnScope.ProfileSection3(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = symbol,
                 contentDescription = null,
                 tint = Tokens.primary,
@@ -1003,7 +1003,7 @@ private fun ColumnScope.ProfileSection3(
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
+            TwinIcon(
                 imageVector = (if (store.expandedIsCommunication) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                 contentDescription = null,
                 tint = Tokens.textSecondary,
@@ -1268,7 +1268,7 @@ private fun ColumnScope.ProfileSection4(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            TwinIcon(
                 imageVector = symbol,
                 contentDescription = null,
                 tint = Tokens.primary,
@@ -1280,7 +1280,7 @@ private fun ColumnScope.ProfileSection4(
                 color = Tokens.text,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
+            TwinIcon(
                 imageVector = (if (store.expandedIsDevices) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                 contentDescription = null,
                 tint = Tokens.textSecondary,
@@ -1460,7 +1460,7 @@ private fun ColumnScope.ProfilePart15(store: ProfileStore) {
                 )
             }
             if (!store.hasPhoto) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.CameraAlt,
                     contentDescription = null,
                     tint = Tokens.textSecondary,

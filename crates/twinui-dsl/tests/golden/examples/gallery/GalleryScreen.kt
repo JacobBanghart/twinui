@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
@@ -111,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinIcon
 import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
 import dev.twinui.runtime.TwinPhoto
@@ -746,7 +746,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = Icons.Filled.CameraAlt,
                     contentDescription = null,
                     tint = Tokens.muted,
@@ -1048,7 +1048,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 color = (if (!store.on) Tokens.muted else Tokens.accent),
                 fontWeight = (if (store.on) FontWeight.Bold else FontWeight.Normal),
             )
-            Icon(
+            TwinIcon(
                 imageVector = (if (store.open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
                 contentDescription = null,
                 modifier = Modifier.size((if (store.open) 16.dp else 14.dp)),
@@ -1090,7 +1090,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.clearAndSetSemantics { contentDescription = "Grouped" },
         )
-        Icon(
+        TwinIcon(
             imageVector = Icons.Filled.Star,
             contentDescription = "Star",
             modifier = Modifier.padding(start = 8.dp).width(48.dp).height(40.dp).testTag("gallery-boxed-icon").clip(RoundedCornerShape(8.dp)).background(Tokens.card).clickable(role = Role.Button) { store.model.show() }.padding(2.dp).wrapContentSize(Alignment.TopStart).size(20.dp),
@@ -1120,7 +1120,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
+            TwinIcon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = Tokens.onAccent,
@@ -1285,7 +1285,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.size(56.dp).background(Tokens.card).wrapContentSize(),
         )
-        Icon(
+        TwinIcon(
             imageVector = Icons.Filled.Star,
             contentDescription = "A star",
             modifier = Modifier.size(44.dp).clickable(role = Role.Button) { store.model.show() }.wrapContentSize().size(18.dp),
@@ -1330,7 +1330,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
+            TwinIcon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
@@ -1341,7 +1341,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.show() }.padding(16.dp),
         )
-        Icon(
+        TwinIcon(
             imageVector = Icons.Filled.Star,
             contentDescription = null,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp).size(20.dp),
@@ -1731,18 +1731,18 @@ private fun ColumnScope.GalleryPart1(store: GalleryStore) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
+        TwinIcon(
             imageVector = Icons.Filled.Info,
             contentDescription = "Info",
             modifier = Modifier.testTag("gallery-icon").size(20.dp),
         )
-        Icon(
+        TwinIcon(
             imageVector = Icons.Filled.Brush,
             contentDescription = translated("gallery:brush"),
             tint = Tokens.accent,
             modifier = Modifier.size(28.dp),
         )
-        Icon(
+        TwinIcon(
             imageVector = twinIcon(store.symbol),
             contentDescription = null,
             modifier = Modifier.size(20.dp),
@@ -1801,7 +1801,7 @@ private fun ColumnScope.GalleryPart2(store: GalleryStore) {
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
-        Icon(
+        TwinIcon(
             imageVector = Icons.Filled.Star,
             contentDescription = null,
             modifier = Modifier.weight(1f).size(20.dp),
@@ -1876,7 +1876,7 @@ private fun ColumnScope.GalleryPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = symbol,
                     contentDescription = null,
                     tint = Tokens.accent,
@@ -1926,7 +1926,7 @@ private fun ColumnScope.GalleryPanel2(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = symbol,
                     contentDescription = null,
                     tint = Tokens.accent,
@@ -1975,7 +1975,7 @@ private fun ColumnScope.GalleryPanel3(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                TwinIcon(
                     imageVector = symbol,
                     contentDescription = null,
                     tint = Tokens.muted,
@@ -2026,7 +2026,7 @@ private fun ColumnScope.GalleryPart6(store: GalleryStore, tile: GalleryTilesRow,
             style = MaterialTheme.typography.bodyLarge,
         )
         if (tile.done) {
-            Icon(
+            TwinIcon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = "Done",
                 modifier = Modifier.size(20.dp),
