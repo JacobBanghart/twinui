@@ -35,8 +35,11 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 # (scripts/nijii-check, docs/building-nijii.md); its target directory is examples/nijii/target.
 [workspace]
 
-# As twinui's workspace has it: the library the app ships, link-time optimized across crates,
-# without symbols.
+# Built for size, as nijii's core is in the hand-written apps, where twinui's workspace builds for
+# speed: the arm64 APK went from 7.86 to 6.10 MB (lto = "thin" at the default opt-level before;
+# measured before the splash icon). Without symbols, as twinui's.
 [profile.release]
-lto = "thin"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
 strip = "symbols"

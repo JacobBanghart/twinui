@@ -7,6 +7,9 @@ use crate::analytics::{self, Event};
 use crate::store;
 use twinui::t;
 
+/// Set once the user has answered the dialog about exact alarms, either way.
+const EXACT_ALARMS_ASKED: &str = "exact_alarms_asked";
+
 twinui::screen! {
     pub struct Home {
         name: String,
@@ -18,6 +21,7 @@ twinui::screen! {
         started_ms: i64,
         checked: i32,
         info: Vec<InfoItem>,
+        asking_exact_alarms: bool,
     }
 
     /// One line of the emergency info card.
@@ -62,6 +66,21 @@ twinui::screen! {
                     .collect()
                 })
                 .unwrap_or_default();
+            self.check_exact_alarms();
+        }
+
+        /// Whether to say why alerts can come late. Also on each resume: closing the system's
+        /// notifications dialog brings Home back without entering it.
+        fn check_exact_alarms(&mut self) {
+            self.asking_exact_alarms = !twinui::platform::debuggable() && should_ask_for_exact_alarms();
+        }
+        fn allow_exact_alarms(&mut self) {
+            self.exact_alarms_answered();
+            twinui_notifications::open_exact_alarm_settings();
+        }
+        fn exact_alarms_answered(&mut self) {
+            self.asking_exact_alarms = false;
+            let _ = store().put_setting(EXACT_ALARMS_ASKED, "true");
         }
 
         /// Every second: the running search's countdown.
@@ -167,7 +186,7 @@ twinui::screen! {
         }
     }
 
-    view(on_enter: appeared, every_second: tick) {
+    view(on_enter: appeared, on_resume: check_exact_alarms, every_second: tick) {
         // Sections spaced by explicit gaps (xl under the header, lg under the rest), as nijii.
         Scroll(gap: 0, padding: lg, background: background, padding_top: 20) {
             Row(gap: md, margin_bottom: xl) {
@@ -225,8 +244,40 @@ twinui::screen! {
                 Text(t("home:settingsLink"), color: text, fill: true)
                 Icon("chevron.right", size: 16, color: text_secondary, decorative: true)
             }
+            // Over the emergency button, so a tap outside answers it too, unlike the dialogs of
+            // a running search: someone in a hurry is one tap from starting.
+            Modal(look: dialog, shown: asking_exact_alarms, on_dismiss: exact_alarms_answered, dismiss_outside: true) {
+                Card(look: dialog_card) {
+                    Text(t("settings:sections.alerts.title"), look: dialog_title)
+                    Text(t("settings:sections.alerts.description"), look: dialog_message)
+                    Row(gap: md, fill: true) {
+                        Row(look: [card, dialog_button], gap: 0, justify: center, action: exact_alarms_answered,
+                            id: "home-alarms-not-now", background: clear, border: border) {
+                            Text(t("common:notNow"), style: body_bold, color: text)
+                        }
+                        Row(look: [card, dialog_button], gap: 0, justify: center, action: allow_exact_alarms,
+                            id: "home-alarms-allow", background: primary) {
+                            Text(t("common:openSettings"), style: body_bold, color: on_primary)
+                        }
+                    }
+                }
+            }
         }
     }
+}
+
+/// Whether Home's dialog about exact alarms has something to say: they're off, onboarding is done,
+/// no search is running, and it hasn't been answered. Not until notifications are allowed: there's
+/// no alert to be late before that, and the system's dialog is what's on screen. Debuggable builds
+/// never get as far (`check_exact_alarms`), for the reason [`ask_for_notifications`] gives: Maestro
+/// grants notifications and exact alarms start off, so it would sit over every flow.
+pub(crate) fn should_ask_for_exact_alarms() -> bool {
+    let store = store();
+    twinui_notifications::exact_alarms() == Some(false)
+        && twinui_notifications::enabled()
+        && store.is_onboarded().unwrap_or(false)
+        && store.active_emergency().ok().flatten().is_none()
+        && store.setting(EXACT_ALARMS_ASKED).ok().flatten().is_none()
 }
 
 /// Notifications for the countdown alerts: asked for once, on Home after onboarding (Android 13
