@@ -66,7 +66,9 @@ struct NameScreen: View {
             dots: {
                 HStack(spacing: 0) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                         .frame(width: 44, height: 44)
@@ -108,8 +110,8 @@ struct NameScreen: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .opacity(store.exprNotNameTrimIsEmpty ? 1 : 0.5)
-                    .allowsHitTesting(store.exprNotNameTrimIsEmpty)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.save() }
+                    .disabled(!store.exprNotNameTrimIsEmpty)
                     .accessibilityIdentifier("onboarding-name-continue")
             },
             content: {
@@ -185,8 +187,9 @@ private struct NameOnboardingStep<DotsContent: View, FooterContent: View, Conten
                     content
                 }
                     .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
             }
+                .scrollDismissesKeyboard(.interactively)
                 .background(Tokens.background)
             VStack(alignment: .leading, spacing: 12) {
                 footer

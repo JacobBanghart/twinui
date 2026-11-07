@@ -181,6 +181,13 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 
 ### Generated code
 
+- **The first iOS builds (2026-11-06):** in SwiftUI only, nijii's Kotlin is unchanged. An Icon's
+  `size:` is the box the symbol fits, not a font size. A container with an `id:` is an accessibility
+  container, so it keeps its children's IDs. `enabled:` on an element with an `action:` disables the
+  tap's Button. A multi-line field's placeholder wraps. A Modal centers on the screen, holds
+  VoiceOver, and a Modal in a Modal-rooted component's slot draws once. Scroll content is the
+  viewport's width, and dragging it closes the keyboard. A Text's state-chosen weight under a theme
+  style compiles.
 - The shared attributes are one chain: `around` and `boxed` in kotlin.rs, `dress` in swift.rs. A
   Card is a Column; `Card { Text }` flattened in an app's view is one node in the generated code.
   SwiftUI clips to `radius:` as Compose does, and `.padding(0)` is gone.
@@ -212,6 +219,9 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **iOS:** the generated project links (arm64 simulator only; a catalog of images without an icon),
+  no screen shows a system navigation bar over its own header, and Rust's `log` lines and a panic's
+  one line reach NSLog (only Android had a logger). docs/comparisons/nijii/ios.md has the rest.
 - `t()` with a row's argument compiles: it read `t_a_b.step`, and Gradle failed.
 - iOS Modals keep their context: the `if`s around them, their `id:`, one draw of a Modal in a Modal.
 - A slot's children take the fill around the slot, and uses on different fills get functions of
@@ -249,6 +259,8 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Maintainers
 
+- `scripts/verify ios` builds every example for the simulator; `scripts/nijii-flows-ios` runs nijii's
+  flows on a Mac.
 - examples/nijii, the whole of nijii on its own core (14 of its Maestro flows pass), is its own
   Cargo workspace, outside twinui's, so the repository and CI build without the private
   nijii-rust (M3; docs/building-nijii.md, scripts/nijii-check).

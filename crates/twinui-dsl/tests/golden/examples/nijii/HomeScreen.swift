@@ -124,52 +124,16 @@ struct HomeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HomePart1(store: store)
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 28))
-                            .foregroundStyle(Tokens.onPrimary)
-                            .accessibilityHidden(true)
-                            .frame(width: 44, height: 44)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhiteA20))
-                            .clipShape(RoundedRectangle(cornerRadius: 9999))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(store.buttonTitle)
-                                .foregroundStyle(Tokens.onPrimary)
-                                .twinFont(Tokens.bodyBold)
-                            Text(store.buttonSubtitle)
-                                .foregroundStyle(Tokens.onPrimarySoft)
-                                .twinFont(Tokens.caption)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 20))
-                            .foregroundStyle(Tokens.onPrimaryFaint)
-                            .accessibilityHidden(true)
-                    }
-                }
-                    .padding(.horizontal, 24).padding(.vertical, 16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background {
-                        ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: 16).fill((store.emergency ? Tokens.emergencyActive : Tokens.emergencyIdle))
-                            GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
-                        }
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                    .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.openEmergency() }
-                    .accessibilityLabel(store.exprFormatSelfButtonTitleSelf)
-                    .accessibilityIdentifier("home-start-emergency")
-                    .padding(.bottom, 16)
                 HomePart2(store: store)
+                HomePart3(store: store)
                 if store.hasProfile {
-                    HomePart3(store: store)
+                    HomePart4(store: store)
                 }
                 HStack(spacing: 8) {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 18))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 18, height: 18)
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                     Text(translated("home:settingsLink"))
@@ -177,7 +141,9 @@ struct HomeScreen: View {
                         .twinFont(Tokens.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 16))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                 }
@@ -190,8 +156,9 @@ struct HomeScreen: View {
                     .accessibilityIdentifier("home-settings")
             }
                 .padding(EdgeInsets(top: 20, leading: 16, bottom: 16, trailing: 16))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading)
         }
+            .scrollDismissesKeyboard(.interactively)
             .background(Tokens.background)
             .twinLifecycle(
                 route: "Home",
@@ -232,7 +199,9 @@ private struct HomePart1: View {
                 }
                 if store.exprPhotoIsEmpty {
                     Image(systemName: "person.fill")
-                        .font(.system(size: 28))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 28, height: 28)
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                         .frame(width: 56, height: 56)
@@ -242,7 +211,9 @@ private struct HomePart1: View {
                         .twinTappable(in: RoundedRectangle(cornerRadius: 9999)) { store.model.openProfile() }
                 }
                 Image(systemName: "pencil")
-                    .font(.system(size: 10))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 10, height: 10)
                     .foregroundStyle(Tokens.onPrimary)
                     .accessibilityHidden(true)
                     .frame(width: 20, height: 20)
@@ -250,14 +221,67 @@ private struct HomePart1: View {
                     .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
             }
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("home-profile")
+                .layoutPriority(1)
         }
             .padding(.bottom, 24)
     }
 }
 
-/// HomeScreen's piece with `home-contacts`.
+/// HomeScreen's piece with `home-start-emergency`.
 private struct HomePart2: View {
+    var store: HomeStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
+                    .foregroundStyle(Tokens.onPrimary)
+                    .accessibilityHidden(true)
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhiteA20))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.buttonTitle)
+                        .foregroundStyle(Tokens.onPrimary)
+                        .twinFont(Tokens.bodyBold)
+                    Text(store.buttonSubtitle)
+                        .foregroundStyle(Tokens.onPrimarySoft)
+                        .twinFont(Tokens.caption)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(Tokens.onPrimaryFaint)
+                    .accessibilityHidden(true)
+            }
+        }
+            .padding(.horizontal, 24).padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 16).fill((store.emergency ? Tokens.emergencyActive : Tokens.emergencyIdle))
+                    GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
+                }
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+            .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.openEmergency() }
+            .accessibilityLabel(store.exprFormatSelfButtonTitleSelf)
+            .accessibilityIdentifier("home-start-emergency")
+            .padding(.bottom, 16)
+    }
+}
+
+/// HomeScreen's piece with `home-contacts`.
+private struct HomePart3: View {
     var store: HomeStore
 
     var body: some View {
@@ -314,7 +338,7 @@ private struct HomePart2: View {
 }
 
 /// HomeScreen's piece with `home-readout`.
-private struct HomePart3: View {
+private struct HomePart4: View {
     var store: HomeStore
 
     var body: some View {
@@ -329,13 +353,16 @@ private struct HomePart3: View {
                         .foregroundStyle(Tokens.tint)
                         .twinFont(Tokens.caption, weight: .semibold)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 14, height: 14)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityHidden(true)
                 }
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .layoutPriority(1)
             }
             if !store.exprInfoIsEmpty {
                 Rectangle().fill(Tokens.border).frame(height: 1)

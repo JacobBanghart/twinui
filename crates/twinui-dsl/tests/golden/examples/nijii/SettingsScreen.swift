@@ -114,13 +114,16 @@ struct SettingsScreen: View {
             HStack(spacing: 0) {
                 HStack(spacing: 0) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 22))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
                         .foregroundStyle(Tokens.tint)
                         .accessibilityLabel(translated("common:back"))
                 }
                     .padding(.trailing, 22)
                     .twinTappable(in: Rectangle()) { store.model.back() }
                     .accessibilityIdentifier("settings-back")
+                    .layoutPriority(1)
                 HStack(spacing: 0) {
                     Text(translated("settings:screenTitle"))
                         .foregroundStyle(Tokens.text)
@@ -163,7 +166,9 @@ private struct SettingsSettingsCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .foregroundStyle(Tokens.text)
                     .accessibilityHidden(true)
                 Text(heading)
@@ -198,7 +203,7 @@ private struct SettingsPart2: View {
                     .twinFont(Tokens.emojiLarge)
                 Text(translated("settings:themeOptions.system"))
                     .foregroundStyle((store.themeIsSystem ? Tokens.tint : Tokens.text))
-                    .twinFont(Tokens.option, weight: (store.themeIsSystem ? Font.Weight.semibold : Font.Weight.regular))
+                    .twinFont(Tokens.option, weight: (store.themeIsSystem ? UIFont.Weight.semibold : UIFont.Weight.regular))
             }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -213,7 +218,7 @@ private struct SettingsPart2: View {
                     .twinFont(Tokens.emojiLarge)
                 Text(translated("settings:themeOptions.light"))
                     .foregroundStyle((store.themeIsLight ? Tokens.tint : Tokens.text))
-                    .twinFont(Tokens.option, weight: (store.themeIsLight ? Font.Weight.semibold : Font.Weight.regular))
+                    .twinFont(Tokens.option, weight: (store.themeIsLight ? UIFont.Weight.semibold : UIFont.Weight.regular))
             }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -228,7 +233,7 @@ private struct SettingsPart2: View {
                     .twinFont(Tokens.emojiLarge)
                 Text(translated("settings:themeOptions.dark"))
                     .foregroundStyle((store.themeIsDark ? Tokens.tint : Tokens.text))
-                    .twinFont(Tokens.option, weight: (store.themeIsDark ? Font.Weight.semibold : Font.Weight.regular))
+                    .twinFont(Tokens.option, weight: (store.themeIsDark ? UIFont.Weight.semibold : UIFont.Weight.regular))
             }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -261,7 +266,9 @@ private struct SettingsSettingsCard2<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .foregroundStyle(Tokens.error)
                     .accessibilityHidden(true)
                 Text(heading)
@@ -303,7 +310,9 @@ private struct SettingsSettingsCard3<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
                     .foregroundStyle(Tokens.text)
                     .accessibilityHidden(true)
                 Text(heading)
@@ -339,7 +348,9 @@ private struct SettingsPart5: View {
             content: {
                 HStack(spacing: 8) {
                     Image(systemName: "globe")
-                        .font(.system(size: 20))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .foregroundStyle(Tokens.text)
                         .accessibilityHidden(true)
                     Text(translated("settings:languageSection.title"))
@@ -354,7 +365,7 @@ private struct SettingsPart5: View {
                 HStack(spacing: 12) {
                     Text("English")
                         .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
-                        .twinFont(Tokens.option, weight: (store.languageIsEn ? Font.Weight.semibold : Font.Weight.regular))
+                        .twinFont(Tokens.option, weight: (store.languageIsEn ? UIFont.Weight.semibold : UIFont.Weight.regular))
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -365,7 +376,7 @@ private struct SettingsPart5: View {
                         .accessibilityIdentifier("settings-language-en")
                     Text("Español")
                         .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
-                        .twinFont(Tokens.option, weight: (store.languageIsEs ? Font.Weight.semibold : Font.Weight.regular))
+                        .twinFont(Tokens.option, weight: (store.languageIsEs ? UIFont.Weight.semibold : UIFont.Weight.regular))
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -505,7 +516,9 @@ private struct SettingsPart7: View {
                     content: {
                         HStack(spacing: 8) {
                             Image(systemName: "trash.fill")
-                                .font(.system(size: 18))
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 18, height: 18)
                                 .foregroundStyle(Tokens.onPrimary)
                                 .accessibilityHidden(true)
                             Text(store.deleteWords)
@@ -527,8 +540,9 @@ private struct SettingsPart7: View {
                 SettingsPart6(store: store)
             }
                 .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading)
         }
+            .scrollDismissesKeyboard(.interactively)
             .background(Tokens.background)
     }
 }

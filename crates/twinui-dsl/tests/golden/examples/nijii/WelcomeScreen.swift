@@ -99,9 +99,10 @@ struct WelcomeScreen: View {
                     WelcomePart2(store: store)
                 }
                     .padding(EdgeInsets(top: 48, leading: 24, bottom: 24, trailing: 24))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerRelativeFrame(.horizontal, alignment: .leading)
                     .twinScrolled(Binding(get: { store.scrolled }, set: { store.model.setScrolled(value: $0) }), in: "scrolled")
             }
+                .scrollDismissesKeyboard(.interactively)
                 .coordinateSpace(name: "scrolled")
                 .background(Tokens.background)
             VStack(alignment: .leading, spacing: 16) {
@@ -153,6 +154,7 @@ private struct WelcomePart1: View {
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    .layoutPriority(1)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(translated("onboarding:welcome.features.timer.title"))
                         .foregroundStyle(Tokens.text)
@@ -174,6 +176,7 @@ private struct WelcomePart1: View {
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    .layoutPriority(1)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(translated("onboarding:welcome.features.readout.title"))
                         .foregroundStyle(Tokens.text)
@@ -195,6 +198,7 @@ private struct WelcomePart1: View {
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
+                    .layoutPriority(1)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(translated("onboarding:welcome.features.privacy.title"))
                         .foregroundStyle(Tokens.text)
@@ -226,7 +230,7 @@ private struct WelcomePart2: View {
                     .twinFont(Tokens.emojiSmall)
                 Text(translated("onboarding:welcome.themeOptions.light"))
                     .foregroundStyle((store.themeIsLight ? Tokens.tint : Tokens.textSecondary))
-                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsLight ? Font.Weight.semibold : Font.Weight.medium))
+                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsLight ? UIFont.Weight.semibold : UIFont.Weight.medium))
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -241,7 +245,7 @@ private struct WelcomePart2: View {
                     .twinFont(Tokens.emojiSmall)
                 Text(translated("onboarding:welcome.themeOptions.dark"))
                     .foregroundStyle((store.themeIsDark ? Tokens.tint : Tokens.textSecondary))
-                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsDark ? Font.Weight.semibold : Font.Weight.medium))
+                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsDark ? UIFont.Weight.semibold : UIFont.Weight.medium))
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -256,7 +260,7 @@ private struct WelcomePart2: View {
                     .twinFont(Tokens.emojiSmall)
                 Text(translated("onboarding:welcome.themeOptions.auto"))
                     .foregroundStyle((store.themeIsSystem ? Tokens.tint : Tokens.textSecondary))
-                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsSystem ? Font.Weight.semibold : Font.Weight.medium))
+                    .twinFont(Tokens.bodyLarge, weight: (store.themeIsSystem ? UIFont.Weight.semibold : UIFont.Weight.medium))
             }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .center)
