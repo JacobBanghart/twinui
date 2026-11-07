@@ -73,6 +73,8 @@ struct KeyedScreen: View {
                 } label: {
                     Text("‹ Back")
                         .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                 Button {
@@ -80,6 +82,8 @@ struct KeyedScreen: View {
                 } label: {
                     Text("Add above")
                         .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
             }

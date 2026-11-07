@@ -83,8 +83,12 @@ struct PostsScreen: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 12) {
-                Button("‹ Feed") {
+                Button {
                     store.model.back()
+                } label: {
+                    Text("‹ Feed")
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("posts-back")
@@ -102,8 +106,12 @@ struct PostsScreen: View {
                     }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("feed-load")
-                    Button("Measure 1 MB") {
+                    Button {
                         store.model.measure()
+                    } label: {
+                        Text("Measure 1 MB")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("feed-measure")

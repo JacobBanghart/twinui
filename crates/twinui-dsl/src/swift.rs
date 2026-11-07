@@ -983,19 +983,30 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         }
         Kind::Button { title, action: on_tap, style: button_style, label } => {
             let destructive = matches!(button_style, ButtonStyle::Destructive);
-            if e.lowered.screen.control_label {
-                // The theme's `label` style, which Material's buttons take from the typography.
+            // A text button has Material's TextButton box (12 at the sides, 8 above and below, at
+            // least 58 by 40) inside its label, so it takes taps: without it, buttons in a row
+            // with no gap ran together ("Remind in 10 sFocusStopCall").
+            let text_button = !matches!(button_style, ButtonStyle::Prominent);
+            if e.lowered.screen.control_label || text_button {
                 code.block(if destructive { "Button(role: .destructive)" } else { "Button" }, " label: {", |code| {
                     code.line(action(on_tap));
                 });
                 code.indent(|code| {
                     code.line(format!("Text({})", words(title)));
-                    code.indent(|code| code.line(".twinFont(Tokens.label)"));
+                    code.indent(|code| {
+                        if e.lowered.screen.control_label {
+                            // The theme's `label` style, which Material's buttons take from the typography.
+                            code.line(".twinFont(Tokens.label)");
+                        }
+                        if text_button {
+                            code.line(".padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))");
+                            code.line(".frame(minWidth: 58, minHeight: 40)");
+                        }
+                    });
                 });
                 code.line("}");
             } else {
-                let role = if destructive { ", role: .destructive" } else { "" };
-                code.block(format!("Button({}{role})", words(title)), "", |code| {
+                code.block(format!("Button({})", words(title)), "", |code| {
                     code.line(action(on_tap));
                 });
             }

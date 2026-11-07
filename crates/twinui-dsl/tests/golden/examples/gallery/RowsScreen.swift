@@ -83,6 +83,8 @@ struct RowsScreen: View {
                 } label: {
                     Text("‹ Back")
                         .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                 Text(store.exprPicked)
@@ -91,6 +93,8 @@ struct RowsScreen: View {
                 } label: {
                     Text("Keyed rows")
                         .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("rows-keyed")
@@ -108,6 +112,8 @@ struct RowsScreen: View {
                     } label: {
                         Text("Pick")
                             .twinFont(Tokens.label)
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .layoutPriority(1)

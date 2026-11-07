@@ -1361,7 +1361,25 @@ fn the_themes_label_style_dresses_buttons_on_ios() {
     assert!(tokens.contains("labelLarge = "), "{tokens}");
     assert!(kotlin.contains("TextButton("), "{kotlin}");
     let (_, plain) = looked("[text]\noverline = { size = 12 }\n", view);
-    assert!(!plain.contains("Tokens.label") && plain.contains("Button(\"Drop\", role: .destructive) {"), "{plain}");
+    assert!(!plain.contains("Tokens.label") && plain.contains("Button(\"Go\") {") && plain.contains("Button(role: .destructive) {"), "{plain}");
+}
+
+/// A plain or destructive Button is Material's TextButton on Android: 12 dp at its sides, 8 above
+/// and below, at least 58 by 40. On iOS a borderless Button had none, so text buttons in a row with
+/// no gap ran together (notes' "Remind in 10 sFocusStopCall"). The box is inside the label, where
+/// it takes taps; a prominent Button keeps SwiftUI's own.
+#[test]
+fn text_buttons_have_materials_box_on_ios() {
+    let (_, swift) = compose(quote::quote! {
+        struct S {}
+        impl S { fn go(&mut self) {} }
+        view { Row(gap: 0) { Button("Plain", action: go, style: plain) Button("Drop", action: go, style: destructive) Button("Go", action: go) } }
+    });
+    assert_eq!(swift.matches(".padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))").count(), 2, "{swift}");
+    assert_eq!(swift.matches(".frame(minWidth: 58, minHeight: 40)").count(), 2, "{swift}");
+    let label = swift.find("Text(\"Plain\")").unwrap();
+    assert!(label < swift.find(".frame(minWidth: 58").unwrap() && swift.find(".frame(minWidth: 58").unwrap() < swift.find(".buttonStyle(.borderless)").unwrap(), "{swift}");
+    assert!(swift.contains("Button(\"Go\") {"), "{swift}");
 }
 
 /// A plain field at its natural width is Material's 280 dp wide at least on Android
