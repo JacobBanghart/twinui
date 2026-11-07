@@ -392,9 +392,15 @@ private struct ContactsPart2: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translated("contacts:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formAddress.isEmpty {
+                                Text(translated("contacts:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("contacts:form.addressPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -447,9 +453,15 @@ private struct ContactsPart2: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translated("contacts:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formNotes.isEmpty {
+                                Text(translated("contacts:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("contacts:form.notesPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
