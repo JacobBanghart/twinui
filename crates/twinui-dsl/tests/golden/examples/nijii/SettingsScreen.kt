@@ -132,6 +132,8 @@ class SettingsStore(val model: SettingsModel) : SettingsObserver {
         private set
     var deleting: Boolean by mutableStateOf(model.deleting())
         private set
+    var exactAlarmsOff: Boolean by mutableStateOf(model.exactAlarmsOff())
+        private set
     var deleteWords: String by mutableStateOf(model.deleteWords())
         private set
     var version: String by mutableStateOf(model.version())
@@ -170,6 +172,7 @@ class SettingsStore(val model: SettingsModel) : SettingsObserver {
                 "device_id" -> this.deviceId = model.deviceId()
                 "dev_mode" -> this.devMode = model.devMode()
                 "deleting" -> this.deleting = model.deleting()
+                "exact_alarms_off" -> this.exactAlarmsOff = model.exactAlarmsOff()
                 "delete_words" -> this.deleteWords = model.deleteWords()
                 "version" -> this.version = model.version()
                 "theme_is_system" -> this.themeIsSystem = model.themeIsSystem()
@@ -196,6 +199,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, store: SettingsStore = Setting
     TwinScreenLifecycle(
         route = "Settings",
         onEnter = { store.model.appeared() },
+        onResume = { store.model.checkExactAlarms() },
     )
     Column(
         modifier = modifier.fillMaxSize().background(Tokens.background),
@@ -625,6 +629,22 @@ private fun ColumnScope.SettingsPart7(store: SettingsStore) {
                 SettingsPart2(store)
             },
         )
+        if (store.exactAlarmsOff) {
+            SettingsSettingsCard(
+                store = store,
+                symbol = Icons.Filled.Notifications,
+                heading = translated("settings:sections.alerts.title"),
+                words = translated("settings:sections.alerts.description"),
+                content = {
+                    Button(
+                        onClick = { store.model.allowExactAlarms() },
+                        modifier = Modifier.testTag("settings-allow-alarms"),
+                    ) {
+                        Text(translated("common:openSettings"))
+                    }
+                },
+            )
+        }
         SettingsSettingsCard2(
             store = store,
             symbol = Icons.Filled.Delete,

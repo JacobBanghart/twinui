@@ -12,6 +12,7 @@ final class SettingsStore {
     private(set) var deviceId: String
     private(set) var devMode: Bool
     private(set) var deleting: Bool
+    private(set) var exactAlarmsOff: Bool
     private(set) var deleteWords: String
     private(set) var version: String
     private(set) var themeIsSystem: Bool
@@ -28,6 +29,7 @@ final class SettingsStore {
         deviceId = model.deviceId()
         devMode = model.devMode()
         deleting = model.deleting()
+        exactAlarmsOff = model.exactAlarmsOff()
         deleteWords = model.deleteWords()
         version = model.version()
         themeIsSystem = model.themeIsSystem()
@@ -53,6 +55,9 @@ final class SettingsStore {
             case "deleting":
                 let deleting = model.deleting()
                 if deleting != self.deleting { self.deleting = deleting }
+            case "exact_alarms_off":
+                let exactAlarmsOff = model.exactAlarmsOff()
+                if exactAlarmsOff != self.exactAlarmsOff { self.exactAlarmsOff = exactAlarmsOff }
             case "delete_words":
                 let deleteWords = model.deleteWords()
                 if deleteWords != self.deleteWords { self.deleteWords = deleteWords }
@@ -141,7 +146,8 @@ struct SettingsScreen: View {
             .background(Tokens.background)
             .twinLifecycle(
                 route: "Settings",
-                onEnter: { store.model.appeared() }
+                onEnter: { store.model.appeared() },
+                onResume: { store.model.checkExactAlarms() }
             )
     }
 }
@@ -508,6 +514,21 @@ private struct SettingsPart7: View {
                         SettingsPart2(store: store)
                     }
                 )
+                if store.exactAlarmsOff {
+                    SettingsSettingsCard(
+                        store: store,
+                        symbol: "bell",
+                        heading: translated("settings:sections.alerts.title"),
+                        words: translated("settings:sections.alerts.description"),
+                        content: {
+                            Button(translated("common:openSettings")) {
+                                store.model.allowExactAlarms()
+                            }
+                                .buttonStyle(.borderedProminent)
+                                .accessibilityIdentifier("settings-allow-alarms")
+                        }
+                    )
+                }
                 SettingsSettingsCard2(
                     store: store,
                     symbol: "trash.fill",
