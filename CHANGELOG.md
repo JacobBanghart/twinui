@@ -10,7 +10,8 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 Everything since main (434bd08, the untagged 0.1.0): the port of nijii (in its own repository
 now: Maintainers), the spikes and their decisions (docs/decisions.md). The next release is breaking (0.2.0): `scripts/semver-check
-main` finds 7 major changes in the capabilities' Rust API alone.
+434bd08` fails 10 major checks in the capabilities' Rust API alone (twinui-links 6,
+twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Breaking
 
