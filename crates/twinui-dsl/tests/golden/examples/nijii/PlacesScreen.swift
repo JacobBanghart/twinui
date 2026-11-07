@@ -261,6 +261,7 @@ struct PlacesScreen: View {
                             .padding(.horizontal, 20)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityAddTraits(.isModal)
                 }
             }
             .twinLifecycle(
@@ -413,9 +414,15 @@ private struct PlacesPart1: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), prompt: Text(translated("destinations:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formAddress }, set: { store.model.setFormAddress(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formAddress.isEmpty {
+                                Text(translated("destinations:form.addressPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("destinations:form.addressPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -450,9 +457,15 @@ private struct PlacesPart1: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formReason }, set: { store.model.setFormReason(value: $0) }), prompt: Text(translated("destinations:form.whyPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formReason }, set: { store.model.setFormReason(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formReason.isEmpty {
+                                Text(translated("destinations:form.whyPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("destinations:form.whyPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -469,9 +482,15 @@ private struct PlacesPart1: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), prompt: Text(translated("destinations:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formNotes }, set: { store.model.setFormNotes(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formNotes.isEmpty {
+                                Text(translated("destinations:form.notesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("destinations:form.notesPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)

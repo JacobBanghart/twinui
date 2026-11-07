@@ -732,8 +732,12 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                         padding(code, margin);
                     });
                 });
-                // Centered on the screen, not on what's left of it under the status bar.
-                code.indent(|code| code.line(".ignoresSafeArea(.container)"));
+                // Centered on the screen, not on what's left of it under the status bar; and
+                // VoiceOver stays in it, as a Dialog keeps TalkBack.
+                code.indent(|code| {
+                    code.line(".ignoresSafeArea(.container)");
+                    code.line(".accessibilityAddTraits(.isModal)");
+                });
             });
         }
         Kind::Progress { value, color, track } => {
@@ -841,13 +845,22 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 None => format!("Text({})", words(placeholder)),
             };
             let multiline = look.multiline;
-            let axis = if multiline { ", axis: .vertical" } else { "" };
-            code.line(format!("TextField(\"\", text: {}, prompt: {prompt}{axis})", setter(field)));
+            if multiline {
+                code.line(format!("TextField(\"\", text: {}, axis: .vertical)", setter(field)));
+            } else {
+                code.line(format!("TextField(\"\", text: {}, prompt: {prompt})", setter(field)));
+            }
             code.indent(|code| {
                 code.line(".textFieldStyle(.plain)");
-                // Without a range the placeholder stays on one line, cut short.
+                // A prompt stays on one line, cut short, so it's drawn over the empty field.
                 if multiline {
                     code.line(".lineLimit(2...)");
+                    code.block(".overlay(alignment: .topLeading)", "", |code| {
+                        code.block(format!("if store.{}.isEmpty", camel(&field.to_string())), "", |code| {
+                            code.line(format!("{prompt}.allowsHitTesting(false).accessibilityHidden(true)"));
+                        });
+                    });
+                    code.line(format!(".accessibilityLabel({})", words(placeholder)));
                 }
                 if let Some(style) = &look.style {
                     code.line(format!(".twinFont(Tokens.{})", camel(style)));

@@ -602,9 +602,15 @@ private struct ProfilePart5: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), prompt: Text(translated("profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formIdentifyingMarks }, set: { store.model.setFormIdentifyingMarks(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formIdentifyingMarks.isEmpty {
+                                Text(translated("profile:fields.identifyingMarksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.identifyingMarksPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -752,9 +758,15 @@ private struct ProfilePart8: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), prompt: Text(translated("profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formMedicalConditions }, set: { store.model.setFormMedicalConditions(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formMedicalConditions.isEmpty {
+                                Text(translated("profile:fields.medicalConditionsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.medicalConditionsPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -772,9 +784,15 @@ private struct ProfilePart8: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), prompt: Text(translated("profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formMedications }, set: { store.model.setFormMedications(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formMedications.isEmpty {
+                                Text(translated("profile:fields.medicationsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.medicationsPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -792,9 +810,15 @@ private struct ProfilePart8: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), prompt: Text(translated("profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formAllergies }, set: { store.model.setFormAllergies(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formAllergies.isEmpty {
+                                Text(translated("profile:fields.allergiesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.allergiesPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -816,9 +840,15 @@ private struct ProfilePart8: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), prompt: Text(translated("profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formCognitiveStatus }, set: { store.model.setFormCognitiveStatus(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formCognitiveStatus.isEmpty {
+                                Text(translated("profile:fields.cognitiveStatusPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.cognitiveStatusPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -947,9 +977,15 @@ private struct ProfilePart10: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), prompt: Text(translated("profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formCommunicationPreference }, set: { store.model.setFormCommunicationPreference(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formCommunicationPreference.isEmpty {
+                                Text(translated("profile:fields.communicationPreferencePlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.communicationPreferencePlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -971,9 +1007,15 @@ private struct ProfilePart10: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), prompt: Text(translated("profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formEscalationSigns }, set: { store.model.setFormEscalationSigns(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formEscalationSigns.isEmpty {
+                                Text(translated("profile:fields.escalationSignsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.escalationSignsPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -994,9 +1036,15 @@ private struct ProfilePart10: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), prompt: Text(translated("profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formDeescalationTechniques }, set: { store.model.setFormDeescalationTechniques(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formDeescalationTechniques.isEmpty {
+                                Text(translated("profile:fields.deescalationTechniquesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.deescalationTechniquesPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -1013,9 +1061,15 @@ private struct ProfilePart10: View {
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), prompt: Text(translated("profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formApproachGuidance }, set: { store.model.setFormApproachGuidance(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formApproachGuidance.isEmpty {
+                                Text(translated("profile:fields.approachGuidancePlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.approachGuidancePlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -1037,9 +1091,15 @@ private struct ProfilePart10: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), prompt: Text(translated("profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formLikes }, set: { store.model.setFormLikes(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formLikes.isEmpty {
+                                Text(translated("profile:fields.likesPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.likesPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -1060,9 +1120,15 @@ private struct ProfilePart10: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), prompt: Text(translated("profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formDislikesTriggers }, set: { store.model.setFormDislikesTriggers(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formDislikesTriggers.isEmpty {
+                                Text(translated("profile:fields.dislikesTriggersPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.dislikesTriggersPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -1181,9 +1247,15 @@ private struct ProfilePart12: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), prompt: Text(translated("profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formLocativeDeviceInfo }, set: { store.model.setFormLocativeDeviceInfo(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formLocativeDeviceInfo.isEmpty {
+                                Text(translated("profile:fields.locativeDeviceInfoPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.locativeDeviceInfoPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
@@ -1204,9 +1276,15 @@ private struct ProfilePart12: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.caption)
                         .padding(.bottom, 4)
-                    TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), prompt: Text(translated("profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder), axis: .vertical)
+                    TextField("", text: Binding(get: { store.formIdBracelets }, set: { store.model.setFormIdBracelets(value: $0) }), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.formIdBracelets.isEmpty {
+                                Text(translated("profile:fields.idBraceletsPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("profile:fields.idBraceletsPlaceholder"))
                         .twinFont(Tokens.field)
                         .foregroundStyle(Tokens.text)
                         .textInputAutocapitalization(.sentences)
