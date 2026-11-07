@@ -766,6 +766,8 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     Ink::Secondary => code.line(".foregroundStyle(.secondary)"),
                     Ink::Platform => {}
                 }
+                // SwiftUI's weight, or UIKit's for a theme style's font.
+                let token = matches!(text_style, TextStyle::Token(_));
                 let weight = options.weight.as_ref().map(|weight| {
                     let weight = chosen(weight, &|w| {
                         let w = match w {
@@ -774,10 +776,10 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                             crate::check::Weight::Semibold => "semibold",
                             crate::check::Weight::Bold => "bold",
                         };
-                        format!("Font.Weight.{w}")
+                        format!("{}.{w}", if token { "UIFont.Weight" } else { "Font.Weight" })
                     });
                     // `.semibold` alone, as before, when it doesn't depend on the state.
-                    weight.strip_prefix("Font.Weight").map_or(weight.clone(), String::from)
+                    weight.strip_prefix(if token { "UIFont.Weight" } else { "Font.Weight" }).map_or(weight.clone(), String::from)
                 });
                 if !matches!(text_style, TextStyle::Token(_)) {
                     if let Some(weight) = &weight {
