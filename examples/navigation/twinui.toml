@@ -1,0 +1,16 @@
+# Navigation a normal app needs: Main is a tab bar (Inbox, People, Settings), each tab a stack of
+# its own; Message and Person open with route parameters (`#[param] id`), from a row, from each
+# other, and from a link (twinnav://person/3, twinnav://message/2).
+
+[app]
+id = "dev.twinui.navigation"
+name = "twinui Navigation"
+version = "0.1.0"
+build = 1
+root = "Main"
+# Hears the links the app is opened with.
+start = "start"
+links = ["twinnav"]
+# After the OS ends the app in the background, it comes back on the tab and screens it showed.
+restore-navigation = true
+icon-background = "#24553A"

@@ -31,6 +31,8 @@ pub const ELEMENTS: &[(&str, &str, &str)] = &[
     ("Spacer", "With `size:`, a fixed gap (height in a column, width in a row); without, the free space.", ""),
     ("Divider", "A hairline rule across a column (down a row).", ""),
     ("Native", "The app's own @Composable and SwiftUI View (in its crate's android/kotlin/ and ios/), for what no element does. Each named argument is passed by name: a field, `&self` method, row item or `item.field` as its value; `bind(field)` as a value and its setter (Compose `name` + `onNameChange`, SwiftUI `@Binding`); an action as a callback; a string or a number. `twinui generate` prints the signature it calls when the app hasn't written it.", "the view's name, a string"),
+    ("Tabs", "A tab bar: a screen's whole view, `view { Tabs { Tab(…) … } }`. Each Tab is the root of a stack of its own (Material's NavigationBar, SwiftUI's TabView). Pushing goes onto the chosen tab's stack; a tap on the chosen tab pops it to its root; on Android back leaves a tab's stack, then goes to the first tab. A tab switched away from is covered: its top screen exits, and enters again when it's chosen. The screen's `ROUTE` names each tab's screen: push or reset it to show the tabs.", ""),
+    ("Tab", "One tab of `Tabs`: the screen at the root of its stack (a screen of the crate without route parameters), and its item in the tab bar. UI tests find the item by its title: iOS's tab bar has no IDs for its items.", "the screen, by its name"),
     ("header", "A List's header: `header(gap: …) { … }` before its row, scrolling with the rows, laid out as a column.", ""),
 ];
 
