@@ -197,7 +197,7 @@ fun PeopleScreen(modifier: Modifier = Modifier, store: PeopleStore = PeopleStore
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "People",
+                    text = "Everyone",
                     style = MaterialTheme.typography.headlineMedium,
                 )
             }

@@ -205,7 +205,7 @@ fn app_swift(project: &Project) -> String {
     // The app's start then the stack, before any screen; with `start-in-background`, the start on
     // a queue of its own (TwinStart), and the stack as the first screen comes, once it's done.
     let background_start = app.start.is_some() && app.start_in_background;
-    // Each tab screen's tabs are known first, and with `restore-navigation` what the scene saved.
+    // Each tab screen's tabs are known first, and with `restore-navigation` what the app left.
     let tabs: Vec<String> = project
         .screens
         .iter()
@@ -219,31 +219,26 @@ fn app_swift(project: &Project) -> String {
     if !tabs.is_empty() {
         start_args.push(format!("tabs: [{}]", tabs.join(", ")));
     }
-    // The scene's saved navigation is read as the root view appears: the start waits for it.
+    // What the app left in the background (TwinNavigation.takeSaved), with `restore-navigation`.
     let restore = app.restore_navigation;
     if restore {
-        start_args.push("saved: saved".into());
+        start_args.push("saved: TwinNavigation.takeSaved()".into());
     }
     let navigation = format!("TwinNavigation.shared.start({})", start_args.join(", "));
-    // The stack starts in the App's init, unless the start runs in the background or the
-    // scene's saved navigation is wanted (it's read as the root view appears).
-    let late = background_start || restore;
     let installs = installs
         + &app.start.as_ref().map_or(String::new(), |f| {
             let call = format!("{}()", twinui_dsl::text::camel(f));
             if background_start { format!("        TwinStart.begin {{ {call} }}\n") } else { format!("        {call}\n") }
         })
-        + &if late { String::new() } else { format!("        {navigation}\n") };
+        + &if background_start { String::new() } else { format!("        {navigation}\n") };
     // A link, and the first screen, after the start.
-    let open = if background_start {
-        "url in TwinStart.afterStart { platformOpened(url: url.absoluteString) }".to_string()
+    let (open, appeared) = if background_start {
+        (
+            "url in TwinStart.afterStart { platformOpened(url: url.absoluteString) }".to_string(),
+            format!("\n                    TwinStart.await()\n                    {navigation}\n                    started = true\n                "),
+        )
     } else {
-        "platformOpened(url: $0.absoluteString)".to_string()
-    };
-    let appeared = match (background_start, late) {
-        (true, _) => format!("\n                    TwinStart.await()\n                    {navigation}\n                    started = true\n                "),
-        (false, true) => format!("\n                    {navigation}\n                    started = true\n                "),
-        (false, false) => " started = true ".to_string(),
+        ("platformOpened(url: $0.absoluteString)".to_string(), " started = true ".to_string())
     };
     // Every screen is a route; TwinNavRoot binds a NavigationStack to the Rust stack, and
     // TwinRoute shows a screen by its entry (a tab screen's tabs show theirs with it too).
@@ -252,11 +247,11 @@ fn app_swift(project: &Project) -> String {
         .iter()
         .map(|screen| format!("        case \"{0}\":\n            {0}Screen()\n", screen.name))
         .collect();
-    let (scene_storage, save) = if restore {
+    let (phase, save) = if restore {
         (
-            "    /// The navigation, saved with the scene (twinui.toml `restore-navigation`): iOS gives it back\n    \
-             /// when it ended the app in the background.\n    @SceneStorage(\"twinui.navigation\") private var saved = \"\"\n",
-            "\n            .onChange(of: navigation.version) { saved = navigationSave() }",
+            "    /// For twinui.toml `restore-navigation`: the navigation waits in a file while the app is in\n    \
+             /// the background, for a launch after iOS ends it there.\n    @Environment(\\.scenePhase) private var scenePhase\n",
+            "\n            .onChange(of: scenePhase) { _, phase in navigation.scene(phase) }",
         )
     } else {
         ("", "")
@@ -272,7 +267,7 @@ fn app_swift(project: &Project) -> String {
          /// Off for the app's first frame, which is the background alone: iOS starts its launch\n    \
          /// transition (a fade from the launch screen) at an app's first frame, so the stack and the\n    \
          /// first screen are built while it runs rather than before it starts.\n    \
-         @State private var started = false\n{scene_storage}    \
+         @State private var started = false\n{phase}    \
          @Environment(\\.colorScheme) private var colorScheme\n\n    \
          var body: some View {{\n        if started {{\n            root{save}\n            \
          .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n            \
@@ -704,6 +699,19 @@ mod tests {
 
         project.config.app.backup = true;
         assert!(app_swift(&project).contains("TwinPlatform.start(backup: true)\n"));
+    }
+
+    /// Tab screens' tabs are declared at the start, and `restore-navigation` reads what the app
+    /// left in the background then and writes it as the scene goes there; without it, neither.
+    #[test]
+    fn the_start_knows_the_tabs_and_what_was_left() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let app = app_swift(&Project::load(&examples.join("navigation")).unwrap());
+        assert!(app.contains("TwinNavigation.shared.start(root: \"Main\", tabs: [\"Main\": [\"Inbox\", \"People\", \"Settings\"]], saved: TwinNavigation.takeSaved())\n"), "{app}");
+        assert!(app.contains(".onChange(of: scenePhase) { _, phase in navigation.scene(phase) }"), "{app}");
+        assert!(app.contains("if let top = navigation.state.stack.last, navigation.tabs(top) != nil {"), "{app}");
+        let notes = app_swift(&Project::load(&examples.join("notes")).unwrap());
+        assert!(notes.contains("TwinNavigation.shared.start(root: \"Notes\")\n") && !notes.contains("scenePhase"), "{notes}");
     }
 
     /// The app's first frame is the background alone, in the theme's `background` or the

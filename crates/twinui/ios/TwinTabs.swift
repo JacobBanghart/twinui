@@ -48,7 +48,6 @@ struct TwinTabs<Screen: View>: View {
                     }
                     .tabItem {
                         Label(tab.title, systemImage: tab.icon)
-                            .accessibilityIdentifier("tab-\(tab.screen)")
                     }
                     .badge(shown(tab.badge) ? Text(tab.badge ?? "") : nil)
                     .tag(index)

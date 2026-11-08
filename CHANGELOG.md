@@ -111,9 +111,10 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   away from covers its top screen (exit, then enter when it's chosen). The screen's `ROUTE` is a
   `navigation::Tabs`; `select_tab`, `selected_tab`. docs/using-twinui.md, "Navigation".
 - **Restored navigation:** `restore-navigation = true` in `[app]` keeps the navigation (every
-  stack, the parameters, the chosen tab) in Android's saved instance state and iOS's scene
-  storage, so the app comes back on its screens after the OS ends it in the background. Off by
-  default: a screen its opener fills in can't fill itself in a new process.
+  stack, the parameters, the chosen tab) while the app is in the background (Android's saved
+  instance state; on iOS a file written as the scene goes to the background), so the app comes
+  back on its screens after the OS ends it there. Off by default: a screen its opener fills in
+  can't fill itself in a new process.
 - **examples/navigation:** tabs with a badge, typed routes, `twinnav://` links, restored
   navigation, and Maestro flows for each on both platforms.
 

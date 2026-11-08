@@ -58,6 +58,28 @@ final class TwinNavigation {
         Binding(get: { Array(self.state.stack.dropFirst()) }, set: { navigationPopStackTo(root: self.state.stack.first ?? "", depth: UInt32($0.count + 1)) })
     }
 
+    /// Where the navigation waits while the app is in the background (twinui.toml
+    /// `restore-navigation`): written as the scene goes to the background, removed as it's active
+    /// again, so it's there at a launch only when the app ended in the background.
+    private static var savedFile: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("twinui-navigation.txt")
+    }
+
+    /// At launch: the navigation the app left in the background, if it ended there.
+    static func takeSaved() -> String? {
+        defer { try? FileManager.default.removeItem(at: savedFile) }
+        return try? String(contentsOf: savedFile, encoding: .utf8)
+    }
+
+    /// The scene's phase, for `restore-navigation`.
+    func scene(_ phase: ScenePhase) {
+        switch phase {
+        case .background: try? navigationSave().write(to: Self.savedFile, atomically: true, encoding: .utf8)
+        case .active: try? FileManager.default.removeItem(at: Self.savedFile)
+        default: break
+        }
+    }
+
     nonisolated static func screen(_ key: String) -> String {
         String(key.split(separator: "#", maxSplits: 1).first ?? Substring(key))
     }

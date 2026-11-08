@@ -68,7 +68,7 @@ struct PeopleScreen: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 12) {
-                Text("People")
+                Text("Everyone")
                     .font(.title.bold())
             }
                 .listRowSeparator(.hidden)
