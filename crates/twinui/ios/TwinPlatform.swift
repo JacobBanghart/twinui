@@ -107,9 +107,9 @@ final class TwinDates: DatePlatform, @unchecked Sendable {
 }
 
 /// twinui::task::on_main: Rust has work queued for the main thread; run it on the main queue's
-/// next turn (never inside an action).
+/// next turn (never inside an action), after a background start.
 final class TwinMainLoop: MainLoop, @unchecked Sendable {
     func wake() {
-        DispatchQueue.main.async { taskRunMain() }
+        TwinStart.post { taskRunMain() }
     }
 }

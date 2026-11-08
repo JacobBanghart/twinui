@@ -196,8 +196,26 @@ fn app_swift(project: &Project) -> String {
         .iter()
         .filter_map(|c| c.meta.ios_install.as_ref())
         .map(|install| format!("        {install}()\n"))
-        .collect::<String>()
-        + &app.start.as_ref().map_or(String::new(), |f| format!("        {}()\n", twinui_dsl::text::camel(f)));
+        .collect::<String>();
+    // The app's start then the stack, before any screen; with `start-in-background`, the start on
+    // a queue of its own (TwinStart), and the stack as the first screen comes, once it's done.
+    let background_start = app.start.is_some() && app.start_in_background;
+    let navigation = format!("TwinNavigation.shared.start(root: \"{}\")", app.root);
+    let installs = installs
+        + &app.start.as_ref().map_or(String::new(), |f| {
+            let call = format!("{}()", twinui_dsl::text::camel(f));
+            if background_start { format!("        TwinStart.begin {{ {call} }}\n") } else { format!("        {call}\n") }
+        })
+        + &if background_start { String::new() } else { format!("        {navigation}\n") };
+    // A link, and the first screen, after the start.
+    let (open, appeared) = if background_start {
+        (
+            "url in TwinStart.afterStart { platformOpened(url: url.absoluteString) }".to_string(),
+            format!("\n                    TwinStart.await()\n                    {navigation}\n                    started = true\n                "),
+        )
+    } else {
+        ("platformOpened(url: $0.absoluteString)".to_string(), " started = true ".to_string())
+    };
     // Every screen is a route; TwinNavRoot binds a NavigationStack to the Rust stack.
     let routes: String = project
         .screens
@@ -208,8 +226,8 @@ fn app_swift(project: &Project) -> String {
     // which is the generated launch screen's.
     let background = if project.theme.colors.contains_key("background") { "Tokens.background" } else { "Color(uiColor: .systemBackground)" };
     format!(
-        "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start(backup: {backup})\n        TwinDialogs.install()\n{installs}        TwinNavigation.shared.start(root: \"{root}\")\n    }}\n\n    \
-         var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n                .tint(Tokens.Platform.tint)\n                .onOpenURL {{ platformOpened(url: $0.absoluteString) }}\n        }}\n    }}\n}}\n\n\
+        "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start(backup: {backup})\n        TwinDialogs.install()\n{installs}    }}\n\n    \
+         var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n                .tint(Tokens.Platform.tint)\n                .onOpenURL {{ {open} }}\n        }}\n    }}\n}}\n\n\
          /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
          /// Off for the app's first frame, which is the background alone: iOS starts its launch\n    \
          /// transition (a fade from the launch screen) at an app's first frame, so the stack and the\n    \
@@ -223,7 +241,7 @@ fn app_swift(project: &Project) -> String {
          // The run loop's next turn is after the first screen's first frame.\n            \
          .onAppear {{ DispatchQueue.main.async {{ TwinPlatform.firstScreenDrawn() }} }}\n        \
          }} else {{\n            {background}\n                .ignoresSafeArea()\n                \
-         .onAppear {{ DispatchQueue.main.async {{ started = true }} }}\n        }}\n    }}\n\n    \
+         .onAppear {{ DispatchQueue.main.async {{{appeared}}} }}\n        }}\n    }}\n\n    \
          @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
          switch route {{\n{routes}        default:\n            Text(\"No screen named \\(route)\")\n        }}\n    }}\n}}\n",
         root = app.root,
@@ -619,6 +637,26 @@ mod tests {
 
         // feed's theme has no `background`.
         assert!(app_swift(&Project::load(&examples.join("feed")).unwrap()).contains("            Color(uiColor: .systemBackground)\n"));
+    }
+
+    /// The app's start, then the stack, in the app's init; with `start-in-background`, the start
+    /// on a queue of its own, and the first screen and links wait for it, after the background's
+    /// first frame.
+    #[test]
+    fn the_start_runs_first_or_in_the_background() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let mut project = Project::load(&examples.join("notes")).unwrap();
+        let app = app_swift(&project);
+        assert!(app.contains("TwinNotifications.install()\n        start()\n        TwinNavigation.shared.start(root: \"Notes\")\n    }"), "{app}");
+        assert!(app.contains(".onOpenURL { platformOpened(url: $0.absoluteString) }"), "{app}");
+        assert!(app.contains(".onAppear { DispatchQueue.main.async { started = true } }"), "{app}");
+        assert!(!app.contains("TwinStart"), "{app}");
+
+        project.config.app.start_in_background = true;
+        let app = app_swift(&project);
+        assert!(app.contains("TwinNotifications.install()\n        TwinStart.begin { start() }\n    }"), "{app}");
+        assert!(app.contains(".onOpenURL { url in TwinStart.afterStart { platformOpened(url: url.absoluteString) } }"), "{app}");
+        assert!(app.contains(".onAppear { DispatchQueue.main.async {\n                    TwinStart.await()\n                    TwinNavigation.shared.start(root: \"Notes\")\n                    started = true\n                } }"), "{app}");
     }
 
     /// `twinui build ios --release` builds the Release configuration, not Debug.
