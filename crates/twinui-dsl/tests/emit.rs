@@ -1536,3 +1536,42 @@ fn a_long_run_is_cut_into_composables_under_the_budget() {
     // SwiftUI's Views aren't cut into runs.
     assert!(!twinui_dsl::swift::print(&lowered).contains("SPart"));
 }
+
+#[test]
+fn an_image_from_the_web_has_its_loader_and_stand_ins() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { avatar: String, people: Vec<Person> }
+            pub struct Person { pub name: String, pub picture: String }
+            view {
+                Column {
+                    Image(url: avatar, placeholder: "person.fill", failure: "cross.fill", label: "Avatar", size: 64, shape: circle, id: "avatar")
+                    List(people) |person| {
+                        Image(url: person.picture, placeholder: "a.png", decorative: true)
+                    }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    assert!(screen.uses_url_images());
+    assert!(screen.uses_extended_icons(), "cross.fill, a failure's icon, is in Material's extended set");
+    assert_eq!(screen.assets().iter().map(|a| a.resource.as_str()).collect::<Vec<_>>(), ["twin_asset_a"], "a placeholder asset is bundled");
+    let (kotlin, swift) = emit_both(&screen);
+    assert!(kotlin.contains("import dev.twinui.runtime.TwinRemoteImage\nimport dev.twinui.runtime.TwinStand\n"), "{kotlin}");
+    assert!(
+        kotlin.contains("TwinRemoteImage(\n            url = store.avatar,\n            contentDescription = \"Avatar\",\n            size = 64.dp,\n            placeholder = TwinStand.Icon(Icons.Filled.Person),\n            failure = TwinStand.Icon(Icons.Filled.LocalHospital),"),
+        "{kotlin}"
+    );
+    assert!(kotlin.contains("modifier = Modifier.testTag(\"avatar\").size(64.dp).clip(CircleShape),"), "{kotlin}");
+    // In a row: the row's field, and an asset.
+    assert!(kotlin.contains("url = person.picture,") && kotlin.contains("placeholder = TwinStand.Drawable(R.drawable.twin_asset_a),"), "{kotlin}");
+    assert!(swift.contains("TwinRemoteImage(url: store.avatar, size: 64, shape: Circle(), label: \"Avatar\", placeholder: .symbol(\"person.fill\", nil), failure: .symbol(\"cross.fill\", nil))"), "{swift}");
+    assert!(swift.contains("TwinRemoteImage(url: person.picture, size: 48, shape: Rectangle(), label: nil, placeholder: .asset(\"twin_asset_a\"))"), "{swift}");
+
+    // An app without one doesn't import the loader (Android adds it, and Coil, only for those).
+    assert!(!notes_screen().uses_url_images());
+    let (kotlin, _) = emit_both(&notes_screen());
+    assert!(!kotlin.contains("TwinRemoteImage"), "{kotlin}");
+}

@@ -1,7 +1,7 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Picture, Screen, BoxAlign, Stand, Test, TextSource, TextStyle, ValueType, param_name};
 use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Parent, Piece, Style};
 use crate::text::{Code, camel, kotlin_str, local, num, pascal, reindent, state, test, value};
 
@@ -340,6 +340,11 @@ pub fn print_weighed(lowered: &Lowered, options: &KotlinOptions) -> (String, Vec
     code.line("");
     for import in IMPORTS {
         code.line(format!("import {import}"));
+    }
+    // Only an app that shows pictures from the web has the loader.
+    if screen.uses_url_images() {
+        code.line("import dev.twinui.runtime.TwinRemoteImage");
+        code.line("import dev.twinui.runtime.TwinStand");
     }
     code.line(format!("import {}.{model}", options.bindings_package));
     code.line(format!("import {}.{observer}", options.bindings_package));
@@ -1293,7 +1298,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
             code.line(")");
         }
-        Kind::Image { asset, label, size, shape } => {
+        Kind::Image { source: Picture::Asset(asset), label, size, shape } => {
             let clip = match shape {
                 crate::check::Shape::Square => String::new(),
                 crate::check::Shape::Rounded => format!(".clip(RoundedCornerShape({}))", dp(&lower::ROUNDED)),
@@ -1306,6 +1311,34 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
                 code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style), dp(size)));
                 code.line("contentScale = ContentScale.Crop,");
+            });
+            code.line(")");
+        }
+        Kind::Image { source: Picture::Url { url, placeholder, failure }, label, size, shape } => {
+            let clip = match shape {
+                crate::check::Shape::Square => ".clipToBounds()".to_string(),
+                crate::check::Shape::Rounded => format!(".clip(RoundedCornerShape({}))", dp(&lower::ROUNDED)),
+                crate::check::Shape::Circle => ".clip(CircleShape)".into(),
+            };
+            let stand = |stand: &Stand| match stand {
+                Stand::Asset(asset) => format!("TwinStand.Drawable(R.drawable.{})", asset.resource),
+                Stand::Icon { symbol, color: Some(color) } => format!("TwinStand.Icon(Icons.{}, {})", symbol.material, paint(color)),
+                Stand::Icon { symbol, color: None } => format!("TwinStand.Icon(Icons.{})", symbol.material),
+            };
+            // Coil, through the runtime's loader (TwinRemoteImage.kt, added to an app that uses it).
+            code.line("TwinRemoteImage(");
+            code.indent(|code| {
+                code.line(format!("url = {},", binding(url)));
+                code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
+                code.line(format!("size = {},", dp(size)));
+                if let Some(placeholder) = placeholder {
+                    code.line(format!("placeholder = {},", stand(placeholder)));
+                }
+                // The failure is the placeholder unless it's another.
+                if failure.is_some() && placeholder.as_ref().map(stand) != failure.as_ref().map(stand) {
+                    code.line(format!("failure = {},", failure.as_ref().map_or("null".into(), stand)));
+                }
+                code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style), dp(size)));
             });
             code.line(")");
         }

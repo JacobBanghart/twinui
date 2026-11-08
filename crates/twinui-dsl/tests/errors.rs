@@ -167,6 +167,50 @@ fn images_need_a_label_or_decorative() {
 }
 
 #[test]
+fn an_images_url_is_a_string_of_the_state() {
+    let message = errors(quote! {
+        struct S { count: i32, avatar: String, rows: Vec<R> }
+        pub struct R { pub id: i32 }
+        impl S { fn size(&self) -> f64 { 1.0 } }
+        view {
+            Column {
+                Image(url: count, decorative: true)
+                Image(url: size, decorative: true)
+                Image(url: "https://example.com/a.png", decorative: true)
+                for row in rows { Image(url: row.id, decorative: true) }
+                Image(url: avatar, label: "Avatar")
+            }
+        }
+    });
+    assert!(message.contains("this is i32; `url:` takes a String"), "{message}");
+    assert!(message.contains("this is f64; `url:` takes a String"), "{message}");
+    assert!(message.contains("a picture fixed in the code is an `asset:`"), "{message}");
+    assert_eq!(message.matches("this is i32; `url:` takes a String").count(), 2, "a field and a row's field: {message}");
+}
+
+#[test]
+fn an_image_is_an_asset_or_a_url() {
+    let message = errors(quote! {
+        struct S { avatar: String }
+        view {
+            Column {
+                Image(asset: "a.png", url: avatar, decorative: true)
+                Image(decorative: true)
+                Image(asset: "a.png", placeholder: "person.fill", decorative: true)
+                Image(url: avatar, placeholder: "no.such.icon", failure: 3, decorative: true)
+                Image(url: avatar, placeholder: "person.fill")
+            }
+        }
+    });
+    assert!(message.contains("an Image shows `asset:` (from the crate) or `url:` (from the web), not both"), "{message}");
+    assert!(message.contains("Image needs `asset: \"file.png\"` (from the crate's assets/) or `url:`"), "{message}");
+    assert!(message.contains("`placeholder:` and `failure:` are for an Image with `url:`"), "{message}");
+    assert!(message.contains("there's no icon \"no.such.icon\"; twinui has:"), "{message}");
+    assert!(message.contains("`failure:` takes \"file.png\""), "{message}");
+    assert!(message.contains("Image needs `label:"), "{message}");
+}
+
+#[test]
 fn conditions_are_bools() {
     let message = errors(quote! {
         struct S { count: i32, shown: bool }
