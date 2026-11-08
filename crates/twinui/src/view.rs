@@ -2182,6 +2182,36 @@ impl Native {
     pub const id: Attribute = Attribute;
 }
 
+/// A tab bar: a screen's whole view, `view { Tabs { Tab(…) … } }`. Each Tab is the root of a stack of its own (Material's NavigationBar, SwiftUI's TabView). Pushing goes onto the chosen tab's stack; a tap on the chosen tab pops it to its root; on Android back leaves a tab's stack, then goes to the first tab. A tab switched away from is covered: its top screen exits, and enters again when it's chosen. The screen's `ROUTE` names each tab's screen: push or reset it to show the tabs.
+///
+/// Attributes: .
+pub struct Tabs;
+
+impl Tabs {
+}
+
+/// One tab of `Tabs`: the screen at the root of its stack (a screen of the crate without route parameters), and its item in the tab bar. Maestro and UI tests find the item by its title (Android also tags it `tab-<Screen>`).
+///
+/// First, unnamed: the screen, by its name.
+///
+/// Attributes: `title`, `icon`, `badge`.
+pub struct Tab;
+
+impl Tab {
+    /// What the tab bar says for the tab, under its icon. Required.
+    ///
+    /// Takes words or a String binding.
+    pub const title: Attribute = Attribute;
+    /// The tab's icon: an SF Symbol name, Android's mapped Material icon. Required.
+    ///
+    /// Takes an Icon's symbol name, or `if … { "a" } else { "b" }`.
+    pub const icon: Attribute = Attribute;
+    /// Words on the tab's icon (a count): none while they're empty or "0".
+    ///
+    /// Takes words, or what a Text shows.
+    pub const badge: Attribute = Attribute;
+}
+
 /// A List's header: `header(gap: …) { … }` before its row, scrolling with the rows, laid out as a column.
 ///
 /// Attributes: `gap`.

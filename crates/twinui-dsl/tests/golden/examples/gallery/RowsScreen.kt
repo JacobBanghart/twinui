@@ -217,6 +217,12 @@ fun RowsScreen(modifier: Modifier = Modifier, store: RowsStore = RowsStore.share
                 ) {
                     Text("Keyed rows")
                 }
+                TextButton(
+                    onClick = { store.model.sections() },
+                    modifier = Modifier.testTag("rows-tabs"),
+                ) {
+                    Text("Tabs")
+                }
             }
         }
         itemsIndexed(store.items) { index, item ->

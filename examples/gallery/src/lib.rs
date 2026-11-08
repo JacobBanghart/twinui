@@ -475,6 +475,9 @@ twinui::screen! {
         fn keyed(&mut self) {
             twinui::navigation::push(Keyed::ROUTE);
         }
+        fn sections(&mut self) {
+            twinui::navigation::push(Sections::ROUTE);
+        }
     }
 
     view(on_enter: appeared) {
@@ -483,11 +486,27 @@ twinui::screen! {
                 Button("‹ Back", action: back, style: plain)
                 Text(picked)
                 Button("Keyed rows", action: keyed, style: plain, id: "rows-keyed")
+                Button("Tabs", action: sections, style: plain, id: "rows-tabs")
             }
             Text(item, id: item, fill: true)
             Button("Pick", action: pick(index), style: plain)
             Native("GalleryRowMark", text: item, tap: pick(index))
             if index % 2 == 0 { Text(item.to_uppercase(), id: format!("rows-even-{index}"), fill: true) }
+        }
+    }
+}
+
+twinui::screen! {
+    /// A tab screen: a tab bar over a stack per tab, its badges and icons from its state.
+    pub struct Sections {
+        added: i32,
+        busy: bool,
+    }
+
+    view {
+        Tabs {
+            Tab(Rows, title: t("gallery:row", title: "list"), icon: if busy { "clock.fill" } else { "house" }, badge: added)
+            Tab(Keyed, title: "Keyed", icon: "star.fill", badge: "new")
         }
     }
 }
