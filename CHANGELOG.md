@@ -99,6 +99,13 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 
 ### Added
 
+- **Baseline Profiles (Android):** `twinui profile android` records the app's Baseline Profile and
+  startup profile on a connected API 33+ emulator or phone (a cold start to the first screen) and
+  keeps them in the app's `android/`; every build ships them, with profileinstaller, and R8 lays
+  out the startup classes first. Without one an adb-installed release build runs interpreted
+  (`status=verify`). On the API 36 emulator it made no measurable difference to nijii's cold
+  start: that's dominated by Skia compiling shaders on software GL, which a phone caches. 146a8f1
+
 - **Elements:** `Modal` (the app's own dialog: `shown:`, `on_dismiss`, `scrim`, `max_width`,
   `dismiss_outside`), `Flow` (wrapping chips), `Progress`, `Photo` (a file or URI, with
   twinui-photos), and `Native("Name", …)`: the app's own @Composable and SwiftUI View for what no
@@ -181,6 +188,14 @@ main` finds 7 major changes in the capabilities' Rust API alone.
 
 ### Generated code
 
+- **Android icons are `TwinIcon`** (the runtime's), not Material's `Icon`: drawn the same, pixel
+  for pixel, but every Icon of one vector at one size draws one immutable bitmap. Material's gives
+  each Icon a mutable bitmap of its own, which the renderer re-pins every frame: nijii's 60
+  contacts held 160 of them while scrolling. On the emulator the scroll's p99 frame went from
+  93–129 ms to 36–44; its median didn't move. 9899b15
+- **Android projects** get a `baselineprofile` module, the `androidx.baselineprofile` plugin and
+  profileinstaller on the app. 146a8f1
+
 - **The first iOS builds (2026-11-06):** in SwiftUI only, nijii's Kotlin is unchanged. An Icon's
   `size:` is the box the symbol fits, not a font size. A container with an `id:` is an accessibility
   container, so it keeps its children's IDs. `enabled:` on an element with an `action:` disables the
@@ -222,6 +237,10 @@ Unchanged: AGP 9.4.1, Gradle 9.8.0, Kotlin 2.4.20, Compose BOM 2026.09.00, compi
 targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/naga 30.
 
 ### Fixed
+
+- **Android: no empty first screen.** The process's first screen runs `on_enter` as it first
+  composes, as iOS's `onAppear` does, so the first frame after the splash has what it loaded:
+  nijii's Home showed one frame without its name and info card (~0.1 s on the emulator). a880946
 
 - **iOS:** the generated project links (arm64 simulator only; a catalog of images without an icon),
   no screen shows a system navigation bar over its own header, and Rust's `log` lines and a panic's
