@@ -100,6 +100,14 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **A start off the main thread:** `start-in-background = true` in `[app]` runs the app's `start` on
+  a thread of its own while the main thread prepares the first frame (Android: the activity and
+  its window; iOS: the background frame). The first screen waits for it, and so does everything
+  else that touches the app, in the order it came: links, tapped notifications, activity results,
+  configuration changes, the notification receivers and service, and what Rust and the adapters
+  post to the main thread. PostHog's setup stays on the main thread. With it and the R8 change, nijii's
+  TTFD on Android is −23 ms against KMP and its main-thread CPU level with it
+  (docs/comparisons/nijii/startup.md).
 - **Baseline Profiles (Android):** `twinui profile android` records the app's Baseline Profile and
   startup profile on a connected API 33+ emulator or phone (a cold start to the first screen) and
   keeps them in the app's `android/`; every build ships them, with profileinstaller, and R8 lays
@@ -192,6 +200,10 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Changed
 
+- **Android release builds:** R8 shrinks the UniFFI bindings like any code, keeping only what JNA
+  reaches by reflection and the native methods' names. JNA registers every native method of a
+  component on the main thread when the app first uses it, and the ones nothing called were most:
+  nijii registers 489 at launch instead of 1,525 (its TTFD against KMP −20 ms, from −11). f006bc9
 - **twinui-notifications:** alarms are exact where the phone allows it, which adds
   `SCHEDULE_EXACT_ALARM` to the app's manifest, and on the elapsed-time clock, so changing the
   phone's time doesn't move them. A `time_sensitive` alert is `CATEGORY_ALARM`, which Do Not Disturb

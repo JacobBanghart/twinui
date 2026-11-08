@@ -18,7 +18,7 @@ final class TwinAppearance: AppearancePlatform, @unchecked Sendable {
     }
 
     func apply(appearance: Appearance) {
-        DispatchQueue.main.async {
+        TwinStart.post {
             self.style = switch appearance {
             case .light: .light
             case .dark: .dark

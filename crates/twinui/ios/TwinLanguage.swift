@@ -28,7 +28,7 @@ private final class TwinLanguageAdapter: LanguagePlatform, @unchecked Sendable {
     }
 
     func changed(revision: UInt32) {
-        DispatchQueue.main.async { TwinLanguage.shared.revision = revision }
+        TwinStart.post { TwinLanguage.shared.revision = revision }
     }
 }
 
