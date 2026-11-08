@@ -349,3 +349,49 @@ About 130 lines in the emitters plus the test. Output grows 3.9% in code units (
   -warn-long-expression-type-checking` on the old and new output would show it.
 - **On-device recomposition counts** (Layout Inspector or a recomposition counter) would put a
   number on the restart-scope win beyond the static proxy above.
+
+### Since: long runs, and ART's real limit (2026-11-07)
+
+- **ART's limit is 10,000, not 16,383.** Android 16's ART (API 36 image, ART module 360527520)
+  skips any method of more than 10,000 code units for every compiler filter but `everything`
+  (`HGraphBuilder::SkipCompilation`, `CompilerOptions::kDefaultHugeMethodThreshold`, dex2oat's
+  `--huge-method-max`, which nothing on the image sets), and the JIT, whose filter is `speed`,
+  does the same. It says nothing: only from 16,383 does `Compiler::IsPathologicalCase` log
+  "Method exceeds compiler instruction limit". Seen on the emulator: the gallery's release
+  GalleryScreen (15,888 code units after R8) has no compiled code after `cmd package compile -m
+  speed -f` (oatdump), and no line in logcat.
+- **The 40-line rule missed long runs.** The gallery's Scroll holds some 200 elements, none of
+  them 40 lines, so none moved: GalleryScreen was 32,337 code units in the debug build (logged
+  five times while scrolling) and 15,888 in the release one. Notes' List header (some 20) was
+  4,938, under it.
+- **Cut by weight, from the tree.** `Node::weight` estimates a node's own dex code units (a Column,
+  Row or Box 300, an inline layout; a Text 60 and 12 an attribute; each modifier 16–64), fitted to
+  dexdump of the gallery's debug build with every element a composable of its own (347 of them).
+  Kotlin's emitter adds up what's written into each composable after the 40-line pieces moved,
+  leaving out the lambdas Compose compiles apart (a Dialog's content, a lazy list's items, a
+  FlowRow's content, a slot). A list that weighs more than `PART_BUDGET` (6,000) is cut into runs
+  of consecutive elements of at most that, each a private composable (an extension of the list's
+  scope, passed the rows' locals, and in a component's function its parameters and slots). An
+  `if`'s branches share the budget, so nothing weighs more than the budget and an element's own
+  weight. On each example's and nijii's biggest composable dexdump counts 0.85–1.15 of the
+  estimate (GalleryScreen: 32,337 for 36,978).
+- **Effect.** The gallery's Scroll is seven runs (GalleryPart13–19). Its screen is 506 code
+  units in release (1,122 debug) and its runs 537–3,268 (979–5,344 debug), all compiled (oatdump);
+  the biggest method in any example's release dex is 4,300 (the gallery's `twinIcon`). No other
+  example's code changes. nijii's Contacts, Places and Profile are cut (their biggest
+  composables, 6,898, 7,976 and a slot's 5,496, weigh past the budget), though none of nijii's
+  was over 10,000; its biggest is now 5,429.
+- **SwiftUI** is unchanged: Swift is compiled ahead of time to native code, with no interpreter to
+  fall back to and no per-function limit, and a result builder's statements are type-checked one
+  at a time. Its 40-line Views stay; type-check time is still unmeasured (no Mac).
+- **Scrolling and launch** barely move on the emulator (nijii-pixel7, API 36, guest GPU, on a box
+  shared with other work), release builds before and after. `twinui bench --scroll` (launch, then
+  four flings; 10 iterations each), JIT only, one boot: frame p50 30.2 → 30.6 ms, p90 156 → 178,
+  jank 31.3 → 31.9%, no difference (every 95% CI spans 0). With the Baseline Profile (the
+  gallery's holds only its libraries' rules): p50 31.8 → 19.5 ms (CI +2.0 to +16.3), jank 32.0 →
+  29.7%, p90 and p99 no difference; but the after run was on a freshly booted emulator (the first
+  was stopped from outside), so that one is confounded. Cold launch under `speed` (`am start -W`,
+  15 and 10 launches): median 1,257 → 1,283 ms, within the noise. Why so little: flinging a
+  Scroll doesn't recompose GalleryScreen; its code runs at launch and on a state change, once, so
+  whether it's compiled hardly shows, and these frames are the software renderer's. It shows on a
+  screen that recomposes often, as Emergency's per-second timer did above.
