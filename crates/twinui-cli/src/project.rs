@@ -100,6 +100,13 @@ pub struct AppConfig {
     /// otherwise.
     #[serde(default)]
     pub backup: bool,
+    /// After the OS ends the app in the background, it comes back on the screens it showed
+    /// (Android's saved instance state, iOS's scene storage): every stack, each screen's route
+    /// parameters, the chosen tabs. Off by default: a screen its opener fills in can't fill
+    /// itself in a new process, and comes back empty; a screen with `#[param]`s that loads in
+    /// `on_enter` can.
+    #[serde(default)]
+    pub restore_navigation: bool,
     /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB").
     #[serde(default = "default_icon_background")]
     pub icon_background: String,

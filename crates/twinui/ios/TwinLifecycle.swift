@@ -18,8 +18,9 @@ struct TwinHooks {
     var onEnter, onExit, onStart, onStop, onResume, onPause: (@MainActor () -> Void)?
 }
 
-/// Each screen's phase, by route, for the process (as Android keeps it across a recreated
-/// activity): a view SwiftUI makes again for the same screen calls nothing.
+/// Each screen's phase, by its navigation entry (`Contact#7`: two visits to a screen are two
+/// entries), for the process (as Android keeps it across a recreated activity): a view SwiftUI
+/// makes again for the same screen calls nothing.
 @MainActor
 @Observable
 final class TwinLifecycle {
@@ -36,7 +37,7 @@ final class TwinLifecycle {
         while phase != target {
             let from = phase
             phase = TwinPhase(rawValue: phase.rawValue + (phase < target ? 1 : -1))!
-            phases[route] = phase
+            phases[route] = phase == .gone ? nil : phase
             switch (from, phase) {
             case (.gone, .entered): hooks.onEnter?()
             case (.entered, .started): hooks.onStart?()
@@ -64,24 +65,27 @@ extension View {
         onTick: (@MainActor () -> Void)? = nil
     ) -> some View {
         let hooks = TwinHooks(onEnter: onEnter, onExit: onExit, onStart: onStart, onStop: onStop, onResume: onResume, onPause: onPause)
-        return modifier(TwinScreenLifecycle(route: route, hooks: hooks, onTick: onTick))
+        return modifier(TwinScreenLifecycle(name: route, hooks: hooks, onTick: onTick))
     }
 }
 
 private struct TwinScreenLifecycle: ViewModifier {
-    let route: String
+    let name: String
     let hooks: TwinHooks
     let onTick: (@MainActor () -> Void)?
     @Environment(\.scenePhase) private var scenePhase
+    /// The host says which visit this is; a tab switched away covers it, as a push does.
+    @Environment(\.twinEntry) private var entry
     @State private var navigation = TwinNavigation.shared
     @State private var lifecycle = TwinLifecycle.shared
 
     /// Where the screen should be now. Covered by a full-screen cover (the camera) it stays
     /// entered and started, as onDisappear alone doesn't move it: only the stack does.
+    private var route: String { entry ?? name }
+
     private var target: TwinPhase {
-        let stack = navigation.stack
         // Outside a TwinNavRoot (a preview), the screen is the top.
-        guard stack.isEmpty || stack.last == route else { return .gone }
+        guard navigation.state.stack.isEmpty || navigation.showing(route) else { return .gone }
         switch scenePhase {
         case .active: return .resumed
         case .inactive: return .started
