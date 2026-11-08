@@ -112,6 +112,11 @@ it here first.
   `http:` to a pinned host is an error, and a request that starts on `https:` never follows a
   redirect to `http:`. Cleartext a capability needs comes with the feature that needs it, not with
   the capability.
+- **A picture from the web comes over https:.** `Image(url:)` loads an https: address and nothing
+  else, on both platforms, whatever the platform's cleartext rules: an http: address is its
+  failure, and a redirect off https: isn't followed. A picture fixed in the code is an `asset:`,
+  so a literal `url:` is an error. It goes through the platform's client, so the app's pins hold
+  for it as for twinui-http's requests.
 - **twinui.toml says what it means.** A key `[http]` doesn't have is an error, as is an `id` that
   isn't an app id: a misspelled `[[http.pin]]` is an app that thinks it's pinned and isn't.
 - **A type name is exported once.** Two crates exporting the same type name is an error,
