@@ -4,7 +4,7 @@
 
 Every element, and every attribute it takes. Lengths take a number or a theme.toml `[spacing]`/`[radius]` token, colors a `[colors]` role. Any element takes `id:`, and `look:` (a theme.toml `[look.name]`, or several, `look: [tile, warning]`: attributes it gets unless it gives them, a later look's over an earlier's); theme.toml's `[defaults.Element]` gives every element of a kind what it doesn't say.
 
-Every element has one box, written the same on each: from the outside in, `margin*`, the size (`frame:`, `width:`, `height:`, `min_width:`, `fill:`), `shadow:`, then the `background:` and `border:` clipped to one `radius:`, then `padding*`, then the content. The order is the box model's, not the order written. What the platform draws itself (Button, Toggle) takes the size and margin parts, and a Spacer is only space; a Native view's attributes are its own, but for `id:`. Nothing fills unless it says `fill: true`: in a Column it's as wide as the column, in a Row it takes a share of what's free. What has no size of its own (TextField, Canvas, Progress, Toggle, Flow, Scroll, List, Divider) takes the space anyway, and so does what's centered along its own width (`Row(justify: center)`, `Text(align: center)`); `fill: false` says otherwise. A screen's root Column is the screen unless it says `fill: false`; a root of its natural size sits at the top and the start.
+Every element has one box, written the same on each: from the outside in, `margin*`, the size (`frame:`, `width:`, `height:`, `min_width:`, `fill:`), `shadow:`, then the `background:` and `border:` clipped to one `radius:`, then `padding*`, then the content. The order is the box model's, not the order written. What the platform draws itself (Button, Toggle, Picker, Segmented, Slider, DatePicker) takes the size and margin parts, and a Spacer is only space; a Native view's attributes are its own, but for `id:`. Nothing fills unless it says `fill: true`: in a Column it's as wide as the column, in a Row it takes a share of what's free. What has no size of its own (TextField, Canvas, Progress, Toggle, the inputs, Flow, Scroll, List, Divider) takes the space anyway, and so does what's centered along its own width (`Row(justify: center)`, `Text(align: center)`); `fill: false` says otherwise. A screen's root Column is the screen unless it says `fill: false`; a root of its natural size sits at the top and the start.
 
 ## The theme
 
@@ -461,6 +461,107 @@ First, unnamed: the title.
 | attribute | takes | |
 |---|---|---|
 | `bind` | a bool field | The bool it shows and sets. Required. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `fill` | true or false | `false`: its natural size. It has none to speak of, so by default it takes the space it's given. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+
+## Picker
+
+One of several options, from a menu (Material's exposed dropdown, SwiftUI's `.menu` Picker), bound to the index of the one chosen: `Picker("Size", bind: size, options: ["Small", "Medium", "Large"])`.
+
+First, unnamed: the title.
+
+| attribute | takes | |
+|---|---|---|
+| `bind` | a u32 field, or a held record's | The index of the option chosen, which it shows and sets. Required. |
+| `options` | ["…", t("ns:key"), …], or a Vec<String> field or method | What it chooses between, in order. Required. |
+| `color` | a color role, or `if … { a } else { b }` | Its accent (Material's `primary`, iOS's tint): the chosen segment, the slider's track, the picker's value. Default the theme's `primary`. |
+| `enabled` | a bool field or method | It can be changed only while true; drawn the platform's disabled way otherwise. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `fill` | true or false | `false`: its natural size. It has none to speak of, so by default it takes the space it's given. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+
+## Segmented
+
+One of a few options, from a row of segments (Material's SegmentedButton, SwiftUI's `.segmented` Picker), bound to the index of the one chosen: `Segmented(bind: unit, options: ["°C", "°F"], label: "Units")`.
+
+| attribute | takes | |
+|---|---|---|
+| `bind` | a u32 field, or a held record's | The index of the option chosen, which it shows and sets. Required. |
+| `options` | ["…", t("ns:key"), …], or a Vec<String> field or method | What it chooses between, in order. Required. |
+| `label` | words: "…" or t("ns:key", name: value…) | What screen readers read it as, before its value. Required: neither shows a title. |
+| `color` | a color role, or `if … { a } else { b }` | Its accent (Material's `primary`, iOS's tint): the chosen segment, the slider's track, the picker's value. Default the theme's `primary`. |
+| `enabled` | a bool field or method | It can be changed only while true; drawn the platform's disabled way otherwise. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `fill` | true or false | `false`: its natural size. It has none to speak of, so by default it takes the space it's given. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+
+## Slider
+
+A number dragged along a track (Material's and SwiftUI's Slider), any value between `min:` and `max:` or in `step:`s: `Slider(bind: volume, max: 10, step: 1, label: "Volume")`.
+
+| attribute | takes | |
+|---|---|---|
+| `bind` | an f64 field, or a held record's | The number it shows and sets. Required. |
+| `min` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The least it sets; may be negative. Default 0. |
+| `max` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The most it sets. Default 1. |
+| `step` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | It sets `min:` plus a whole number of these (Material draws a tick at each); without it, anything between. |
+| `value` | words or a String binding | What screen readers read as its value. Default the number, as Rust writes it (`Text(field)` shows the same). |
+| `label` | words: "…" or t("ns:key", name: value…) | What screen readers read it as, before its value. Required: neither shows a title. |
+| `color` | a color role, or `if … { a } else { b }` | Its accent (Material's `primary`, iOS's tint): the chosen segment, the slider's track, the picker's value. Default the theme's `primary`. |
+| `enabled` | a bool field or method | It can be changed only while true; drawn the platform's disabled way otherwise. |
+| `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
+| `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
+| `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |
+| `margin_top` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above. |
+| `margin_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside below. |
+| `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
+| `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
+| `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
+| `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
+| `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
+| `fill` | true or false | `false`: its natural size. It has none to speak of, so by default it takes the space it's given. |
+| `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
+
+## DatePicker
+
+A day, a time of day, or both, by the bound field's type (SwiftUI's compact DatePicker; on Android a field that opens Material's DatePicker and TimePicker dialogs): `DatePicker("Birthday", bind: birthday)`, `DatePicker("Remind me", bind: remind_at, zone: local)`. A `twinui::Date` and a `twinui::Time` are in no time zone; a moment, an `i64` of ms since the Unix epoch, is shown in `zone:`.
+
+First, unnamed: the title.
+
+| attribute | takes | |
+|---|---|---|
+| `bind` | a twinui::Date, twinui::Time or i64 field | What it shows and sets, which its type says: a day (`twinui::Date`), a time of day (`twinui::Time`), or both, as a moment (`i64`, ms since the Unix epoch, with `zone:`). Required. |
+| `zone` | local \| utc | The time zone a moment is shown and picked in: the phone's (`local`, as it changes) or UTC. Required for an i64, and an error for a Date or a Time, which are in none. |
+| `color` | a color role, or `if … { a } else { b }` | Its accent (Material's `primary`, iOS's tint): the chosen segment, the slider's track, the picker's value. Default the theme's `primary`. |
+| `enabled` | a bool field or method | It can be changed only while true; drawn the platform's disabled way otherwise. |
 | `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
 | `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
 | `margin_y` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside above and below, where it differs from `margin`. |

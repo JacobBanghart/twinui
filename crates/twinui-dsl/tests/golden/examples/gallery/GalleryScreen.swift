@@ -726,6 +726,16 @@ struct GalleryScreen: View {
                 }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Close")
+                Button {
+                    store.model.inputs()
+                } label: {
+                    Text("Pickers and sliders")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("gallery-inputs")
                 Text("Pictures")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
