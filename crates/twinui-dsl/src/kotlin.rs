@@ -497,6 +497,10 @@ pub fn print_weighed(lowered: &Lowered, options: &KotlinOptions) -> (String, Vec
             // Deeper than the host's, so it wins: back asks the screen first.
             code.line(format!("BackHandler {{ store.model.{}() }}", camel(&action.to_string())));
         }
+        if let Some(tabs) = &screen.tabs {
+            tab_bar(code, &name, tabs);
+            return;
+        }
         // Edge to edge: the host pads the top and sides. Scrolling content runs on under the
         // navigation bar and pads its end above it; a screen that doesn't scroll pads its bottom.
         if !lowered.bottom_scroll {
@@ -1343,4 +1347,28 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.line(format!("Spacer({}{tag})", base(node)));
         }
     }
+}
+
+/// A tab screen's view: the runtime's tab bar (TwinTabs.kt) over each tab's stack, each screen
+/// in it shown by the app's generated `TwinRoute`. The tab bar clears the navigation bar.
+fn tab_bar(code: &mut Code, name: &str, tabs: &[crate::check::Tab]) {
+    code.line("dev.twinui.runtime.TwinTabs(");
+    code.indent(|code| {
+        code.line(format!("route = {},", kotlin_str(name)));
+        code.line("tabs = listOf(");
+        code.indent(|code| {
+            for tab in tabs {
+                let icon = chosen(&tab.icon, &|s| format!("Icons.{}", s.material), &|s| s);
+                let badge = tab.badge.as_ref().map_or("null".into(), words);
+                code.line(format!(
+                    "dev.twinui.runtime.TwinTab(screen = {}, title = {}, icon = {icon}, badge = {badge}),",
+                    kotlin_str(&tab.screen.to_string()),
+                    words(&tab.title),
+                ));
+            }
+        });
+        code.line("),");
+        code.line("modifier = modifier,");
+    });
+    code.line(") { key, modifier -> TwinRoute(key, modifier) }");
 }

@@ -726,3 +726,22 @@ First, unnamed: the view's name, a string.
 | attribute | takes | |
 |---|---|---|
 
+## Tabs
+
+A tab bar: a screen's whole view, `view { Tabs { Tab(…) … } }`. Each Tab is the root of a stack of its own (Material's NavigationBar, SwiftUI's TabView). Pushing goes onto the chosen tab's stack; a tap on the chosen tab pops it to its root; on Android back leaves a tab's stack, then goes to the first tab. A tab switched away from is covered: its top screen exits, and enters again when it's chosen. The screen's `ROUTE` names each tab's screen: push or reset it to show the tabs.
+
+| attribute | takes | |
+|---|---|---|
+
+## Tab
+
+One tab of `Tabs`: the screen at the root of its stack (a screen of the crate without route parameters), and its item in the tab bar. Maestro and UI tests find the item by its title (Android also tags it `tab-<Screen>`).
+
+First, unnamed: the screen, by its name.
+
+| attribute | takes | |
+|---|---|---|
+| `title` | words or a String binding | What the tab bar says for the tab, under its icon. Required. |
+| `icon` | an Icon's symbol name, or `if … { "a" } else { "b" }` | The tab's icon: an SF Symbol name, Android's mapped Material icon. Required. |
+| `badge` | words, or what a Text shows | Words on the tab's icon (a count): none while they're empty or "0". |
+

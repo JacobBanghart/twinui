@@ -88,6 +88,9 @@ fn used() -> BTreeMap<String, BTreeMap<String, BTreeSet<String>>> {
                         }
                         k += 1;
                     }
+                } else if text[j..].trim_start().starts_with('{') && twinui_dsl::ELEMENTS.contains(&&text[i..j]) {
+                    // An element with children and no arguments: `Tabs { … }`.
+                    out.entry(text[i..j].to_string()).or_default();
                 }
                 i = j;
             } else {
