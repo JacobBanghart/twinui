@@ -131,6 +131,18 @@ every build after that ships them, ART compiles that code ahead of time on insta
 does it on a sideload too), and R8 puts the startup classes first. Without them a release build's
 first launches run Compose interpreted. Record them again when the first screen changes much.
 
+**Benchmarks.** The same generated `baselineprofile` module holds a Macrobenchmark
+`StartupBenchmark`: cold starts with time to initial display, time to full display (the runtime
+reports the app fully drawn once the first screen's `on_enter` has applied) and the main
+thread's CPU time, with no ahead-of-time compiling (`none`) and with the Baseline Profile
+(`baselineProfile`). An app's own journeys, a list to scroll say, go in its
+`android/baselineprofile/` (package `dev.twinui.baselineprofile`, where `APP` and `iterations()`
+are). Build `:app:assembleBenchmarkRelease :baselineprofile:assembleBenchmarkRelease` in the
+generated project, install both, and run `adb shell am instrument -w -e class
+dev.twinui.baselineprofile.StartupBenchmark -e iterations 10
+dev.twinui.baselineprofile/androidx.test.runner.AndroidJUnitRunner`. `scripts/bench-stats` reads
+results as JSON lines (its header has the format) and prints medians and bootstrap intervals.
+
 ### 4. Test the model in Rust
 
 A screen's state is plain Rust behind a generated `CounterModel`: its actions, and a getter for

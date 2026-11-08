@@ -105,6 +105,11 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   out the startup classes first. Without one an adb-installed release build runs interpreted
   (`status=verify`). On the API 36 emulator it made no measurable difference to nijii's cold
   start: that's dominated by Skia compiling shaders on software GL, which a phone caches. 146a8f1
+- **Benchmarks (Android):** the generated `baselineprofile` module has a Macrobenchmark
+  `StartupBenchmark` (time to initial and full display, main-thread CPU; `none` and
+  `baselineProfile`), and an app's own journeys from its `android/baselineprofile/`. The runtime
+  reports the app fully drawn once the first screen has entered. `scripts/bench-stats` prints
+  medians and bootstrap intervals from results as JSON lines, for any platform's runner. 696a368
 
 - **Elements:** `Modal` (the app's own dialog: `shown:`, `on_dismiss`, `scrim`, `max_width`,
   `dismiss_outside`), `Flow` (wrapping chips), `Progress`, `Photo` (a file or URI, with
