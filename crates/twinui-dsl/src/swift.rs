@@ -282,7 +282,10 @@ pub fn print(lowered: &Lowered) -> String {
         code.line("");
         code.block("var body: some View", "", |code| {
             // A big modal in the overlay is a view of its own.
-            element(&mut emitter, code, &lowered.root);
+            match &screen.tabs {
+                Some(tabs) => tab_bar(code, &name, tabs),
+                None => element(&mut emitter, code, &lowered.root),
+            }
             // Modals over the whole screen, as Compose's Dialog window (in place they'd sit in
             // the layout, sharing its height).
             if !lowered.overlay.is_empty() {
@@ -1251,4 +1254,18 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
 /// An asset the catalog can't hold (actool drops a WebP), so it ships beside it.
 fn is_webp(asset: &crate::check::Asset) -> bool {
     asset.file.to_ascii_lowercase().ends_with(".webp")
+}
+
+/// A tab screen's view: the runtime's TabView (TwinTabs.swift), each tab a NavigationStack of
+/// its own, each screen in it shown by the app's generated `TwinRoute`.
+fn tab_bar(code: &mut Code, name: &str, tabs: &[crate::check::Tab]) {
+    code.line(format!("TwinTabs(route: {}, tabs: [", swift_str(name)));
+    code.indent(|code| {
+        for tab in tabs {
+            let icon = chosen(&tab.icon, &|s| swift_str(&s.name));
+            let badge = tab.badge.as_ref().map_or("nil".into(), string);
+            code.line(format!("TwinTab(screen: {}, title: {}, icon: {icon}, badge: {badge}),", swift_str(&tab.screen.to_string()), string(&tab.title)));
+        }
+    });
+    code.line("]) { TwinRoute(key: $0) }");
 }

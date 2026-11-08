@@ -115,6 +115,9 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("scrim", Color, &["Modal"], "A color dimming the screen (the platform's dimming without it)."),
     attr("max_width", Number, &["Modal"], "The most the content takes."),
     attr("dismiss_outside", Flag, &["Modal"], "`false`: a tap outside does nothing. Default true."),
+    attr("title", Label, &["Tab"], "What the tab bar says for the tab, under its icon. Required."),
+    attr("icon", Own("an Icon's symbol name, or `if … { \"a\" } else { \"b\" }`"), &["Tab"], "The tab's icon: an SF Symbol name, Android's mapped Material icon. Required."),
+    attr("badge", Own("words, or what a Text shows"), &["Tab"], "Words on the tab's icon (a count): none while they're empty or \"0\"."),
     attr("style", Own("title | headline | body | caption, or a theme.toml [text] style"), &["Text"], "The type style: the app's own of that name first. Default body (the theme's `body` when it has one)."),
     attr("color", Color, &["Text"], "Its color. Without it, the `on` role of the fill it sits on, else the theme's `text` (a `caption` on no fill: `text_secondary`), else the platform's."),
     attr("weight", ChosenKeyword(&["regular", "medium", "semibold", "bold"]), &["Text"], "Overrides the style's weight."),
@@ -231,6 +234,7 @@ pub const RENAMED: &[(&str, &str, &str)] = &[
 
 /// The attributes `element` takes, in the table's order.
 pub fn of(element: &str) -> impl Iterator<Item = &'static Attribute> {
-    let every = element != "header";
+    // A tab bar's items are the platform's own, found by their titles (iOS has no ID for them).
+    let every = !["header", "Tabs", "Tab"].contains(&element);
     ATTRIBUTES.iter().filter(move |a| a.elements.contains(&element) || (every && a.elements == EVERY))
 }

@@ -98,6 +98,16 @@ struct RowsScreen: View {
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("rows-keyed")
+                Button {
+                    store.model.sections()
+                } label: {
+                    Text("Tabs")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("rows-tabs")
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 8, trailing: 16))

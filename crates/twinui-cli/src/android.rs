@@ -310,7 +310,8 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
         id = app.id,
         lib = kotlin_str(&project.lib),
     ))?;
-    // Every screen is a route; the host shows the top of the Rust navigation stack.
+    // Every screen is a route; the host shows the top of the Rust navigation stack, and
+    // TwinRoute a screen by its entry (a tab screen's tabs show theirs with it too).
     let routes: String = project
         .screens
         .iter()
@@ -319,28 +320,59 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
     let host = source.join("TwinNavHost.kt");
     write(&host, format!(
         "{HEADER}package {id}\n\nimport androidx.activity.compose.BackHandler\nimport androidx.compose.animation.AnimatedContent\n\
-         import androidx.compose.material3.Text\nimport androidx.compose.runtime.Composable\nimport androidx.compose.ui.Modifier\n\
-         import dev.twinui.runtime.TwinNavigation\nimport uniffi.twinui.navigationBack\n\n\
-         /** The screen on top of the Rust navigation stack; the system back gesture pops it. */\n@Composable\n\
-         fun TwinNavHost(modifier: Modifier = Modifier) {{\n    val stack = TwinNavigation.stack\n    BackHandler(enabled = stack.size > 1) {{ navigationBack() }}\n    \
-         AnimatedContent(targetState = stack.lastOrNull() ?: {root}, label = \"twinui navigation\") {{ route ->\n        when (route) {{\n{routes}            \
-         else -> Text(\"No screen named $route\")\n        }}\n    }}\n}}\n",
+         import androidx.compose.material3.Text\nimport androidx.compose.runtime.Composable\nimport androidx.compose.runtime.CompositionLocalProvider\nimport androidx.compose.ui.Modifier\n\
+         import dev.twinui.runtime.LocalTwinEntry\nimport dev.twinui.runtime.TwinNavigation\nimport uniffi.twinui.navigationSystemBack\n\n\
+         /** The screen on top of the Rust navigation stack; the system back gesture pops it (a tab's stack, then the first tab). */\n@Composable\n\
+         fun TwinNavHost(modifier: Modifier = Modifier) {{\n    val navigation = TwinNavigation.state\n    BackHandler(enabled = navigation.back) {{ navigationSystemBack() }}\n    \
+         AnimatedContent(targetState = navigation.stack.lastOrNull() ?: {root}, label = \"twinui navigation\") {{ key ->\n        TwinRoute(key, modifier)\n    }}\n}}\n\n\
+         /** The screen of a navigation entry (`Contact#7`), told which entry it is. */\n@Composable\n\
+         fun TwinRoute(key: String, modifier: Modifier = Modifier) {{\n    CompositionLocalProvider(LocalTwinEntry provides key) {{\n        when (TwinNavigation.screenOf(key)) {{\n{routes}            \
+         else -> Text(\"No screen named $key\")\n        }}\n    }}\n}}\n",
         id = app.id,
         root = kotlin_str(&app.root),
     ))?;
     // The stack starts with the app's start done: in onCreate, or with a background start just
-    // before the first screen composes (the window's first layout), while the start runs.
-    let root = kotlin_str(&app.root);
+    // before the first screen composes (the window's first layout), while the start runs. Each
+    // tab screen's tabs are known first, and with `restore-navigation` what the activity saved.
+    let tabs: Vec<String> = project
+        .screens
+        .iter()
+        .filter_map(|screen| {
+            let tabs = screen.tabs.as_ref()?;
+            let roots: Vec<String> = tabs.iter().map(|t| kotlin_str(&t.screen.to_string())).collect();
+            Some(format!("{} to listOf({})", kotlin_str(&screen.name.to_string()), roots.join(", ")))
+        })
+        .collect();
+    let mut start_args = vec![kotlin_str(&app.root)];
+    if !tabs.is_empty() {
+        start_args.push(format!("tabs = mapOf({})", tabs.join(", ")));
+    }
+    if app.restore_navigation {
+        start_args.push("saved = saved".into());
+    }
+    let start = format!("TwinNavigation.start({})", start_args.join(", "));
+    let (saved_field, saved_read, saved_write) = if app.restore_navigation {
+        (
+            "    /** The navigation the activity saved, when the OS ended the app in the background (twinui.toml `restore-navigation`). */\n    private var saved: String? = null\n\n",
+            "        saved = savedInstanceState?.getString(SAVED_NAVIGATION)\n",
+            "    override fun onSaveInstanceState(outState: Bundle) {\n        super.onSaveInstanceState(outState)\n        outState.putString(SAVED_NAVIGATION, uniffi.twinui.navigationSave())\n    }\n\n    \
+             private companion object {\n        const val SAVED_NAVIGATION = \"twinui.navigation\"\n    }\n\n",
+        )
+    } else {
+        ("", "", "")
+    };
     let (navigation, attached) = if app.start.is_some() && app.start_in_background {
         (String::new(), format!(
             "    // The app's start runs off the main thread (twinui.toml `start-in-background`): the first\n    \
              // screen waits for it here, when the window is first laid out, just before it composes.\n    \
              override fun onAttachedToWindow() {{\n        super.onAttachedToWindow()\n        dev.twinui.runtime.TwinStart.await()\n        \
-             TwinNavigation.start({root})\n    }}\n\n"
+             {start}\n    }}\n\n"
         ))
     } else {
-        (format!("        TwinNavigation.start({root})\n"), String::new())
+        (format!("        {start}\n"), String::new())
     };
+    let navigation = format!("{saved_read}{navigation}");
+    let attached = format!("{attached}{saved_write}");
     let activity = source.join("MainActivity.kt");
     write(&activity, format!(
         "{HEADER}package {id}\n\nimport android.content.Intent\nimport android.os.Bundle\nimport androidx.activity.ComponentActivity\n\
@@ -349,7 +381,7 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
          import androidx.compose.ui.semantics.semantics\nimport androidx.compose.ui.semantics.testTagsAsResourceId\n\
          import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen\n\
          import dev.twinui.runtime.TwinNavigation\nimport dev.twinui.runtime.TwinRuntime\nimport dev.twinui.runtime.TwinTheme\n\n\
-         // Edge to edge: the top and sides here; each screen clears the navigation bar itself (scrolling\n// content runs on under it).\n// Test tags (screen! `id:`) as resource ids, so uiautomator and Maestro find them.\n@OptIn(ExperimentalComposeUiApi::class)\nclass MainActivity : ComponentActivity() {{\n    override fun onCreate(savedInstanceState: Bundle?) {{\n        installSplashScreen()\n        enableEdgeToEdge()\n        super.onCreate(savedInstanceState)\n{navigation}        \
+         // Edge to edge: the top and sides here; each screen clears the navigation bar itself (scrolling\n// content runs on under it).\n// Test tags (screen! `id:`) as resource ids, so uiautomator and Maestro find them.\n@OptIn(ExperimentalComposeUiApi::class)\nclass MainActivity : ComponentActivity() {{\n{saved_field}    override fun onCreate(savedInstanceState: Bundle?) {{\n        installSplashScreen()\n        enableEdgeToEdge()\n        super.onCreate(savedInstanceState)\n{navigation}        \
          setContent {{\n            TwinTheme(dynamicColor = Tokens.DYNAMIC_COLOR, scheme = {{ Tokens.colorScheme(it) }}, typography = {{ Tokens.typography(it) }}) {{\n                Surface(Modifier.fillMaxSize().semantics {{ testTagsAsResourceId = true }}, color = MaterialTheme.colorScheme.background) {{\n                    TwinNavHost(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)))\n                }}\n            }}\n        }}\n    }}\n\n{attached}    \
          override fun onNewIntent(intent: Intent) {{\n        super.onNewIntent(intent)\n        setIntent(intent)\n        TwinRuntime.deliver(intent)\n    }}\n}}\n",
         id = app.id,
@@ -852,6 +884,22 @@ mod tests {
         assert_eq!(left, ["twin_asset_logo.webp", "twin_icon_foreground.png"]);
         assert_eq!(std::fs::read(drawables_dir.join("twin_asset_logo.webp")).unwrap(), webp);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The host shows entries through TwinRoute and Android's back is the navigation's; tab
+    /// screens' tabs are declared at the start, and `restore-navigation` saves the navigation in
+    /// the activity's instance state and starts from it. Without it, the activity saves nothing.
+    #[test]
+    fn the_activity_starts_with_the_tabs_and_saves_the_navigation() {
+        let read = generated("navigation");
+        let activity = read("src/main/kotlin/dev/twinui/navigation/MainActivity.kt");
+        assert!(activity.contains("        saved = savedInstanceState?.getString(SAVED_NAVIGATION)\n        TwinNavigation.start(\"Main\", tabs = mapOf(\"Main\" to listOf(\"Inbox\", \"People\", \"Settings\")), saved = saved)\n"), "{activity}");
+        assert!(activity.contains("outState.putString(SAVED_NAVIGATION, uniffi.twinui.navigationSave())"), "{activity}");
+        let host = read("src/main/kotlin/dev/twinui/navigation/TwinNavHost.kt");
+        assert!(host.contains("BackHandler(enabled = navigation.back) { navigationSystemBack() }"), "{host}");
+        assert!(host.contains("CompositionLocalProvider(LocalTwinEntry provides key)") && host.contains("\"Person\" -> PersonScreen(modifier)"), "{host}");
+        let notes = generated("nijii-home")("src/main/kotlin/dev/twinui/nijiihome/MainActivity.kt");
+        assert!(!notes.contains("onSaveInstanceState") && notes.contains("TwinNavigation.start(\"Home\")\n"), "{notes}");
     }
 
     /// Nothing to set: an app with no icon has a splash too, Android's default icon, as in the

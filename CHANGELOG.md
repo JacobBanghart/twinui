@@ -140,6 +140,24 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   to an app that has one; iOS: the runtime's loader on URLSession and ImageIO
   (docs/reference/elements.md, "Image"). The checker refuses a url that isn't a String, a
   literal one (an asset's job), `asset:` with `url:`, and a placeholder on an asset.
+- **Route parameters:** fields of a screen's state marked `#[param]` make `<Screen>Route`, pushed
+  as `twinui::navigation::push(ContactRoute { id: 42 })`. rustc checks it like any struct literal,
+  and a screen with parameters has no `ROUTE`. The model gets them each time its entry comes to the
+  top (pushed, back to it, its tab chosen, restored), before `on_enter`. A `Param` is a String,
+  bool, integer, float or an Option of one.
+- **Tabs:** a view can be `Tabs { Tab(Screen, title:, icon:, badge:) … }`, Material's
+  NavigationBar and SwiftUI's TabView, each tab a stack of its own in Rust. Reselecting a tab pops
+  it to its root; Android's back leaves a tab's stack, then goes to the first tab; a tab switched
+  away from covers its top screen (exit, then enter when it's chosen). The screen's `ROUTE` is a
+  `navigation::Tabs`; `select_tab`, `selected_tab`. docs/using-twinui.md, "Navigation".
+- **Restored navigation:** `restore-navigation = true` in `[app]` keeps the navigation (every
+  stack, the parameters, the chosen tab) while the app is in the background (Android's saved
+  instance state; on iOS a file written as the scene goes to the background), so the app comes
+  back on its screens after the OS ends it there. Off by default: a screen its opener fills in
+  can't fill itself in a new process.
+- **examples/navigation:** tabs with a badge, typed routes, `twinnav://` links, restored
+  navigation, and Maestro flows for each on both platforms.
+
 - **A start off the main thread:** `start-in-background = true` in `[app]` runs the app's `start` on
   a thread of its own while the main thread prepares the first frame (Android: the activity and
   its window; iOS: the background frame). The first screen waits for it, and so does everything
@@ -240,6 +258,12 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Changed
 
+- **Navigation:** `push` and `reset` take `impl Into<Route>` (a `ROUTE`, a route struct, a tab
+  screen's `ROUTE`), so `push(X::ROUTE)` compiles as before. A screen pushed before the host
+  starts the stack (a link the app was opened with) now lands above the root, so back goes to it,
+  rather than being the root itself. The native hosts observe `NavigationHost` (the whole
+  navigation as `NavigationState`); `NavigationObserver` still gets the screens showing by name.
+
 - **Android release builds:** R8 shrinks the UniFFI bindings like any code, keeping only what JNA
   reaches by reflection and the native methods' names. JNA registers every native method of a
   component on the main thread when the app first uses it, and the ones nothing called were most:
@@ -274,6 +298,12 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 - **Image(url:)** is `TwinRemoteImage(…)` with `TwinStand` placeholders in Compose (imported only
   by a screen that has one) and `TwinRemoteImage(url:size:shape:label:placeholder:failure:)` in
   SwiftUI; the gallery's and feed's goldens show them. A screen without one is unchanged.
+- **The hosts show navigation entries:** `TwinNavHost` (Android) and `TwinNavRoot` (iOS) show
+  each screen through a generated `TwinRoute(key)`, which tells it its entry (`Contact#7`); the
+  lifecycle goes by entry, so two visits to one screen are two. Android's back calls
+  `navigationSystemBack`. Screens' own generated code doesn't change (nijii's goldens are byte
+  for byte the same); a tab screen's is a call to the runtime's `TwinTabs`.
+
 - **Android icons are `TwinIcon`** (the runtime's), not Material's `Icon`: drawn the same, pixel
   for pixel, but every Icon of one vector at one size draws one immutable bitmap. Material's gives
   each Icon a mutable bitmap of its own, which the renderer re-pins every frame: nijii's 60

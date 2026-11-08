@@ -72,6 +72,7 @@ root = "Counter"             # the screen! the app opens on
 # min-sdk = 26               # Android's minimum API level (default 26: adaptive icons)
 # icon-background = "#FFFFFF"  # behind assets/icon.png (1024 px, opaque) on Android, in the launcher and the splash
 # backup = true              # let Android and iCloud back the app's data up (off by default)
+# restore-navigation = true  # after the OS ends the app in the background, come back on its screens
 ```
 
 `src/lib.rs`:
@@ -237,6 +238,94 @@ lifecycle hooks (`view(on_enter: load, every_second: tick) { … }`) are in the 
 A `theme.toml` beside `twinui.toml` holds design tokens (`[spacing]`, `[radius]`, `[colors]` with
 `dark`, `[text]`), what elements get by default (`[defaults.Text]`) and named looks (`[look.card]` is what every Card gets)
 (`[look.tile]`, used as `look: tile`). examples/gallery/theme.toml has every kind.
+
+## Navigation
+
+The navigation is in Rust (`twinui::navigation`): a stack of screens the native hosts show.
+`push(Settings::ROUTE)`, `back()`, `reset(Home::ROUTE)` (no going back: the end of onboarding),
+`current()` and `stack()` for tests.
+
+**Route parameters.** A screen that needs to know what to show marks those fields `#[param]`:
+
+```rust
+twinui::screen! {
+    pub struct Contact {
+        /// Which contact: what opens the screen says.
+        #[param]
+        id: u32,
+        name: String,
+    }
+
+    impl Contact {
+        /// The id is there before this runs.
+        fn load(&mut self) {
+            self.name = store::contact(self.id).name;
+        }
+    }
+
+    view(on_enter: load) { … }
+}
+
+twinui::navigation::push(ContactRoute { id: 42 });
+```
+
+`ContactRoute` is generated, a struct of the screen's parameters: a missing or mistyped one is a
+compile error, and `Contact` has no `ROUTE` to push it without them. A parameter is a String, bool,
+integer, float or an Option of one; pass what identifies the thing and load the rest in
+`on_enter`. The model gets the parameters each time the screen comes to the top: pushed, back to
+it, its tab chosen again, restored. The same screen pushed with other parameters is a new visit
+(one model: back gives it the earlier parameters again, then `on_enter`). A link is a push:
+`twinui::platform::on_link(|url| …)` parses it and pushes the route.
+
+**Tabs.** A screen whose view is a tab bar:
+
+```rust
+twinui::screen! {
+    pub struct Main {
+        unread: i32,
+    }
+
+    view {
+        Tabs {
+            Tab(Inbox, title: t("tabs:inbox"), icon: "envelope", badge: unread)
+            Tab(People, title: t("tabs:people"), icon: "person.2.fill")
+        }
+    }
+}
+```
+
+Each Tab is the root of a stack of its own, a screen of the crate without parameters (rustc
+checks the name). Make it the app's `root`, or `push`/`reset` its `ROUTE`. Its badge and icon
+come from its state, like any view's values (a badge of `0` or `""` shows nothing). What's pushed
+goes onto the chosen tab's stack, under the bar; `select_tab(i)` chooses one.
+
+The platforms' conventions, which twinui follows:
+
+| | Android (Material NavigationBar) | iOS (TabView) |
+|---|---|---|
+| Another tab | its stack, as it was left | the same |
+| The chosen tab again | back to its root | the same |
+| Back | the tab's stack, then the first tab, then out of the app | the swipe pops the tab's stack; no back across tabs |
+| A tab switched away | covered: its top screen exits (and stops), and enters when it's chosen again | the same |
+
+`on_enter`/`on_exit` keep their meaning: a screen enters as it comes to the top of the stack that's
+showing and exits as it leaves it, popped or covered, by a push or by another tab. A tab screen's
+own hooks run while its tab bar shows.
+
+**After the OS ends the app.** With `restore-navigation = true` in `[app]`, the navigation (every
+stack, each screen's parameters, the chosen tab) is kept while the app is in the background
+(Android's saved instance state; on iOS a file in Caches, written as the scene goes to the
+background and removed as it's active again), and comes back when the OS ends the app there and
+the user returns: each screen's model is new, gets its parameters, and enters. On iOS that's also
+after the user swipes the app away from the switcher, which iOS doesn't tell an app apart from
+the OS ending it; Android starts afresh then, as it removes the task. SwiftUI's
+`@SceneStorage` was tried first: on the iOS 26.4 simulator it gave the state back on 2 of 12
+relaunches by Maestro, and none of 4 from the icon after a SIGKILL in the background.
+
+It's off by default
+because a screen its opener fills in (`OtherModel::shared().update(…)` then `push`) can't fill
+itself in a new process; turn it on once the app's screens load what they show from their
+parameters. examples/navigation has all of it, and its flows prove it on both platforms.
 
 What twinui doesn't have, you can write once per platform with `Native("Name", …)`: your own
 @Composable in `android/kotlin/` and SwiftUI View in `ios/` in the app crate, with the state

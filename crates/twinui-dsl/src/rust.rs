@@ -5,12 +5,14 @@
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
+use syn::spanned::Spanned;
 
 use crate::check::{Getter, Partial, Screen, TokenDoc, TokenKind, ValueType, ViewRef};
 
 pub fn emit(screen: &Screen) -> TokenStream {
     let name = &screen.name;
-    let item_struct = &screen.item_struct;
+    let (item_struct, params) = route_params(&screen.item_struct);
+    let item_struct = &item_struct;
     let item_impl = &screen.item_impl;
     let model = format_ident!("{}Model", name);
     let observer = format_ident!("{}Observer", name);
@@ -347,6 +349,18 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let exprs = &screen.exprs;
     let expr_impl = (!exprs.is_empty()).then(|| quote!(impl #name { #(#exprs)* }));
 
+    let route = route(screen, &params, &model);
+    let arrive_after = (!params.is_empty()).then(|| quote! {
+        // Parameters that came while this was running (its own action pushed the screen again).
+        self.__twinui_arrive();
+    });
+    let receive = (!params.is_empty()).then(|| quote! {
+        ::twinui::navigation::__receive(#route_name, || {
+            #model::shared();
+        });
+    });
+    let arrive_shared = (!params.is_empty()).then(|| quote!(model.__twinui_arrive();));
+
     quote! {
         #editor
         #theme_watch
@@ -445,6 +459,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
                 for observer in observers {
                     observer.changed(changed.clone());
                 }
+                #arrive_after
             }
 
             /// The state, for Rust callers (tests, other Rust code).
@@ -496,10 +511,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
             }
         }
 
-        impl #name {
-            /// This screen's route: `twinui::navigation::push(…::ROUTE)`.
-            pub const ROUTE: &'static str = #route_name;
-        }
+        #route
 
 
         #[::uniffi::export]
@@ -508,12 +520,15 @@ pub fn emit(screen: &Screen) -> TokenStream {
             /// other screens' actions update.
             #[uniffi::constructor]
             pub fn shared() -> #private::Arc<Self> {
-                #private::Arc::clone(#shared.get_or_init(|| {
+                let model = #private::Arc::clone(#shared.get_or_init(|| {
                     let model = Self::new();
                     // A new language re-reads everything the screen shows.
                     #private::refresh_on_language(model.clone());
+                    #receive
                     model
-                }))
+                }));
+                #arrive_shared
+                model
             }
 
             /// A model of its own (tests); the app's screens use [`Self::shared`].
@@ -610,6 +625,7 @@ fn token_section(kind: TokenKind) -> syn::Ident {
 /// hover and completion while the view is fixed. The compiler sees only the errors, as before.
 pub fn editor(partial: &Partial) -> TokenStream {
     let Partial { name, item_struct, records, item_impl, refs, tokens, components, exprs } = partial;
+    let (item_struct, _) = route_params(item_struct);
     let refs = view_refs(name, refs, tokens, components);
     let expr_impl = (!exprs.is_empty()).then(|| quote!(#[cfg(rust_analyzer)] impl #name { #(#exprs)* }));
     // Without an impl, a bare `#[cfg(rust_analyzer)]` would hide the first error after it.
@@ -770,4 +786,105 @@ pub fn components_editor(components: &[crate::ast::Component]) -> TokenStream {
         }
     });
     quote!(#(#items)*)
+}
+
+/// The state struct without its `#[param]` attributes, and the fields that had one: the
+/// screen's route parameters.
+fn route_params(item: &syn::ItemStruct) -> (syn::ItemStruct, Vec<syn::Field>) {
+    let mut item = item.clone();
+    let mut params = Vec::new();
+    if let syn::Fields::Named(named) = &mut item.fields {
+        for field in &mut named.named {
+            let before = field.attrs.len();
+            field.attrs.retain(|attr| !attr.path().is_ident("param"));
+            if field.attrs.len() != before {
+                params.push(field.clone());
+            }
+        }
+    }
+    (item, params)
+}
+
+/// How a screen is opened. Without parameters, its `ROUTE` (its name); a tab screen's `ROUTE`
+/// also names each tab's screen. With `#[param]` fields, a `<Name>Route` struct of them (a
+/// struct literal: rustc checks each one), and the model's arrival: it takes the parameters
+/// that are waiting for it (see `twinui::navigation`), at once or after its own action.
+fn route(screen: &Screen, params: &[syn::Field], model: &syn::Ident) -> TokenStream {
+    let name = &screen.name;
+    let route_name = name.to_string();
+    if let Some(tabs) = &screen.tabs {
+        let roots: Vec<String> = tabs.iter().map(|tab| tab.screen.to_string()).collect();
+        // Each tab's screen takes no parameters: it has a plain ROUTE.
+        let checks = tabs.iter().map(|tab| {
+            let screen = &tab.screen;
+            quote::quote_spanned!(screen.span()=> const _: &str = #screen::ROUTE;)
+        });
+        return quote! {
+            #(#checks)*
+            impl #name {
+                /// This screen's route: `twinui::navigation::push(…::ROUTE)` (or `reset`). Its view
+                /// is `Tabs`: each tab's screen, in order.
+                pub const ROUTE: ::twinui::navigation::Tabs = ::twinui::navigation::Tabs { screen: #route_name, tabs: &[#(#roots),*] };
+            }
+        };
+    }
+    if params.is_empty() {
+        return quote! {
+            impl #name {
+                /// This screen's route: `twinui::navigation::push(…::ROUTE)`.
+                pub const ROUTE: &'static str = #route_name;
+            }
+        };
+    }
+    let vis = &screen.item_struct.vis;
+    let route = format_ident!("{}Route", name);
+    let doc = format!(" What opens {name}: `twinui::navigation::push({route} {{ … }})`. Its fields are {name}'s `#[param]`s, which its model gets each time the screen comes to the top, before `on_enter`.");
+    let fields = params.iter().map(|field| {
+        let (ident, ty) = (&field.ident, &field.ty);
+        let docs = field.attrs.iter().filter(|a| a.path().is_ident("doc"));
+        quote!(#(#docs)* pub #ident: #ty,)
+    });
+    let encode = params.iter().map(|field| {
+        let ident = field.ident.as_ref().expect("named field");
+        let (label, ty) = (ident.to_string(), &field.ty);
+        quote::quote_spanned!(ty.span()=> (#label, <#ty as ::twinui::navigation::Param>::to_param(&route.#ident)),)
+    });
+    let decode = params.iter().map(|field| {
+        let ident = field.ident.as_ref().expect("named field");
+        let label = ident.to_string();
+        quote!(state.#ident = ::twinui::navigation::__param(&args, #route_name, #label);)
+    });
+    quote! {
+        #[doc = #doc]
+        #[derive(Clone, Debug, PartialEq)]
+        #vis struct #route {
+            #(#fields)*
+        }
+
+        impl #route {
+            /// The screen's name, as `twinui::navigation::current()` says it.
+            pub const SCREEN: &'static str = #route_name;
+        }
+
+        impl ::std::convert::From<#route> for ::twinui::navigation::Route {
+            fn from(route: #route) -> Self {
+                ::twinui::navigation::Route::__with_args(#route_name, &[#(#encode)*])
+            }
+        }
+
+        impl #model {
+            /// The parameters waiting for this screen, into its state. Inside one of its own
+            /// actions the state is that action's: they come when it ends.
+            fn __twinui_arrive(&self) {
+                if ::twinui::__private::is_writing(self as *const Self as usize) {
+                    return;
+                }
+                if let ::std::option::Option::Some(args) = ::twinui::navigation::__arrival(#route_name) {
+                    self.__twinui_write(|state| {
+                        #(#decode)*
+                    });
+                }
+            }
+        }
+    }
 }
