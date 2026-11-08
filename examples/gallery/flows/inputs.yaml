@@ -19,23 +19,24 @@ appId: dev.twinui.gallery
 - assertVisible:
     id: inputs-size-value
     text: "size 2"
-# Segmented: the second segment (Android reads it "°F, Units", iOS "°F").
+# Segmented: the second segment (read "°F, Units", its words and the label).
 - tapOn: "°F.*"
 - assertVisible:
     id: inputs-unit-value
     text: "unit 1"
-# Slider: dragged right from its middle, in steps of 1 from 4 (where the swipe stops differs).
+# Slider: its thumb dragged right from the middle, in steps of 1 from 5 (where the swipe stops differs).
 - swipe:
     from:
       id: inputs-volume
     direction: RIGHT
 - assertVisible:
     id: inputs-volume-value
-    text: "volume ([5-9]|10)"
-# DatePicker of a twinui::Date: the dialog opens on the bound day; the 15th, then OK.
+    text: "volume ([6-9]|10)"
+# DatePicker of a twinui::Date: its calendar opens on the bound day; the 15th. (iOS closes its
+# popover with a tap outside it, above the screen's content.)
 - scrollUntilVisible:
     element:
-      id: inputs-remind-value
+      id: inputs-locked
 - tapOn:
     id: inputs-birthday
 - runFlow:
@@ -44,10 +45,18 @@ appId: dev.twinui.gallery
     commands:
       - tapOn: "Sunday, July 15, 1990"
       - tapOn: "OK"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Sunday, July 15"
+      - tapOn:
+          point: "50%,8%"
 - assertVisible:
     id: inputs-birthday-value
     text: "1990-07-15"
-# DatePicker of a twinui::Time: 9 on the hour dial, then 15 on the minutes', then OK.
+# DatePicker of a twinui::Time. Android: 9 on the hour dial, 15 on the minutes', OK. iOS: the
+# hour wheel turned on from 7 (how far a swipe turns it differs), the minutes left at 30.
 - tapOn:
     id: inputs-alarm
 - runFlow:
@@ -57,11 +66,26 @@ appId: dev.twinui.gallery
       - tapOn: "9 o'clock"
       - tapOn: "15 minutes"
       - tapOn: "OK"
-- assertVisible:
-    id: inputs-alarm-value
-    text: "09:15"
-# DatePicker of an i64 moment in UTC: the 16th, OK, then 10:30, OK. 2027-01-15 08:00 UTC was
-# 1,800,000,000,000 ms; a day, two hours and a half later is 1,800,095,400,000.
+      - assertVisible:
+          id: inputs-alarm-value
+          text: "09:15"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          from: "7 o.clock"
+          direction: UP
+      - tapOn:
+          point: "50%,8%"
+      - assertNotVisible:
+          id: inputs-alarm-value
+          text: "07:30"
+      - assertVisible:
+          id: inputs-alarm-value
+          text: "\\d\\d:30"
+# DatePicker of an i64 moment in UTC, from 2027-01-15 08:00 UTC: the 16th, then a time. Android:
+# 10:30 on the dials. iOS: the hour wheel turned on from 8.
 - tapOn:
     id: inputs-remind
 - runFlow:
@@ -73,9 +97,31 @@ appId: dev.twinui.gallery
       - tapOn: "10 o'clock"
       - tapOn: "30 minutes"
       - tapOn: "OK"
-- assertVisible:
-    id: inputs-remind-value
-    text: "1800095400000"
+      - assertVisible:
+          id: inputs-remind-value
+          text: "2027-01-16 10:30 UTC"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Saturday, January 16"
+      - tapOn:
+          point: "50%,8%"
+      - assertVisible:
+          id: inputs-remind-value
+          text: "2027-01-16 08:00 UTC"
+      - tapOn: "8:00.AM"
+      - swipe:
+          from: "8 o.clock"
+          direction: UP
+      - tapOn:
+          point: "50%,8%"
+      - assertNotVisible:
+          id: inputs-remind-value
+          text: "2027-01-16 08:00 UTC"
+      - assertVisible:
+          id: inputs-remind-value
+          text: "2027-01-16 \\d\\d:00 UTC"
 # `enabled:` false: with Locked on, the Tone picker's menu doesn't open; off, it does.
 - scrollUntilVisible:
     element:
