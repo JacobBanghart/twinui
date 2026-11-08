@@ -117,8 +117,12 @@ fun TwinScreenLifecycle(
     // than after its first frame: what its on_enter loads is in that frame, so the splash gives
     // way to the screen with its data, never to an empty one. Nothing is leaving it, and the
     // effect below finds it entered. Later screens enter after composing, once the one they
-    // cover has left.
-    if (top && TwinLifecycle.first()) TwinLifecycle.raise(route, TwinPhase.Entered, hooks)
+    // cover has left. The app is then fully drawn with that frame (time to full display), for
+    // what on_enter loads at once; a load it starts in a task lands later.
+    if (top && TwinLifecycle.first()) {
+        TwinLifecycle.raise(route, TwinPhase.Entered, hooks)
+        activity?.reportFullyDrawn()
+    }
     DisposableEffect(lifecycle, top) {
         // An activity going for a configuration change: a new one is coming with the same screen.
         fun recreating() = activity?.isChangingConfigurations == true
