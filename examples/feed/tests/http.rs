@@ -115,6 +115,9 @@ fn rows_from_any_json() {
     let rows = posts::rows(br#"[{"id": 1, "name": "ureq", "description": "Simple HTTP"}, {"login": "octocat"}]"#);
     assert_eq!((rows[0].title.as_str(), rows[0].body.as_str()), ("ureq", "Simple HTTP"));
     assert_eq!(rows[1].title, "octocat", "no title: the first text");
+    assert_eq!(rows[1].avatar, "", "no author: no avatar (the placeholder)");
+    let rows = posts::rows(br#"[{"userId": 3, "title": "t", "body": "b"}]"#);
+    assert_eq!(rows[0].avatar, "https://avatars.githubusercontent.com/u/3?s=80");
 }
 
 /// The real API through the Rust client: `cargo test -p feed -- --ignored`.
