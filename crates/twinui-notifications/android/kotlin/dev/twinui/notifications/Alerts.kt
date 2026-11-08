@@ -16,6 +16,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import dev.twinui.runtime.TwinStart
 import org.json.JSONObject
 import uniffi.twinui_notifications.Alert
 
@@ -208,11 +209,26 @@ internal fun ensureChannel(context: Context, id: String, importance: Int = Notif
     }
 }
 
+/**
+ * A receiver's [work] after the app's start (twinui.toml `start-in-background`), which makes its
+ * channels: queued behind it rather than holding the main thread, with the broadcast kept open.
+ */
+private fun BroadcastReceiver.afterStart(work: () -> Unit) {
+    val broadcast = goAsync()
+    TwinStart.afterStart {
+        try {
+            work()
+        } finally {
+            broadcast.finish()
+        }
+    }
+}
+
 /** An alert's backstop alarm went off. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(Alerts.EXTRA_ID, -1)
-        if (id >= 0) Alerts.deliver(context, id)
+        if (id >= 0) afterStart { Alerts.deliver(context, id) }
     }
 }
 
@@ -221,15 +237,18 @@ class AlarmReceiver : BroadcastReceiver() {
  * (Taking it back stops the process, and the next launch re-arms them inexact.)
  */
 class ExactAlarmReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = Alerts.rearm(context)
+    override fun onReceive(context: Context, intent: Intent) = afterStart { Alerts.rearm(context) }
 }
 
 /** After a restart (or an update): alerts and the ongoing notification come back. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // The application's onCreate has re-armed the alerts already; the ongoing service
-        // may start from here (Android 12+ allows it from BOOT_COMPLETED).
-        Alerts.rearm(context)
-        OngoingService.restore(context)
+        // may start from here (Android 12+ allows it from BOOT_COMPLETED). Android 15 and up send
+        // it to an app leaving the stopped state too, at its launch.
+        afterStart {
+            Alerts.rearm(context)
+            OngoingService.restore(context)
+        }
     }
 }

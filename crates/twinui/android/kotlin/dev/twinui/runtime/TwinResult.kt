@@ -29,7 +29,7 @@ class TwinResult<I, O>(
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, state: Bundle?) {
                 if (activity is ComponentActivity) {
-                    launchers[activity] = activity.activityResultRegistry.register(key, contract) { onResult(activity, it) }
+                    launchers[activity] = activity.activityResultRegistry.register(key, contract) { TwinStart.afterStart { onResult(activity, it) } }
                 }
             }
 
