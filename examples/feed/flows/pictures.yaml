@@ -1,0 +1,58 @@
+# Image(url:) from the flows' server (pictures/run starts it and runs this): the placeholder
+# while a picture loads, the picture once it has, the failure where there's none. Each state is
+# cropped from the screen as it's reached; pictures/crops.py holds the crops to their colors
+# (the placeholder asset's blue, the server's green and purple pictures, the warning icon).
+appId: dev.twinui.feed
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: feed-pictures
+- tapOn:
+    id: pictures-server
+- inputText: ${SERVER}
+- tapOn:
+    id: pictures-load
+# The keyboard away: Android's back; Return on iOS (which loads again: the same addresses).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
+# The slow picture answers in 5 s: until then, its placeholder.
+- takeScreenshot:
+    path: pictures-placeholder
+    cropOn:
+      id: pictures-slow
+- extendedWaitUntil:
+    visible: "never shown: a wait"
+    timeout: 1500
+    optional: true
+# By now the ready one is there, and the missing one has failed, as has the ready one at an
+# http: address (https: only: it's never asked for).
+- takeScreenshot:
+    path: pictures-ready
+    cropOn:
+      id: pictures-ready
+- takeScreenshot:
+    path: pictures-failure
+    cropOn:
+      id: pictures-missing
+- takeScreenshot:
+    path: pictures-insecure
+    cropOn:
+      id: pictures-insecure
+# Then the slow one's picture, once it's answered.
+- extendedWaitUntil:
+    visible: "never shown: a wait"
+    timeout: 6000
+    optional: true
+- takeScreenshot:
+    path: pictures-slow
+    cropOn:
+      id: pictures-slow

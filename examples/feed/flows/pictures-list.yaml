@@ -1,0 +1,45 @@
+# 200 rows of Image(url:), each at an address of its own (pictures/run starts the server and
+# counts its log): to the end, back to the top, to the end again. A picture that loaded comes
+# back from memory (or disk) as its row returns, so the server serves each one once, and the
+# first row's is there as soon as it's back on screen (cropped: pictures/crops.py).
+appId: dev.twinui.feed
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: feed-pictures
+- tapOn:
+    id: pictures-server
+- inputText: ${SERVER}
+- tapOn:
+    id: pictures-load
+# The keyboard away: Android's back; Return on iOS (which loads again: the same addresses).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: picture-200
+    direction: DOWN
+    timeout: 240000
+- scrollUntilVisible:
+    element:
+      id: picture-1
+    direction: UP
+    timeout: 240000
+- takeScreenshot:
+    path: pictures-back
+    cropOn:
+      id: picture-1
+- scrollUntilVisible:
+    element:
+      id: picture-200
+    direction: DOWN
+    timeout: 240000

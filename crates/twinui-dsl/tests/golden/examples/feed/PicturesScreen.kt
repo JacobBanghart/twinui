@@ -139,6 +139,8 @@ class PicturesStore(val model: PicturesModel) : PicturesObserver {
         private set
     var missing: String by mutableStateOf(model.missing())
         private set
+    var insecure: String by mutableStateOf(model.insecure())
+        private set
     var rows: List<Picture> by mutableStateOf(emptyList())
         private set
     private var rowsVersion: ULong = 0uL
@@ -189,6 +191,7 @@ class PicturesStore(val model: PicturesModel) : PicturesObserver {
                 "ready" -> this.ready = model.ready()
                 "slow" -> this.slow = model.slow()
                 "missing" -> this.missing = model.missing()
+                "insecure" -> this.insecure = model.insecure()
                 "rows" -> applyRows()
             }
         }
@@ -248,26 +251,34 @@ fun PicturesScreen(modifier: Modifier = Modifier, store: PicturesStore = Picture
                     TwinRemoteImage(
                         url = store.ready,
                         contentDescription = "Ready",
-                        size = 96.dp,
+                        size = 72.dp,
                         placeholder = TwinStand.Drawable(R.drawable.twin_asset_placeholder),
                         failure = TwinStand.Icon(Icons.Filled.Warning),
-                        modifier = Modifier.testTag("pictures-ready").size(96.dp).clipToBounds(),
+                        modifier = Modifier.testTag("pictures-ready").size(72.dp).clipToBounds(),
                     )
                     TwinRemoteImage(
                         url = store.slow,
                         contentDescription = "Slow",
-                        size = 96.dp,
+                        size = 72.dp,
                         placeholder = TwinStand.Drawable(R.drawable.twin_asset_placeholder),
                         failure = TwinStand.Icon(Icons.Filled.Warning),
-                        modifier = Modifier.testTag("pictures-slow").size(96.dp).clipToBounds(),
+                        modifier = Modifier.testTag("pictures-slow").size(72.dp).clipToBounds(),
                     )
                     TwinRemoteImage(
                         url = store.missing,
                         contentDescription = "Missing",
-                        size = 96.dp,
+                        size = 72.dp,
                         placeholder = TwinStand.Drawable(R.drawable.twin_asset_placeholder),
                         failure = TwinStand.Icon(Icons.Filled.Warning),
-                        modifier = Modifier.testTag("pictures-missing").size(96.dp).clipToBounds(),
+                        modifier = Modifier.testTag("pictures-missing").size(72.dp).clipToBounds(),
+                    )
+                    TwinRemoteImage(
+                        url = store.insecure,
+                        contentDescription = "Not https",
+                        size = 72.dp,
+                        placeholder = TwinStand.Drawable(R.drawable.twin_asset_placeholder),
+                        failure = TwinStand.Icon(Icons.Filled.Warning),
+                        modifier = Modifier.testTag("pictures-insecure").size(72.dp).clipToBounds(),
                     )
                 }
             }

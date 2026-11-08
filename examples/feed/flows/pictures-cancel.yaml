@@ -1,0 +1,37 @@
+# The 200 rows again, every picture answered after 4 s (the server's /slow/), flung through:
+# a row that leaves before its picture comes cancels the load, and the server sees its
+# connection close (pictures/run counts the `aborted` lines).
+appId: dev.twinui.feed
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: feed-pictures
+- tapOn:
+    id: pictures-server
+- inputText: ${SERVER}/slow
+- tapOn:
+    id: pictures-load
+# The keyboard away: Android's back; Return on iOS (which loads again: the same addresses).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 85%
+          end: 50%, 15%
+          duration: 400
+- extendedWaitUntil:
+    visible: "never shown: a wait"
+    timeout: 6000
+    optional: true
+- takeScreenshot: pictures-cancel-end
