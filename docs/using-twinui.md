@@ -148,6 +148,30 @@ expression), but then there's no getter to test it by.
 UI tests (Maestro, Espresso, XCUITest) find elements by their `id:`, which is the Android
 resource-id and the iOS accessibility identifier.
 
+### 5. Measure it (iOS)
+
+`--perf` adds XCTest's performance tests to the iOS project, a UI-test target in the app's
+scheme: cold launch until the app responds (`XCTApplicationLaunchMetric`), and a fast swipe and
+its deceleration on one screen (`XCTOSSignpostMetric.scrollDecelerationMetric`: hitch time ratio,
+frame rate). twinui.toml says which screen, by the `id:`s tapped from the root to reach it (none:
+the root screen):
+
+```toml
+[bench]
+scroll-through = ["home-contacts"]
+```
+
+```sh
+twinui build ios --release --perf      # the app and its tests, built for testing
+TEST_RUNNER_TWINUI_PERF_ITERATIONS=30 xcodebuild test-without-building \
+  -project target/twinui/myapp/ios/Myapp.xcodeproj -scheme Myapp -configuration Release \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -resultBundlePath perf.xcresult
+```
+
+Each iteration's numbers are in the result bundle (`xcrun xcresulttool get test-results metrics
+--path perf.xcresult`); Xcode's report navigator shows them too. The default is 10 iterations a
+test, after one XCTest doesn't count.
+
 ## The view language
 
 Elements (Column, Row, Card, List, Modal, TextField, …), their attributes, view expressions and
