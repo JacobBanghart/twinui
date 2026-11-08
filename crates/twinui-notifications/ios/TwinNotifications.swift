@@ -24,13 +24,29 @@ enum TwinNotifications {
         /// What's been scheduled since the last cancelAll: its removal, which runs once the center
         /// has listed what's pending, leaves these alone.
         private var scheduled = Set<String>()
+        /// Alerts not yet given to the center. One added before the user has answered the
+        /// permission prompt is dropped ("notifications are not allowed"), where Android posts it
+        /// once allowed, so each waits here until there's an answer.
+        private var waiting: [UInt32: Alert] = [:]
         private let lock = NSLock()
 
         func refresh() {
             center.getNotificationSettings { settings in
                 let allowed = [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus)
                 DispatchQueue.main.async { self.authorized = allowed }
+                self.settle(settings.authorizationStatus)
             }
+        }
+
+        /// Gives the waiting alerts to the center once the user has allowed alerts; drops them if
+        /// not (as the center would); keeps them while there's no answer.
+        private func settle(_ status: UNAuthorizationStatus) {
+            guard status != .notDetermined else { return }
+            lock.lock()
+            let alerts = waiting.values
+            waiting.removeAll()
+            lock.unlock()
+            if status != .denied { alerts.forEach(add) }
         }
 
         func enabled() -> Bool {
@@ -48,6 +64,7 @@ enum TwinNotifications {
 
         func requestPermission() {
             center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+                self.refresh()
                 DispatchQueue.main.async {
                     self.authorized = granted
                     notificationsPermissionAnswered(granted: granted)
@@ -59,6 +76,15 @@ enum TwinNotifications {
         func createChannel(channel _: Channel) {}
 
         func schedule(alert: Alert) {
+            lock.lock()
+            scheduled.insert(Self.identifier(alert.id))
+            waiting[alert.id] = alert
+            lock.unlock()
+            center.getNotificationSettings { self.settle($0.authorizationStatus) }
+        }
+
+        /// The request, its delay counted from now: an alert that waited for the answer may be due.
+        private func add(_ alert: Alert) {
             let content = UNMutableNotificationContent()
             content.title = alert.title
             content.body = alert.body
@@ -68,14 +94,13 @@ enum TwinNotifications {
             if alert.timeSensitive { content.interruptionLevel = .timeSensitive }
             let seconds = max(1, Double(alert.atMs) / 1000 - Date().timeIntervalSince1970)
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
-            let identifier = Self.identifier(alert.id)
-            lock.lock()
-            scheduled.insert(identifier)
-            lock.unlock()
-            center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+            center.add(UNNotificationRequest(identifier: Self.identifier(alert.id), content: content, trigger: trigger))
         }
 
         func cancel(id: UInt32) {
+            lock.lock()
+            waiting[id] = nil
+            lock.unlock()
             center.removePendingNotificationRequests(withIdentifiers: [Self.identifier(id)])
             center.removeDeliveredNotifications(withIdentifiers: [Self.identifier(id)])
         }
@@ -83,6 +108,7 @@ enum TwinNotifications {
         func cancelAll() {
             lock.lock()
             scheduled.removeAll()
+            waiting.removeAll()
             lock.unlock()
             center.getPendingNotificationRequests { requests in
                 self.lock.lock()
