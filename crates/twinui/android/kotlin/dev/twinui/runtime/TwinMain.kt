@@ -14,9 +14,9 @@ object TwinMain : MainLoop {
 
     fun isMain(): Boolean = Looper.myLooper() === Looper.getMainLooper()
 
-    /** twinui::task::on_main: Rust has work queued for the main thread. */
+    /** twinui::task::on_main: Rust has work queued for the main thread (after a background start). */
     override fun wake() {
-        handler.post { taskRunMain() }
+        TwinStart.post { taskRunMain() }
     }
 
     /**

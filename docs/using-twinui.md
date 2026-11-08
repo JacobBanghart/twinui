@@ -67,6 +67,7 @@ build = 1                    # versionCode / CFBundleVersion: raise it for every
 root = "Counter"             # the screen! the app opens on
 # Optional:
 # start = "start"            # a #[uniffi::export] fn the app calls once at launch (open a database)
+# start-in-background = true # …on a thread of its own while the first frame is prepared; the app waits for it
 # links = ["myapp"]          # URL schemes; each link reaches twinui::platform::on_link
 # min-sdk = 26               # Android's minimum API level (default 26: adaptive icons)
 # icon-background = "#FFFFFF"  # behind assets/icon.png (1024 px, opaque) on Android, in the launcher and the splash
