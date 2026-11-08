@@ -1,6 +1,7 @@
 //! A photo from the library or the camera, cropped square, with the platform's own screens:
 //! Android's photo picker (or camera) then a square cropper; iOS's UIImagePickerController with
-//! its square editing. The JPEG lands in a temporary file whose path comes back to a closure;
+//! its square editing. The JPEG lands in a temporary file whose path comes back to a closure (on
+//! the UI thread and outside any action, never before `pick` returns, so it may update a screen);
 //! the app moves it where it keeps photos.
 //!
 //! ```ignore
@@ -64,7 +65,7 @@ pub fn pick(source: Source, answer: impl FnOnce(Photo) + Send + 'static) {
 pub fn photos_picked(photo: Photo) {
     let answer = ANSWER.lock().unwrap_or_else(PoisonError::into_inner).take();
     if let Some(answer) = answer {
-        answer(photo);
+        twinui::task::on_main(move || answer(photo));
     }
 }
 
@@ -80,12 +81,20 @@ mod tests {
         }
     }
 
+    /// The platform is global: one test at a time.
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    /// The fake answers at once, inside the call, as no device does: the answer still waits for
+    /// the action that asked to end, and comes on the UI thread (`settle` runs its queue here).
     #[test]
-    fn the_answer_reaches_the_closure() {
+    fn answers_wait_for_the_action_to_end() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         install_photos_platform(Arc::new(Fake));
         let got = Arc::new(Mutex::new(None));
         let seen = got.clone();
-        pick(Source::Library, move |p| *seen.lock().unwrap() = Some(p));
-        assert_eq!(*got.lock().unwrap(), Some(Photo::Picked { path: "/tmp/library.jpg".into() }));
+        pick(Source::Library, move |p| *seen.lock().unwrap() = Some((p, std::thread::current().id())));
+        assert_eq!(*got.lock().unwrap(), None, "the platform answered at once; the answer waits");
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), Some((Photo::Picked { path: "/tmp/library.jpg".into() }, std::thread::current().id())));
     }
 }
