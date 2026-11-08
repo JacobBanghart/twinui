@@ -217,7 +217,7 @@ fun PostsScreen(modifier: Modifier = Modifier, store: PostsStore = PostsStore.sh
                     placeholder = { Text("https://jsonplaceholder.typicode.com/posts") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { store.model.load() }),
+                    keyboardActions = KeyboardActions(onDone = { store.model.load(); defaultKeyboardAction(ImeAction.Done) }),
                     modifier = Modifier.fillMaxWidth().testTag("feed-url"),
                 )
                 Row(

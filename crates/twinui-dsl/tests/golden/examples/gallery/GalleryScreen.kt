@@ -790,7 +790,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             placeholder = { Text("Plain") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { store.model.submit() }),
+            keyboardActions = KeyboardActions(onDone = { store.model.submit(); defaultKeyboardAction(ImeAction.Done) }),
             modifier = Modifier.fillMaxWidth().testTag("gallery-plain-field"),
         )
         var formEmailField by remember { mutableStateOf(TextFieldValue(store.formEmail, TextRange(store.formEmail.length))) }
@@ -802,7 +802,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             textStyle = Tokens.field.copy(color = Tokens.accent),
             cursorBrush = SolidColor(Tokens.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { store.model.submit() }),
+            keyboardActions = KeyboardActions(onDone = { store.model.submit(); defaultKeyboardAction(ImeAction.Done) }),
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("gallery-styled-field").clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
