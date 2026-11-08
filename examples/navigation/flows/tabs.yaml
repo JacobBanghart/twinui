@@ -1,0 +1,52 @@
+# Tabs and route parameters: each tab its own stack, its screens' lifecycle (a tab switched away
+# covers its top: it exits, and enters again when it's chosen), the badge from Main's state, and
+# a tap on the chosen tab back to its root.
+appId: dev.twinui.navigation
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Entered 1 times"
+- assertVisible: "Inbox, 3"
+- tapOn: "Lunch on Friday?"
+- assertVisible:
+    id: message-subject
+    text: "Lunch on Friday?"
+- tapOn:
+    id: message-back
+- assertVisible: "Entered 2 times"
+# The message is read: the badge counts two.
+- assertVisible: "Inbox, 2"
+- tapOn:
+    id: tab-People
+- tapOn: "Alan Turing"
+- assertVisible:
+    id: person-name
+    text: "Alan Turing"
+- assertVisible: "#3, entered 1, exited 0"
+# Person over Person, with another id: one exits, the other enters.
+- tapOn:
+    id: person-next
+- assertVisible:
+    id: person-name
+    text: "Katherine Johnson"
+- assertVisible: "#4, entered 2, exited 1"
+# Back: the visit before, with its id again.
+- tapOn:
+    id: person-back
+- assertVisible:
+    id: person-name
+    text: "Alan Turing"
+- assertVisible: "#3, entered 3, exited 2"
+# Another tab covers this one; its stack waits as it was.
+- tapOn:
+    id: tab-Inbox
+- assertVisible: "Entered 3 times"
+- tapOn:
+    id: tab-People
+- assertVisible: "#3, entered 4, exited 3"
+# The chosen tab again: its root.
+- tapOn:
+    id: tab-People
+- assertVisible: "Grace Hopper"
+- assertNotVisible:
+    id: person-name

@@ -1,0 +1,21 @@
+# Android's back: a tab's stack, then the first tab, then out of the app (Material's convention;
+# iOS has no back across tabs, so this flow is Android's).
+appId: dev.twinui.navigation
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: tab-Settings
+- tapOn:
+    id: settings-person
+- assertVisible:
+    id: person-name
+    text: "Grace Hopper"
+- back
+- assertVisible:
+    id: settings-title
+- back
+- assertVisible: "Entered 2 times"
+- back
+- assertNotVisible:
+    id: inbox-list

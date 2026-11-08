@@ -22,6 +22,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import uniffi.twinui.navigationDeclareTabs
 import uniffi.twinui.navigationSelectTab
 
@@ -56,16 +58,21 @@ fun TwinTabs(route: String, tabs: List<TwinTab>, modifier: Modifier = Modifier, 
         bottomBar = {
             NavigationBar {
                 tabs.forEachIndexed { index, tab ->
+                    val badge = tab.badge.takeIf(::shown)
                     NavigationBarItem(
                         selected = index == selected,
                         onClick = { navigationSelectTab(key, index.toUInt()) },
                         icon = {
-                            BadgedBox(badge = { if (shown(tab.badge)) Badge { Text(tab.badge!!) } }) {
+                            BadgedBox(badge = { if (badge != null) Badge { Text(badge) } }) {
                                 Icon(tab.icon, contentDescription = null)
                             }
                         },
                         label = { Text(tab.title) },
-                        modifier = Modifier.testTag("tab-${tab.screen}"),
+                        // The item hides its icon's semantics, the badge's with them: TalkBack
+                        // reads the count with the title ("Inbox, 3"), as iOS reads its badge.
+                        modifier = Modifier.testTag("tab-${tab.screen}").semantics {
+                            if (badge != null) contentDescription = "${tab.title}, $badge"
+                        },
                     )
                 }
             }
