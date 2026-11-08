@@ -521,1216 +521,13 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         modifier = modifier.fillMaxSize().testTag("gallery-scroll").background(Tokens.card).imePadding().verticalScroll(scrolledScroll).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = "TEXT",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        Text(
-            text = "Literal",
-            style = MaterialTheme.typography.headlineMedium,
-            color = Tokens.accent,
-            fontWeight = FontWeight.Normal,
-            modifier = Modifier.testTag("gallery-text"),
-        )
-        Text(
-            text = translated("gallery:translated"),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Medium,
-        )
-        Text(
-            text = store.name.uppercase(),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.5.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = (store.nickname ?: ""),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Bold,
-            fontStyle = FontStyle.Italic,
-            textDecoration = TextDecoration.LineThrough,
-        )
-        Text(
-            text = store.exprCount,
-            style = Tokens.label,
-        )
-        Text(
-            text = store.exprRatio,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            text = store.summary,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        if (!store.scrolled) {
-            Text(
-                text = "SCROLL FOR MORE",
-                style = Tokens.label,
-                color = Tokens.muted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(
-            text = "ROWS, STACKS AND FLOWS",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).testTag("gallery-row"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Fills the row",
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = "Natural width",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedTextField(
-                value = store.name,
-                onValueChange = { store.model.setName(it) },
-                placeholder = { Text("In a row") },
-                singleLine = true,
-                modifier = Modifier,
-            )
-            VerticalDivider(Modifier.testTag("gallery-vertical-rule"), thickness = 2.dp, color = Tokens.muted)
-            Spacer(Modifier.weight(1f))
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Centered",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Box(modifier = Modifier, contentAlignment = Alignment.Center) {
-            Spacer(Modifier)
-        }
-        FlowRow(
-            modifier = Modifier.width(120.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = "A fixed width",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Spacer(Modifier)
-        }
-        Row(
-            modifier = Modifier,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Text(
-                text = "Top",
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Column(
-                modifier = Modifier.weight(1f).testTag("gallery-column").background(Tokens.card).padding(4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "A",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = "B",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "C",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        }
-        Box(modifier = Modifier.testTag("gallery-stack"), contentAlignment = Alignment.Center) {
-            Image(
-                painter = painterResource(R.drawable.twin_asset_swatch),
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                contentScale = ContentScale.Crop,
-            )
-            Text(
-                text = "Center",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Box(modifier = Modifier, contentAlignment = Alignment.TopStart) {
-            Text(
-                text = "Top start",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Box(modifier = Modifier, contentAlignment = Alignment.TopEnd) {
-            Text(
-                text = "Top end",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Box(modifier = Modifier, contentAlignment = Alignment.BottomStart) {
-            Text(
-                text = "Bottom start",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
-            Text(
-                text = "Bottom end, filling",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().testTag("gallery-flow"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            store.words.forEachIndexed { index, word ->
-                if (store.roleIsChip) {
-                    Button(
-                        onClick = { store.model.setRoleToChip() },
-                        modifier = Modifier.testTag("gallery-chip"),
-                    ) {
-                        Text("Chip")
-                    }
-                } else {
-                    TextButton(
-                        onClick = { store.model.setRoleToChip() },
-                        modifier = Modifier.testTag("gallery-chip"),
-                    ) {
-                        Text("Chip")
-                    }
-                }
-                Text(
-                    text = word.value,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        }
-        Text(
-            text = "CARDS",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().height(80.dp).widthIn(min = 120.dp).testTag("gallery-card").shadow(4.dp, RoundedCornerShape(16.dp)).alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).alpha(0.9f).clip(RoundedCornerShape(16.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.sweep(store.ratio.toFloat(), Tokens.accent)).border(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.on, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = store.summary }.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = "Card",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Row(
-            modifier = Modifier,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).then(dev.twinui.runtime.TwinDraw.sweep(store.progress.toFloat(), Tokens.primary)).then(dev.twinui.runtime.TwinDraw.dashedBorder(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))).clearAndSetSemantics { contentDescription = "Dashed" },
-                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                TwinIcon(
-                    imageVector = Icons.Filled.CameraAlt,
-                    contentDescription = null,
-                    tint = Tokens.muted,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.width(100.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "Fixed width",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            Column(
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clearAndSetSemantics { contentDescription = translated("gallery:card") }.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = "Rigid",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        }
-        Text(
-            text = "INPUTS",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        OutlinedTextField(
-            value = store.name,
-            onValueChange = { store.model.setName(it) },
-            placeholder = { Text("Plain") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { store.model.submit(); defaultKeyboardAction(ImeAction.Done) }),
-            modifier = Modifier.fillMaxWidth().testTag("gallery-plain-field"),
-        )
-        var formEmailField by remember { mutableStateOf(TextFieldValue(store.formEmail, TextRange(store.formEmail.length))) }
-        if (formEmailField.text != store.formEmail) formEmailField = TextFieldValue(store.formEmail, TextRange(store.formEmail.length))
-        BasicTextField(
-            value = formEmailField,
-            onValueChange = { formEmailField = it; store.model.setFormEmail(it.text); store.model.reformat() },
-            singleLine = true,
-            textStyle = Tokens.field.copy(color = Tokens.accent),
-            cursorBrush = SolidColor(Tokens.accent),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { store.model.submit(); defaultKeyboardAction(ImeAction.Done) }),
-            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("gallery-styled-field").clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)),
-            decorationBox = { inner ->
-                Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    if (store.formEmail.isEmpty()) Text(translated("gallery:email"), style = Tokens.field, color = Tokens.muted)
-                    inner()
-                }
-            }
-        )
-        BasicTextField(
-            value = store.name,
-            onValueChange = { store.model.setName(it) },
-            singleLine = true,
-            textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.card),
-            decorationBox = { inner ->
-                Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                    if (store.name.isEmpty()) Text("Number", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    inner()
-                }
-            }
-        )
-        BasicTextField(
-            value = store.name,
-            onValueChange = { store.model.setName(it) },
-            singleLine = true,
-            textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)),
-            decorationBox = { inner ->
-                Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                    if (store.name.isEmpty()) Text("Phone", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    inner()
-                }
-            }
-        )
-        BasicTextField(
-            value = store.name,
-            onValueChange = { store.model.setName(it) },
-            singleLine = false,
-            textStyle = Tokens.field.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).clip(RoundedCornerShape(12.dp)),
-            decorationBox = { inner ->
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                    if (store.name.isEmpty()) Text("Area", style = Tokens.field, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    inner()
-                }
-            }
-        )
-        var formEmailField2 by remember { mutableStateOf(TextFieldValue(store.formEmail, TextRange(store.formEmail.length))) }
-        if (formEmailField2.text != store.formEmail) formEmailField2 = TextFieldValue(store.formEmail, TextRange(store.formEmail.length))
-        BasicTextField(
-            value = formEmailField2,
-            onValueChange = { formEmailField2 = it; store.model.setFormEmail(it.text); store.model.reformat() },
-            singleLine = true,
-            textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)),
-            decorationBox = { inner ->
-                Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                    if (store.formEmail.isEmpty()) Text("The same field", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    inner()
-                }
-            }
-        )
-        BasicTextField(
-            value = store.formType,
-            onValueChange = { store.model.setFormType(it) },
-            singleLine = true,
-            textStyle = Tokens.field.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)),
-            decorationBox = { inner ->
-                Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                    if (store.formType.isEmpty()) Text("A raw identifier", style = Tokens.field, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    inner()
-                }
-            }
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().testTag("gallery-toggle").toggleable(value = store.on, role = Role.Switch, onValueChange = { store.model.setOn(it) }),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Plain toggle", modifier = Modifier.weight(1f))
-            Switch(checked = store.on, onCheckedChange = null)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().toggleable(value = store.formAgree, role = Role.Switch, onValueChange = { store.model.setFormAgree(it) }),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(translated("gallery:agree"), modifier = Modifier.weight(1f))
-            Switch(checked = store.formAgree, onCheckedChange = null)
-        }
-        if (store.formAgree) {
-            Text(
-                text = "Agreed",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        } else {
-            Text(
-                text = "Not yet",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        if (store.formPlanIsMonthly) {
-            Button(
-                onClick = { store.model.setFormPlanToMonthly() },
-            ) {
-                Text("Monthly")
-            }
-        } else {
-            TextButton(
-                onClick = { store.model.setFormPlanToMonthly() },
-            ) {
-                Text("Monthly", modifier = Modifier.clearAndSetSemantics { contentDescription = "Monthly plan" })
-            }
-        }
-        if (store.formPlanIsEmpty) {
-            Button(
-                onClick = { store.model.setFormPlanToEmpty() },
-            ) {
-                Text("Yearly")
-            }
-        } else {
-            TextButton(
-                onClick = { store.model.setFormPlanToEmpty() },
-            ) {
-                Text("Yearly")
-            }
-        }
-        Button(
-            onClick = { store.model.show() },
-            modifier = Modifier.testTag("gallery-button"),
-        ) {
-            Text("Prominent")
-        }
-        TextButton(
-            onClick = { store.model.rows() },
-        ) {
-            Text(translated("gallery:plain"), modifier = Modifier.clearAndSetSemantics { contentDescription = translated("gallery:open-rows") })
-        }
-        TextButton(
-            onClick = { store.model.dismiss() },
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        ) {
-            Text("Destructive", modifier = Modifier.clearAndSetSemantics { contentDescription = "Close" })
-        }
-        Text(
-            text = "PICTURES",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        GalleryPart1(store)
-        Row(
-            modifier = Modifier,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TwinPhoto(
-                path = store.photo,
-                contentDescription = "Photo",
-                modifier = Modifier.testTag("gallery-photo").size(56.dp).clip(CircleShape),
-            )
-            TwinPhoto(
-                path = store.photo,
-                contentDescription = translated("gallery:photo"),
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
-            )
-            TwinPhoto(
-                path = store.photo,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp).clipToBounds(),
-            )
-        }
-        TwinCanvas(
-            target = store.canvas0,
-            gate = store.canvas0Gate,
-            modifier = Modifier.fillMaxWidth().height(120.dp).testTag("gallery-canvas").clip(RoundedCornerShape(12.dp)).semantics {
-                contentDescription = "Pulse"
-                stateDescription = store.label
-            },
-        )
-        TwinCanvas(
-            target = store.canvas1,
-            gate = store.canvas1Gate,
-            modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)).semantics {
-                contentDescription = "Pulse, on"
-            },
-        )
-        Box(Modifier.fillMaxWidth().height(8.dp).testTag("gallery-progress").clip(RoundedCornerShape(4.dp)).background(Tokens.cardBorder)) {
-            Box(Modifier.fillMaxWidth(store.ratio.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Tokens.accent))
-        }
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
-        }
-        GalleryBadge(
-            value = store.ratio,
-            caption = store.summary,
-            on = store.on,
-            onOnChange = { store.model.setOn(it) },
-            tap = { store.model.show() },
-            words = "Badge",
-            size = 24.0,
-            modifier = Modifier.fillMaxWidth().testTag("gallery-native"),
-        )
-        HorizontalDivider(Modifier, thickness = 1.dp, color = DividerDefaults.color)
-        Spacer(Modifier.height(16.dp).testTag("gallery-gap"))
-        Text(
-            text = "EXPRESSIONS AND LOOKS",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        if (store.exprNotTilesIsEmptyAndCountGe0) {
-            Text(
-                text = "Has tiles",
-                style = Tokens.label,
-                color = Tokens.muted,
-            )
-        }
-        Text(
-            text = store.exprFormatOfCountTilesLen,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.testTag(store.exprFormatGalleryCountWordsLen),
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().alpha(if (store.exprNotStrict) 1f else 0.5f).alpha(if (store.exprRatioGt0p5) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.paletteViolet300A20).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.exprNotStrict, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = "Looked" }.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = store.exprNameToUppercase,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Text(
-            text = "VALUES CHOSEN BY THE STATE",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().testTag("gallery-chosen").shadow((if (store.on) 2.dp else 0.dp), RoundedCornerShape(12.dp)).alpha((if (store.exprCountGt3) 0.5f else 1f)).clip(RoundedCornerShape(12.dp)).background((if (store.on) Tokens.accent else Tokens.card)).border((if (store.open) 2.dp else 1.dp), (if (store.roleIsAdmin) Tokens.accent else (if (store.strict) Tokens.muted else Tokens.cardBorder)), RoundedCornerShape(12.dp)).padding((if (store.strict) 16.dp else 8.dp)),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = "Chosen",
-                style = MaterialTheme.typography.bodyLarge,
-                color = (if (!store.on) Tokens.muted else Tokens.accent),
-                fontWeight = (if (store.on) FontWeight.Bold else FontWeight.Normal),
-            )
-            TwinIcon(
-                imageVector = (if (store.open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
-                contentDescription = null,
-                modifier = Modifier.size((if (store.open) 16.dp else 14.dp)),
-            )
-            Spacer(Modifier.height((if (store.open) 16.dp else 0.dp)))
-        }
-        Column(
-            modifier = Modifier.width(store.exprSelfProgressTimes200.dp).height(store.expr4PlusRatio.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Spacer(Modifier.height(0.dp))
-        }
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth(store.exprRatioTimes0p5.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
-        }
-        Text(
-            text = "THE BOX MODEL: ONE SET OF ATTRIBUTES, ON EVERY ELEMENT",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        Text(
-            text = "Chrome on a leaf",
-            style = MaterialTheme.typography.bodyLarge,
-            color = Tokens.onAccent,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp).testTag("gallery-boxed-text").shadow(2.dp, RoundedCornerShape(16.dp)).alpha(0.9f).clip(RoundedCornerShape(16.dp)).background(Tokens.accent).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp))).padding(horizontal = 8.dp, vertical = 4.dp),
-        )
-        Text(
-            text = "Each side",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(start = 3.dp, top = 1.dp, end = 4.dp, bottom = 2.dp).height(40.dp).widthIn(min = 80.dp).background(Tokens.card).padding(start = 3.dp, top = 1.dp, end = 4.dp, bottom = 2.dp).wrapContentSize(Alignment.TopStart),
-        )
-        Text(
-            text = "A tappable leaf",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).border(1.dp, Tokens.accent, androidx.compose.ui.graphics.RectangleShape).clickable(enabled = store.on, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = store.summary }.padding(8.dp),
-        )
-        Text(
-            text = "Words of a label",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.clearAndSetSemantics { contentDescription = "Grouped" },
-        )
-        TwinIcon(
-            imageVector = Icons.Filled.Star,
-            contentDescription = "Star",
-            modifier = Modifier.padding(start = 8.dp).width(48.dp).height(40.dp).testTag("gallery-boxed-icon").clip(RoundedCornerShape(8.dp)).background(Tokens.card).clickable(role = Role.Button) { store.model.show() }.padding(2.dp).wrapContentSize(Alignment.TopStart).size(20.dp),
-        )
-        Image(
-            painter = painterResource(R.drawable.twin_asset_swatch),
-            contentDescription = null,
-            modifier = Modifier.padding(2.dp).testTag("gallery-boxed-image").border(1.dp, Tokens.accent, androidx.compose.ui.graphics.RectangleShape).clickable(role = Role.Button) { store.model.show() }.padding(2.dp).size(48.dp),
-            contentScale = ContentScale.Crop,
-        )
-        TwinPhoto(
-            path = store.photo,
-            contentDescription = null,
-            modifier = Modifier.padding(vertical = 2.dp).shadow(1.dp).alpha(0.5f).clickable(role = Role.Button) { store.model.show() }.size(48.dp).clipToBounds(),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("gallery-boxed-row").clip(RoundedCornerShape((if (store.strict) 16.dp else 8.dp))).background(Tokens.accent).clickable(role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = "A tappable row" }.padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy((if (store.open) 16.dp else 8.dp)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "On its fill's color",
-                style = MaterialTheme.typography.bodyLarge,
-                color = Tokens.onAccent,
-                letterSpacing = (if (store.strict) 1.5.sp else 0.sp),
-                maxLines = (if (store.open) 1 else 2),
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            TwinIcon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Tokens.onAccent,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth().height(store.expr60PlusRatio.dp).widthIn(min = 50.dp).alpha(0.9f).clip(RoundedCornerShape(store.exprRatioTimes8.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(store.exprRatioTimes8.dp)).padding(2.dp),
-            verticalArrangement = Arrangement.spacedBy(store.exprSelfProgressTimes8.dp),
-        ) {
-            Text(
-                text = "A",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = "B",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Box(modifier = Modifier.padding(horizontal = 8.dp).width(120.dp).height(48.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.card).clickable(role = Role.Button) { store.model.show() }.padding(2.dp), contentAlignment = Alignment.BottomEnd) {
-            Text(
-                text = "Boxed",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.card).clickable(role = Role.Button) { store.model.show() }.padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy((if (store.open) 2.dp else 4.dp)),
-            verticalArrangement = Arrangement.spacedBy((if (store.open) 2.dp else 4.dp)),
-        ) {
-            Text(
-                text = "Flow",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        BasicTextField(
-            value = store.name,
-            onValueChange = { store.model.setName(it) },
-            singleLine = true,
-            textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(40.dp).testTag("gallery-boxed-field").shadow(1.dp, RoundedCornerShape(12.dp)).alpha(0.9f).clip(RoundedCornerShape(12.dp)).border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)),
-            decorationBox = { inner ->
-                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    if (store.name.isEmpty()) Text("Boxed", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    inner()
-                }
-            }
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).widthIn(min = 120.dp).alpha(0.9f).toggleable(value = store.on, role = Role.Switch, onValueChange = { store.model.setOn(it) }),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Boxed toggle", modifier = Modifier.weight(1f))
-            Switch(checked = store.on, onCheckedChange = null)
-        }
-        TextButton(
-            onClick = { store.model.show() },
-            modifier = Modifier.padding(top = 4.dp).width(160.dp).height(44.dp).widthIn(min = 120.dp).alpha(0.9f),
-        ) {
-            Text("Boxed button")
-        }
-        TwinCanvas(
-            target = store.canvas2,
-            gate = store.canvas2Gate,
-            modifier = Modifier.padding(vertical = 4.dp).width(200.dp).height(200.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.card).border(1.dp, Tokens.accent, RoundedCornerShape(4.dp)).semantics {
-                contentDescription = "Boxed canvas"
-            },
-        )
-        Box(Modifier.padding(vertical = 4.dp).width(120.dp).height(6.dp).alpha(0.9f).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth(store.ratio.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
-        }
-        HorizontalDivider(Modifier.padding(vertical = 4.dp), thickness = (if (store.open) 2.dp else 1.dp), color = Tokens.muted)
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(2.dp).clip(RoundedCornerShape((if (store.on) 8.dp else 12.dp))).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape((if (store.on) 8.dp else 12.dp))).padding(4.dp),
-            verticalArrangement = Arrangement.spacedBy(store.exprRatioTimes4.dp),
-        ) {
-            Text(
-                text = "Numbers from the state",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        if (store.exprStrictAndCountGt3) {
-            Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                Column(Modifier.widthIn(max = store.exprSelfProgressTimes400.dp).fillMaxWidth().padding(horizontal = 4.dp).semantics { testTagsAsResourceId = true }) {
-                    Text(
-                        text = "A narrow modal",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-        }
-        Text(
-            text = "WHAT FILLS, AND WHAT'S IN A FIXED BOX",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        GalleryPart2(store)
-        Row(
-            modifier = Modifier,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Centered in what it holds",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Text(
-            text = "Centered text, natural width",
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().testTag("gallery-fills"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = "As wide as its Column",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Box(modifier = Modifier.fillMaxWidth().background(Tokens.card), contentAlignment = Alignment.Center) {
-            Text(
-                text = "As wide",
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        Box(modifier = Modifier.size(8.dp).testTag("gallery-dot").clip(RoundedCornerShape(4.dp)).background(Tokens.accent), contentAlignment = Alignment.Center) {
-        }
-        Column(
-            modifier = Modifier.size(56.dp).background(Tokens.card),
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = "A",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = "B",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Row(
-            modifier = Modifier.size(56.dp).background(Tokens.card),
-            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "A",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = "B",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Text(
-            text = "Square",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.size(56.dp).background(Tokens.card).wrapContentSize(),
-        )
-        TwinIcon(
-            imageVector = Icons.Filled.Star,
-            contentDescription = "A star",
-            modifier = Modifier.size(44.dp).clickable(role = Role.Button) { store.model.show() }.wrapContentSize().size(18.dp),
-        )
-        Image(
-            painter = painterResource(R.drawable.twin_asset_swatch),
-            contentDescription = null,
-            modifier = Modifier.size(44.dp).wrapContentSize().size(24.dp),
-            contentScale = ContentScale.Crop,
-        )
-        TwinPhoto(
-            path = store.photo,
-            contentDescription = null,
-            modifier = Modifier.size(44.dp).wrapContentSize().size(24.dp).clipToBounds(),
-        )
-        Button(
-            onClick = { store.model.show() },
-        ) {
-            Text("Natural")
-        }
-        Text(
-            text = "THE CARD LOOK: WHAT A CARD IS, ON ANYTHING",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = "A Column in the look",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.show() }.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "A Row in it",
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            TwinIcon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Text(
-            text = "A Text in it",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.show() }.padding(16.dp),
-        )
-        TwinIcon(
-            imageVector = Icons.Filled.Star,
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp).size(20.dp),
-        )
-        Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp), contentAlignment = Alignment.Center) {
-        }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = "A Flow in it",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.accent).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = "Names a fill: no edge, its `on` color",
-                style = MaterialTheme.typography.bodyLarge,
-                color = Tokens.onAccent,
-            )
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.accent).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = "Names a fill and an edge",
-                style = MaterialTheme.typography.bodyLarge,
-                color = Tokens.onAccent,
-            )
-        }
-        Column(
-            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = "Keeps its natural size",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Text(
-            text = "SHARED ATTRIBUTES AT A COMPONENT'S USE",
-            style = Tokens.label,
-            color = Tokens.muted,
-            modifier = Modifier.padding(top = 8.dp).testTag("gallery-caption"),
-        )
-        Text(
-            text = "COMPONENTS WITH CHILDREN",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        GalleryPanel(
-            store = store,
-            heading = translated("gallery:panel"),
-            symbol = Icons.Filled.Star,
-            tag = "gallery-panel",
-            tap = { store.model.show() },
-            open = store.on,
-            aside = {
-                Text(
-                    text = store.summary,
-                    style = Tokens.label,
-                )
-            },
-            content = {
-                Text(
-                    text = store.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                if (store.on) {
-                    Button(
-                        onClick = { store.model.show() },
-                    ) {
-                        Text("In a panel")
-                    }
-                } else {
-                    TextButton(
-                        onClick = { store.model.show() },
-                    ) {
-                        Text("In a panel")
-                    }
-                }
-            },
-        )
-        GalleryPanel2(
-            store = store,
-            heading = store.summary,
-            symbol = Icons.Filled.Favorite,
-            tag = "gallery-panel-plain",
-            tap = { store.model.dismiss() },
-            open = store.exprNotOn,
-            content = {
-                Text(
-                    text = "Without an aside",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-        )
-        store.words.forEachIndexed { index, word ->
-            GalleryPanel3(
-                store = store,
-                heading = word.value,
-                symbol = Icons.Filled.Language,
-                tag = word.value,
-                tap = { store.model.remove(index.toUInt()) },
-                open = word.exprIndexEq0,
-                content = {
-                    Text(
-                        text = word.value,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.testTag(word.exprFormatGalleryPanelIndex),
-                    )
-                },
-            )
-        }
-        Text(
-            text = "ROWS OF RECORDS",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        if (store.hasTiles) {
-            TwinReorderable(store.tiles, onMove = { from, to -> store.model.moved(from.toUInt(), to.toUInt()) }) { index, tile ->
-                Column(Modifier.fillMaxWidth()) {
-                    GalleryPart6(store, tile, index)
-                }
-            }
-        }
-        store.words.forEach { word ->
-            Text(
-                text = word.value,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.testTag(word.value),
-            )
-        }
-        store.words.forEach { word ->
-            Text(
-                text = word.exprWordLen,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Text(
-            text = "LOADING",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        TextButton(
-            onClick = { store.model.load() },
-            modifier = Modifier.testTag("gallery-load"),
-        ) {
-            Text("Load")
-        }
-        if (store.loadedLoading) {
-            Text(
-                text = "Loading…",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Text(
-            text = (store.loadedError ?: ""),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        store.loaded.forEach { item ->
-            Text(
-                text = item,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        Text(
-            text = store.exprTicks,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.testTag(store.tag),
-        )
-        Text(
-            text = store.type,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            text = "NAMES AND LITERALS THE EMITTERS WRITE AROUND",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        store.words.forEach { store_ ->
-            Text(
-                text = store_.value,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.testTag("gallery-store-row"),
-            )
-        }
-        store.tiles.forEachIndexed { when_, object_ ->
-            if (object_.done) {
-                TextButton(
-                    onClick = { store.model.remove(when_.toUInt()) },
-                    modifier = Modifier.testTag(object_.title),
-                ) {
-                    Text("Remove")
-                }
-            }
-        }
-        store.words.forEach { word ->
-            Text(
-                text = word.value,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.testTag("gallery-word"),
-            )
-            if (store.on) {
-                Text(
-                    text = "Beside it",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.testTag("gallery-word"),
-                )
-            }
-        }
-        Text(
-            text = "A\u000dcarriage return and a \u0007 bell",
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            text = "Tighter",
-            style = MaterialTheme.typography.bodyLarge,
-            letterSpacing = -0.5.sp,
-        )
-        Text(
-            text = "Computed",
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = store.exprSelfProgressPlus1.toInt().coerceAtLeast(1),
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = store.exprRatioTimes4.coerceAtLeast(0.0).dp, bottom = 2.dp),
-        )
-        GalleryRowMark(
-            text = store.formEmail,
-            tap = { store.model.show() },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        GalleryPart7(store)
-        Text(
-            text = "FILLS, AROUND A SLOT AND UNDER A USE",
-            style = Tokens.label,
-            color = Tokens.muted,
-        )
-        GalleryFilled(
-            store = store,
-            content = {
-                Text(
-                    text = "On its fill",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Tokens.onAccent,
-                )
-            },
-        )
-        Column(
-            modifier = Modifier.background(Tokens.accent),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GalleryFilled2(
-                store = store,
-                content = {
-                    Text(
-                        text = "Twice over",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Tokens.onAccent,
-                    )
-                },
-            )
-        }
-        GalleryPlain(
-            store = store,
-            content = {
-                Text(
-                    text = "Takes the fill it's under",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-        )
-        Column(
-            modifier = Modifier.background(Tokens.accent),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GalleryPlain2(
-                store = store,
-                content = {
-                    Text(
-                        text = "So does this",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Tokens.onAccent,
-                    )
-                },
-            )
-        }
-        if (store.exprOpenAndNotOn) {
-            Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-                val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-                SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
-                Box(Modifier.fillMaxSize().background(Tokens.scrim).pointerInput(Unit) { detectTapGestures { } }.padding(16.dp), contentAlignment = Alignment.Center) {
-                    Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().testTag("gallery-modal").pointerInput(Unit) { detectTapGestures { } }.semantics { testTagsAsResourceId = true }) {
-                        Text(
-                            text = "A modal that keeps taps outside",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.testTag("gallery-modal-text"),
-                        )
-                        Button(
-                            onClick = { store.model.dismiss() },
-                        ) {
-                            Text("Close")
-                        }
-                    }
-                }
-            }
-        }
-        GallerySheet(
-            store = store,
-            shown = store.exprStrictAndOn,
-            heading = translated("gallery:sheet"),
-            content = {
-                Button(
-                    onClick = { store.model.dismiss() },
-                    modifier = Modifier.testTag("gallery-sheet-close"),
-                ) {
-                    Text("Close")
-                }
-            },
-        )
-        if (store.exprStrictAndNotOpen) {
-            Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
-                    val scrolledScroll2 = rememberScrollState()
-                    LaunchedEffect(scrolledScroll2) { androidx.compose.runtime.snapshotFlow { scrolledScroll2.value > 10 }.collect { store.model.setScrolled(it) } }
-                    Column(
-                        modifier = Modifier.fillMaxWidth().weight(1f).imePadding().verticalScroll(scrolledScroll2).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = "A plain modal",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
-            }
-        }
-        if (store.on) {
-            if (store.open) {
-                Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("gallery-modal-in-if").semantics { testTagsAsResourceId = true }) {
-                        Text(
-                            text = "Shown under an if",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Button(
-                            onClick = { store.model.dismiss() },
-                            modifier = Modifier.testTag("gallery-modal-in-if-close"),
-                        ) {
-                            Text("Close")
-                        }
-                        if (store.strict) {
-                            Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
-                                    Text(
-                                        text = "In a modal",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            if (store.exprOpenAndStrict) {
-                Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
-                        Text(
-                            text = "Shown under its else",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
-            }
-        }
+        GalleryPart13(store)
+        GalleryPart14(store)
+        GalleryPart15(store)
+        GalleryPart16(store)
+        GalleryPart17(store)
+        GalleryPart18(store)
+        GalleryPart19(store)
     }
 }
 
@@ -2249,6 +1046,1258 @@ private fun ColumnScope.GallerySheet(
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     content()
+                }
+            }
+        }
+    }
+}
+
+/** GalleryScreen's piece with `gallery-text`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart13(store: GalleryStore) {
+    Text(
+        text = "TEXT",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    Text(
+        text = "Literal",
+        style = MaterialTheme.typography.headlineMedium,
+        color = Tokens.accent,
+        fontWeight = FontWeight.Normal,
+        modifier = Modifier.testTag("gallery-text"),
+    )
+    Text(
+        text = translated("gallery:translated"),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Medium,
+    )
+    Text(
+        text = store.name.uppercase(),
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 1.5.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        text = (store.nickname ?: ""),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.Bold,
+        fontStyle = FontStyle.Italic,
+        textDecoration = TextDecoration.LineThrough,
+    )
+    Text(
+        text = store.exprCount,
+        style = Tokens.label,
+    )
+    Text(
+        text = store.exprRatio,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Text(
+        text = store.summary,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    if (!store.scrolled) {
+        Text(
+            text = "SCROLL FOR MORE",
+            style = Tokens.label,
+            color = Tokens.muted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    Text(
+        text = "ROWS, STACKS AND FLOWS",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).testTag("gallery-row"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Fills the row",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = "Natural width",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = store.name,
+            onValueChange = { store.model.setName(it) },
+            placeholder = { Text("In a row") },
+            singleLine = true,
+            modifier = Modifier,
+        )
+        VerticalDivider(Modifier.testTag("gallery-vertical-rule"), thickness = 2.dp, color = Tokens.muted)
+        Spacer(Modifier.weight(1f))
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Centered",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Box(modifier = Modifier, contentAlignment = Alignment.Center) {
+        Spacer(Modifier)
+    }
+    FlowRow(
+        modifier = Modifier.width(120.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "A fixed width",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Spacer(Modifier)
+    }
+    Row(
+        modifier = Modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = "Top",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Column(
+            modifier = Modifier.weight(1f).testTag("gallery-column").background(Tokens.card).padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "A",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = "B",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "C",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+    Box(modifier = Modifier.testTag("gallery-stack"), contentAlignment = Alignment.Center) {
+        Image(
+            painter = painterResource(R.drawable.twin_asset_swatch),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+            contentScale = ContentScale.Crop,
+        )
+        Text(
+            text = "Center",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Box(modifier = Modifier, contentAlignment = Alignment.TopStart) {
+        Text(
+            text = "Top start",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Box(modifier = Modifier, contentAlignment = Alignment.TopEnd) {
+        Text(
+            text = "Top end",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Box(modifier = Modifier, contentAlignment = Alignment.BottomStart) {
+        Text(
+            text = "Bottom start",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
+        Text(
+            text = "Bottom end, filling",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().testTag("gallery-flow"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        store.words.forEachIndexed { index, word ->
+            if (store.roleIsChip) {
+                Button(
+                    onClick = { store.model.setRoleToChip() },
+                    modifier = Modifier.testTag("gallery-chip"),
+                ) {
+                    Text("Chip")
+                }
+            } else {
+                TextButton(
+                    onClick = { store.model.setRoleToChip() },
+                    modifier = Modifier.testTag("gallery-chip"),
+                ) {
+                    Text("Chip")
+                }
+            }
+            Text(
+                text = word.value,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+    Text(
+        text = "CARDS",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+}
+
+/** GalleryScreen's piece with `gallery-card`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart14(store: GalleryStore) {
+    Column(
+        modifier = Modifier.fillMaxWidth().height(80.dp).widthIn(min = 120.dp).testTag("gallery-card").shadow(4.dp, RoundedCornerShape(16.dp)).alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).alpha(0.9f).clip(RoundedCornerShape(16.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.sweep(store.ratio.toFloat(), Tokens.accent)).border(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.on, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = store.summary }.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Card",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Row(
+        modifier = Modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).then(dev.twinui.runtime.TwinDraw.sweep(store.progress.toFloat(), Tokens.primary)).then(dev.twinui.runtime.TwinDraw.dashedBorder(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(32.dp))).clearAndSetSemantics { contentDescription = "Dashed" },
+            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            TwinIcon(
+                imageVector = Icons.Filled.CameraAlt,
+                contentDescription = null,
+                tint = Tokens.muted,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Column(
+            modifier = Modifier.width(100.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "Fixed width",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Column(
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clearAndSetSemantics { contentDescription = translated("gallery:card") }.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = "Rigid",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+    Text(
+        text = "INPUTS",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    OutlinedTextField(
+        value = store.name,
+        onValueChange = { store.model.setName(it) },
+        placeholder = { Text("Plain") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { store.model.submit(); defaultKeyboardAction(ImeAction.Done) }),
+        modifier = Modifier.fillMaxWidth().testTag("gallery-plain-field"),
+    )
+    var formEmailField by remember { mutableStateOf(TextFieldValue(store.formEmail, TextRange(store.formEmail.length))) }
+    if (formEmailField.text != store.formEmail) formEmailField = TextFieldValue(store.formEmail, TextRange(store.formEmail.length))
+    BasicTextField(
+        value = formEmailField,
+        onValueChange = { formEmailField = it; store.model.setFormEmail(it.text); store.model.reformat() },
+        singleLine = true,
+        textStyle = Tokens.field.copy(color = Tokens.accent),
+        cursorBrush = SolidColor(Tokens.accent),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { store.model.submit(); defaultKeyboardAction(ImeAction.Done) }),
+        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("gallery-styled-field").clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)),
+        decorationBox = { inner ->
+            Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                if (store.formEmail.isEmpty()) Text(translated("gallery:email"), style = Tokens.field, color = Tokens.muted)
+                inner()
+            }
+        }
+    )
+    BasicTextField(
+        value = store.name,
+        onValueChange = { store.model.setName(it) },
+        singleLine = true,
+        textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.card),
+        decorationBox = { inner ->
+            Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                if (store.name.isEmpty()) Text("Number", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                inner()
+            }
+        }
+    )
+    BasicTextField(
+        value = store.name,
+        onValueChange = { store.model.setName(it) },
+        singleLine = true,
+        textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)),
+        decorationBox = { inner ->
+            Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                if (store.name.isEmpty()) Text("Phone", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                inner()
+            }
+        }
+    )
+    BasicTextField(
+        value = store.name,
+        onValueChange = { store.model.setName(it) },
+        singleLine = false,
+        textStyle = Tokens.field.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).clip(RoundedCornerShape(12.dp)),
+        decorationBox = { inner ->
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                if (store.name.isEmpty()) Text("Area", style = Tokens.field, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                inner()
+            }
+        }
+    )
+    var formEmailField2 by remember { mutableStateOf(TextFieldValue(store.formEmail, TextRange(store.formEmail.length))) }
+    if (formEmailField2.text != store.formEmail) formEmailField2 = TextFieldValue(store.formEmail, TextRange(store.formEmail.length))
+    BasicTextField(
+        value = formEmailField2,
+        onValueChange = { formEmailField2 = it; store.model.setFormEmail(it.text); store.model.reformat() },
+        singleLine = true,
+        textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)),
+        decorationBox = { inner ->
+            Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                if (store.formEmail.isEmpty()) Text("The same field", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                inner()
+            }
+        }
+    )
+    BasicTextField(
+        value = store.formType,
+        onValueChange = { store.model.setFormType(it) },
+        singleLine = true,
+        textStyle = Tokens.field.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)),
+        decorationBox = { inner ->
+            Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                if (store.formType.isEmpty()) Text("A raw identifier", style = Tokens.field, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                inner()
+            }
+        }
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag("gallery-toggle").toggleable(value = store.on, role = Role.Switch, onValueChange = { store.model.setOn(it) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Plain toggle", modifier = Modifier.weight(1f))
+        Switch(checked = store.on, onCheckedChange = null)
+    }
+}
+
+/** GalleryScreen's piece with `gallery-button`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart15(store: GalleryStore) {
+    Row(
+        modifier = Modifier.fillMaxWidth().toggleable(value = store.formAgree, role = Role.Switch, onValueChange = { store.model.setFormAgree(it) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(translated("gallery:agree"), modifier = Modifier.weight(1f))
+        Switch(checked = store.formAgree, onCheckedChange = null)
+    }
+    if (store.formAgree) {
+        Text(
+            text = "Agreed",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    } else {
+        Text(
+            text = "Not yet",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    if (store.formPlanIsMonthly) {
+        Button(
+            onClick = { store.model.setFormPlanToMonthly() },
+        ) {
+            Text("Monthly")
+        }
+    } else {
+        TextButton(
+            onClick = { store.model.setFormPlanToMonthly() },
+        ) {
+            Text("Monthly", modifier = Modifier.clearAndSetSemantics { contentDescription = "Monthly plan" })
+        }
+    }
+    if (store.formPlanIsEmpty) {
+        Button(
+            onClick = { store.model.setFormPlanToEmpty() },
+        ) {
+            Text("Yearly")
+        }
+    } else {
+        TextButton(
+            onClick = { store.model.setFormPlanToEmpty() },
+        ) {
+            Text("Yearly")
+        }
+    }
+    Button(
+        onClick = { store.model.show() },
+        modifier = Modifier.testTag("gallery-button"),
+    ) {
+        Text("Prominent")
+    }
+    TextButton(
+        onClick = { store.model.rows() },
+    ) {
+        Text(translated("gallery:plain"), modifier = Modifier.clearAndSetSemantics { contentDescription = translated("gallery:open-rows") })
+    }
+    TextButton(
+        onClick = { store.model.dismiss() },
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+    ) {
+        Text("Destructive", modifier = Modifier.clearAndSetSemantics { contentDescription = "Close" })
+    }
+    Text(
+        text = "PICTURES",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    GalleryPart1(store)
+    Row(
+        modifier = Modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TwinPhoto(
+            path = store.photo,
+            contentDescription = "Photo",
+            modifier = Modifier.testTag("gallery-photo").size(56.dp).clip(CircleShape),
+        )
+        TwinPhoto(
+            path = store.photo,
+            contentDescription = translated("gallery:photo"),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+        )
+        TwinPhoto(
+            path = store.photo,
+            contentDescription = null,
+            modifier = Modifier.size(48.dp).clipToBounds(),
+        )
+    }
+    TwinCanvas(
+        target = store.canvas0,
+        gate = store.canvas0Gate,
+        modifier = Modifier.fillMaxWidth().height(120.dp).testTag("gallery-canvas").clip(RoundedCornerShape(12.dp)).semantics {
+            contentDescription = "Pulse"
+            stateDescription = store.label
+        },
+    )
+    TwinCanvas(
+        target = store.canvas1,
+        gate = store.canvas1Gate,
+        modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)).semantics {
+            contentDescription = "Pulse, on"
+        },
+    )
+    Box(Modifier.fillMaxWidth().height(8.dp).testTag("gallery-progress").clip(RoundedCornerShape(4.dp)).background(Tokens.cardBorder)) {
+        Box(Modifier.fillMaxWidth(store.ratio.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Tokens.accent))
+    }
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
+    }
+    GalleryBadge(
+        value = store.ratio,
+        caption = store.summary,
+        on = store.on,
+        onOnChange = { store.model.setOn(it) },
+        tap = { store.model.show() },
+        words = "Badge",
+        size = 24.0,
+        modifier = Modifier.fillMaxWidth().testTag("gallery-native"),
+    )
+    HorizontalDivider(Modifier, thickness = 1.dp, color = DividerDefaults.color)
+    Spacer(Modifier.height(16.dp).testTag("gallery-gap"))
+    Text(
+        text = "EXPRESSIONS AND LOOKS",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    if (store.exprNotTilesIsEmptyAndCountGe0) {
+        Text(
+            text = "Has tiles",
+            style = Tokens.label,
+            color = Tokens.muted,
+        )
+    }
+    Text(
+        text = store.exprFormatOfCountTilesLen,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.testTag(store.exprFormatGalleryCountWordsLen),
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth().alpha(if (store.exprNotStrict) 1f else 0.5f).alpha(if (store.exprRatioGt0p5) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.paletteViolet300A20).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.exprNotStrict, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = "Looked" }.padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = store.exprNameToUppercase,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Text(
+        text = "VALUES CHOSEN BY THE STATE",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("gallery-chosen").shadow((if (store.on) 2.dp else 0.dp), RoundedCornerShape(12.dp)).alpha((if (store.exprCountGt3) 0.5f else 1f)).clip(RoundedCornerShape(12.dp)).background((if (store.on) Tokens.accent else Tokens.card)).border((if (store.open) 2.dp else 1.dp), (if (store.roleIsAdmin) Tokens.accent else (if (store.strict) Tokens.muted else Tokens.cardBorder)), RoundedCornerShape(12.dp)).padding((if (store.strict) 16.dp else 8.dp)),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = "Chosen",
+            style = MaterialTheme.typography.bodyLarge,
+            color = (if (!store.on) Tokens.muted else Tokens.accent),
+            fontWeight = (if (store.on) FontWeight.Bold else FontWeight.Normal),
+        )
+        TwinIcon(
+            imageVector = (if (store.open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
+            contentDescription = null,
+            modifier = Modifier.size((if (store.open) 16.dp else 14.dp)),
+        )
+        Spacer(Modifier.height((if (store.open) 16.dp else 0.dp)))
+    }
+    Column(
+        modifier = Modifier.width(store.exprSelfProgressTimes200.dp).height(store.expr4PlusRatio.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Spacer(Modifier.height(0.dp))
+    }
+}
+
+/** GalleryScreen's piece with `gallery-boxed-text`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart16(store: GalleryStore) {
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Box(Modifier.fillMaxWidth(store.exprRatioTimes0p5.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
+    }
+    Text(
+        text = "THE BOX MODEL: ONE SET OF ATTRIBUTES, ON EVERY ELEMENT",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    Text(
+        text = "Chrome on a leaf",
+        style = MaterialTheme.typography.bodyLarge,
+        color = Tokens.onAccent,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp).testTag("gallery-boxed-text").shadow(2.dp, RoundedCornerShape(16.dp)).alpha(0.9f).clip(RoundedCornerShape(16.dp)).background(Tokens.accent).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp))).padding(horizontal = 8.dp, vertical = 4.dp),
+    )
+    Text(
+        text = "Each side",
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(start = 3.dp, top = 1.dp, end = 4.dp, bottom = 2.dp).height(40.dp).widthIn(min = 80.dp).background(Tokens.card).padding(start = 3.dp, top = 1.dp, end = 4.dp, bottom = 2.dp).wrapContentSize(Alignment.TopStart),
+    )
+    Text(
+        text = "A tappable leaf",
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).border(1.dp, Tokens.accent, androidx.compose.ui.graphics.RectangleShape).clickable(enabled = store.on, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = store.summary }.padding(8.dp),
+    )
+    Text(
+        text = "Words of a label",
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = "Grouped" },
+    )
+    TwinIcon(
+        imageVector = Icons.Filled.Star,
+        contentDescription = "Star",
+        modifier = Modifier.padding(start = 8.dp).width(48.dp).height(40.dp).testTag("gallery-boxed-icon").clip(RoundedCornerShape(8.dp)).background(Tokens.card).clickable(role = Role.Button) { store.model.show() }.padding(2.dp).wrapContentSize(Alignment.TopStart).size(20.dp),
+    )
+    Image(
+        painter = painterResource(R.drawable.twin_asset_swatch),
+        contentDescription = null,
+        modifier = Modifier.padding(2.dp).testTag("gallery-boxed-image").border(1.dp, Tokens.accent, androidx.compose.ui.graphics.RectangleShape).clickable(role = Role.Button) { store.model.show() }.padding(2.dp).size(48.dp),
+        contentScale = ContentScale.Crop,
+    )
+    TwinPhoto(
+        path = store.photo,
+        contentDescription = null,
+        modifier = Modifier.padding(vertical = 2.dp).shadow(1.dp).alpha(0.5f).clickable(role = Role.Button) { store.model.show() }.size(48.dp).clipToBounds(),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("gallery-boxed-row").clip(RoundedCornerShape((if (store.strict) 16.dp else 8.dp))).background(Tokens.accent).clickable(role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = "A tappable row" }.padding(8.dp),
+        horizontalArrangement = Arrangement.spacedBy((if (store.open) 16.dp else 8.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "On its fill's color",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Tokens.onAccent,
+            letterSpacing = (if (store.strict) 1.5.sp else 0.sp),
+            maxLines = (if (store.open) 1 else 2),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TwinIcon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Tokens.onAccent,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().height(store.expr60PlusRatio.dp).widthIn(min = 50.dp).alpha(0.9f).clip(RoundedCornerShape(store.exprRatioTimes8.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(store.exprRatioTimes8.dp)).padding(2.dp),
+        verticalArrangement = Arrangement.spacedBy(store.exprSelfProgressTimes8.dp),
+    ) {
+        Text(
+            text = "A",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "B",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Box(modifier = Modifier.padding(horizontal = 8.dp).width(120.dp).height(48.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.card).clickable(role = Role.Button) { store.model.show() }.padding(2.dp), contentAlignment = Alignment.BottomEnd) {
+        Text(
+            text = "Boxed",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.card).clickable(role = Role.Button) { store.model.show() }.padding(8.dp),
+        horizontalArrangement = Arrangement.spacedBy((if (store.open) 2.dp else 4.dp)),
+        verticalArrangement = Arrangement.spacedBy((if (store.open) 2.dp else 4.dp)),
+    ) {
+        Text(
+            text = "Flow",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    BasicTextField(
+        value = store.name,
+        onValueChange = { store.model.setName(it) },
+        singleLine = true,
+        textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(40.dp).testTag("gallery-boxed-field").shadow(1.dp, RoundedCornerShape(12.dp)).alpha(0.9f).clip(RoundedCornerShape(12.dp)).border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)),
+        decorationBox = { inner ->
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+                if (store.name.isEmpty()) Text("Boxed", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                inner()
+            }
+        }
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).widthIn(min = 120.dp).alpha(0.9f).toggleable(value = store.on, role = Role.Switch, onValueChange = { store.model.setOn(it) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Boxed toggle", modifier = Modifier.weight(1f))
+        Switch(checked = store.on, onCheckedChange = null)
+    }
+    TextButton(
+        onClick = { store.model.show() },
+        modifier = Modifier.padding(top = 4.dp).width(160.dp).height(44.dp).widthIn(min = 120.dp).alpha(0.9f),
+    ) {
+        Text("Boxed button")
+    }
+    TwinCanvas(
+        target = store.canvas2,
+        gate = store.canvas2Gate,
+        modifier = Modifier.padding(vertical = 4.dp).width(200.dp).height(200.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.card).border(1.dp, Tokens.accent, RoundedCornerShape(4.dp)).semantics {
+            contentDescription = "Boxed canvas"
+        },
+    )
+}
+
+/** GalleryScreen's piece with `gallery-fills`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart17(store: GalleryStore) {
+    Box(Modifier.padding(vertical = 4.dp).width(120.dp).height(6.dp).alpha(0.9f).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Box(Modifier.fillMaxWidth(store.ratio.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
+    }
+    HorizontalDivider(Modifier.padding(vertical = 4.dp), thickness = (if (store.open) 2.dp else 1.dp), color = Tokens.muted)
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(2.dp).clip(RoundedCornerShape((if (store.on) 8.dp else 12.dp))).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape((if (store.on) 8.dp else 12.dp))).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(store.exprRatioTimes4.dp),
+    ) {
+        Text(
+            text = "Numbers from the state",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    if (store.exprStrictAndCountGt3) {
+        Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.widthIn(max = store.exprSelfProgressTimes400.dp).fillMaxWidth().padding(horizontal = 4.dp).semantics { testTagsAsResourceId = true }) {
+                Text(
+                    text = "A narrow modal",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+    }
+    Text(
+        text = "WHAT FILLS, AND WHAT'S IN A FIXED BOX",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    GalleryPart2(store)
+    Row(
+        modifier = Modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Centered in what it holds",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Text(
+        text = "Centered text, natural width",
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("gallery-fills"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "As wide as its Column",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Box(modifier = Modifier.fillMaxWidth().background(Tokens.card), contentAlignment = Alignment.Center) {
+        Text(
+            text = "As wide",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    Box(modifier = Modifier.size(8.dp).testTag("gallery-dot").clip(RoundedCornerShape(4.dp)).background(Tokens.accent), contentAlignment = Alignment.Center) {
+    }
+    Column(
+        modifier = Modifier.size(56.dp).background(Tokens.card),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "A",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "B",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Row(
+        modifier = Modifier.size(56.dp).background(Tokens.card),
+        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "A",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = "B",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Text(
+        text = "Square",
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.size(56.dp).background(Tokens.card).wrapContentSize(),
+    )
+    TwinIcon(
+        imageVector = Icons.Filled.Star,
+        contentDescription = "A star",
+        modifier = Modifier.size(44.dp).clickable(role = Role.Button) { store.model.show() }.wrapContentSize().size(18.dp),
+    )
+    Image(
+        painter = painterResource(R.drawable.twin_asset_swatch),
+        contentDescription = null,
+        modifier = Modifier.size(44.dp).wrapContentSize().size(24.dp),
+        contentScale = ContentScale.Crop,
+    )
+    TwinPhoto(
+        path = store.photo,
+        contentDescription = null,
+        modifier = Modifier.size(44.dp).wrapContentSize().size(24.dp).clipToBounds(),
+    )
+    Button(
+        onClick = { store.model.show() },
+    ) {
+        Text("Natural")
+    }
+    Text(
+        text = "THE CARD LOOK: WHAT A CARD IS, ON ANYTHING",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = "A Column in the look",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.show() }.padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "A Row in it",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        TwinIcon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** GalleryScreen's piece with `gallery-caption`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart18(store: GalleryStore) {
+    Text(
+        text = "A Text in it",
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.show() }.padding(16.dp),
+    )
+    TwinIcon(
+        imageVector = Icons.Filled.Star,
+        contentDescription = null,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp).size(20.dp),
+    )
+    Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp), contentAlignment = Alignment.Center) {
+    }
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = "A Flow in it",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.accent).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = "Names a fill: no edge, its `on` color",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Tokens.onAccent,
+        )
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.accent).border(1.dp, Tokens.cardBorder, RoundedCornerShape(12.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = "Names a fill and an edge",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Tokens.onAccent,
+        )
+    }
+    Column(
+        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = "Keeps its natural size",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Text(
+        text = "SHARED ATTRIBUTES AT A COMPONENT'S USE",
+        style = Tokens.label,
+        color = Tokens.muted,
+        modifier = Modifier.padding(top = 8.dp).testTag("gallery-caption"),
+    )
+    Text(
+        text = "COMPONENTS WITH CHILDREN",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    GalleryPanel(
+        store = store,
+        heading = translated("gallery:panel"),
+        symbol = Icons.Filled.Star,
+        tag = "gallery-panel",
+        tap = { store.model.show() },
+        open = store.on,
+        aside = {
+            Text(
+                text = store.summary,
+                style = Tokens.label,
+            )
+        },
+        content = {
+            Text(
+                text = store.name,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (store.on) {
+                Button(
+                    onClick = { store.model.show() },
+                ) {
+                    Text("In a panel")
+                }
+            } else {
+                TextButton(
+                    onClick = { store.model.show() },
+                ) {
+                    Text("In a panel")
+                }
+            }
+        },
+    )
+    GalleryPanel2(
+        store = store,
+        heading = store.summary,
+        symbol = Icons.Filled.Favorite,
+        tag = "gallery-panel-plain",
+        tap = { store.model.dismiss() },
+        open = store.exprNotOn,
+        content = {
+            Text(
+                text = "Without an aside",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        },
+    )
+    store.words.forEachIndexed { index, word ->
+        GalleryPanel3(
+            store = store,
+            heading = word.value,
+            symbol = Icons.Filled.Language,
+            tag = word.value,
+            tap = { store.model.remove(index.toUInt()) },
+            open = word.exprIndexEq0,
+            content = {
+                Text(
+                    text = word.value,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag(word.exprFormatGalleryPanelIndex),
+                )
+            },
+        )
+    }
+    Text(
+        text = "ROWS OF RECORDS",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    if (store.hasTiles) {
+        TwinReorderable(store.tiles, onMove = { from, to -> store.model.moved(from.toUInt(), to.toUInt()) }) { index, tile ->
+            Column(Modifier.fillMaxWidth()) {
+                GalleryPart6(store, tile, index)
+            }
+        }
+    }
+    store.words.forEach { word ->
+        Text(
+            text = word.value,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.testTag(word.value),
+        )
+    }
+    store.words.forEach { word ->
+        Text(
+            text = word.exprWordLen,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Text(
+        text = "LOADING",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    TextButton(
+        onClick = { store.model.load() },
+        modifier = Modifier.testTag("gallery-load"),
+    ) {
+        Text("Load")
+    }
+    if (store.loadedLoading) {
+        Text(
+            text = "Loading…",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Text(
+        text = (store.loadedError ?: ""),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    store.loaded.forEach { item ->
+        Text(
+            text = item,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Text(
+        text = store.exprTicks,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.testTag(store.tag),
+    )
+    Text(
+        text = store.type,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Text(
+        text = "NAMES AND LITERALS THE EMITTERS WRITE AROUND",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    store.words.forEach { store_ ->
+        Text(
+            text = store_.value,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.testTag("gallery-store-row"),
+        )
+    }
+    store.tiles.forEachIndexed { when_, object_ ->
+        if (object_.done) {
+            TextButton(
+                onClick = { store.model.remove(when_.toUInt()) },
+                modifier = Modifier.testTag(object_.title),
+            ) {
+                Text("Remove")
+            }
+        }
+    }
+    store.words.forEach { word ->
+        Text(
+            text = word.value,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.testTag("gallery-word"),
+        )
+        if (store.on) {
+            Text(
+                text = "Beside it",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.testTag("gallery-word"),
+            )
+        }
+    }
+    Text(
+        text = "A\u000dcarriage return and a \u0007 bell",
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Text(
+        text = "Tighter",
+        style = MaterialTheme.typography.bodyLarge,
+        letterSpacing = -0.5.sp,
+    )
+    Text(
+        text = "Computed",
+        style = MaterialTheme.typography.bodyLarge,
+        maxLines = store.exprSelfProgressPlus1.toInt().coerceAtLeast(1),
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(top = store.exprRatioTimes4.coerceAtLeast(0.0).dp, bottom = 2.dp),
+    )
+    GalleryRowMark(
+        text = store.formEmail,
+        tap = { store.model.show() },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    GalleryPart7(store)
+    Text(
+        text = "FILLS, AROUND A SLOT AND UNDER A USE",
+        style = Tokens.label,
+        color = Tokens.muted,
+    )
+    GalleryFilled(
+        store = store,
+        content = {
+            Text(
+                text = "On its fill",
+                style = MaterialTheme.typography.bodyLarge,
+                color = Tokens.onAccent,
+            )
+        },
+    )
+    Column(
+        modifier = Modifier.background(Tokens.accent),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GalleryFilled2(
+            store = store,
+            content = {
+                Text(
+                    text = "Twice over",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Tokens.onAccent,
+                )
+            },
+        )
+    }
+    GalleryPlain(
+        store = store,
+        content = {
+            Text(
+                text = "Takes the fill it's under",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        },
+    )
+}
+
+/** GalleryScreen's piece with `gallery-modal`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart19(store: GalleryStore) {
+    Column(
+        modifier = Modifier.background(Tokens.accent),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GalleryPlain2(
+            store = store,
+            content = {
+                Text(
+                    text = "So does this",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Tokens.onAccent,
+                )
+            },
+        )
+    }
+    if (store.exprOpenAndNotOn) {
+        Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
+            Box(Modifier.fillMaxSize().background(Tokens.scrim).pointerInput(Unit) { detectTapGestures { } }.padding(16.dp), contentAlignment = Alignment.Center) {
+                Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().testTag("gallery-modal").pointerInput(Unit) { detectTapGestures { } }.semantics { testTagsAsResourceId = true }) {
+                    Text(
+                        text = "A modal that keeps taps outside",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.testTag("gallery-modal-text"),
+                    )
+                    Button(
+                        onClick = { store.model.dismiss() },
+                    ) {
+                        Text("Close")
+                    }
+                }
+            }
+        }
+    }
+    GallerySheet(
+        store = store,
+        shown = store.exprStrictAndOn,
+        heading = translated("gallery:sheet"),
+        content = {
+            Button(
+                onClick = { store.model.dismiss() },
+                modifier = Modifier.testTag("gallery-sheet-close"),
+            ) {
+                Text("Close")
+            }
+        },
+    )
+    if (store.exprStrictAndNotOpen) {
+        Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
+                val scrolledScroll2 = rememberScrollState()
+                LaunchedEffect(scrolledScroll2) { androidx.compose.runtime.snapshotFlow { scrolledScroll2.value > 10 }.collect { store.model.setScrolled(it) } }
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f).imePadding().verticalScroll(scrolledScroll2).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "A plain modal",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+        }
+    }
+    if (store.on) {
+        if (store.open) {
+            Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("gallery-modal-in-if").semantics { testTagsAsResourceId = true }) {
+                    Text(
+                        text = "Shown under an if",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Button(
+                        onClick = { store.model.dismiss() },
+                        modifier = Modifier.testTag("gallery-modal-in-if-close"),
+                    ) {
+                        Text("Close")
+                    }
+                    if (store.strict) {
+                        Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
+                                Text(
+                                    text = "In a modal",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        if (store.exprOpenAndStrict) {
+            Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
+                    Text(
+                        text = "Shown under its else",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                 }
             }
         }

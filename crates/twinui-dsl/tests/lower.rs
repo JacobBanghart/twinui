@@ -381,3 +381,33 @@ fn a_slots_children_sit_in_what_the_slot_is_in() {
     assert_eq!(lowered.functions[*function].slots[0].1, Parent::Box);
     assert_eq!(slots[0][0].parent, Parent::Box);
 }
+
+/// Runs are consecutive, cover every element once, and weigh at most the budget unless one
+/// element alone does; under the budget nothing is cut.
+#[test]
+fn runs_cut_a_list_in_order_under_the_budget() {
+    use twinui_dsl::lower::runs;
+    assert!(runs(&[100, 200, 300], 600).is_empty());
+    assert_eq!(runs(&[100, 200, 300, 50], 600), vec![0..3, 3..4]);
+    assert_eq!(runs(&[700, 100, 100, 900, 10], 600), vec![0..1, 1..3, 3..4, 4..5]);
+    // Every node of every example has a weight, and a run never splits what it can hold.
+    for (_, _, screens) in examples() {
+        for screen in &screens {
+            let lowered = lower(screen);
+            each_node(&lowered, &mut |node| {
+                let weights: Vec<usize> = node.kind.children().iter().map(|c| c.weight()).collect();
+                let cut = runs(&weights, 1_000);
+                if let (Some(first), Some(last)) = (cut.first(), cut.last()) {
+                    assert_eq!((first.start, last.end), (0, weights.len()));
+                    assert!(cut.windows(2).all(|pair| pair[0].end == pair[1].start));
+                }
+                for run in &cut {
+                    let weight: usize = weights[run.clone()].iter().sum();
+                    assert!(run.len() == 1 || weight <= 1_000);
+                    assert!(weights.get(run.end).is_none_or(|next| weight + next > 1_000));
+                }
+                assert!(weights.iter().all(|w| *w > 0));
+            });
+        }
+    }
+}

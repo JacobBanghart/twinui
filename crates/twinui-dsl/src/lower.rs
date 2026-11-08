@@ -70,8 +70,32 @@ fn spacer_fill(parent: Parent) -> Fill {
 /// the views whose body read it.
 ///
 /// The count is of the emitted lines, so Compose and SwiftUI cut a screen in different places
-/// (and number its pieces differently). What may be cut is in the tree: [`Node::movable`].
+/// (and number its pieces differently). What may be cut is in the tree: [`Node::movable`]. What
+/// many small pieces add up to is cut by weight: [`PART_BUDGET`].
 pub const SPLIT_LINES: usize = 40;
+
+/// The most dex code units of a method ART compiles: a bigger one runs in the interpreter for the
+/// life of the app, JIT or ahead of time, Baseline Profile or not. Past 10,000 it's skipped
+/// without a word (`--huge-method-max`'s default, `HGraphBuilder::SkipCompilation`, for every
+/// compiler filter but `everything`); from 16,383 it's also logged, "Method exceeds compiler
+/// instruction limit" (`Compiler::IsPathologicalCase`). As of Android 16's ART (API 36).
+pub const ART_LIMIT: usize = 10_000;
+
+/// The most a composable's own code may weigh (see [`Node::weight`]), in dex code units.
+///
+/// [`SPLIT_LINES`] moves big pieces out, but a long run of small ones stays where it is: the
+/// gallery's Scroll held some 200 elements, none of them 40 lines, and its screen was 32,337
+/// code units (15,888 after R8), never compiled. So a list of elements that would weigh more than
+/// this where it's written, after its pieces moved, is cut into runs of consecutive elements that
+/// each weigh at most this, and each run is a composable of its own ([`runs`]). An `if`'s two
+/// branches share it. Whatever an element holds inline is then at most this, so no composable
+/// weighs more than this and an element's own weight (at most some 1,000): 7,000, with room under
+/// [`ART_LIMIT`] for the estimate being off. Under this the examples' other screens aren't cut:
+/// the biggest, Notes' list header, is 4,938. Compose only: SwiftUI has no such limit.
+pub const PART_BUDGET: usize = 6_000;
+
+/// What a call to a piece or a run weighs where it's called.
+pub const PART_CALL: usize = 12;
 
 /// Between a List's rows' children.
 pub const ROW_GAP: f64 = 8.0;
@@ -115,6 +139,8 @@ pub struct Lowered<'a> {
     pub bottom_scroll: bool,
     /// See [`SPLIT_LINES`]: tests split from elsewhere (`usize::MAX`: never).
     pub split_at: usize,
+    /// See [`PART_BUDGET`]: tests cut runs from elsewhere (`usize::MAX`: never).
+    pub budget: usize,
 }
 
 impl Lowered<'_> {
@@ -137,6 +163,66 @@ pub struct Node {
     pub kind: Kind,
 }
 
+impl Node {
+    /// About how many dex code units its own code takes, as Compose compiles it, in the function
+    /// it's written in: without what's in it (each a node of its own), with its box. What
+    /// [`PART_BUDGET`] is counted in: an estimate made from the tree, the same for every build.
+    /// Fitted to dexdump of the gallery's debug build with every element a function of its own;
+    /// on each example's and nijii's biggest composable dexdump counts 0.85–1.15 of it in a debug
+    /// build (GalleryScreen: 32,337 for 36,978), and R8 shrinks a release build's further.
+    pub fn weight(&self) -> usize {
+        let fill = match self.fill {
+            Fill::Natural => 0,
+            Fill::Width | Fill::Share | Fill::All => 10,
+            Fill::Rest => 20,
+        };
+        let own = match &self.kind {
+            // Column, Row and Box are inline functions: each brings its whole layout node along.
+            Kind::Column { .. } | Kind::Row { .. } | Kind::Box { .. } => 300,
+            // FlowRow isn't inline; its content is a lambda of its own.
+            Kind::Flow { .. } => 120,
+            Kind::Scroll { scrolled, .. } => 340 + if scrolled.is_some() { 80 } else { 0 },
+            Kind::Modal { scrim, .. } => 260 + if scrim.is_some() { 120 } else { 0 },
+            Kind::List { header, .. } => 260 + if header.is_empty() { 0 } else { 180 },
+            Kind::Text { options, ink, .. } => {
+                let TextOptions { weight, upper, lines, tracking, center, italic, strike } = options;
+                let set = [weight.is_some(), *upper, lines.is_some(), tracking.is_some(), *center, *italic, *strike, *ink != Ink::Platform].iter().filter(|&&b| b).count();
+                60 + 12 * set
+            }
+            Kind::If { test, .. } => 40 + if test.field.is_some() { 6 } else { 0 },
+            Kind::For { reorder, .. } => 40 + if reorder.is_some() { 120 } else { 0 },
+            Kind::Icon { bound, .. } => 60 + if bound.is_some() { 10 } else { 0 },
+            Kind::TextField { look: Some(look), .. } => 300 + if look.on_change.is_some() { 140 } else { 0 },
+            Kind::TextField { look: None, .. } => 200,
+            Kind::Button { .. } => 90,
+            // A Row with a Text and a Switch.
+            Kind::Toggle { .. } => 330,
+            Kind::Canvas { .. } => 120,
+            Kind::Native { args, .. } => 40 + 12 * args.len(),
+            Kind::Spacer | Kind::Gap { .. } => 20,
+            Kind::Divider { .. } => 40,
+            Kind::Image { .. } | Kind::Photo { .. } => 70,
+            Kind::Use { args, slots, .. } => 40 + 8 * args.len() + 30 * slots.len(),
+            Kind::Slot(_) => 12,
+            // Two Boxes.
+            Kind::Progress { .. } => 560,
+        };
+        own + fill + self.style.weight()
+    }
+}
+
+impl Style {
+    /// What its modifiers weigh: see [`Node::weight`].
+    fn weight(&self) -> usize {
+        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, padding } = self;
+        let sides = |edges: &Edges| if edges.sides().iter().any(Option::is_some) { 22 } else { 0 };
+        let set = [frame.is_some(), width.is_some(), height.is_some(), min_width.is_some(), min_height.is_some(), id.is_some(), opacity.is_some(), enabled.is_some(), dimmed.is_some()].iter().filter(|&&b| b).count();
+        let shaped = [shadow.is_some(), radius.is_some(), background.is_some(), progress.is_some(), edge.is_some()].iter().filter(|&&b| b).count();
+        let tap = if action.is_some() { 64 } else { 0 } + if label.is_some() { 48 } else { 0 };
+        sides(margin) + sides(padding) + 16 * set + 26 * shaped + tap
+    }
+}
+
 /// What can be moved into a function of its own: an element, or a branch of an `if`.
 #[derive(Debug)]
 pub struct Piece {
@@ -147,6 +233,21 @@ pub struct Piece {
     pub movable: bool,
     /// The locals of the rows around it that it reads, outermost first: what it has to be passed.
     pub reads: Vec<RowLocal>,
+}
+
+impl Piece {
+    /// A run of consecutive elements as one piece: named by the first test ID in it, passed what
+    /// any of them reads of the rows around them.
+    pub fn run(nodes: &[Node]) -> Piece {
+        let what = nodes.iter().map(|n| &n.piece.what).find(|what| *what != "piece").cloned().unwrap_or_else(|| "piece".into());
+        let mut reads: Vec<RowLocal> = Vec::new();
+        for local in nodes.iter().flat_map(|n| &n.piece.reads) {
+            if !reads.contains(local) {
+                reads.push(local.clone());
+            }
+        }
+        Piece { what, movable: true, reads }
+    }
 }
 
 /// A row's item or index, as a local of the emitted code.
@@ -391,7 +492,7 @@ pub fn lower(screen: &Screen) -> Lowered<'_> {
     root.piece.movable = false;
     let mut overlay = Vec::new();
     lowering.overlay(&screen.root, &mut overlay);
-    Lowered { screen, root, overlay, functions: lowering.functions, bottom_scroll: bottom_scroll(&screen.root), split_at: SPLIT_LINES }
+    Lowered { screen, root, overlay, functions: lowering.functions, bottom_scroll: bottom_scroll(&screen.root), split_at: SPLIT_LINES, budget: PART_BUDGET }
 }
 
 /// Every `Native("Name", …)` in a screen, in its components' bodies and children too.
@@ -463,6 +564,29 @@ fn bottom_scroll(root: &Element) -> bool {
         Element::Column { children, .. } => children.iter().rfind(|c| !matches!(c.untagged(), Element::Modal { .. })).is_some_and(ends_in_scroll),
         root => ends_in_scroll(root),
     }
+}
+
+/// Consecutive elements weighing these (each with what's still in it), cut into runs that each
+/// weigh at most `budget`, or one element alone: none if they weigh no more than that together.
+pub fn runs(weights: &[usize], budget: usize) -> Vec<std::ops::Range<usize>> {
+    if weights.iter().sum::<usize>() <= budget {
+        return Vec::new();
+    }
+    let mut runs: Vec<std::ops::Range<usize>> = Vec::new();
+    let mut weight = 0;
+    for (at, w) in weights.iter().enumerate() {
+        match runs.last_mut() {
+            Some(run) if weight + w <= budget => {
+                run.end = at + 1;
+                weight += w;
+            }
+            _ => {
+                runs.push(at..at + 1);
+                weight = *w;
+            }
+        }
+    }
+    runs
 }
 
 /// What a piece is called in its function's comment: the first test ID in it, to find it by.
