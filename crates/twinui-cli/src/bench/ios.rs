@@ -110,13 +110,7 @@ impl Ios {
 
     /// Installs the Release build `twinui build ios --release` made.
     pub fn install(&self, project: &crate::project::Project) -> Result<(), String> {
-        let product = crate::ios::product_name(&project.package);
-        let out = project.out_dir("ios");
-        let settings = output(Command::new("xcodebuild").current_dir(&out).args([
-            "-project", &format!("{product}.xcodeproj"), "-scheme", &product, "-sdk", "iphonesimulator", "-configuration", "Release", "-showBuildSettings",
-        ]))?;
-        let setting = |key: &str| settings.lines().find_map(|l| l.trim().strip_prefix(&format!("{key} = ")).map(str::to_owned));
-        let app = PathBuf::from(setting("TARGET_BUILD_DIR").ok_or("no TARGET_BUILD_DIR")?).join(setting("FULL_PRODUCT_NAME").ok_or("no FULL_PRODUCT_NAME")?);
+        let app = crate::ios_ship::built_app(&project.out_dir("ios"), &crate::ios::product_name(&project.package), true)?;
         self.simctl(&["install", "@", &app.to_string_lossy()]).map(drop)
     }
 

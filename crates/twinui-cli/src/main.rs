@@ -4,7 +4,8 @@
 //!
 //!   twinui generate android|ios   write the native project
 //!   twinui build android|ios      …and build it (iOS: on a Mac)
-//!   twinui run android            …and install and start it on a device or emulator
+//!   twinui run android|ios        …and install and start it on a device or emulator, or on an
+//!                                 iOS simulator (booted if need be), following its output
 //!   twinui profile android        record the Baseline Profile on a device, into the app's android/
 //!   twinui doctor                 this CLI vs the app's twinui, pinned versions, tools
 //!   twinui bench                  startup and scrolling, measured by the OS (bench/mod.rs)
@@ -14,16 +15,21 @@
 //!   --app <dir>           the app crate (default: the current directory)
 //!   --abis <a,b>          Android ABIs (default: arm64-v8a,x86_64)
 //!   --serial <serial>     the adb device to run on
+//!   --device <udid|name>  the iOS simulator to run on (default: the booted one, else the newest
+//!                         iPhone)
 //!   --release             Android: an R8-shrunk APK and an AAB, signed with the key in
 //!                         TWINUI_KEYSTORE / _PASSWORD, TWINUI_KEY_ALIAS / _PASSWORD (debug key
 //!                         without them). iOS: the Release configuration (for the simulator)
 //!   --perf                iOS: with XCTest's performance tests (cold launch, scrolling), a
 //!                         UI-test target in the app's scheme; `build` builds them for testing
+//!   --archive             iOS: an .xcarchive and an .ipa for devices, signed as twinui.toml's
+//!                         [ios] says (team, export, profile)
 
 mod android;
 mod bench;
 mod doctor;
 mod ios;
+mod ios_ship;
 mod pins;
 mod project;
 mod util;
@@ -31,7 +37,7 @@ mod util;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release] [--perf]\n       twinui profile android [--app <dir>] [--abis <a,b>] [--serial <serial>]\n       twinui doctor [--app <dir>]\n       twinui bench [--platform android|ios] [--app <dir>] [--compare <id>] [--flow <yaml>] [--iterations N] (twinui bench --help)\n       twinui --version | --help";
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release] [--perf]\n       twinui run ios [--app <dir>] [--device <udid|name>] [--release]\n       twinui build ios --archive [--app <dir>]\n       twinui profile android [--app <dir>] [--abis <a,b>] [--serial <serial>]\n       twinui doctor [--app <dir>]\n       twinui bench [--platform android|ios] [--app <dir>] [--compare <id>] [--flow <yaml>] [--iterations N] (twinui bench --help)\n       twinui --version | --help";
 
 fn main() -> ExitCode {
     match run() {
@@ -60,7 +66,8 @@ fn run() -> Result<(), String> {
     }
     // `doctor` takes no platform.
     let platform = if command == "doctor" { String::new() } else { args.next().ok_or_else(|| USAGE.to_string())? };
-    let Options { app, abis, serial, release, perf } = options(args)?;
+    let Options { app, abis, serial, device, release, perf, archive } = options(args)?;
+    allowed(&command, &platform, device.is_some(), archive, perf)?;
 
     if command == "doctor" {
         return doctor::run(&app);
@@ -76,8 +83,9 @@ fn run() -> Result<(), String> {
         ("run", "android") => android::run_app(&project, &android, serial.as_deref()),
         ("profile", "android") => android::profile(&project, &android, serial.as_deref()),
         ("generate", "ios") => ios::generate(&project, perf).map(drop),
+        ("build", "ios") if archive => ios_ship::archive(&project).map(|ipa| eprintln!("twinui: {}", ipa.display())),
         ("build", "ios") => ios::build(&project, release, perf).map(drop),
-        ("run", "ios") => Err("twinui run ios isn't there yet: twinui build ios, then run from Xcode".into()),
+        ("run", "ios") => ios_ship::run_app(&project, release, device.as_deref()),
         _ => Err(USAGE.into()),
     }
 }
@@ -88,8 +96,10 @@ struct Options {
     app: PathBuf,
     abis: Vec<String>,
     serial: Option<String>,
+    device: Option<String>,
     release: bool,
     perf: bool,
+    archive: bool,
 }
 
 fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
@@ -97,8 +107,10 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
         app: PathBuf::from("."),
         abis: vec!["arm64-v8a".to_string(), "x86_64".to_string()],
         serial: None,
+        device: None,
         release: false,
         perf: false,
+        archive: false,
     };
     while let Some(flag) = args.next() {
         if flag == "--release" {
@@ -109,20 +121,40 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
             options.perf = true;
             continue;
         }
+        if flag == "--archive" {
+            options.archive = true;
+            continue;
+        }
         let value = args.next().ok_or_else(|| format!("{flag} needs a value\n{USAGE}"))?;
         match flag.as_str() {
             "--app" => options.app = PathBuf::from(value),
             "--abis" => options.abis = value.split(',').map(str::to_owned).collect(),
             "--serial" => options.serial = Some(value),
+            "--device" => options.device = Some(value),
             _ => return Err(format!("unknown option {flag}\n{USAGE}")),
         }
     }
     Ok(options)
 }
 
+/// The iOS options where they mean something, rather than ignored: `--device` picks the
+/// simulator `run ios` runs on, `--archive` is a device build (`build ios`), not for testing.
+fn allowed(command: &str, platform: &str, device: bool, archive: bool, perf: bool) -> Result<(), String> {
+    if device && (command, platform) != ("run", "ios") {
+        return Err(format!("--device is for twinui run ios (Android takes --serial)\n{USAGE}"));
+    }
+    if archive && (command, platform) != ("build", "ios") {
+        return Err(format!("--archive is for twinui build ios (twinui build android --release makes Android's AAB)\n{USAGE}"));
+    }
+    if archive && perf {
+        return Err("--archive and --perf: the performance tests run on a simulator, from twinui build ios --perf".into());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::options;
+    use super::{allowed, options};
 
     fn parse(args: &[&str]) -> Result<super::Options, String> {
         options(args.iter().map(|a| a.to_string()))
@@ -141,5 +173,26 @@ mod tests {
         assert!(!parse(&[]).unwrap().perf);
         let options = parse(&["--perf", "--app", "examples/notes", "--release"]).unwrap();
         assert!(options.perf && options.release && options.app.ends_with("examples/notes"));
+    }
+
+    /// `run ios --device` takes a udid or a name (with spaces, one argument); `--archive` is a
+    /// switch; each only where it means something.
+    #[test]
+    fn device_and_archive_for_ios() {
+        let options = parse(&["--device", "iPhone 17 Pro", "--release"]).unwrap();
+        assert_eq!(options.device.as_deref(), Some("iPhone 17 Pro"));
+        assert!(options.release && !options.archive);
+        assert!(parse(&["--device"]).unwrap_err().starts_with("--device needs a value"));
+        let options = parse(&["--archive", "--app", "examples/notes"]).unwrap();
+        assert!(options.archive && options.device.is_none() && options.app.ends_with("examples/notes"));
+
+        assert_eq!(allowed("run", "ios", true, false, false), Ok(()));
+        assert_eq!(allowed("build", "ios", false, true, false), Ok(()));
+        assert_eq!(allowed("build", "android", false, false, true), Ok(()));
+        assert!(allowed("run", "android", true, false, false).unwrap_err().starts_with("--device is for twinui run ios (Android takes --serial)"));
+        assert!(allowed("build", "ios", true, false, false).unwrap_err().starts_with("--device is for twinui run ios"));
+        assert!(allowed("run", "ios", false, true, false).unwrap_err().starts_with("--archive is for twinui build ios"));
+        assert!(allowed("build", "android", false, true, false).unwrap_err().starts_with("--archive is for twinui build ios"));
+        assert!(allowed("build", "ios", false, true, true).unwrap_err().starts_with("--archive and --perf"));
     }
 }

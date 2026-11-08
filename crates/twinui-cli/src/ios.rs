@@ -24,6 +24,7 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
     project.check_natives("ios", "struct", twinui_dsl::swift::native_stubs)?;
     let pins = crate::pins::load(&project.config.sections)?;
     let bench = Bench::load(&project.config.sections)?;
+    let signing = crate::ios_ship::Signing::load(&project.config.sections)?.settings();
     let out = project.out_dir("ios");
     let app = &project.config.app;
     let product = product_name(&project.package);
@@ -175,7 +176,7 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
         "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n{development_language}  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n{packages_section}\
          targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}{scheme}    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
-         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n{launch_setting}{icon_setting}{entitlements_setting}{info_settings}{info_plist_setting}        \
+         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n{launch_setting}{icon_setting}{entitlements_setting}{signing}{info_settings}{info_plist_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n        \
@@ -293,14 +294,12 @@ fn localizations(project: &Project, out: &Path) -> Result<(String, String), Stri
 /// with `release` the Release configuration; with `perf`, the app and its performance tests
 /// (build-for-testing), which `xcodebuild test-without-building` then runs on a simulator.
 pub fn build(project: &Project, release: bool, perf: bool) -> Result<PathBuf, String> {
-    if !cfg!(target_os = "macos") {
-        return Err("building for iOS needs macOS (twinui generate ios works anywhere)".into());
-    }
-    let out = generate(project, perf)?;
-    for target in TARGETS {
-        run(&project.dir, "cargo", &["rustc", "-p", &project.package, "--lib", "--release", "--target", target, "--crate-type", "staticlib"])?;
-    }
-    run(&out, "xcodegen", &["generate"])?;
+    build_for(project, release, perf, &TARGETS)
+}
+
+/// [`build`], with the static libraries of `targets` only (`twinui run ios`: the simulator's).
+pub(crate) fn build_for(project: &Project, release: bool, perf: bool, targets: &[&str]) -> Result<PathBuf, String> {
+    let out = prepare(project, perf, targets)?;
     let product = product_name(&project.package);
     let args = xcodebuild_args(&product, release, perf);
     run(&out, "xcodebuild", &args.iter().map(String::as_str).collect::<Vec<_>>())?;
@@ -314,6 +313,20 @@ pub fn build(project: &Project, release: bool, perf: bool) -> Result<PathBuf, St
             out.join(format!("{product}.xcodeproj")).display()
         );
     }
+    Ok(out)
+}
+
+/// The project and the static libraries of `targets`, then XcodeGen's .xcodeproj: what every
+/// xcodebuild of the app starts from.
+pub(crate) fn prepare(project: &Project, perf: bool, targets: &[&str]) -> Result<PathBuf, String> {
+    if !cfg!(target_os = "macos") {
+        return Err("building for iOS needs macOS (twinui generate ios works anywhere)".into());
+    }
+    let out = generate(project, perf)?;
+    for target in targets {
+        run(&project.dir, "cargo", &["rustc", "-p", &project.package, "--lib", "--release", "--target", target, "--crate-type", "staticlib"])?;
+    }
+    run(&out, "xcodegen", &["generate"])?;
     Ok(out)
 }
 

@@ -11,6 +11,7 @@ pub fn run(app: &Path) -> Result<(), String> {
     let mut problems = 0;
     println!("twinui CLI {}", env!("CARGO_PKG_VERSION"));
 
+    let mut ios_signing = None;
     match Project::load(app) {
         Ok(project) => {
             println!("app: {} ({}), root screen {}, {} screens", project.package, project.config.app.id, project.config.app.root, project.screens.len());
@@ -40,6 +41,7 @@ pub fn run(app: &Path) -> Result<(), String> {
                 project.capabilities.iter().map(|c| c.package.as_str()).collect::<Vec<_>>().join(", ")
             );
             println!("  minSdk {} (twinui.toml min-sdk)", project.config.app.min_sdk);
+            ios_signing = Some(project);
         }
         Err(e) => {
             println!("  FAIL    the app: {e}");
@@ -78,9 +80,10 @@ pub fn run(app: &Path) -> Result<(), String> {
     let sysroot = output("rustc", &["--print", "sysroot"]).unwrap_or_default();
     for target in ["aarch64-linux-android", "x86_64-linux-android", crate::ios::TARGETS[0], crate::ios::TARGETS[1]] {
         let installed = Path::new(sysroot.trim()).join("lib/rustlib").join(target).is_dir();
-        let apple = target.contains("apple");
-        let state = if installed { "ok" } else if apple { "missing" } else { "FAIL" };
-        if !installed && !apple {
+        // An Apple target is needed only where iOS builds: on a Mac.
+        let optional = target.contains("apple") && !cfg!(target_os = "macos");
+        let state = if installed { "ok" } else if optional { "missing" } else { "FAIL" };
+        if !installed && !optional {
             problems += 1;
         }
         println!("  {state:<7} Rust target {target}{}", if installed { String::new() } else { format!(" (rustup target add {target})") });
@@ -107,11 +110,28 @@ pub fn run(app: &Path) -> Result<(), String> {
         }
     }
     if cfg!(target_os = "macos") {
-        problems += tool("xcodebuild (twinui build ios)", "xcodebuild", &["-version"], true);
-        problems += tool("xcodegen (twinui build ios)", "xcodegen", &["--version"], true);
+        match output("xcodebuild", &["-version"]) {
+            Some(version) => println!("  ok      {} (twinui build ios)", version.lines().next().unwrap_or_default()),
+            None => {
+                println!("  FAIL    Xcode (twinui build ios): install it from the App Store, then `sudo xcode-select -s /Applications/Xcode.app`");
+                problems += 1;
+            }
+        }
+        problems += tool("xcodegen (twinui build ios; brew install xcodegen)", "xcodegen", &["--version"], true);
+        // `twinui run ios` needs a simulator runtime; building doesn't.
+        let runtimes = output("xcrun", &["simctl", "list", "runtimes", "available"]).unwrap_or_default();
+        match runtimes.lines().filter(|l| l.starts_with("iOS ")).last() {
+            Some(runtime) => println!("  ok      simulator runtime {} (twinui run ios)", runtime.split(" (").next().unwrap_or(runtime)),
+            None => println!("  missing an iOS simulator runtime (twinui run ios): xcodebuild -downloadPlatform iOS"),
+        }
     } else {
         println!("  skip    xcodebuild, xcodegen: not macOS (twinui generate ios works here; building needs a Mac)");
         tool("swiftc (scripts/swift-check-linux; else it uses docker's swift image)", "swiftc", &["--version"], false);
+    }
+
+    if let Some(project) = &ios_signing {
+        println!("iOS signing (twinui build ios --archive):");
+        problems += crate::ios_ship::doctor(project);
     }
 
     if problems == 0 {
