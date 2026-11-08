@@ -72,6 +72,9 @@ pub struct Screen {
     pub hooks: Hooks,
     /// Back (the button and the system gesture) calls this instead of leaving the screen.
     pub on_back: Option<Ident>,
+    /// The view is `Tabs { … }`: the tab bar's tabs, each the root of a stack of its own (`root`
+    /// is then nothing).
+    pub tabs: Option<Vec<Tab>>,
     pub root: Element,
     /// The names the view uses, for the editor.
     pub refs: Vec<ViewRef>,
@@ -85,6 +88,16 @@ pub struct Screen {
     /// The translation catalog's files (twinui.toml and its JSON) the keys were checked
     /// against: cargo rebuilds the screen when they change.
     pub catalog_files: Vec<std::path::PathBuf>,
+}
+
+/// One tab of a screen whose view is `Tabs`: the screen at the root of its stack, and how the
+/// tab bar shows it.
+pub struct Tab {
+    pub screen: Ident,
+    pub title: TextSource,
+    pub icon: Chosen<Symbol>,
+    /// Words on the tab's icon; none shows while they're empty or "0".
+    pub badge: Option<TextSource>,
 }
 
 /// When a screen's actions run, with the same meaning on both platforms (the runtime's
@@ -951,6 +964,9 @@ impl Screen {
                 uses |= used.args.iter().any(|a| matches!(a, Arg::Icon { material, .. } if EXTENDED_ICONS.iter().any(|(_, m)| m == material)));
             }
         });
+        for tab in self.tabs.iter().flatten() {
+            uses |= tab.icon.values().iter().any(|s| EXTENDED_ICONS.iter().any(|(_, m)| *m == s.material));
+        }
         uses
     }
 }
@@ -1021,7 +1037,7 @@ pub const ICONS: &[(&str, &str)] = &[
 /// The elements a view is built from.
 pub const ELEMENTS: &[&str] = &[
     "Column", "Row", "Box", "Flow", "Scroll", "Card", "Modal", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image",
-    "Photo", "Icon", "Progress", "Spacer", "Divider", "Native",
+    "Photo", "Icon", "Progress", "Spacer", "Divider", "Native", "Tabs", "Tab",
 ];
 
 /// Names the generated code already has: the model's own in Rust (`new`, `observe`, `update`,
@@ -1179,7 +1195,15 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (s
             None => {}
         }
     }
-    let root = checker.element(&raw.root);
+    // A tab screen's view is its tabs alone.
+    let (root, tabs) = if raw.root.kind == "Tabs" && raw.root.condition.is_none() {
+        if let Some(back) = &on_back {
+            checker.error(back.span(), "a Tabs screen's back is its tabs' screens': `on_back:` goes on those");
+        }
+        (Element::Spacer, Some(checker.tabs(&raw.root)))
+    } else {
+        (checker.element(&raw.root), None)
+    };
     checker.check_exported_names(raw.view_keyword);
 
     let tokens = checker.token_docs();
@@ -1248,6 +1272,7 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (s
         has_components,
         hooks,
         on_back,
+        tabs,
         root,
         refs: checker.refs,
         tokens,
@@ -2638,6 +2663,75 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// A tab screen's view: `Tabs { Tab(Screen, title: …, icon: "…", badge: …) … }`. Each tab is
+    /// the root of a stack of its own; its screen is a screen of the crate without parameters
+    /// (rustc says so: the model reads its `ROUTE`).
+    fn tabs(&mut self, node: &Node) -> Vec<Tab> {
+        self.refs.push(ViewRef::Element(node.kind.clone()));
+        let mut args = Args::new(node);
+        let _ = args.read(self);
+        args.finish(self, "Tabs", &node.kind);
+        let mut tabs = Vec::new();
+        for child in &node.children {
+            if child.kind != "Tab" || child.condition.is_some() {
+                self.error(child.kind.span(), "Tabs holds Tabs only: `Tab(Screen, title: …, icon: \"…\")`, each the root of a stack of its own");
+                continue;
+            }
+            self.refs.push(ViewRef::Element(child.kind.clone()));
+            let mut args = Args::new(child);
+            let screen = args.ident(self, "the tab's screen (a screen of the crate, by its name)");
+            let mut a = args.read(self);
+            let title = a.words("title");
+            let icon = a.own("icon").and_then(|value| {
+                self.chosen(&value, "`icon:`", false, &mut |checker, value| match value {
+                    Value::Str(lit) => {
+                        let name = lit.value();
+                        match ICONS.iter().chain(EXTENDED_ICONS).find(|(sf, _)| *sf == name) {
+                            Some((_, material)) => Some(Symbol { name, material }),
+                            None => {
+                                let names: Vec<&str> = ICONS.iter().chain(EXTENDED_ICONS).map(|(sf, _)| *sf).collect();
+                                checker.error(lit.span(), format!("no icon \"{name}\"; twinui has: {}", names.join(", ")));
+                                None
+                            }
+                        }
+                    }
+                    other => {
+                        checker.error(other.span(), "`icon:` takes a symbol's name, or `if … { \"a\" } else { \"b\" }`");
+                        None
+                    }
+                })
+            });
+            let badge = a.own("badge").and_then(|value| match value {
+                Value::Str(lit) => Some(TextSource::Literal(lit.value())),
+                Value::Translated(key, args) => self.translated(&key, &args, "`badge:`"),
+                other => self.text_binding(&other).map(TextSource::Bound),
+            });
+            args.finish(self, "Tab", &child.kind);
+            if !child.children.is_empty() {
+                self.error(child.kind.span(), "a Tab has no children: its screen's view is what it shows");
+            }
+            if title.is_none() {
+                self.error(child.kind.span(), "a Tab needs `title:`: the tab bar shows it, and it's what VoiceOver and TalkBack read");
+            }
+            if icon.is_none() && !args_has(child, "icon") {
+                self.error(child.kind.span(), "a Tab needs `icon:` (an Icon's symbol name): Material's NavigationBar and iOS's tab bar show one");
+            }
+            if let (Some(screen), Some(title), Some(icon)) = (screen, title, icon) {
+                if tabs.iter().any(|t: &Tab| t.screen == screen) {
+                    self.error(screen.span(), format!("{screen} is a tab already: each tab is a stack of its own, rooted at a different screen"));
+                }
+                if self.screen.as_ref() == Some(&screen) {
+                    self.error(screen.span(), "a tab screen can't be one of its own tabs");
+                }
+                tabs.push(Tab { screen, title, icon, badge });
+            }
+        }
+        if tabs.len() < 2 && self.errors.is_empty() {
+            self.error(node.kind.span(), "Tabs needs at least two Tabs (with one, show the screen itself)");
+        }
+        tabs
+    }
+
     fn element(&mut self, node: &Node) -> Element {
         let kind = node.kind.to_string();
         if let Some(component) = self.components.iter().find(|c| c.name == kind).cloned() {
@@ -3392,6 +3486,15 @@ impl<'a> Checker<'a> {
                 self.no_children(node);
                 style.fill = true;
                 Element::Native { name, args: passed }
+            }
+            "Tabs" | "Tab" => {
+                let message = if kind == "Tabs" {
+                    "Tabs is a screen's whole view: `view { Tabs { Tab(Inbox, title: \"Inbox\", icon: \"tray\") … } }`"
+                } else {
+                    "a Tab goes in Tabs, a screen's whole view"
+                };
+                self.error(node.kind.span(), message);
+                Element::Spacer
             }
             "Spacer" => {
                 let mut a = args.read(self);
@@ -4741,4 +4844,9 @@ impl SpanOf for syn::Generics {
     fn span(&self) -> Span {
         self.lt_token.map_or_else(Span::call_site, |t| t.span)
     }
+}
+
+/// Whether the node writes `name:`.
+fn args_has(node: &Node, name: &str) -> bool {
+    node.named.iter().any(|(n, _)| n == name)
 }
