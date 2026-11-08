@@ -6,26 +6,23 @@
 #
 #   rust      cargo test --workspace --locked: the checker, emitters, goldens of every example's
 #             generated code (crates/twinui-dsl/tests/examples.rs), the gallery's coverage of
-#             every element, attribute and keyword (tests/coverage.rs), the apps' model tests
+#             every element, attribute and keyword (tests/coverage.rs), the examples' model tests
 #   editor    scripts/editor-check: rust-analyzer started on the gallery, asked for hover, go to
 #             definition and completion inside `view { }`, and held to the answers (D2)
 #   swift     scripts/swift-check-linux: every example generated for iOS, its Swift parsed, the
 #             bindings and stores typechecked (Swift 5 and 6 modes)
-#   android   every example in twinui's workspace generated and built with Gradle (x86_64)
-#   nijii     scripts/nijii-check with the Android build (examples/nijii is its own workspace;
-#             skipped without ../nijii-rust, unless STRICT=1)
+#   android   every example generated and built with Gradle (x86_64)
 #   semver    scripts/semver-check: the runtime and capabilities' Rust API against the last tag
 #   ios       every example built for the iOS simulator with `twinui build ios` (macOS only, not
-#             in the default stages elsewhere; nijii when ../nijii-rust is beside the checkout)
+#             in the default stages elsewhere)
 #
-# Not here, because they need an emulator or a simulator: nijii's Maestro flows (PORT=5580
-# scripts/nijii-flows), scripts/ui-diff.
+# Not here, because it needs an emulator: scripts/ui-diff.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 stages=("$@")
 if [ ${#stages[@]} -eq 0 ]; then
-  stages=(rust editor swift android nijii semver)
+  stages=(rust editor swift android semver)
   [ "$(uname)" != Darwin ] || stages+=(ios)
 fi
 cli() { nice -n 10 mise exec -- cargo run -q --locked -p twinui-cli -- "$@"; }
@@ -44,13 +41,11 @@ for stage in "${stages[@]}"; do
     android)
       for dir in examples/*/; do
         app=$(basename "$dir")
-        # nijii: its own workspace, the nijii stage.
-        [ -f "$dir/twinui.toml" ] && [ "$app" != nijii ] || continue
+        [ -f "$dir/twinui.toml" ] || continue
         echo "-- $app"
         cli build android --app "examples/$app" --abis x86_64
       done
       ;;
-    nijii) BUILD=1 scripts/nijii-check ;;
     semver) scripts/semver-check ;;
     ios)
       [ "$(uname)" = Darwin ] || { echo "verify: the ios stage needs a Mac" >&2; exit 2; }
@@ -59,15 +54,11 @@ for stage in "${stages[@]}"; do
       for dir in examples/*/; do
         app=$(basename "$dir")
         [ -f "$dir/twinui.toml" ] || continue
-        if [ "$app" = nijii ] && [ ! -d "$root/../nijii-rust/core" ]; then
-          echo "-- nijii: skipped (no ../nijii-rust beside this repo)"
-          continue
-        fi
         echo "-- $app"
         cli build ios --app "examples/$app"
       done
       ;;
-    *) echo "verify: no stage $stage (rust, editor, swift, android, nijii, semver, ios)" >&2; exit 2 ;;
+    *) echo "verify: no stage $stage (rust, editor, swift, android, semver, ios)" >&2; exit 2 ;;
   esac
 done
 echo "== verify: ok (${stages[*]})"

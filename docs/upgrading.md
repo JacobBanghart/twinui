@@ -63,7 +63,7 @@ An old name is an error that says what to write. In the order that's easiest:
     action, a test ID (its bounds), or `align: center`, which centers across its own width.
   - Without any of those it hugs what's in it, and looks the same.
 
-Then flatten what the new attributes make unnecessary, as examples/nijii did: `Card { Row { … } }`
+Then flatten what the new attributes make unnecessary, as nijii did: `Card { Row { … } }`
 is `Row(look: card, …) { … }`, `Card { Text(…) }` is `Text(…, look: card)`, and `Card { Spacer(size:
 0) }` a childless `Box`. A Spacer at the start or end of a container is its padding, one between
 siblings `gap:` if they're all alike and a `margin_*` on a neighbour if not (a Spacer sat between
@@ -91,7 +91,7 @@ toolchains in mise.toml. What comes due when:
 | wgpu, naga | a major about every quarter | the Canvas feature and the checker's shader validation |
 
 For each: bump, then `scripts/verify` (the tests, where the goldens show any change in generated
-code, so bless only what's intended; the Linux Swift check; every example's Gradle build;
-nijii's), and `twinui build ios` on a Mac. Add it to CHANGELOG.md's **Platforms** group, and
+code, so bless only what's intended; the Linux Swift check; every example's Gradle build), and
+`twinui build ios` on a Mac. Add it to CHANGELOG.md's **Platforms** group, and
 under **Breaking** if an app must change for it (a raised minimum, a UniFFI minor:
 docs/versioning.md). .github/workflows/ci.yml runs scripts/verify too.

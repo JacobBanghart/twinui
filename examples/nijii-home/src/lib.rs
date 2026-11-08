@@ -1,13 +1,14 @@
 //! nijii's Home screen (rust-port android HomeScreen.kt / ios HomeView.swift) as one twinui
-//! screen!, for item 11's comparison against the hand-written one. The data comes from
-//! `sample()` here; the real app reads nijii's Rust core.
+//! screen!, made for item 11's comparison against the hand-written one
+//! (docs/comparisons/nijii-home), with its Settings and Contacts. nijii itself is in its own
+//! repository; this stays as a small app of twinui's own, which scripts/ui-diff compares across
+//! commits. The data comes from `sample()` here.
 //!
 //! What twinui can't express yet is noted where it's left out (search for "gap:").
 
 uniffi::setup_scaffolding!();
 
-/// Stands in for nijii's store until the comparison wires the real core in: the dataset
-/// scripts/ui-diff-seed put in the app's files (the same rows it gives the hand-written app), or
+/// Stands in for nijii's store: the dataset scripts/ui-diff-seed put in the app's files, or
 /// nijii's `home` capture state (Margaret Smith, one contact, no health notes) without one.
 fn sample() -> Home {
     let data = dataset().unwrap_or_else(|| Dataset {

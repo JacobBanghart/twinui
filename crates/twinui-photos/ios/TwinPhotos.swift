@@ -16,7 +16,7 @@ final class TwinPhotos: NSObject, PhotosPlatform, UIImagePickerControllerDelegat
         DispatchQueue.main.async {
             let picker = UIImagePickerController()
             let type: UIImagePickerController.SourceType = source == .camera ? .camera : .photoLibrary
-            // No camera (the simulator): the library instead, as nijii's picker does.
+            // No camera (the simulator): the library instead.
             picker.sourceType = UIImagePickerController.isSourceTypeAvailable(type) ? type : .photoLibrary
             picker.allowsEditing = true
             picker.delegate = self

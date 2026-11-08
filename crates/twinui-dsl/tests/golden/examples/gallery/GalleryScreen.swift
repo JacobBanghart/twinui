@@ -418,6 +418,7 @@ struct GalleryScreen: View {
                         .layoutPriority(1)
                     TextField("In a row", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }))
                         .textFieldStyle(.roundedBorder)
+                        .frame(minWidth: 280)
                         .fixedSize(horizontal: true, vertical: false)
                     Rectangle().fill(Tokens.muted).frame(width: 2)
                         .accessibilityIdentifier("gallery-vertical-rule")
@@ -482,14 +483,22 @@ struct GalleryScreen: View {
                 TwinFlow(spacing: 8) {
                     ForEach(Array(store.words.enumerated()), id: \.offset) { index, word in
                         if store.roleIsChip {
-                            Button("Chip") {
+                            Button {
                                 store.model.setRoleToChip()
+                            } label: {
+                                Text("Chip")
+                                    .twinFont(Tokens.label)
                             }
                                 .buttonStyle(.borderedProminent)
                                 .accessibilityIdentifier("gallery-chip")
                         } else {
-                            Button("Chip") {
+                            Button {
                                 store.model.setRoleToChip()
+                            } label: {
+                                Text("Chip")
+                                    .twinFont(Tokens.label)
+                                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                    .frame(minWidth: 58, minHeight: 40)
                             }
                                 .buttonStyle(.borderless)
                                 .accessibilityIdentifier("gallery-chip")
@@ -631,48 +640,79 @@ struct GalleryScreen: View {
                     .frame(height: 48)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 Toggle("Plain toggle", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                     .accessibilityIdentifier("gallery-toggle")
                 Toggle(translated("gallery:agree"), isOn: Binding(get: { store.formAgree }, set: { store.model.setFormAgree(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                 if store.formAgree {
                     Text("Agreed")
                 } else {
                     Text("Not yet")
                 }
                 if store.formPlanIsMonthly {
-                    Button("Monthly") {
+                    Button {
                         store.model.setFormPlanToMonthly()
+                    } label: {
+                        Text("Monthly")
+                            .twinFont(Tokens.label)
                     }
                         .buttonStyle(.borderedProminent)
                 } else {
-                    Button("Monthly") {
+                    Button {
                         store.model.setFormPlanToMonthly()
+                    } label: {
+                        Text("Monthly")
+                            .twinFont(Tokens.label)
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Monthly plan")
                 }
                 if store.formPlanIsEmpty {
-                    Button("Yearly") {
+                    Button {
                         store.model.setFormPlanToEmpty()
+                    } label: {
+                        Text("Yearly")
+                            .twinFont(Tokens.label)
                     }
                         .buttonStyle(.borderedProminent)
                 } else {
-                    Button("Yearly") {
+                    Button {
                         store.model.setFormPlanToEmpty()
+                    } label: {
+                        Text("Yearly")
+                            .twinFont(Tokens.label)
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                 }
-                Button("Prominent") {
+                Button {
                     store.model.show()
+                } label: {
+                    Text("Prominent")
+                        .twinFont(Tokens.label)
                 }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("gallery-button")
-                Button(translated("gallery:plain")) {
+                Button {
                     store.model.rows()
+                } label: {
+                    Text(translated("gallery:plain"))
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(translated("gallery:open-rows"))
-                Button("Destructive", role: .destructive) {
+                Button(role: .destructive) {
                     store.model.dismiss()
+                } label: {
+                    Text("Destructive")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Close")
@@ -752,7 +792,7 @@ struct GalleryScreen: View {
                 GalleryBadge(value: store.ratio, caption: store.summary, on: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }), tap: { store.model.show() }, words: "Badge", size: 24)
                     .accessibilityIdentifier("gallery-native")
                 Rectangle().fill(Color(.separator)).frame(height: 1)
-                Color.clear.frame(height: 16)
+                Color.clear.frame(width: 0, height: 16)
                     .accessibilityIdentifier("gallery-gap")
                 Text("Expressions and looks")
                     .foregroundStyle(Tokens.muted)
@@ -791,7 +831,7 @@ struct GalleryScreen: View {
                         .scaledToFit()
                         .frame(width: (store.open ? 16 : 14), height: (store.open ? 16 : 14))
                         .accessibilityHidden(true)
-                    Color.clear.frame(height: (store.open ? 16 : 0))
+                    Color.clear.frame(width: 0, height: (store.open ? 16 : 0))
                 }
                     .padding((store.strict ? 16 : 8))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -803,7 +843,7 @@ struct GalleryScreen: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("gallery-chosen")
                 VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0)
+                    Color.clear.frame(width: 0, height: 0)
                 }
                     .padding(16)
                     .frame(width: store.exprSelfProgressTimes200, height: store.expr4PlusRatio, alignment: .topLeading)
@@ -933,11 +973,17 @@ struct GalleryScreen: View {
                     .accessibilityIdentifier("gallery-boxed-field")
                     .padding(.vertical, 4)
                 Toggle("Boxed toggle", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                     .frame(minWidth: 120)
                     .opacity(0.9)
                     .padding(.top, 4)
-                Button("Boxed button") {
+                Button {
                     store.model.show()
+                } label: {
+                    Text("Boxed button")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .frame(width: 160, height: 44)
@@ -1030,8 +1076,11 @@ struct GalleryScreen: View {
                     .frame(width: 44, height: 44)
                 TwinPhoto(path: store.photo, size: 24, shape: Rectangle(), label: nil)
                     .frame(width: 44, height: 44)
-                Button("Natural") {
+                Button {
                     store.model.show()
+                } label: {
+                    Text("Natural")
+                        .twinFont(Tokens.label)
                 }
                     .buttonStyle(.borderedProminent)
                 Text("The card look: what a Card is, on anything")
@@ -1094,7 +1143,7 @@ struct GalleryScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Names a fill: no edge, its `on` color")
+                    Text(String("Names a fill: no edge, its `on` color"))
                         .foregroundStyle(Tokens.onAccent)
                 }
                     .padding(16)
@@ -1141,13 +1190,21 @@ struct GalleryScreen: View {
                     content: {
                         Text(store.name)
                         if store.on {
-                            Button("In a panel") {
+                            Button {
                                 store.model.show()
+                            } label: {
+                                Text("In a panel")
+                                    .twinFont(Tokens.label)
                             }
                                 .buttonStyle(.borderedProminent)
                         } else {
-                            Button("In a panel") {
+                            Button {
                                 store.model.show()
+                            } label: {
+                                Text("In a panel")
+                                    .twinFont(Tokens.label)
+                                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                    .frame(minWidth: 58, minHeight: 40)
                             }
                                 .buttonStyle(.borderless)
                         }
@@ -1183,7 +1240,11 @@ struct GalleryScreen: View {
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
                 if store.hasTiles {
-                    GalleryPart5(store: store)
+                    TwinReorderable(items: store.tiles, onMove: { from, to in store.model.moved(from: UInt32(from), to: UInt32(to)) }) { index, tile in
+                        VStack(alignment: .leading, spacing: 0) {
+                            GalleryPart5(store: store, tile: tile, index: index)
+                        }
+                    }
                 }
                 ForEach(Array(store.words.enumerated()), id: \.offset) { _, word in
                     Text(word.value)
@@ -1196,8 +1257,13 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
-                Button("Load") {
+                Button {
                     store.model.load()
+                } label: {
+                    Text("Load")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("gallery-load")
@@ -1221,8 +1287,13 @@ struct GalleryScreen: View {
                 }
                 ForEach(Array(store.tiles.enumerated()), id: \.offset) { when_, object_ in
                     if object_.done {
-                        Button("Remove") {
+                        Button {
                             store.model.remove(index: UInt32(when_))
+                        } label: {
+                            Text("Remove")
+                                .twinFont(Tokens.label)
+                                .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                .frame(minWidth: 58, minHeight: 40)
                         }
                             .buttonStyle(.borderless)
                             .accessibilityIdentifier(object_.title)
@@ -1323,6 +1394,7 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 4)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                 }
                 if store.open {
@@ -1331,16 +1403,21 @@ struct GalleryScreen: View {
                         VStack(spacing: 0) {
                             Text("A modal that keeps taps outside")
                                 .accessibilityIdentifier("gallery-modal-text")
-                            Button("Close") {
+                            Button {
                                 store.model.dismiss()
+                            } label: {
+                                Text("Close")
+                                    .twinFont(Tokens.label)
                             }
                                 .buttonStyle(.borderedProminent)
                         }
                             .frame(maxWidth: 340)
+                            .accessibilityElement(children: .contain)
                             .accessibilityIdentifier("gallery-modal")
                             .padding(16)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                 }
                 GallerySheet(
@@ -1348,8 +1425,11 @@ struct GalleryScreen: View {
                     shown: store.exprStrictAndOn,
                     heading: translated("gallery:sheet"),
                     content: {
-                        Button("Close") {
+                        Button {
                             store.model.dismiss()
+                        } label: {
+                            Text("Close")
+                                .twinFont(Tokens.label)
                         }
                             .buttonStyle(.borderedProminent)
                             .accessibilityIdentifier("gallery-sheet-close")
@@ -1372,6 +1452,7 @@ struct GalleryScreen: View {
                             .padding(.horizontal, 20)
                     }
                         .ignoresSafeArea(.container)
+                        .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                 }
                 if store.on {
@@ -1381,10 +1462,12 @@ struct GalleryScreen: View {
                             VStack(spacing: 0) {
                                 Text("Shown under an if")
                             }
+                                .accessibilityElement(children: .contain)
                                 .accessibilityIdentifier("gallery-modal-in-if")
                                 .padding(.horizontal, 20)
                         }
                             .ignoresSafeArea(.container)
+                            .accessibilityElement(children: .contain)
                             .accessibilityAddTraits(.isModal)
                     }
                     if store.open {
@@ -1397,6 +1480,7 @@ struct GalleryScreen: View {
                                     .padding(.horizontal, 20)
                             }
                                 .ignoresSafeArea(.container)
+                                .accessibilityElement(children: .contain)
                                 .accessibilityAddTraits(.isModal)
                         }
                     }
@@ -1410,6 +1494,7 @@ struct GalleryScreen: View {
                                 .padding(.horizontal, 20)
                         }
                             .ignoresSafeArea(.container)
+                            .accessibilityElement(children: .contain)
                             .accessibilityAddTraits(.isModal)
                     }
                 }
@@ -1461,15 +1546,22 @@ private struct GalleryPart1: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             TwinPhoto(path: store.photo, size: 24, shape: Rectangle(), label: nil)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Share") {
+            Button {
                 store.model.show()
+            } label: {
+                Text("Share")
+                    .twinFont(Tokens.label)
+                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .frame(minWidth: 58, minHeight: 40)
             }
                 .buttonStyle(.borderless)
                 .frame(maxWidth: .infinity, alignment: .leading)
             TextField("Natural width", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }))
                 .textFieldStyle(.roundedBorder)
+                .frame(minWidth: 280)
                 .fixedSize(horizontal: true, vertical: false)
             Toggle("Natural", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
+                .toggleStyle(TwinToggleStyle())
                 .fixedSize(horizontal: true, vertical: false)
             TwinCanvas(target: store.canvas3, gate: store.canvas3Gate)
                 .accessibilityElement()
@@ -1656,51 +1748,54 @@ private struct GalleryPanel3<Content: View>: View {
 /// GalleryScreen's piece.
 private struct GalleryPart5: View {
     var store: GalleryStore
+    var tile: GalleryTilesRow
+    var index: Int
 
     var body: some View {
-        TwinReorderable(items: store.tiles, onMove: { from, to in store.model.moved(from: UInt32(from), to: UInt32(to)) }) { index, tile in
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Text(tile.title)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(tile.note ?? "")
-                        .layoutPriority(1)
-                    Text(tile.exprTileScore)
-                        .layoutPriority(1)
-                    Text(tile.exprTileWeight)
-                        .layoutPriority(1)
-                    if tile.done {
-                        Image(systemName: "checkmark")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 20, height: 20)
-                            .accessibilityLabel("Done")
-                    }
-                    Button("✕") {
-                        store.model.remove(index: UInt32(index))
-                    }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Remove")
-                        .layoutPriority(1)
-                    GalleryRowMark(text: tile.title, tap: { store.model.remove(index: UInt32(index)) })
-                    if tile.exprTileScoreGt5AndIndexGt0 {
-                        Text("High")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    Text(tile.exprFormatIndexPlus1TileTitle)
-                        .accessibilityIdentifier(tile.exprFormatGalleryTileIndex)
-                        .layoutPriority(1)
-                    Text(tile.tGalleryRow)
-                        .layoutPriority(1)
-                    Text("Done?")
-                        .foregroundStyle((tile.done ? Tokens.accent : (tile.exprTileScoreGt5 ? Tokens.muted : Tokens.accent)))
-                        .layoutPriority(1)
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier(tile.title)
+        HStack(spacing: 8) {
+            Text(tile.title)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(tile.note ?? "")
+                .layoutPriority(1)
+            Text(tile.exprTileScore)
+                .layoutPriority(1)
+            Text(tile.exprTileWeight)
+                .layoutPriority(1)
+            if tile.done {
+                Image(systemName: "checkmark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .accessibilityLabel("Done")
             }
+            Button {
+                store.model.remove(index: UInt32(index))
+            } label: {
+                Text("✕")
+                    .twinFont(Tokens.label)
+                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .frame(minWidth: 58, minHeight: 40)
+            }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Remove")
+                .layoutPriority(1)
+            GalleryRowMark(text: tile.title, tap: { store.model.remove(index: UInt32(index)) })
+            if tile.exprTileScoreGt5AndIndexGt0 {
+                Text("High")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Text(tile.exprFormatIndexPlus1TileTitle)
+                .accessibilityIdentifier(tile.exprFormatGalleryTileIndex)
+                .layoutPriority(1)
+            Text(tile.tGalleryRow)
+                .layoutPriority(1)
+            Text("Done?")
+                .foregroundStyle((tile.done ? Tokens.accent : (tile.exprTileScoreGt5 ? Tokens.muted : Tokens.accent)))
+                .layoutPriority(1)
         }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(tile.title)
     }
 }
 
@@ -1813,6 +1908,7 @@ private struct GallerySheet<Content: View>: View {
                     .padding(.horizontal, 20)
             }
                 .ignoresSafeArea(.container)
+                .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isModal)
         }
     }

@@ -84,45 +84,74 @@ struct BigListScreen: View {
         List {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 4) {
-                    Button("100") {
+                    Button {
                         store.model.load100()
+                    } label: {
+                        Text("100")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("load-100")
-                    Button("1k") {
+                    Button {
                         store.model.load1k()
+                    } label: {
+                        Text("1k")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("load-1k")
-                    Button("10k") {
+                    Button {
                         store.model.load10k()
+                    } label: {
+                        Text("10k")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("load-10k")
-                    Button("Bench") {
+                    Button {
                         store.model.bench()
+                    } label: {
+                        Text("Bench")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("bench")
                 }
                 HStack(spacing: 4) {
-                    Button("Toggle") {
+                    Button {
                         store.model.toggleThird()
+                    } label: {
+                        Text("Toggle")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("toggle")
-                    Button("Append") {
+                    Button {
                         store.model.append()
+                    } label: {
+                        Text("Append")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("append")
-                    Button("Other") {
+                    Button {
                         store.model.other()
+                    } label: {
+                        Text("Other")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("other")
                 }
                 Toggle("Tick row 0 every second", isOn: Binding(get: { store.ticking }, set: { store.model.setTicking(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                 Text(store.summary)
                     .font(.headline)
                     .accessibilityIdentifier("summary")
@@ -133,6 +162,7 @@ struct BigListScreen: View {
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 8, trailing: 12))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.rows.enumerated()), id: \.element.id) { index, row in
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -154,14 +184,20 @@ struct BigListScreen: View {
                         Text("✓")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Button("Done") {
+                    Button {
                         store.model.toggle(index: UInt32(index))
+                    } label: {
+                        Text("Done")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Toggle done")
                         .layoutPriority(1)
                 }
+                    .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                    .listRowBackground(Color.clear)
             }
         }
             .listStyle(.plain)

@@ -338,6 +338,31 @@ fn a_modal_can_keep_taps_outside() {
     assert!(swift.contains(".onTapGesture {  }") && !swift.contains(".onTapGesture { store.model.hide() }"), "{swift}");
 }
 
+/// A WebP asset is a drawable on Android, as a PNG is; on iOS, which drops a WebP from an asset
+/// catalog, UIKit loads it from the bundle (the CLI ships it there).
+#[test]
+fn a_webp_asset_loads_from_the_bundle_on_ios() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S {}
+            view {
+                Column {
+                    Image(asset: "logo.webp", decorative: true, size: 180)
+                    Image(asset: "badge.png", decorative: true)
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let (kotlin, swift) = emit_both(&screen);
+    for drawable in ["painterResource(R.drawable.twin_asset_logo)", "painterResource(R.drawable.twin_asset_badge)"] {
+        assert!(kotlin.contains(drawable), "{drawable} in {kotlin}");
+    }
+    assert!(swift.contains("Image(uiImage: UIImage(named: \"twin_asset_logo.webp\") ?? UIImage())\n"), "{swift}");
+    assert!(swift.contains("Image(\"twin_asset_badge\")\n"), "{swift}");
+}
+
 #[test]
 fn lifecycle_hooks_go_to_the_runtime_in_one_call() {
     let screen = twinui_dsl::parse_screen(
@@ -358,26 +383,10 @@ fn lifecycle_hooks_go_to_the_runtime_in_one_call() {
     assert!(swift.contains(modifier), "{swift}");
 }
 
-/// Every screen! in examples/nijii, checked as the CLI does (with its theme and components).
-fn nijii_screens() -> Vec<twinui_dsl::Screen> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/nijii");
-    let mut screens = Vec::new();
-    for entry in std::fs::read_dir(root.join("src")).unwrap() {
-        let file = syn::parse_file(&std::fs::read_to_string(entry.unwrap().path()).unwrap()).unwrap();
-        struct Find(Vec<proc_macro2::TokenStream>);
-        impl<'a> Visit<'a> for Find {
-            fn visit_item_macro(&mut self, item: &'a syn::ItemMacro) {
-                if item.mac.path.segments.last().is_some_and(|s| s.ident == "screen") {
-                    self.0.push(item.mac.tokens.clone());
-                }
-            }
-        }
-        let mut find = Find(Vec::new());
-        find.visit_file(&file);
-        screens.extend(find.0.into_iter().map(|tokens| common::parse_screen(tokens, &root).unwrap()));
-    }
-    screens.sort_by_key(|s| s.name.to_string());
-    screens
+/// Every screen of every example and of the test-only app (tests/big-app), checked as the CLI
+/// does (with its theme and components).
+fn every_screen() -> Vec<twinui_dsl::Screen> {
+    common::apps().iter().flat_map(|app| common::screens(app)).collect()
 }
 
 /// The split pieces put back where they're called: `call` finds a call's name on a line, and
@@ -450,17 +459,23 @@ fn split_from(screen: &twinui_dsl::Screen, lines: usize) -> (String, String) {
 
 /// Splitting a screen into pieces changes only where its code is: with every piece put back,
 /// it's the screen emitted whole, so the same UI and the same test IDs (Maestro's flows find
-/// them). And no piece, nor what's left of the screen, is big.
+/// them). And no piece, nor what's left of the screen, is big. Every screen is cut where twinui
+/// cuts it and at smaller sizes too, down to every element that may move, so each kind of
+/// element, row and branch is a piece somewhere.
 #[test]
 fn split_screens_are_the_whole_screens_cut_up() {
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
-    let (mut pieces, mut row_pieces) = (0, (0, 0));
-    for screen in nijii_screens() {
+    // Where it's cut; then, for each, the pieces and (Compose's, SwiftUI's) pieces out of rows.
+    let cut_at = [twinui_dsl::lower::SPLIT_LINES, 20, 10, 5, 1];
+    let mut cuts = [(0, (0, 0)); 5];
+    let screens = every_screen();
+    for (screen, cut) in screens.iter().flat_map(|screen| (0..cut_at.len()).map(move |cut| (screen, cut))) {
+        let (split_at, (pieces, row_pieces)) = (cut_at[cut], &mut cuts[cut]);
         let name = screen.name.to_string();
-        let mut lowered = twinui_dsl::lower::lower(&screen);
+        let mut lowered = twinui_dsl::lower::lower(screen);
         lowered.split_at = usize::MAX;
         let (whole_kt, whole_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
-        lowered.split_at = twinui_dsl::lower::SPLIT_LINES;
+        lowered.split_at = split_at;
         let (split_kt, split_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
         let swift_with_parts = split_swift.clone();
 
@@ -484,7 +499,7 @@ fn split_screens_are_the_whole_screens_cut_up() {
             std::fs::write("/tmp/split-inlined.kt", &inlined_kt).unwrap();
             std::fs::write("/tmp/split-whole.kt", &whole_kt).unwrap();
         }
-        assert!(inlined_kt == whole_kt, "{name}: Compose");
+        assert!(inlined_kt == whole_kt, "{name}, cut from {split_at} lines: Compose");
         let swift_call = |line: &str| called(line, "store: store").map(|(name, _)| name);
         // (A component with children is a View of its own too, but not a piece: it stays.)
         let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").filter(|n| n.starts_with(&part)).map(str::to_string);
@@ -506,20 +521,29 @@ fn split_screens_are_the_whole_screens_cut_up() {
             std::fs::write("/tmp/split-whole.swift", &whole_swift).unwrap();
             std::fs::write("/tmp/split-split.swift", &split_swift).unwrap();
         }
-        assert!(inlined == whole_swift, "{name}: SwiftUI");
+        assert!(inlined == whole_swift, "{name}, cut from {split_at} lines: SwiftUI");
 
         // What moved out of a row, on each platform (their lines differ, so their cuts do too).
         let row_calls = |code: &str, store: &str| code.lines().filter_map(|l| called(l, store)).filter(|(_, rest)| !rest.is_empty()).count();
         row_pieces.0 += row_calls(&split_kt, "store");
         row_pieces.1 += row_calls(&swift_with_parts, "store: store");
 
-        pieces += split_kt.matches("private fun ").count();
-        // What's left of the screen's own composable is small too.
-        let screen_fn = split_kt.split(&format!("fun {name}Screen(")).nth(1).unwrap().split("\n}\n").next().unwrap();
-        assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
+        *pieces += split_kt.lines().filter_map(kt_piece).count();
+        // Where twinui cuts, what's left of the screen's own composable is small too. Not the
+        // gallery's or Notes': what's cut is a big element, and each holds a long run of small
+        // ones (the gallery's Scroll some 200, Notes' List header some 20), none a piece.
+        if split_at == twinui_dsl::lower::SPLIT_LINES && name != "Gallery" && name != "Notes" {
+            let screen_fn = split_kt.split(&format!("fun {name}Screen(")).nth(1).unwrap().split("\n}\n").next().unwrap();
+            assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
+        }
     }
-    assert!(pieces > 50, "nijii's screens split into {pieces} pieces");
-    assert!(row_pieces.0 >= 3 && row_pieces.1 >= 3, "nijii's big rows (Emergency, Places, Contacts) split into {row_pieces:?} pieces");
+    // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Trip's big rows
+    // (a stop is over 200 lines) into pieces that take its locals.
+    let (pieces, rows) = cuts[0];
+    assert!(pieces >= 40 && rows.0 >= 6 && rows.1 >= 6, "cut from {} lines: {pieces} pieces, {rows:?} out of rows", cut_at[0]);
+    // At a line, every element that may move is a piece, in every screen.
+    let (pieces, rows) = cuts[4];
+    assert!(pieces >= 1000 && rows.0 >= 130 && rows.1 >= 130, "cut from 1 line: {pieces} pieces, {rows:?} out of rows");
 }
 
 /// A big row's pieces take what they read of its locals, nested rows' too, around a component
@@ -756,6 +780,31 @@ fn a_slot_in_a_row_is_a_slot() {
     assert_eq!(kotlin.matches("Modifier.weight(1f)").count(), 1, "{kotlin}");
 }
 
+/// Beside what fills a Row, SwiftUI gives a natural element its width first: a component's call
+/// and what a use puts in a slot in a Row too, as they would get written in place.
+#[test]
+fn a_component_in_a_row_keeps_its_natural_width_first() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { name: String, count: String }
+            component Line(title) { Row(gap: 4) { Text(title, fill: true) children } }
+            component Badge(number) { Box(align: top_end) { children Text(number) } }
+            view {
+                Column {
+                    Line(title: name) { Text(count) }
+                    Row { Column(fill: true) { Text(name) } Badge(number: count) { Text("Inbox") } }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let (_, swift) = emit_both(&screen);
+    assert!(swift.contains("content: {\n                    Text(store.count)\n                        .layoutPriority(1)\n"), "the slot's Text: {swift}");
+    let badge = &swift[swift.find("                SBadge(\n").expect("the Badge's call")..];
+    assert!(badge.contains("\n                )\n                    .layoutPriority(1)\n"), "the Badge's call: {swift}");
+}
+
 #[test]
 fn a_component_with_children_at_the_root_gets_the_screens_modifier() {
     let screen = twinui_dsl::parse_screen(
@@ -771,6 +820,23 @@ fn a_component_with_children_at_the_root_gets_the_screens_modifier() {
     assert!(kotlin.contains("private fun SPage(\n    store: SStore,\n    modifier: Modifier,"), "{kotlin}");
     assert!(kotlin.contains("        modifier = modifier,\n"), "{kotlin}");
     assert!(kotlin.contains("modifier = modifier.fillMaxSize()"), "{kotlin}");
+}
+
+/// The host gives a screen's root the whole screen (Compose passes its size on as the least the
+/// root takes): what says `fill: false` there keeps its natural size, at the top and the start.
+#[test]
+fn a_root_that_says_fill_false_keeps_its_natural_size() {
+    for root in [quote::quote! { Row(fill: false) { Spacer() Text(name) } }, quote::quote! { Column(fill: false) { Text(name) } }] {
+        let screen = twinui_dsl::parse_screen(quote::quote! { struct S { name: String } view { #root } }, None).unwrap();
+        let (kotlin, swift) = emit_both(&screen);
+        assert!(kotlin.contains("modifier = modifier.wrapContentSize(Alignment.TopStart),"), "{kotlin}");
+        assert!(!kotlin.contains("modifier.fillMax"), "{kotlin}");
+        assert!(swift.contains(".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)"), "{swift}");
+    }
+    // Without it, a root Column is the screen.
+    let screen = twinui_dsl::parse_screen(quote::quote! { struct S { name: String } view { Column { Text(name) } } }, None).unwrap();
+    let (kotlin, _) = emit_both(&screen);
+    assert!(kotlin.contains("modifier = modifier.fillMaxSize(),"), "{kotlin}");
 }
 
 #[test]
@@ -920,15 +986,15 @@ fn inline_components(source: &str, kotlin: bool) -> String {
 }
 
 /// A component with children as a function of its own changes only where its code is: with each
-/// function put back at its calls, it's every nijii screen with its components written in place
+/// function put back at its calls, it's every screen with its components written in place
 /// (Compose and SwiftUI), so the same UI and the same test IDs.
 #[test]
 fn component_functions_are_the_components_written_in_place() {
     twinui_dsl::inline_components(true);
-    let inline: Vec<(String, String)> = nijii_screens().iter().map(|s| split_from(s, usize::MAX)).collect();
+    let inline: Vec<(String, String)> = every_screen().iter().map(|s| split_from(s, usize::MAX)).collect();
     twinui_dsl::inline_components(false);
     let mut functions = 0;
-    for (screen, (inline_kt, inline_swift)) in nijii_screens().iter().zip(inline) {
+    for (screen, (inline_kt, inline_swift)) in every_screen().iter().zip(inline) {
         let name = screen.name.to_string();
         let (kt, swift) = split_from(screen, usize::MAX);
         functions += kt.matches("component, as ").count();
@@ -945,7 +1011,9 @@ fn component_functions_are_the_components_written_in_place() {
         }
         assert!(back == inline_swift, "{name}: SwiftUI");
     }
-    assert!(functions >= 9, "nijii's components with children make {functions} functions");
+    // tests/big-app's components with children: in a Column, a Row, a Box and a Modal, at a
+    // screen's root, with named slots and an optional one, in rows and in each other's slots.
+    assert!(functions >= 40, "the components with children make {functions} functions");
 }
 
 fn compose(tokens: proc_macro2::TokenStream) -> (String, String) {
@@ -1222,4 +1290,181 @@ fn a_labelled_tappable_keeps_its_click_for_talkback() {
     assert!(kotlin.contains(r#".testTag("tap").clickable(role = Role.Button) { store.model.go() }.clearAndSetSemantics { contentDescription = "Go there" }"#), "{kotlin}");
     assert!(kotlin.contains(r#".clickable(enabled = store.on, role = Role.Button) { store.model.go() }.clearAndSetSemantics { contentDescription = "Not now" }"#), "{kotlin}");
     assert!(!kotlin.contains("}.clickable("), "nothing clears a clickable's semantics: {kotlin}");
+}
+
+/// A Modal is one accessibility container with the modal trait. On a stack that isn't an element,
+/// SwiftUI gives the trait to each element in it, and then VoiceOver and XCTest see only the last
+/// (nijii's Leave dialog was just "End Emergency"). Its ID stays its own too.
+#[test]
+fn a_modal_is_one_modal_container_on_ios() {
+    let (_, swift) = compose(quote::quote! {
+        struct S { open: bool }
+        impl S { fn hide(&mut self) {} }
+        view {
+            Column {
+                Modal(shown: open, on_dismiss: hide, id: "sheet") {
+                    Text("Title", id: "title")
+                    Text("Stay", action: hide, id: "stay")
+                }
+            }
+        }
+    });
+    let lines: Vec<&str> = swift.lines().map(str::trim).collect();
+    let modal = lines.iter().position(|l| *l == ".accessibilityAddTraits(.isModal)").unwrap_or_else(|| panic!("{swift}"));
+    assert_eq!(lines[modal - 1], ".accessibilityElement(children: .contain)", "{swift}");
+    let id = lines.iter().position(|l| *l == ".accessibilityIdentifier(\"sheet\")").unwrap_or_else(|| panic!("{swift}"));
+    assert_eq!(lines[id - 1], ".accessibilityElement(children: .contain)", "{swift}");
+}
+
+/// A decorative picture is hidden from VoiceOver, which takes it out of XCTest's tree, test ID and
+/// all (nijii's profile-photo); with an ID it's in an identified container instead. Without one,
+/// or with words of its own, it's as it was.
+#[test]
+fn a_decorative_picture_keeps_its_id_on_ios() {
+    let (_, swift) = compose(quote::quote! {
+        struct S { photo: String }
+        view {
+            Column {
+                Photo(photo, size: 40, shape: circle, id: "pic", decorative: true)
+                Icon("star.fill", size: 12, decorative: true, id: "star")
+                Icon("bell", size: 12, label: "Alerts", id: "bell")
+                Icon("house", size: 12, decorative: true)
+            }
+        }
+    });
+    let lines: Vec<&str> = swift.lines().map(str::trim).collect();
+    for id in ["pic", "star"] {
+        let at = lines.iter().position(|l| *l == format!(".accessibilityIdentifier(\"{id}\")")).unwrap_or_else(|| panic!("{swift}"));
+        assert_eq!(lines[at - 1], ".accessibilityElement(children: .contain)", "{id}: {swift}");
+    }
+    let bell = lines.iter().position(|l| *l == ".accessibilityIdentifier(\"bell\")").unwrap_or_else(|| panic!("{swift}"));
+    assert_ne!(lines[bell - 1], ".accessibilityElement(children: .contain)", "{swift}");
+    assert_eq!(swift.matches(".accessibilityElement(children: .contain)").count(), 2, "{swift}");
+}
+
+/// SwiftUI reads a string literal as markdown (a LocalizedStringKey): words with what markdown
+/// reads are passed as a String, so iOS shows the backticks Compose does. Other words, and test
+/// IDs, stay literals.
+#[test]
+fn literal_words_are_not_markdown_on_ios() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S { on: bool, name: String }
+        impl S { fn go(&mut self) {} }
+        view { Column {
+            Text("its `on` color", id: "a/*b*/c")
+            Text("Plain words")
+            Button("*Not* bold", action: go)
+            Toggle("[not a link](x)", bind: on)
+            TextField(name, placeholder: "snake_case")
+        } }
+    });
+    for expected in [r#"Text(String("its `on` color"))"#, r#"Button(String("*Not* bold"))"#, r#"Toggle(String("[not a link](x)")"#, r#"TextField(String("snake_case"), text:"#, r#"Text("Plain words")"#, r#".accessibilityIdentifier("a/*b*/c")"#] {
+        assert!(swift.contains(expected), "{expected} in {swift}");
+    }
+    assert!(kotlin.contains(r#""its `on` color""#), "{kotlin}");
+}
+
+/// A theme's `label` style is the controls': Material's buttons take it from the typography, and
+/// SwiftUI's Buttons are given it. Without one, each platform's own button text.
+#[test]
+fn the_themes_label_style_dresses_buttons_on_ios() {
+    let theme = "[text]\nlabel = { size = 12, line = 16, weight = \"semibold\" }\n";
+    let view = quote::quote! { Column {
+        Button("Go", action: go)
+        Button("Plain", action: go, style: plain)
+        Button("Drop", action: go, style: destructive)
+    } };
+    let (kotlin, swift) = looked(theme, view.clone());
+    assert_eq!(swift.matches(".twinFont(Tokens.label)").count(), 3, "{swift}");
+    assert!(swift.contains("Button(role: .destructive) {"), "{swift}");
+    assert!(swift.contains("} label: {\n") && swift.contains("Text(\"Drop\")"), "{swift}");
+    let dir = std::env::temp_dir().join(format!("twinui-label-theme-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("theme.toml"), theme).unwrap();
+    let tokens = twinui_dsl::theme::emit_kotlin(&twinui_dsl::theme::Theme::load(&dir).unwrap(), "p");
+    std::fs::remove_dir_all(&dir).ok();
+    assert!(tokens.contains("labelLarge = "), "{tokens}");
+    assert!(kotlin.contains("TextButton("), "{kotlin}");
+    let (_, plain) = looked("[text]\noverline = { size = 12 }\n", view);
+    assert!(!plain.contains("Tokens.label") && plain.contains("Button(\"Go\") {") && plain.contains("Button(role: .destructive) {"), "{plain}");
+}
+
+/// A plain or destructive Button is Material's TextButton on Android: 12 dp at its sides, 8 above
+/// and below, at least 58 by 40. On iOS a borderless Button had none, so text buttons in a row with
+/// no gap ran together (notes' "Remind in 10 sFocusStopCall"). The box is inside the label, where
+/// it takes taps; a prominent Button keeps SwiftUI's own.
+#[test]
+fn text_buttons_have_materials_box_on_ios() {
+    let (_, swift) = compose(quote::quote! {
+        struct S {}
+        impl S { fn go(&mut self) {} }
+        view { Row(gap: 0) { Button("Plain", action: go, style: plain) Button("Drop", action: go, style: destructive) Button("Go", action: go) } }
+    });
+    assert_eq!(swift.matches(".padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))").count(), 2, "{swift}");
+    assert_eq!(swift.matches(".frame(minWidth: 58, minHeight: 40)").count(), 2, "{swift}");
+    let label = swift.find("Text(\"Plain\")").unwrap();
+    assert!(label < swift.find(".frame(minWidth: 58").unwrap() && swift.find(".frame(minWidth: 58").unwrap() < swift.find(".buttonStyle(.borderless)").unwrap(), "{swift}");
+    assert!(swift.contains("Button(\"Go\") {"), "{swift}");
+}
+
+/// A plain field at its natural width is Material's 280 dp wide at least on Android
+/// (OutlinedTextField): on iOS too, not just as wide as its words, so a row shares out the same.
+#[test]
+fn a_natural_plain_field_is_as_wide_as_materials() {
+    let (_, swift) = compose(quote::quote! {
+        struct S { name: String }
+        view { Column {
+            Row { Text("Fills", fill: true) TextField(name, placeholder: "Natural", fill: false) }
+            TextField(name, placeholder: "Fills")
+            TextField(name, placeholder: "Fixed", fill: false, width: 120)
+        } }
+    });
+    assert_eq!(swift.matches(".frame(minWidth: 280)").count(), 1, "{swift}");
+    let after = swift.split(".frame(minWidth: 280)\n").nth(1).unwrap();
+    assert!(after.trim_start().starts_with(".fixedSize(horizontal: true, vertical: false)"), "{swift}");
+}
+
+/// A fixed Spacer takes room along its stack and none across, as Compose's does: SwiftUI's
+/// Color.clear takes all the height a Row offers it (nijii-home's Settings header was 365 pt).
+#[test]
+fn a_fixed_spacer_takes_nothing_across_on_ios() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S {}
+        view { Column { Row { Text("a") Spacer(size: 22) } Spacer(size: 8) Text("b") } }
+    });
+    assert!(swift.contains("Color.clear.frame(width: 22, height: 0)"), "{swift}");
+    assert!(swift.contains("Color.clear.frame(width: 0, height: 8)"), "{swift}");
+    assert!(kotlin.contains("Spacer(Modifier.width(22.dp))") && kotlin.contains("Spacer(Modifier.height(8.dp))"), "{kotlin}");
+}
+
+/// A List's rows are Compose's LazyColumn rows on iOS too: no separator line, no cell fill of their
+/// own (the List's background shows through), and the List's padding at their sides, none when it
+/// has none (not the system's 16 pt inset).
+#[test]
+fn list_rows_are_bare_on_ios() {
+    let (_, swift) = compose(quote::quote! {
+        struct S { items: Vec<String> }
+        impl S { fn open(&mut self, index: u32) {} }
+        view { List(items, on_select: open) |item| { header { Text("Head") } Text(item) } }
+    });
+    // The tap inside them: on a wrapper around them, the List doesn't see the separator hidden.
+    assert!(swift.find(".twinTappable(").unwrap() < swift.rfind(".listRowSeparator(.hidden)").unwrap(), "{swift}");
+    assert_eq!(swift.matches(".listRowBackground(Color.clear)").count(), 2, "{swift}");
+    assert_eq!(swift.matches(".listRowSeparator(.hidden)").count(), 2, "{swift}");
+    assert!(swift.contains(".listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))"), "{swift}");
+    assert!(swift.contains(".listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))"), "{swift}");
+}
+
+/// A Toggle is its whole row on Android (a toggleable Row around a Switch): on iOS too, through the
+/// runtime's TwinToggleStyle, so a tap on its words flips it.
+#[test]
+fn a_toggle_is_its_whole_row_on_ios() {
+    let (kotlin, swift) = compose(quote::quote! {
+        struct S { on: bool }
+        view { Column { Toggle("Platform client", bind: on) } }
+    });
+    assert!(swift.contains(".toggleStyle(TwinToggleStyle())"), "{swift}");
+    assert!(kotlin.contains(".toggleable(value = store.on, role = Role.Switch"), "{kotlin}");
+    let runtime = include_str!("../../twinui/ios/TwinToggle.swift");
+    assert!(runtime.contains(".onTapGesture { configuration.isOn.toggle() }") && runtime.contains(".allowsHitTesting(false)"), "{runtime}");
 }

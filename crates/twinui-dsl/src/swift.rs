@@ -2,7 +2,7 @@
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
-use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Piece, Style};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Piece, Style};
 use crate::text::{Code, camel, local, num, pascal, reindent, state, swift_str, test, value};
 
 /// A screen's view as it's written.
@@ -90,11 +90,19 @@ fn component(e: &mut Emitter, code: &mut Code, index: usize, args: &[Arg], child
         for (i, arg) in passed.iter().enumerate() {
             code.line(format!("{arg}{}", if i + 1 < passed.len() || last > 0 { "," } else { "" }));
         }
-        for (i, ((slot, _), children)) in function.slots.iter().zip(children).enumerate() {
+        for (i, ((slot, place), children)) in function.slots.iter().zip(children).enumerate() {
             // A Modal in the children of a Modal-rooted use: [`overlay`] puts it beside this one.
             code.lambda(format!("{slot}: {{"), if i + 1 < last { "," } else { "" }, |code| {
                 let in_overlay = std::mem::replace(&mut e.in_overlay, false);
-                each(e, code, children);
+                // A slot in a Row: its children are that Row's, beside what the body puts there.
+                let fills = *place == lower::Parent::Row
+                    && (slot_beside_fill(e.lowered, &function.body, slot) || children.iter().any(|child| fills_row(e.lowered, child)));
+                for child in children {
+                    element(e, code, child);
+                    if fills && natural_first(e.lowered, child) {
+                        code.indent(|code| code.line(".layoutPriority(1)"));
+                    }
+                }
                 e.in_overlay = in_overlay;
             });
         }
@@ -385,7 +393,18 @@ fn swift_type(ty: ValueType, screen: &Screen) -> String {
 
 /// The text a binding shows: numbers as their digits, a missing string as nothing.
 /// Words for people as an expression: a literal, a binding, or the app's translation of a key.
+/// Words a view shows. A string literal is a LocalizedStringKey to SwiftUI, which reads markdown
+/// in it (`code`, *emphasis*, links): words with what markdown would read go as a String, drawn
+/// as written.
 fn words(source: &TextSource) -> String {
+    match source {
+        TextSource::Literal(text) if text.contains(['*', '_', '~', '`', '[', '\\', '<', '&']) => format!("String({})", swift_str(text)),
+        source => string(source),
+    }
+}
+
+/// A String: a test ID, or words.
+fn string(source: &TextSource) -> String {
     match source {
         TextSource::Literal(text) => swift_str(text),
         TextSource::Bound(bound) => binding(bound),
@@ -518,6 +537,9 @@ struct Frame<'a> {
     fixed: Option<&'a str>,
     /// It holds other elements.
     container: bool,
+    /// VoiceOver skips it (decorative). Hidden, it's gone for XCTest too, ID and all, so an ID
+    /// goes on a container around it, as on a container's.
+    hidden: bool,
 }
 
 /// The box model as SwiftUI modifiers (each wraps what's before it, so inside out): padding, size,
@@ -618,10 +640,10 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
         }
         if let Some(id) = &style.id {
             // A container that isn't an element gives its ID to everything in it, over their own.
-            if frame.container && style.action.is_none() && style.label.is_none() {
+            if (frame.container || frame.hidden) && style.action.is_none() && style.label.is_none() {
                 code.line(".accessibilityElement(children: .contain)");
             }
-            code.line(format!(".accessibilityIdentifier({})", words(id)));
+            code.line(format!(".accessibilityIdentifier({})", string(id)));
         }
         padding(code, &style.margin);
     });
@@ -634,18 +656,52 @@ fn each(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
 /// A row's children. What fills takes what the rest leave, as a Compose Row measures them; an
 /// HStack otherwise shares the width out, and a natural Text beside a `fill` wraps.
 fn row(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
-    let fills = nodes.iter().any(|node| node.fill != Fill::Natural || matches!(node.kind, Kind::Spacer));
+    let fills = nodes.iter().any(|node| fills_row(e.lowered, node));
     for node in nodes {
         element(e, code, node);
-        let single = matches!(node.kind, Kind::Text { .. } | Kind::Button { .. } | Kind::Row { .. } | Kind::Column { .. } | Kind::Box { .. });
-        if fills && single && node.fill == Fill::Natural {
+        if fills && natural_first(e.lowered, node) {
             code.indent(|code| code.line(".layoutPriority(1)"));
         }
     }
 }
 
+/// Whether `node` takes a Row's free width: a component's call as its body's root does, as it
+/// would written in place.
+fn fills_row(lowered: &Lowered, node: &Node) -> bool {
+    match &node.kind {
+        Kind::Use { function, modal: false, .. } => fills_row(lowered, &lowered.functions[*function].body),
+        Kind::Spacer => true,
+        _ => node.fill != Fill::Natural,
+    }
+}
+
+/// Whether `node`, beside what fills a Row, keeps its natural width first (see [`row`]).
+fn natural_first(lowered: &Lowered, node: &Node) -> bool {
+    match &node.kind {
+        Kind::Use { function, modal: false, .. } => natural_first(lowered, &lowered.functions[*function].body),
+        Kind::Text { .. } | Kind::Button { .. } | Kind::Row { .. } | Kind::Column { .. } | Kind::Box { .. } => node.fill == Fill::Natural,
+        _ => false,
+    }
+}
+
+/// Whether the Row a function's body puts `slot` in has something else that fills it.
+fn slot_beside_fill(lowered: &Lowered, node: &Node, slot: &str) -> bool {
+    if let Kind::Row { children, .. } = &node.kind
+        && children.iter().any(|child| matches!(&child.kind, Kind::Slot(name) if name == slot))
+    {
+        return children.iter().any(|child| fills_row(lowered, child));
+    }
+    node.kind.children().into_iter().any(|child| slot_beside_fill(lowered, child, slot))
+}
+
 fn element(e: &mut Emitter, code: &mut Code, node: &Node) {
     piece(e, code, &node.piece, |e, code| styled(e, code, node));
+    // A root of its natural size at the top and the start, as on Android: the screen would
+    // center it.
+    let placed = !matches!(node.kind, Kind::Use { .. } | Kind::Slot(_) | Kind::If { .. } | Kind::For { .. } | Kind::Modal { .. });
+    if node.parent == Parent::Root && node.fill == Fill::Natural && placed {
+        code.indent(|code| code.line(".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)"));
+    }
 }
 
 fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
@@ -701,7 +757,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden: label.is_none(), ..Frame::default() });
         }
         Kind::Column { gap, center, children } => {
             let across = if *center { ".center" } else { ".leading" };
@@ -710,7 +766,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
             let fixed = fixed_at(style, ".topLeading");
             if node.fill == Fill::All {
-                dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed, container: true });
+                dress(code, style, Frame { fill: Some(if *center { ".top" } else { ".topLeading" }), tall: true, fixed, container: true, ..Frame::default() });
             } else {
                 dress(code, style, Frame { fill: fills(node, across), fixed, container: true, ..Frame::default() });
             }
@@ -743,15 +799,20 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                             code.line(format!(".frame(maxWidth: {})", number(width)));
                         }
                         if let Some(id) = &style.id {
-                            code.line(format!(".accessibilityIdentifier({})", words(id)));
+                            // Its own, not its children's (as `dress` gives a container's).
+                            code.line(".accessibilityElement(children: .contain)");
+                            code.line(format!(".accessibilityIdentifier({})", string(id)));
                         }
                         padding(code, margin);
                     });
                 });
                 // Centered on the screen, not on what's left of it under the status bar; and
-                // VoiceOver stays in it, as a Dialog keeps TalkBack.
+                // VoiceOver stays in it, as a Dialog keeps TalkBack. The trait on a stack that
+                // isn't an element goes to each element in it, and then only the last is read
+                // (and found by XCTest): one container is the modal.
                 code.indent(|code| {
                     code.line(".ignoresSafeArea(.container)");
+                    code.line(".accessibilityElement(children: .contain)");
                     code.line(".accessibilityAddTraits(.isModal)");
                 });
             });
@@ -787,10 +848,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), container: true, ..Frame::default() });
         }
         Kind::Text { source, style: text_style, ink, options } => {
-            match source {
-                TextSource::Literal(text) => code.line(format!("Text({})", swift_str(text))),
-                source => code.line(format!("Text({})", words(source))),
-            }
+            code.line(format!("Text({})", words(source)));
             code.indent(|code| {
                 match text_style {
                     TextStyle::Title => code.line(".font(.title.bold())"),
@@ -914,15 +972,44 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     code.line(".submitLabel(.done)");
                     code.line(format!(".onSubmit {{ {} }}", action(submit)));
                 }
+                // At its natural width, as wide as Material's field at least (280 dp), not just
+                // its words: the same share of a row on both.
+                if node.fill == Fill::Natural && style.width.is_none() {
+                    code.line(".frame(minWidth: 280)");
+                }
             });
             natural_size(code, node);
             dress(code, style, Frame::default());
         }
         Kind::Button { title, action: on_tap, style: button_style, label } => {
-            let role = if matches!(button_style, ButtonStyle::Destructive) { ", role: .destructive" } else { "" };
-            code.block(format!("Button({}{role})", words(title)), "", |code| {
-                code.line(action(on_tap));
-            });
+            let destructive = matches!(button_style, ButtonStyle::Destructive);
+            // A text button has Material's TextButton box (12 at the sides, 8 above and below, at
+            // least 58 by 40) inside its label, so it takes taps: without it, buttons in a row
+            // with no gap ran together ("Remind in 10 sFocusStopCall").
+            let text_button = !matches!(button_style, ButtonStyle::Prominent);
+            if e.lowered.screen.control_label || text_button {
+                code.block(if destructive { "Button(role: .destructive)" } else { "Button" }, " label: {", |code| {
+                    code.line(action(on_tap));
+                });
+                code.indent(|code| {
+                    code.line(format!("Text({})", words(title)));
+                    code.indent(|code| {
+                        if e.lowered.screen.control_label {
+                            // The theme's `label` style, which Material's buttons take from the typography.
+                            code.line(".twinFont(Tokens.label)");
+                        }
+                        if text_button {
+                            code.line(".padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))");
+                            code.line(".frame(minWidth: 58, minHeight: 40)");
+                        }
+                    });
+                });
+                code.line("}");
+            } else {
+                code.block(format!("Button({})", words(title)), "", |code| {
+                    code.line(action(on_tap));
+                });
+            }
             code.indent(|code| {
                 match button_style {
                     ButtonStyle::Prominent => code.line(".buttonStyle(.borderedProminent)"),
@@ -936,6 +1023,8 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         }
         Kind::Toggle { title, field } => {
             code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
+            // The whole row toggles, as on Android (the runtime's TwinToggle.swift).
+            code.indent(|code| code.line(".toggleStyle(TwinToggleStyle())"));
             natural_size(code, node);
             dress(code, style, Frame::default());
         }
@@ -967,10 +1056,11 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         Kind::List { field, item, index, header, header_gap, on_select, key, children } => {
             let side = |side: &Option<Num>| side.as_ref().map_or("0".to_string(), number);
             let (leading, trailing) = (side(&style.padding.start), side(&style.padding.end));
+            // A row as Compose's LazyColumn has it: the List's own padding at its sides (none is
+            // none, not the system's inset), on the List's fill, with no separator line.
             let insets = |code: &mut Code, top: String, bottom: String| {
-                if !style.padding.is_zero() {
-                    code.line(format!(".listRowInsets(EdgeInsets(top: {top}, leading: {leading}, bottom: {bottom}, trailing: {trailing}))"));
-                }
+                code.line(format!(".listRowInsets(EdgeInsets(top: {top}, leading: {leading}, bottom: {bottom}, trailing: {trailing}))"));
+                code.line(".listRowBackground(Color.clear)");
             };
             code.block("List", "", |code| {
                 if !header.is_empty() {
@@ -988,11 +1078,13 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.lambda(format!("ForEach(Array({source}.enumerated()), id: \\.{id}) {{ {index}, {item} in"), "", |code| {
                     code.block(format!("HStack(spacing: {})", number(&lower::ROW_GAP)), "", |code| row(e, code, children));
                     code.indent(|code| {
-                        insets(code, number(&lower::ROW_PADDING), number(&lower::ROW_PADDING));
                         if let Some(action) = on_select {
                             // The whole row; its own buttons (borderless) still get their taps.
                             code.line(format!(".twinTappable(in: Rectangle()) {{ store.model.{}(index: UInt32({index})) }}", camel(&action.to_string())));
                         }
+                        // Outside the tap: the List reads these off the row's outermost view.
+                        code.line(".listRowSeparator(.hidden)");
+                        insets(code, number(&lower::ROW_PADDING), number(&lower::ROW_PADDING));
                     });
                 });
             });
@@ -1034,7 +1126,13 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             dress(code, style, Frame::default());
         }
         Kind::Image { asset, label, size, shape } => {
-            code.line(format!("Image({})", swift_str(&asset.resource)));
+            // An asset catalog drops a WebP (actool: "not a valid extension"), so one ships beside
+            // it in the bundle (the CLI's ios.rs), and UIKit, which reads WebP, loads it.
+            if asset.file.to_ascii_lowercase().ends_with(".webp") {
+                code.line(format!("Image(uiImage: UIImage(named: {}) ?? UIImage())", swift_str(&format!("{}.webp", asset.resource))));
+            } else {
+                code.line(format!("Image({})", swift_str(&asset.resource)));
+            }
             code.indent(|code| {
                 code.line(".resizable()");
                 code.line(".scaledToFill()");
@@ -1049,7 +1147,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden: label.is_none(), ..Frame::default() });
         }
         Kind::Photo { source, label, size, shape } => {
             let shape = match shape {
@@ -1057,14 +1155,17 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 crate::check::Shape::Rounded => format!("RoundedRectangle(cornerRadius: {})", number(&lower::ROUNDED)),
                 crate::check::Shape::Circle => "Circle()".to_string(),
             };
+            let hidden = label.is_none();
             let label = label.as_ref().map_or("nil".into(), words);
             code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), number(size)));
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), ..Frame::default() });
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden, ..Frame::default() });
         }
         Kind::Gap { size, axis } => {
             match axis {
-                Axis::Horizontal => code.line(format!("Color.clear.frame(width: {})", number(size))),
-                Axis::Vertical => code.line(format!("Color.clear.frame(height: {})", number(size))),
+                // Nothing across, as Compose's Spacer: Color.clear alone takes all it's offered
+                // (a Row's gap stretched nijii-home's Settings header to 365 pt).
+                Axis::Horizontal => code.line(format!("Color.clear.frame(width: {}, height: 0)", number(size))),
+                Axis::Vertical => code.line(format!("Color.clear.frame(width: 0, height: {})", number(size))),
             }
             dress(code, style, Frame::default());
         }

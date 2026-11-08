@@ -17,27 +17,33 @@ is breaking: docs/versioning.md's table, and `scripts/semver-check` for the Rust
 1. Pick the version. Breaking since the last tag (anything under **Breaking**, or
    `scripts/semver-check` failing): the next minor while 0.x (0.2.3 → 0.3.0), the next major
    from 1.0. Otherwise the next patch.
-2. On an up-to-date main with a clean tree, with nijii-rust beside the checkout
-   (docs/building-nijii.md):
+2. On an up-to-date main with a clean tree:
 
    ```sh
    CHECK=1 scripts/release 0.2.0   # the checks and scripts/verify, nothing changed
    scripts/release 0.2.0           # …then the version, the dated changelog, the commit and tag
    ```
 
+   The Rust API is checked against the last tag, with cargo-semver-checks (`cargo binstall
+   cargo-semver-checks`; the script stops first without it). The first release has no tag before
+   it: name the commit, `SEMVER_BASE=434bd08 scripts/release 0.2.0` (main's untagged 0.1.0), in
+   both commands.
+
    It checks the branch, the clean tree, that the tag is new and after the last one, that every
    crate takes the workspace's version, that `[Unreleased]` has entries and no **Breaking**
-   group in a non-breaking release; sets `[workspace.package] version` (and both lock files);
+   group in a non-breaking release; sets `[workspace.package] version` (and Cargo.lock);
    moves `[Unreleased]` to `## [0.2.0] - <date>`; runs `scripts/verify` (the tests and goldens,
-   the editor check, the Linux Swift check, every example's Gradle build, nijii's checks and build, the semver
-   check against the last tag); then commits `Release v0.2.0` and tags it, with the changelog
+   the editor check, the Linux Swift check, every example's Gradle build, the semver check
+   against the last tag); then commits `Release v0.2.0` and tags it, with the changelog
    section as the tag's message.
 3. What the script can't run, before pushing:
-   - nijii's 14 Maestro flows on an emulator: `PORT=5580 scripts/nijii-flows`;
-   - `scripts/ui-diff base <last tag>` for nijii's states, when the release changes visuals;
-   - `scripts/verify ios` on a Mac (every example built for the simulator), and nijii's flows with
-     `SIM=<udid> scripts/nijii-flows-ios`, which need an Xcode as new as macOS. There's no Mac runner
-     for twinui, so CI doesn't do either.
+   - nijii, the real app on twinui, moved to the release's commit in its own repository, with its
+     checks and its 14 Maestro flows run there (its README, "Bumping twinui"), when the release
+     changes what an app sees;
+   - `scripts/ui-diff base <last tag>` for examples/nijii-home's states, when the release changes
+     visuals;
+   - `scripts/verify ios` on a Mac (every example built for the simulator), which needs an Xcode as
+     new as macOS. There's no Mac runner for twinui, so CI doesn't do it.
 4. Push: `git push origin main v0.2.0` (the script prints it). CI runs on main.
 5. Check the release from outside: in a scratch app pinned to the tag (docs/using-twinui.md),
    `cargo install --locked --git https://github.com/JacobBanghart/twinui --tag v0.2.0 twinui-cli`,

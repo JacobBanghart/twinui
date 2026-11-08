@@ -63,6 +63,9 @@ pub struct Screen {
     pub canvases: Vec<Canvas>,
     /// The crate has a theme.toml (the proc macro makes cargo watch it).
     pub has_theme: bool,
+    /// theme.toml has a `label` text style: the controls' (Material's buttons wear it; the
+    /// SwiftUI Buttons are given it).
+    pub control_label: bool,
     /// The crate has shared components in src/components.rs (watched the same way).
     pub has_components: bool,
     /// The screen's lifecycle actions (`view(on_enter: …, on_start: …)`).
@@ -401,6 +404,8 @@ pub struct Modifiers {
     /// It takes the space it's given: across a Column or a Box, a share of what's free in a Row
     /// (decision D9d: it says so, or it's what it means, or it keeps its natural size).
     pub fill: bool,
+    /// It said `fill: false`: a screen's root Column, the screen otherwise, keeps its natural size.
+    pub hug: bool,
     /// A fixed square, its content centered.
     pub frame: Option<Num>,
     pub width: Option<Num>,
@@ -435,9 +440,10 @@ impl Modifiers {
     /// Whether it says nothing at all. Every field by name, so a new one doesn't compile until
     /// it's here.
     fn is_empty(&self) -> bool {
-        let Modifiers { id, margin, fill, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = self;
+        let Modifiers { id, margin, fill, hug, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = self;
         id.is_none()
             && !fill
+            && !hug
             && *margin == Edges::default()
             && frame.is_none()
             && width.is_none()
@@ -508,7 +514,7 @@ pub enum Element {
     Toggle { title: TextSource, field: Ident },
     /// A vertically scrolling column; its padding is around the content, inside the scroll.
     /// `scrolled`: a bool field, true while the content is scrolled past its top (by more than
-    /// 10 points; Android: pixels, as nijii's).
+    /// 10 points; Android: pixels).
     Scroll { gap: Num, center: bool, scrolled: Option<Ident>, children: Vec<Element> },
     /// Rows for each item; the header scrolls with them, laid out as a column.
     List {
@@ -1053,17 +1059,11 @@ pub struct TokenDoc {
 
 /// [`check`], with a [`Partial`] alongside the errors.
 pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (syn::Error, Box<Partial>)> {
-    check_screen(raw, shader_root, true)
+    check_screen(raw, shader_root)
 }
 
-/// [`check`] of a screen whose crate's catalog isn't here: for a test that reads an app without
-/// its catalog (see `twinui_dsl::parse_screen_without_catalog`).
-pub fn check_without_catalog(raw: RawScreen, shader_root: Option<&Path>) -> syn::Result<Screen> {
-    check_screen(raw, shader_root, false).map_err(|(error, _)| error)
-}
-
-/// `keys`: `t()` is held to the crate's catalog, and a crate without one is an error.
-fn check_screen(raw: RawScreen, shader_root: Option<&Path>, keys: bool) -> Result<Screen, (syn::Error, Box<Partial>)> {
+/// `t()` is held to the crate's catalog, and a crate without one is an error.
+fn check_screen(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (syn::Error, Box<Partial>)> {
     let partial = |raw: &RawScreen, refs, tokens, components, exprs| {
         Box::new(Partial {
             name: raw.item_struct.ident.clone(),
@@ -1098,7 +1098,7 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>, keys: bool) -> Resul
         }
     }
     // Translation keys are checked against the crate's catalog (twinui.toml [i18n]).
-    let catalog = match shader_root.filter(|_| keys).map(crate::i18n::cached) {
+    let catalog = match shader_root.map(crate::i18n::cached) {
         Some(Ok(catalog)) => catalog,
         Some(Err(message)) => return Err((syn::Error::new(raw.view_keyword, message), early(&raw))),
         None => None,
@@ -1109,7 +1109,7 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>, keys: bool) -> Resul
     let has_components = !shared.is_empty();
     let shared_count = shared.len();
     let mut checker = Checker::new(theme, shared.into_iter().chain(raw.components.iter().cloned()).collect(), shared_count, shader_root);
-    checker.no_catalog = keys && shader_root.is_some() && catalog.is_none();
+    checker.no_catalog = shader_root.is_some() && catalog.is_none();
     checker.catalog = catalog;
     // Slots misused in the screen's own components (`components!` reports the shared ones').
     for component in &raw.components {
@@ -1244,6 +1244,7 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>, keys: bool) -> Resul
         actions,
         canvases: checker.canvases,
         has_theme: shader_root.is_some_and(|root| root.join("theme.toml").is_file()),
+        control_label: checker.theme.text.contains_key("label"),
         has_components,
         hooks,
         on_back,
@@ -1553,6 +1554,7 @@ impl<'a> Checker<'a> {
             self.error(node.kind.span(), "`fill: true` and a fixed `width:` or `frame:` say opposite things");
         }
         style.fill = fill.unwrap_or(natural) && !fixed;
+        style.hug = fill == Some(false);
     }
 
     /// Every theme token, with its values: the editor's hover, and its completion where a token
@@ -4167,6 +4169,7 @@ impl Read {
         Modifiers {
             id: None,
             fill: false,
+            hug: false,
             margin: self.edges("margin"),
             frame: shared!("frame", number),
             width: shared!("width", number),
