@@ -100,6 +100,10 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **iOS performance tests:** `twinui build ios --perf` (and `generate ios --perf`) adds XCTest's
+  cold launch and scrolling tests, a UI-test target in the app's scheme; twinui.toml's
+  `[bench] scroll-through` names the `id:`s tapped to reach the screen scrolled (docs/using-twinui.md,
+  "Measure it"). Without `--perf` the project is as before.
 - **Elements:** `Modal` (the app's own dialog: `shown:`, `on_dismiss`, `scrim`, `max_width`,
   `dismiss_outside`), `Flow` (wrapping chips), `Progress`, `Photo` (a file or URI, with
   twinui-photos), and `Native("Name", …)`: the app's own @Composable and SwiftUI View for what no
