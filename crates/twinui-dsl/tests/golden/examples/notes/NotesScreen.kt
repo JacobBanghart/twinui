@@ -259,7 +259,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         placeholder = { Text("New note") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { store.model.add() }),
+                        keyboardActions = KeyboardActions(onDone = { store.model.add(); defaultKeyboardAction(ImeAction.Done) }),
                         modifier = Modifier.weight(1f).testTag("notes-draft"),
                     )
                     Button(
