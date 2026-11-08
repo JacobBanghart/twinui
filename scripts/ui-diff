@@ -15,7 +15,8 @@
 # whose display context breaks under guest when the font scale changes).
 #
 # The reference side is cached by the ref's commit under
-# ~/.cache/twinui-ui-diff, so it is captured once. The emulator (AVD $AVD on port 5580) is
+# ~/.cache/twinui-ui-diff, so it is captured once (apart from captures made before
+# -feature GuestAngle, whose GLES drew other pixels). The emulator (AVD $AVD on port 5580) is
 # booted if none is running, and stopped at the end only if this script booted it.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(dirname "$here")"
@@ -45,7 +46,7 @@ esac
 states=("${@:-home}")
 modes="${MODES:-light dark large-text}"
 name="${OUT:-$root/target/ui-diff/$kind}"
-refdir="$CACHE/$AVD/$key"
+refdir="$CACHE/$AVD/$key-angle"
 
 # -- the emulator ------------------------------------------------------------------------------
 booted_here=""
@@ -55,9 +56,11 @@ ensure_device() { # boot the emulator unless one is up (again, after one went aw
   [ "$avail" -ge 8 ] || { echo "ui-diff: only ${avail} GB available; not booting an emulator" >&2; exit 1; }
   local boot
   for boot in 1 2; do
-    # Host lavapipe rendering: without it tcmalloc keeps every frame's memory.
+    # Host lavapipe rendering: without it tcmalloc keeps every frame's memory. GuestAngle: the
+    # host's GLES kept each app process that died (140 MB; flow-emulator in nijii's repo has the
+    # numbers), ANGLE on Vulkan frees it.
     TCMALLOC_AGGRESSIVE_DECOMMIT=true nohup nice -n 10 ionice -c2 -n7 "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "${ANDROID_SERIAL#emulator-}" \
-      -read-only -no-window -no-audio -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >>"$root/target/ui-diff/emulator.log" 2>&1 &
+      -read-only -no-window -no-audio -no-boot-anim -gpu "${GPU:-guest}" -feature GuestAngle -no-snapshot -no-metrics >>"$root/target/ui-diff/emulator.log" 2>&1 &
     booted_here=1
     if timeout 400 "$ADB" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; then
       echo "ui-diff: booted $AVD"
