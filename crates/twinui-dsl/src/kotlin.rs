@@ -22,6 +22,22 @@ struct Emitter<'a> {
     moved: Moved,
     /// The names [`once`] has given.
     locals: Vec<String>,
+    /// What's written so far into the function being written weighs ([`Node::weight`]).
+    weight: usize,
+    /// The component's function being written, if it's one: a run cut out of it takes its
+    /// parameters.
+    function: Option<usize>,
+    /// Each composable written, and what it weighs.
+    weights: Vec<(String, usize)>,
+}
+
+/// What `write` writes, weighed apart from the function around it: it's a lambda Compose
+/// compiles into a method of its own (a Dialog's content, a lazy list's items, a slot).
+fn apart<T>(e: &mut Emitter, write: impl FnOnce(&mut Emitter) -> T) -> T {
+    let outer = std::mem::take(&mut e.weight);
+    let out = write(e);
+    e.weight = outer + lower::PART_CALL;
+    out
 }
 
 /// A local's name, once in a screen: two fields on one binding each have theirs.
@@ -61,9 +77,16 @@ fn component(e: &mut Emitter, code: &mut Code, index: usize, args: &[Arg], child
             let screen = lowered.screen.name.to_string();
             let component = &function.component;
             let name = e.moved.name(&screen, component);
-            // The body, inline throughout (a piece moved out would need the parameters).
+            // The body, inline (a piece moved out would need the parameters), but for runs,
+            // which take them.
             let mut body = code.nested();
-            element(e, &mut body, &function.body);
+            let outer = std::mem::replace(&mut e.function, Some(index));
+            let weight = apart(e, |e| {
+                element(e, &mut body, &function.body);
+                e.weight
+            });
+            e.function = outer;
+            e.weights.push((name.clone(), weight));
             let mut f = Code::default();
             f.line(format!("/** The `{component}` component, as {screen}Screen uses it. */"));
             f.line("@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)");
@@ -76,13 +99,7 @@ fn component(e: &mut Emitter, code: &mut Code, index: usize, args: &[Arg], child
                     f.line("modifier: Modifier,");
                 }
                 for (param, kind) in &function.params {
-                    let ty = match kind {
-                        ParamKind::Text | ParamKind::Id => "String",
-                        ParamKind::Action => "() -> Unit",
-                        ParamKind::Bool => "Boolean",
-                        ParamKind::Icon => "androidx.compose.ui.graphics.vector.ImageVector",
-                    };
-                    f.line(format!("{}: {ty},", camel(&param.to_string())));
+                    f.line(format!("{}: {},", camel(&param.to_string()), param_type(*kind)));
                 }
                 for (slot, parent) in &function.slots {
                     f.line(format!("{slot}: @Composable {}() -> Unit,", scope(*parent).map_or(String::new(), |s| format!("{s}."))));
@@ -111,7 +128,7 @@ fn component(e: &mut Emitter, code: &mut Code, index: usize, args: &[Arg], child
             code.line(format!("{} = {value},", camel(&param.to_string())));
         }
         for ((slot, _), children) in function.slots.iter().zip(children) {
-            code.lambda(format!("{slot} = {{"), ",", |code| each(e, code, children));
+            code.lambda(format!("{slot} = {{"), ",", |code| apart(e, |e| each(e, code, children)));
         }
     });
     code.line(")");
@@ -125,26 +142,58 @@ fn piece(e: &mut Emitter, code: &mut Code, parent: Parent, piece: &Piece, emit: 
         return emit(e, code);
     }
     let mut body = code.nested();
+    let outer = std::mem::take(&mut e.weight);
     emit(e, &mut body);
+    let weight = std::mem::replace(&mut e.weight, outer);
     if !e.lowered.splits(body.line_count()) {
+        e.weight += weight;
         code.raw(&body.finish());
         return;
     }
+    e.weight += lower::PART_CALL;
+    let name = move_out(e, code, parent, piece, &body.finish());
+    e.weights.push((name, weight));
+}
+
+/// `body`, written at `code`'s depth, moved into a private composable of its own (an extension
+/// of `parent`'s scope), and a call to it in its place. In a component's function it takes the
+/// function's parameters too. Its name.
+fn move_out(e: &mut Emitter, code: &mut Code, parent: Parent, piece: &Piece, body: &str) -> String {
     let screen = e.lowered.screen.name.to_string();
     let name = e.moved.part(&screen);
     let receiver = scope(parent).map_or(String::new(), |scope| format!("{scope}."));
-    let body = body.finish();
-    let params: String = piece.reads.iter().map(|local| format!(", {}: {}", local.name, local.ty.name())).collect();
+    let mut params: Vec<(String, String)> = Vec::new();
+    if let Some(function) = e.function.map(|f| &e.lowered.functions[f]) {
+        for (param, kind) in &function.params {
+            params.push((camel(&param.to_string()), param_type(*kind).to_string()));
+        }
+        for (slot, parent) in &function.slots {
+            params.push((slot.clone(), format!("@Composable {}() -> Unit", scope(*parent).map_or(String::new(), |s| format!("{s}.")))));
+        }
+    }
+    params.extend(piece.reads.iter().map(|local| (local.name.clone(), local.ty.name().to_string())));
+    let declared: String = params.iter().map(|(name, ty)| format!(", {name}: {ty}")).collect();
     let mut f = Code::default();
     f.line(format!("/** {screen}Screen's {}. */", piece.what));
     f.line("@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)");
     f.line("@Composable");
-    f.line(format!("private fun {receiver}{name}(store: {screen}Store{params}) {{"));
-    f.raw(&reindent(&body, code.depth(), 1));
+    f.line(format!("private fun {receiver}{name}(store: {screen}Store{declared}) {{"));
+    f.raw(&reindent(body, code.depth(), 1));
     f.line("}");
     e.moved.sources.push(f.finish());
-    let args: String = piece.reads.iter().map(|local| format!(", {}", local.name)).collect();
+    let args: String = params.iter().map(|(name, _)| format!(", {name}")).collect();
     code.line(format!("{name}(store{args})"));
+    name
+}
+
+/// A component parameter's Kotlin type.
+fn param_type(kind: ParamKind) -> &'static str {
+    match kind {
+        ParamKind::Text | ParamKind::Id => "String",
+        ParamKind::Action => "() -> Unit",
+        ParamKind::Bool => "Boolean",
+        ParamKind::Icon => "androidx.compose.ui.graphics.vector.ImageVector",
+    }
 }
 
 const IMPORTS: &[&str] = &[
@@ -270,13 +319,19 @@ pub fn emit(screen: &Screen, options: &KotlinOptions) -> String {
 
 /// A lowered screen as Compose.
 pub fn print(lowered: &Lowered, options: &KotlinOptions) -> String {
+    print_weighed(lowered, options).0
+}
+
+/// [`print`], and what each composable written weighs ([`Node::weight`]): the screen's, each
+/// piece's and run's, each component's function's.
+pub fn print_weighed(lowered: &Lowered, options: &KotlinOptions) -> (String, Vec<(String, usize)>) {
     let screen = lowered.screen;
     let name = screen.name.to_string();
     // What's in UniFFI's bindings goes by its name there; the store and the screen are ours.
     let model = pascal(&format!("{name}Model"));
     let observer = pascal(&format!("{name}Observer"));
     let store = format!("{name}Store");
-    let mut emitter = Emitter { lowered, moved: Moved::default(), locals: vec![] };
+    let mut emitter = Emitter { lowered, moved: Moved::default(), locals: vec![], weight: 0, function: None, weights: vec![] };
     let mut code = Code::default();
     code.line(format!("// Generated by twinui-gen from the `screen!` for {name}. Do not edit."));
     code.line("@file:Suppress(\"ktlint\", \"unused\", \"RedundantVisibilityModifier\")");
@@ -450,11 +505,12 @@ pub fn print(lowered: &Lowered, options: &KotlinOptions) -> String {
         }
         element(&mut emitter, code, &lowered.root);
     });
+    emitter.weights.push((format!("{name}Screen"), emitter.weight));
     for function in emitter.moved.sources {
         code.line("");
         code.raw(&function);
     }
-    code.finish()
+    (code.finish(), emitter.weights)
 }
 
 /// The @Composable each `Native("Name", …)` in the screen calls, as a stub to start from:
@@ -709,14 +765,53 @@ fn base(node: &Node) -> String {
     }
 }
 
+/// Elements in order, in what holds them. If they'd weigh too much there, even with their big
+/// pieces moved out, they're cut into runs, each a composable of its own (see
+/// [`lower::PART_BUDGET`]).
 fn each(e: &mut Emitter, code: &mut Code, nodes: &[Node]) {
-    nodes.iter().for_each(|node| element(e, code, node));
+    each_within(e, code, nodes, e.lowered.budget);
+}
+
+/// [`each`], cut into runs of at most `budget`.
+fn each_within(e: &mut Emitter, code: &mut Code, nodes: &[Node], budget: usize) {
+    let mut written = Vec::new();
+    for node in nodes {
+        let mut each = code.nested();
+        let outer = std::mem::take(&mut e.weight);
+        element(e, &mut each, node);
+        written.push((each.finish(), std::mem::replace(&mut e.weight, outer)));
+    }
+    let weights: Vec<usize> = written.iter().map(|(_, weight)| *weight).collect();
+    let runs = lower::runs(&weights, budget);
+    if runs.is_empty() {
+        for (each, weight) in written {
+            e.weight += weight;
+            code.raw(&each);
+        }
+        return;
+    }
+    for run in runs {
+        let weight: usize = weights[run.clone()].iter().sum();
+        let body: String = written[run.clone()].iter().map(|(each, _)| each.as_str()).collect();
+        // A run that's only a call already stays one.
+        if weight <= lower::PART_CALL {
+            e.weight += weight;
+            code.raw(&body);
+            continue;
+        }
+        e.weight += lower::PART_CALL;
+        let name = move_out(e, code, nodes[run.start].parent, &Piece::run(&nodes[run]), &body);
+        e.weights.push((name, weight));
+    }
 }
 
 fn element(e: &mut Emitter, code: &mut Code, node: &Node) {
     // The box model goes into the element's own modifier chain (a wrapping Box would change its
     // layout in a Row).
-    piece(e, code, node.parent, &node.piece, |e, code| styled(e, code, node));
+    piece(e, code, node.parent, &node.piece, |e, code| {
+        e.weight += node.weight();
+        styled(e, code, node)
+    });
 }
 
 fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
@@ -729,7 +824,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             let moved = format!("store.model.{}(from.toUInt(), to.toUInt())", camel(&reorder.to_string()));
             code.lambda(format!("TwinReorderable(store.{}, onMove = {{ from, to -> {moved} }}) {{ {index}, {item} ->", camel(&field.to_string())), "", |code| {
                 code.lambda("Column(Modifier.fillMaxWidth()) {", "", |code| {
-                    each(e, code, children);
+                    apart(e, |e| each(e, code, children));
                 });
             });
         }
@@ -758,9 +853,11 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.line(")");
         }
         Kind::If { test: t, then, otherwise } => {
-            // Each branch is a piece: a big one is a composable of its own.
+            // Each branch is a piece: a big one is a composable of its own. Two branches share
+            // the budget, so the `if` weighs no more than a run.
+            let budget = if otherwise.nodes.is_empty() { e.lowered.budget } else { e.lowered.budget / 2 };
             let mut branch = |code: &mut Code, branch: &Branch| {
-                code.indent(|code| piece(e, code, parent, &branch.piece, |e, code| each(e, code, &branch.nodes)));
+                code.indent(|code| piece(e, code, parent, &branch.piece, |e, code| each_within(e, code, &branch.nodes, budget)));
             };
             code.line(format!("if ({}) {{", test(t)));
             branch(code, then);
@@ -828,7 +925,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                         // resource ids again (the activity's root does it for the screen).
                         // Taps on the content stay there; only the scrim around it dismisses.
                         code.block(format!("Column(Modifier{width}.fillMaxWidth(){tag}.pointerInput(Unit) {{ detectTapGestures {{ }} }}.semantics {{ testTagsAsResourceId = true }})"), "", |code| {
-                            each(e, code, children);
+                            apart(e, |e| each(e, code, children));
                         });
                     });
                 });
@@ -845,7 +942,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     // A dialog is a window of its own: its test tags need exposing as resource ids
                     // again (the activity's root does it for the screen).
                     code.block(format!("Column(Modifier{width}.fillMaxWidth(){}{tag}.semantics {{ testTagsAsResourceId = true }})", padding(margin)), "", |code| {
-                        each(e, code, children);
+                        apart(e, |e| each(e, code, children));
                     });
                 });
             });
@@ -866,7 +963,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.line(format!("horizontalArrangement = Arrangement.spacedBy({}),", dp(gap)));
                 code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
             });
-            code.block(")", "", |code| each(e, code, children));
+            code.block(")", "", |code| apart(e, |e| each(e, code, children)));
         }
         Kind::Box { align, children } => {
             let align = match align {
@@ -1134,7 +1231,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                             code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(header_gap)));
                         });
                         code.block(")", "", |code| {
-                            each(e, code, header);
+                            apart(e, |e| each(e, code, header));
                         });
                     });
                 }
@@ -1147,7 +1244,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                         code.line("verticalAlignment = Alignment.CenterVertically,");
                     });
                     code.block(")", "", |code| {
-                        each(e, code, children);
+                        apart(e, |e| each(e, code, children));
                     });
                 });
             });
