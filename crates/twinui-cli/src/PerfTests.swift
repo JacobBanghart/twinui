@@ -14,9 +14,20 @@ final class PerfTests: XCTestCase {
         Int(ProcessInfo.processInfo.environment["TWINUI_PERF_ITERATIONS"] ?? "") ?? 10
     }
 
-    /// Cold launch: from the launch until the app's first frame, and until it responds to input.
+    /// Cold launch until the app's first frame. (XCTest records nothing for two launch metrics in
+    /// one measure, or for an app whose Info.plist has UIRequiresFullScreen.)
     @MainActor
     func testLaunch() {
+        let options = XCTMeasureOptions()
+        options.iterationCount = iterations
+        measure(metrics: [XCTApplicationLaunchMetric()], options: options) {
+            XCUIApplication().launch()
+        }
+    }
+
+    /// Cold launch until the app responds to input.
+    @MainActor
+    func testLaunchResponsive() {
         let options = XCTMeasureOptions()
         options.iterationCount = iterations
         measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: options) {
@@ -25,7 +36,8 @@ final class PerfTests: XCTestCase {
     }
 
     /// A fast swipe up and its deceleration: hitch time ratio, frame rate and the rest of
-    /// XCTest's scroll metrics. Between iterations the screen is swiped back, unmeasured.
+    /// XCTest's scroll metrics, which only a device records (a simulator signposts no scrolling).
+    /// Between iterations the screen is swiped back, unmeasured.
     @MainActor
     func testScroll() throws {
         continueAfterFailure = false
@@ -40,7 +52,7 @@ final class PerfTests: XCTestCase {
         let options = XCTMeasureOptions()
         options.iterationCount = iterations
         options.invocationOptions = [.manuallyStop]
-        measure(metrics: [XCTOSSignpostMetric.scrollDecelerationMetric], options: options) {
+        measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: options) {
             scrollView.swipeUp(velocity: .fast)
             stopMeasuring()
             scrollView.swipeDown(velocity: .fast)
