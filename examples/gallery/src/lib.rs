@@ -591,7 +591,8 @@ twinui::screen! {
         fn appeared(&mut self) {
             if self.sizes.is_empty() {
                 self.sizes = vec!["S".into(), "M".into(), "L".into()];
-                self.volume = 4.0;
+                // The middle, where a flow's swipe from the slider's center finds the thumb (iOS drags only that).
+                self.volume = 5.0;
                 self.level = 0.25;
                 self.birthday = twinui::Date::new(1990, 7, 14).unwrap_or_default();
                 self.alarm = twinui::Time::new(7, 30).unwrap_or_default();
@@ -607,6 +608,12 @@ twinui::screen! {
         }
         fn gain_words(&self) -> String {
             format!("{:+.1} decibels", self.settings.gain * 6.0)
+        }
+        /// The moment in UTC: "2027-01-15 08:00 UTC".
+        fn remind_utc(&self) -> String {
+            let day = twinui::Date::from_days_since_epoch(self.remind_at.div_euclid(86_400_000) as i32);
+            let time = twinui::Time::from_minutes_since_midnight((self.remind_at.rem_euclid(86_400_000) / 60_000) as u32);
+            format!("{day} {time} UTC")
         }
         fn top(&self) -> f64 {
             if self.locked { 0.5 } else { 1.0 }
@@ -634,7 +641,8 @@ twinui::screen! {
                 DatePicker("Alarm", bind: alarm, id: "inputs-alarm")
                 Text(alarm, id: "inputs-alarm-value")
                 DatePicker("Remind at", bind: remind_at, zone: utc, id: "inputs-remind")
-                Text(remind_at, id: "inputs-remind-value")
+                Text(remind_utc, id: "inputs-remind-value")
+                Text(remind_at)
                 DatePicker(t("gallery:local"), bind: remind_at, zone: local, enabled: !locked, color: accent, margin_bottom: 4)
             }
             Toggle("Locked", bind: locked, id: "inputs-locked")
