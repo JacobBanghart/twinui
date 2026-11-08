@@ -3,7 +3,11 @@
 import ContactsUI
 import UIKit
 
-final class TwinContacts: NSObject, ContactsPlatform, CNContactPickerDelegate, @unchecked Sendable {
+// Every pick is answered exactly once, however the picker ends: Rust shows one picker at a time,
+// and a lost answer would leave every later pick answered Cancelled.
+final class TwinContacts: NSObject, ContactsPlatform, CNContactPickerDelegate, UIAdaptivePresentationControllerDelegate,
+    @unchecked Sendable
+{
     private static let shared = TwinContacts()
 
     static func install() {
@@ -18,8 +22,16 @@ final class TwinContacts: NSObject, ContactsPlatform, CNContactPickerDelegate, @
             var top = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
             while let presented = top?.presentedViewController { top = presented }
             guard let top else { return contactsPicked(pick: .failed) }
+            picker.presentationController?.delegate = self
             top.present(picker, animated: true)
+            // UIKit refuses a presentation over one that's going away, with only a log line.
+            if top.presentedViewController !== picker { contactsPicked(pick: .failed) }
         }
+    }
+
+    /// Swiped away.
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        contactsPicked(pick: .cancelled)
     }
 
     func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {

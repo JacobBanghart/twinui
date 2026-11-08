@@ -39,14 +39,25 @@ enum TwinLinks {
                 composer.recipients = recipients
                 composer.body = body
                 composer.messageComposeDelegate = Composer.shared
+                composer.presentationController?.delegate = Composer.shared
                 top.present(composer, animated: true)
+                // UIKit refuses a presentation over one that's going away, with only a log line.
+                if top.presentedViewController !== composer { linksTextFinished(result: .failed) }
             }
         }
     }
 
-    /// The sheet's delegate: dismisses it and reports how it ended.
-    private final class Composer: NSObject, MFMessageComposeViewControllerDelegate {
+    /// The sheet's delegate: dismisses it and reports how it ended, exactly once (Rust shows one
+    /// composer at a time, and a lost answer would leave every later text answered Cancelled).
+    private final class Composer: NSObject, MFMessageComposeViewControllerDelegate,
+        UIAdaptivePresentationControllerDelegate
+    {
         static let shared = Composer()
+
+        /// Swiped away.
+        func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+            linksTextFinished(result: .cancelled)
+        }
 
         func messageComposeViewController(
             _ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult

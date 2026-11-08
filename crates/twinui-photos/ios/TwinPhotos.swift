@@ -3,8 +3,10 @@
 
 import UIKit
 
+// Every pick is answered exactly once, however the picker ends: Rust shows one picker at a time,
+// and a lost answer would leave every later pick answered Cancelled.
 final class TwinPhotos: NSObject, PhotosPlatform, UIImagePickerControllerDelegate, UINavigationControllerDelegate,
-    @unchecked Sendable
+    UIAdaptivePresentationControllerDelegate, @unchecked Sendable
 {
     private static let shared = TwinPhotos()
 
@@ -24,8 +26,16 @@ final class TwinPhotos: NSObject, PhotosPlatform, UIImagePickerControllerDelegat
             var top = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
             while let presented = top?.presentedViewController { top = presented }
             guard let top else { return photosPicked(photo: .failed) }
+            picker.presentationController?.delegate = self
             top.present(picker, animated: true)
+            // UIKit refuses a presentation over one that's going away, with only a log line.
+            if top.presentedViewController !== picker { photosPicked(photo: .failed) }
         }
+    }
+
+    /// Swiped away: UIImagePickerController doesn't call imagePickerControllerDidCancel then.
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        photosPicked(photo: .cancelled)
     }
 
     func imagePickerController(
