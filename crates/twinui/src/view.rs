@@ -1352,6 +1352,334 @@ impl Toggle {
     pub const opacity: Attribute = Attribute;
 }
 
+/// One of several options, from a menu (Material's exposed dropdown, SwiftUI's `.menu` Picker), bound to the index of the one chosen: `Picker("Size", bind: size, options: ["Small", "Medium", "Large"])`.
+///
+/// First, unnamed: the title.
+///
+/// Attributes: `id`, `bind`, `options`, `color`, `enabled`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `fill`, `opacity`.
+pub struct Picker;
+
+impl Picker {
+    /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
+    ///
+    /// Takes "literal", a String binding, or a Rust expression.
+    pub const id: Attribute = Attribute;
+    /// The index of the option chosen, which it shows and sets. Required.
+    ///
+    /// Takes a u32 field, or a held record's.
+    pub const bind: Attribute = Attribute;
+    /// What it chooses between, in order. Required.
+    ///
+    /// Takes ["…", t("ns:key"), …], or a Vec<String> field or method.
+    pub const options: Attribute = Attribute;
+    /// Its accent (Material's `primary`, iOS's tint): the chosen segment, the slider's track, the picker's value. Default the theme's `primary`.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const color: Attribute = Attribute;
+    /// It can be changed only while true; drawn the platform's disabled way otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// `false`: its natural size. It has none to speak of, so by default it takes the space it's given.
+    ///
+    /// Takes true or false.
+    pub const fill: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+}
+
+/// One of a few options, from a row of segments (Material's SegmentedButton, SwiftUI's `.segmented` Picker), bound to the index of the one chosen: `Segmented(bind: unit, options: ["°C", "°F"], label: "Units")`.
+///
+/// Attributes: `id`, `bind`, `options`, `label`, `color`, `enabled`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `fill`, `opacity`.
+pub struct Segmented;
+
+impl Segmented {
+    /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
+    ///
+    /// Takes "literal", a String binding, or a Rust expression.
+    pub const id: Attribute = Attribute;
+    /// The index of the option chosen, which it shows and sets. Required.
+    ///
+    /// Takes a u32 field, or a held record's.
+    pub const bind: Attribute = Attribute;
+    /// What it chooses between, in order. Required.
+    ///
+    /// Takes ["…", t("ns:key"), …], or a Vec<String> field or method.
+    pub const options: Attribute = Attribute;
+    /// What screen readers read it as, before its value. Required: neither shows a title.
+    ///
+    /// Takes words: "…" or t("ns:key", name: value…).
+    pub const label: Attribute = Attribute;
+    /// Its accent (Material's `primary`, iOS's tint): the chosen segment, the slider's track, the picker's value. Default the theme's `primary`.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const color: Attribute = Attribute;
+    /// It can be changed only while true; drawn the platform's disabled way otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// `false`: its natural size. It has none to speak of, so by default it takes the space it's given.
+    ///
+    /// Takes true or false.
+    pub const fill: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+}
+
+/// A number dragged along a track (Material's and SwiftUI's Slider), any value between `min:` and `max:` or in `step:`s: `Slider(bind: volume, max: 10, step: 1, label: "Volume")`.
+///
+/// Attributes: `id`, `bind`, `min`, `max`, `step`, `value`, `label`, `color`, `enabled`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `fill`, `opacity`.
+pub struct Slider;
+
+impl Slider {
+    /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
+    ///
+    /// Takes "literal", a String binding, or a Rust expression.
+    pub const id: Attribute = Attribute;
+    /// The number it shows and sets. Required.
+    ///
+    /// Takes an f64 field, or a held record's.
+    pub const bind: Attribute = Attribute;
+    /// The least it sets; may be negative. Default 0.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min: Attribute = Attribute;
+    /// The most it sets. Default 1.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const max: Attribute = Attribute;
+    /// It sets `min:` plus a whole number of these (Material draws a tick at each); without it, anything between.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const step: Attribute = Attribute;
+    /// What screen readers read as its value. Default the number, as Rust writes it (`Text(field)` shows the same).
+    ///
+    /// Takes words or a String binding.
+    pub const value: Attribute = Attribute;
+    /// What screen readers read it as, before its value. Required: neither shows a title.
+    ///
+    /// Takes words: "…" or t("ns:key", name: value…).
+    pub const label: Attribute = Attribute;
+    /// Its accent (Material's `primary`, iOS's tint): the chosen segment, the slider's track, the picker's value. Default the theme's `primary`.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const color: Attribute = Attribute;
+    /// It can be changed only while true; drawn the platform's disabled way otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// `false`: its natural size. It has none to speak of, so by default it takes the space it's given.
+    ///
+    /// Takes true or false.
+    pub const fill: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+}
+
+/// A day, a time of day, or both, by the bound field's type (SwiftUI's compact DatePicker; on Android a field that opens Material's DatePicker and TimePicker dialogs): `DatePicker("Birthday", bind: birthday)`, `DatePicker("Remind me", bind: remind_at, zone: local)`. A `twinui::Date` and a `twinui::Time` are in no time zone; a moment, an `i64` of ms since the Unix epoch, is shown in `zone:`.
+///
+/// First, unnamed: the title.
+///
+/// Attributes: `id`, `bind`, `zone`, `color`, `enabled`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `fill`, `opacity`.
+pub struct DatePicker;
+
+impl DatePicker {
+    /// A test ID: Compose testTag (a resource-id for Maestro) and iOS accessibilityIdentifier.
+    ///
+    /// Takes "literal", a String binding, or a Rust expression.
+    pub const id: Attribute = Attribute;
+    /// What it shows and sets, which its type says: a day (`twinui::Date`), a time of day (`twinui::Time`), or both, as a moment (`i64`, ms since the Unix epoch, with `zone:`). Required.
+    ///
+    /// Takes a twinui::Date, twinui::Time or i64 field.
+    pub const bind: Attribute = Attribute;
+    /// The time zone a moment is shown and picked in: the phone's (`local`, as it changes) or UTC. Required for an i64, and an error for a Date or a Time, which are in none.
+    ///
+    /// Takes local | utc.
+    pub const zone: Attribute = Attribute;
+    /// Its accent (Material's `primary`, iOS's tint): the chosen segment, the slider's track, the picker's value. Default the theme's `primary`.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const color: Attribute = Attribute;
+    /// It can be changed only while true; drawn the platform's disabled way otherwise.
+    ///
+    /// Takes a bool field or method.
+    pub const enabled: Attribute = Attribute;
+    /// Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin: Attribute = Attribute;
+    /// Space outside at the sides, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_x: Attribute = Attribute;
+    /// Space outside above and below, where it differs from `margin`.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_y: Attribute = Attribute;
+    /// Space outside above.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_top: Attribute = Attribute;
+    /// Space outside below.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_bottom: Attribute = Attribute;
+    /// Space outside before it (the left, in left-to-right text).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_start: Attribute = Attribute;
+    /// Space outside after it.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const margin_end: Attribute = Attribute;
+    /// A fixed width.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const width: Attribute = Attribute;
+    /// A fixed height.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const height: Attribute = Attribute;
+    /// At least this wide.
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const min_width: Attribute = Attribute;
+    /// `false`: its natural size. It has none to speak of, so by default it takes the space it's given.
+    ///
+    /// Takes true or false.
+    pub const fill: Attribute = Attribute;
+    /// Drawn at this opacity (0 to 1).
+    ///
+    /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
+    pub const opacity: Attribute = Attribute;
+}
+
 /// A lazy list of rows over a Vec field; `|item, index|` names the row; an optional `header(spacing) { … }` scrolls with it.
 ///
 /// First, unnamed: the Vec field.

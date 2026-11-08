@@ -56,7 +56,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         .map(|f| (f.name.clone(), f.ty))
         .chain(screen.getters.iter().map(|g| (g.name.clone(), g.ty)));
     let snapshot_decls = snapshot_fields.clone().map(|(field, ty)| {
-        let ty = rust_type(ty, screen);
+        let ty = state_type(ty, screen);
         quote!(#field: #ty,)
     });
     let snapshot_takes = screen
@@ -166,15 +166,16 @@ pub fn emit(screen: &Screen) -> TokenStream {
         let ty = rust_type(field.ty, screen);
         let setter = format_ident!("set_{}", field_name);
         let set = field.writable.then(|| {
+            let value = lift(field.ty, quote!(value));
             quote! {
                 pub fn #setter(&self, value: #ty) {
-                    self.__twinui_write(|state| state.#(#path).* = value);
+                    self.__twinui_write(|state| state.#(#path).* = #value);
                 }
             }
         });
         let value = match &field.rows {
             Some(rows) => quote!(state.#rows()),
-            None => quote!(::std::clone::Clone::clone(&state.#(#path).*)),
+            None => lower(field.ty, quote!(::std::clone::Clone::clone(&state.#(#path).*))),
         };
         quote! {
             pub fn #field_name(&self) -> #ty {
@@ -186,7 +187,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
     let getter_methods = screen.getters.iter().map(|getter| {
         let getter_name = &getter.name;
         let ty = rust_type(getter.ty, screen);
-        let value = read_getter(getter);
+        let value = lower(getter.ty, read_getter(getter));
         let site = site(name, "getter", getter_name);
         quote! {
             pub fn #getter_name(&self) -> #ty {
@@ -634,8 +635,40 @@ fn read_getter(getter: &Getter) -> TokenStream {
     }
 }
 
+/// What the state holds: its type to the native stores ([`rust_type`]), but for a day and a time.
+fn state_type(ty: ValueType, screen: &Screen) -> TokenStream {
+    match ty {
+        ValueType::Date => quote!(::twinui::Date),
+        ValueType::Time => quote!(::twinui::Time),
+        _ => rust_type(ty, screen),
+    }
+}
+
+/// A value of the state as the native stores get it: a day as its days since 1970-01-01, a time
+/// as its minutes since midnight (Kotlin's and Swift's dates are made of those).
+fn lower(ty: ValueType, value: TokenStream) -> TokenStream {
+    match ty {
+        ValueType::Date => quote!(::twinui::Date::days_since_epoch(#value)),
+        ValueType::Time => quote!(::twinui::Time::minutes_since_midnight(#value) as i32),
+        _ => value,
+    }
+}
+
+/// And back, from a setter: held to what the type can be.
+fn lift(ty: ValueType, value: TokenStream) -> TokenStream {
+    match ty {
+        ValueType::Date => quote!(::twinui::Date::from_days_since_epoch(#value)),
+        ValueType::Time => quote!(::twinui::Time::from_minutes_since_midnight(#value.max(0) as u32)),
+        _ => value,
+    }
+}
+
+/// A value's type to UniFFI, and so to the native stores.
 fn rust_type(ty: ValueType, screen: &Screen) -> TokenStream {
     match ty {
+        ValueType::UInt => quote!(u32),
+        ValueType::Long => quote!(i64),
+        ValueType::Date | ValueType::Time => quote!(i32),
         ValueType::String => quote!(::std::string::String),
         ValueType::OptString => quote!(::std::option::Option<::std::string::String>),
         ValueType::RecordList(record) => {
