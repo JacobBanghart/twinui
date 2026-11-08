@@ -1,0 +1,43 @@
+# Adds N contacts to an onboarded app (seed.yaml's second half, resumable):
+# maestro test -e APP_ID=<id> -e N=8 -e FROM=7 add-contacts.yaml
+appId: ${APP_ID}
+---
+- launchApp
+- tapOn:
+    id: home-contacts
+- evalScript: ${output.n = Number(FROM) - 1}
+- repeat:
+    times: ${N}
+    commands:
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                start: 50%, 80%
+                end: 50%, 20%
+                duration: 300
+      - tapOn:
+          id: contacts-add
+      - tapOn:
+          id: contacts-form-name
+      - evalScript: ${output.n = output.n + 1}
+      - inputText: Contact ${output.n}
+      - runFlow: subflows/hide-keyboard.yaml
+      - runFlow:
+          when:
+            visible: 'KEEP EDITING|Keep Editing|Keep editing'
+          commands:
+            - tapOn: 'KEEP EDITING|Keep Editing|Keep editing'
+      - tapOn:
+          id: contacts-form-phone
+      - inputText: '555123${4000 + output.n}'
+      - runFlow: subflows/hide-keyboard.yaml
+      - runFlow:
+          when:
+            visible: 'KEEP EDITING|Keep Editing|Keep editing'
+          commands:
+            - tapOn: 'KEEP EDITING|Keep Editing|Keep editing'
+      - tapOn:
+          id: contacts-save
+      - assertVisible:
+          id: contacts-item-0-name
