@@ -481,6 +481,13 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
     ))
 }
 
+/// The `baselineprofile` module's benchmarks, the same for every app.
+const BENCHMARKS: [(&str, &str); 3] = [
+    ("Bench.kt", include_str!("../templates/android/baselineprofile/Bench.kt")),
+    ("MainThreadCpuMetric.kt", include_str!("../templates/android/baselineprofile/MainThreadCpuMetric.kt")),
+    ("StartupBenchmark.kt", include_str!("../templates/android/baselineprofile/StartupBenchmark.kt")),
+];
+
 /// The `baselineprofile` module: a cold start to the first screen, recorded on a device by
 /// Macrobenchmark as the app's Baseline Profile (what ART compiles ahead of time) and startup
 /// profile (what R8 puts first in the dex). `twinui profile android` runs it.
@@ -499,7 +506,14 @@ fn baseline_profile_module(project: &Project, dir: &Path) -> Result<(), String> 
         min = app.min_sdk.max(28),
     ))?;
     write(&dir.join("src/main/AndroidManifest.xml"), "<manifest />\n")?;
-    write(&dir.join("src/main/kotlin/dev/twinui/baselineprofile/BaselineProfileGenerator.kt"), format!(
+    // The startup benchmark and its main-thread CPU metric, and the app's own journeys (a list to
+    // scroll, say) from its android/baselineprofile/, beside them.
+    let kotlin = dir.join("src/main/kotlin/dev/twinui/baselineprofile");
+    for (name, source) in BENCHMARKS {
+        write(&kotlin.join(name), source.replace("__APP_ID__", &app.id))?;
+    }
+    mirror(&project.dir.join("android/baselineprofile"), &dir.join("src/main/kotlin/app"))?;
+    write(&kotlin.join("BaselineProfileGenerator.kt"), format!(
         "{HEADER}package dev.twinui.baselineprofile\n\nimport androidx.benchmark.macro.junit4.BaselineProfileRule\n\
          import androidx.test.ext.junit.runners.AndroidJUnit4\nimport org.junit.Rule\nimport org.junit.Test\nimport org.junit.runner.RunWith\n\n\
          /** The app's Baseline Profile and startup profile: `twinui profile android`. */\n@RunWith(AndroidJUnit4::class)\n\
@@ -786,5 +800,7 @@ mod tests {
         let generator = std::fs::read_to_string(dir.join("src/main/kotlin/dev/twinui/baselineprofile/BaselineProfileGenerator.kt")).unwrap();
         assert!(generator.contains(&format!("rule.collect({}, includeInStartupProfile = true)", kotlin_str(&project.config.app.id))), "{generator}");
         assert!(std::fs::read_to_string(dir.join("build.gradle.kts")).unwrap().contains("targetProjectPath = \":app\""));
+        let bench = std::fs::read_to_string(dir.join("src/main/kotlin/dev/twinui/baselineprofile/Bench.kt")).unwrap();
+        assert!(bench.contains(&format!("const val APP = {}", kotlin_str(&project.config.app.id))), "{bench}");
     }
 }
