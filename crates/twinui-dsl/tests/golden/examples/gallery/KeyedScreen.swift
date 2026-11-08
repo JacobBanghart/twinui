@@ -92,6 +92,7 @@ struct KeyedScreen: View {
                 .listRowBackground(Color.clear)
             ForEach(Array(store.entries.enumerated()), id: \.element.id) { _, entry in
                 HStack(spacing: 8) {
+                    TwinRemoteImage(url: entry.picture, size: 32, shape: Circle(), label: nil, placeholder: .symbol("person.fill", nil))
                     Text(entry.title)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier(entry.title)

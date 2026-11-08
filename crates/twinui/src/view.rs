@@ -1902,9 +1902,9 @@ impl Canvas {
     pub const opacity: Attribute = Attribute;
 }
 
-/// A picture from the crate's assets/.
+/// A picture from the crate's assets/ (`asset:`), or from the web (`url:`, with a `placeholder:` while it loads and a `failure:` if it doesn't).
 ///
-/// Attributes: `id`, `asset`, `decorative`, `label`, `size`, `shape`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `asset`, `url`, `placeholder`, `failure`, `decorative`, `label`, `size`, `shape`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Image;
 
 impl Image {
@@ -1912,10 +1912,22 @@ impl Image {
     ///
     /// Takes "literal", a String binding, or a Rust expression.
     pub const id: Attribute = Attribute;
-    /// The picture. Required.
+    /// The picture, from the crate. It or `url:` is required.
     ///
     /// Takes "file.png" in assets/.
     pub const asset: Attribute = Attribute;
+    /// The picture, from the web: an `https:` address. Loaded at the size it's shown, kept in memory and on disk, and not loaded again as rows scroll; a row that leaves cancels its load. A host twinui.toml pins (`[[http.pins]]`) is reached only through its pins. Anything but `https:` (an `http:` address, a redirect to one) is a failure.
+    ///
+    /// Takes a String field, method or row's field.
+    pub const url: Attribute = Attribute;
+    /// With `url:`: shown while it loads and while the String is empty; an icon at half the size, centered, in an Icon's color. A color is `background:`. Without it, nothing but the background.
+    ///
+    /// Takes "file.png" in assets/, or an Icon's symbol name.
+    pub const placeholder: Attribute = Attribute;
+    /// With `url:`: shown when it doesn't load (no connection, an HTTP error, not a picture, not `https:`). Default the placeholder.
+    ///
+    /// Takes "file.png" in assets/, or an Icon's symbol name.
+    pub const failure: Attribute = Attribute;
     /// Hidden from screen readers (instead of a `label:`).
     ///
     /// Takes true or false.
