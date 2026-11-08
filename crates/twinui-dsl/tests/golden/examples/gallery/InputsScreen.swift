@@ -23,6 +23,7 @@ final class InputsStore {
     private(set) var settingsGain: Double
     private(set) var tones: [String]
     private(set) var gainWords: String
+    private(set) var remindUtc: String
     private(set) var exprFormatSizeSize: String
     private(set) var exprNotLocked: Bool
     private(set) var exprFormatUnitUnit: String
@@ -48,6 +49,7 @@ final class InputsStore {
         settingsGain = model.settingsGain()
         tones = model.tones()
         gainWords = model.gainWords()
+        remindUtc = model.remindUtc()
         exprFormatSizeSize = model.exprFormatSizeSize()
         exprNotLocked = model.exprNotLocked()
         exprFormatUnitUnit = model.exprFormatUnitUnit()
@@ -103,6 +105,9 @@ final class InputsStore {
             case "gain_words":
                 let gainWords = model.gainWords()
                 if gainWords != self.gainWords { self.gainWords = gainWords }
+            case "remind_utc":
+                let remindUtc = model.remindUtc()
+                if remindUtc != self.remindUtc { self.remindUtc = remindUtc }
             case "expr_format_size_size":
                 let exprFormatSizeSize = model.exprFormatSizeSize()
                 if exprFormatSizeSize != self.exprFormatSizeSize { self.exprFormatSizeSize = exprFormatSizeSize }
@@ -224,8 +229,9 @@ struct InputsScreen: View {
                         .accessibilityIdentifier("inputs-alarm-value")
                     TwinMomentPicker(title: "Remind at", ms: Binding(get: { store.remindAt }, set: { store.model.setRemindAt(value: $0) }), utc: true)
                         .accessibilityIdentifier("inputs-remind")
-                    Text(store.exprRemindAt)
+                    Text(store.remindUtc)
                         .accessibilityIdentifier("inputs-remind-value")
+                    Text(store.exprRemindAt)
                     TwinMomentPicker(title: translated("gallery:local"), ms: Binding(get: { store.remindAt }, set: { store.model.setRemindAt(value: $0) }), utc: false, enabled: store.exprNotLocked)
                         .tint(Tokens.accent)
                         .padding(.bottom, 4)

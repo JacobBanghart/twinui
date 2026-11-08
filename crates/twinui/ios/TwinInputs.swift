@@ -28,7 +28,7 @@ struct TwinPicker: View {
                 Text(verbatim: title).foregroundStyle(Color.primary)
                 Spacer(minLength: 0)
                 Text(verbatim: chosen)
-                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }
@@ -49,7 +49,8 @@ struct TwinSegmented: View {
     var body: some View {
         Picker(selection: $selection) {
             ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                Text(verbatim: option).tag(UInt32(index))
+                // Read as the segment's words, then the control's: "°F, Units", as on Android.
+                Text(verbatim: option).accessibilityLabel(Text(verbatim: "\(option), \(label)")).tag(UInt32(index))
             }
         } label: {
             Text(verbatim: label)

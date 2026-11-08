@@ -153,6 +153,8 @@ class InputsStore(val model: InputsModel) : InputsObserver {
         private set
     var gainWords: String by mutableStateOf(model.gainWords())
         private set
+    var remindUtc: String by mutableStateOf(model.remindUtc())
+        private set
     var exprFormatSizeSize: String by mutableStateOf(model.exprFormatSizeSize())
         private set
     var exprNotLocked: Boolean by mutableStateOf(model.exprNotLocked())
@@ -228,6 +230,7 @@ class InputsStore(val model: InputsModel) : InputsObserver {
                 "settings_gain" -> this.settingsGain = model.settingsGain()
                 "tones" -> this.tones = model.tones()
                 "gain_words" -> this.gainWords = model.gainWords()
+                "remind_utc" -> this.remindUtc = model.remindUtc()
                 "expr_format_size_size" -> this.exprFormatSizeSize = model.exprFormatSizeSize()
                 "expr_not_locked" -> this.exprNotLocked = model.exprNotLocked()
                 "expr_format_unit_unit" -> this.exprFormatUnitUnit = model.exprFormatUnitUnit()
@@ -416,9 +419,13 @@ private fun ColumnScope.InputsPart1(store: InputsStore) {
             modifier = Modifier.fillMaxWidth().testTag("inputs-remind"),
         )
         Text(
-            text = store.exprRemindAt,
+            text = store.remindUtc,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.testTag("inputs-remind-value"),
+        )
+        Text(
+            text = store.exprRemindAt,
+            style = MaterialTheme.typography.bodyLarge,
         )
         dev.twinui.runtime.TwinAccent(Tokens.accent) {
             dev.twinui.runtime.TwinMomentPicker(
