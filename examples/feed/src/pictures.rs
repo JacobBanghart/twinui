@@ -1,6 +1,6 @@
 //! Image(url:) against a server the tests start (flows/pictures/server.py): one picture that
-//! loads, one that takes 5 s, one that isn't there, and a list of 200, each at an address of its
-//! own. The server counts what's asked for, so a flow can tell a picture loaded once from one
+//! loads, one that takes 5 s, one that isn't there, one at an http: address (never loaded: https:
+//! only), and a list of 200, each at an address of its own. The server counts what's asked for, so a flow can tell a picture loaded once from one
 //! loaded again as its row came back.
 
 /// How many pictures the list has.
@@ -15,6 +15,8 @@ twinui::screen! {
         ready: String,
         slow: String,
         missing: String,
+        /// The ready picture's address with http: (Image(url:) loads https: only).
+        insecure: String,
         rows: Vec<Picture>,
     }
 
@@ -44,9 +46,10 @@ twinui::screen! {
                 Button("Load", action: load, id: "pictures-load")
                 Text(status, style: caption, id: "pictures-status")
                 Row(gap: 12) {
-                    Image(url: ready, placeholder: "placeholder.png", failure: "exclamationmark.triangle.fill", label: "Ready", size: 96, id: "pictures-ready")
-                    Image(url: slow, placeholder: "placeholder.png", failure: "exclamationmark.triangle.fill", label: "Slow", size: 96, id: "pictures-slow")
-                    Image(url: missing, placeholder: "placeholder.png", failure: "exclamationmark.triangle.fill", label: "Missing", size: 96, id: "pictures-missing")
+                    Image(url: ready, placeholder: "placeholder.png", failure: "exclamationmark.triangle.fill", label: "Ready", size: 72, id: "pictures-ready")
+                    Image(url: slow, placeholder: "placeholder.png", failure: "exclamationmark.triangle.fill", label: "Slow", size: 72, id: "pictures-slow")
+                    Image(url: missing, placeholder: "placeholder.png", failure: "exclamationmark.triangle.fill", label: "Missing", size: 72, id: "pictures-missing")
+                    Image(url: insecure, placeholder: "placeholder.png", failure: "exclamationmark.triangle.fill", label: "Not https", size: 72, id: "pictures-insecure")
                 }
             }
             Image(url: row.url, placeholder: "person.circle", label: "Picture", size: 48, shape: circle, id: row.title)
@@ -66,6 +69,7 @@ pub fn pictures(base: &str) -> Pictures {
         ready: format!("{base}/ready.png"),
         slow: format!("{base}/slow.png"),
         missing: format!("{base}/missing.png"),
+        insecure: format!("{}/ready.png", base.replacen("https://", "http://", 1)),
         rows: (1..=ROWS).map(|i| Picture { title: format!("picture-{i}"), url: format!("{base}/list/{i}.png") }).collect(),
     }
 }

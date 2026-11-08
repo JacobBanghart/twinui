@@ -85,12 +85,14 @@ fun TwinRemoteImage(
     val request = remember(url, px) {
         if (url.isNotEmpty() && !https) Log.w(TAG, "Image(url:) loads https: only, not ${shown(url)}")
         ImageRequest.Builder(context)
-            // Nothing to load (empty, or not https:) is Coil's fallback.
-            .data(url.takeIf { https })
+            // Empty is Coil's fallback (the placeholder); not https: is an address no fetcher
+            // takes, so its error (the failure).
+            .data(if (url.isEmpty()) null else if (https) url else NotHttps(url))
             // The size it's shown: Coil decodes no bigger (in powers of two) than it covers.
             .size(px)
             .scale(Scale.FILL)
-            .listener(onError = { _, result -> Log.w(TAG, "Image(url:) didn't load ${shown(url)}: ${result.throwable}") })
+            // Empty (the placeholder) and not https: (said above) aren't loads that failed.
+            .listener(onError = { _, result -> if (https) Log.w(TAG, "Image(url:) didn't load ${shown(url)}: ${result.throwable}") })
             .build()
     }
     AsyncImage(
@@ -100,12 +102,15 @@ fun TwinRemoteImage(
         modifier = modifier,
         placeholder = placeholderPainter,
         error = failurePainter,
-        fallback = if (url.isEmpty()) placeholderPainter else failurePainter,
+        fallback = placeholderPainter,
         contentScale = ContentScale.Crop,
     )
 }
 
 private const val TAG = "twinui"
+
+/** An address Image(url:) won't load: one of its own per address, so a change is a new request. */
+private data class NotHttps(val url: String)
 
 /** An address for the log, without its query (which may hold a token). */
 private fun shown(url: String): String = url.substringBefore('?')
