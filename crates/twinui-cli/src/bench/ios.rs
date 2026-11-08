@@ -280,10 +280,12 @@ pub fn launch_ms(events: &[Event], pid: u32, ns_per_tick: f64) -> (Option<f64>, 
     (span("ApplicationFirstFramePresentation", false), span("ApplicationFirstFramePresentationResponsive", true))
 }
 
-/// Scrolling from the app's frames (UIKit update cycles, mach ticks): runs of frames closer than
-/// [`BURST_GAP_MS`] are gestures. Within them, frames per second, and hitch time per second: each
-/// frame later than the next display refresh (the median gap) by more than half a refresh is a
-/// hitch of how late it was, as Apple counts hitch time.
+/// Scrolling as the app's main thread drew it (UIKit update cycles, mach ticks): runs of frames
+/// closer than [`BURST_GAP_MS`] are gestures. Within them, frames per second, and late time per
+/// second: each frame later than the next display refresh (the median gap) by more than half a
+/// refresh counts how late it was. Not XCTest's hitch ratio, which needs the render server's
+/// frames: a simulator has none (no Hitches instrument, no scroll signposts), so those are
+/// named apart and a device's hitches need Instruments or XCTest on the device.
 pub fn scroll_metrics(frames: &[u64], ns_per_tick: f64) -> Option<Vec<(&'static str, f64)>> {
     let mut ms: Vec<f64> = frames.iter().map(|&t| t as f64 * ns_per_tick / 1e6).collect();
     ms.sort_by(f64::total_cmp);
@@ -295,7 +297,7 @@ pub fn scroll_metrics(frames: &[u64], ns_per_tick: f64) -> Option<Vec<(&'static 
     let span: f64 = gaps.iter().sum();
     // + 0.0: an empty sum is -0.0.
     let hitch: f64 = gaps.iter().filter(|g| **g > refresh * 1.5).map(|g| g - refresh).sum::<f64>() + 0.0;
-    Some(vec![("scroll_fps", gaps.len() as f64 / (span / 1000.0)), ("scroll_hitch_ratio_ms_per_s", hitch / (span / 1000.0))])
+    Some(vec![("scroll_main_fps", gaps.len() as f64 / (span / 1000.0)), ("scroll_main_late_ms_per_s", hitch / (span / 1000.0))])
 }
 
 /// `xcrun simctl list devices booted -j`: (udid, "name (runtime)").
@@ -404,7 +406,7 @@ mod tests {
         let m = scroll_metrics(&frames, TICK).unwrap();
         // 58 gaps over 56 + 2 × 2 refreshes; 2 hitches of one refresh each.
         let span_s = 60.0 * refresh / 1000.0;
-        assert_eq!(m[0].0, "scroll_fps");
+        assert_eq!((m[0].0, m[1].0), ("scroll_main_fps", "scroll_main_late_ms_per_s"));
         assert!((m[0].1 - 58.0 / span_s).abs() < 0.01, "{m:?}");
         assert!((m[1].1 - 2.0 * refresh / span_s).abs() < 0.01, "{m:?}");
         assert_eq!(scroll_metrics(&frames[..1], TICK), None);

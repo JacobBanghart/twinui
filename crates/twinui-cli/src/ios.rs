@@ -5,6 +5,8 @@
 //!   headers and one module map.
 //! - Sources/<capability>: each capability's adapter, from the crate's ios/ directory.
 //! - Sources/Screens and Sources/App.swift: the generated screens and app.
+//! - PerfTests (with `--perf`): XCTest's launch and scrolling performance tests, a UI-test target
+//!   in the app's scheme.
 //!
 //! Generating works anywhere; building needs macOS, Xcode and XcodeGen.
 
@@ -18,9 +20,10 @@ use crate::util::{mirror, run, write, xml};
 pub(crate) const DEPLOYMENT_TARGET: &str = "17.0";
 pub(crate) const TARGETS: [&str; 2] = ["aarch64-apple-ios", "aarch64-apple-ios-sim"];
 
-pub fn generate(project: &Project) -> Result<PathBuf, String> {
+pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
     project.check_natives("ios", "struct", twinui_dsl::swift::native_stubs)?;
     let pins = crate::pins::load(&project.config.sections)?;
+    let bench = Bench::load(&project.config.sections)?;
     let out = project.out_dir("ios");
     let app = &project.config.app;
     let product = product_name(&project.package);
@@ -162,15 +165,16 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
             format!("    dependencies:\n{}", packages.iter().map(|p| format!("      - package: {}\n", p.name)).collect::<String>()),
         )
     };
+    let (scheme, perf_target) = perf_tests(&out, &product, &app.id, &bench, perf)?;
     write(&out.join("project.yml"), format!(
         "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n{development_language}  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n{packages_section}\
-         targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}    settings:\n      base:\n        \
+         targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}{scheme}    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
          INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{info_plist_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n        \
-         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64\n{release_settings}",
+         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64\n{release_settings}{perf_target}",
         id = app.id,
         version = app.version,
         build = app.build,
@@ -263,27 +267,103 @@ fn localizations(project: &Project, out: &Path) -> Result<(String, String), Stri
 }
 
 /// The static libraries for device and simulator, the project, and a simulator build: Debug, or
-/// with `release` the Release configuration.
-pub fn build(project: &Project, release: bool) -> Result<PathBuf, String> {
+/// with `release` the Release configuration; with `perf`, the app and its performance tests
+/// (build-for-testing), which `xcodebuild test-without-building` then runs on a simulator.
+pub fn build(project: &Project, release: bool, perf: bool) -> Result<PathBuf, String> {
     if !cfg!(target_os = "macos") {
         return Err("building for iOS needs macOS (twinui generate ios works anywhere)".into());
     }
-    let out = generate(project)?;
+    let out = generate(project, perf)?;
     for target in TARGETS {
         run(&project.dir, "cargo", &["rustc", "-p", &project.package, "--lib", "--release", "--target", target, "--crate-type", "staticlib"])?;
     }
     run(&out, "xcodegen", &["generate"])?;
     let product = product_name(&project.package);
-    let args = xcodebuild_args(&product, release);
+    let args = xcodebuild_args(&product, release, perf);
     run(&out, "xcodebuild", &args.iter().map(String::as_str).collect::<Vec<_>>())?;
+    if perf {
+        let configuration = if release { "Release" } else { "Debug" };
+        eprintln!(
+            "twinui: performance tests built; run them on a simulator with\n  \
+             xcodebuild test-without-building -project {} -scheme {product} -configuration {configuration} \
+             -destination 'platform=iOS Simulator,id=<udid>' -resultBundlePath perf.xcresult\n\
+             (TEST_RUNNER_TWINUI_PERF_ITERATIONS=<n> for other than 10 iterations a test)",
+            out.join(format!("{product}.xcodeproj")).display()
+        );
+    }
     Ok(out)
 }
 
-fn xcodebuild_args(product: &str, release: bool) -> Vec<String> {
+fn xcodebuild_args(product: &str, release: bool, perf: bool) -> Vec<String> {
     let configuration = if release { "Release" } else { "Debug" };
     let project = format!("{product}.xcodeproj");
-    ["-project", &project, "-scheme", product, "-sdk", "iphonesimulator", "-configuration", configuration, "build"].map(str::to_owned).to_vec()
+    let mut args = ["-project", &project, "-scheme", product, "-sdk", "iphonesimulator", "-configuration", configuration].map(str::to_owned).to_vec();
+    if perf {
+        args.extend(["-destination", "generic/platform=iOS Simulator", "build-for-testing"].map(str::to_owned));
+    } else {
+        args.push("build".to_owned());
+    }
+    args
 }
+
+/// The performance tests for `--perf`: their Swift, and for project.yml the app's scheme testing
+/// with them and their UI-test target. Without `--perf`, none, and what an earlier one wrote goes.
+fn perf_tests(out: &Path, product: &str, id: &str, bench: &Bench, perf: bool) -> Result<(String, String), String> {
+    let dir = out.join("PerfTests");
+    if !perf {
+        let _ = std::fs::remove_dir_all(&dir);
+        return Ok((String::new(), String::new()));
+    }
+    write(&dir.join("PerfTests.swift"), perf_tests_swift(bench))?;
+    Ok((
+        format!("    scheme:\n      testTargets: [{product}PerfTests]\n"),
+        format!(
+            "  {product}PerfTests:\n    type: bundle.ui-testing\n    platform: iOS\n    sources:\n      - path: PerfTests\n    dependencies:\n      - target: {product}\n    \
+             settings:\n      base:\n        PRODUCT_BUNDLE_IDENTIFIER: {id}.perftests\n        GENERATE_INFOPLIST_FILE: YES\n        TEST_TARGET_NAME: {product}\n"
+        ),
+    ))
+}
+
+/// twinui.toml's `[bench]`: what the performance tests (and `twinui bench --scroll`) do beyond
+/// launching the app.
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct Bench {
+    /// The `id:`s the scroll test taps, in turn, from the root screen to reach the screen it
+    /// scrolls (none: it scrolls the root screen).
+    pub(crate) scroll_through: Vec<String>,
+}
+
+impl Bench {
+    pub(crate) fn load(sections: &std::collections::BTreeMap<String, toml::Table>) -> Result<Bench, String> {
+        let Some(section) = sections.get("bench") else { return Ok(Bench::default()) };
+        let mut bench = Bench::default();
+        for (key, value) in section {
+            match (key.as_str(), value) {
+                ("scroll-through", toml::Value::Array(ids)) => {
+                    for id in ids {
+                        let id = id.as_str().ok_or_else(|| format!("twinui.toml [bench] scroll-through: {id} isn't an id; write the ids as strings"))?;
+                        bench.scroll_through.push(id.to_owned());
+                    }
+                }
+                ("scroll-through", _) => return Err("twinui.toml [bench] scroll-through is a list of ids: scroll-through = [\"home-contacts\"]".into()),
+                _ => return Err(format!("twinui.toml [bench] has no `{key}` (it has scroll-through)")),
+            }
+        }
+        Ok(bench)
+    }
+}
+
+/// The performance tests, measured by XCTest: cold launch until the first frame and until the app
+/// responds (XCTApplicationLaunchMetric), and a fast swipe's scroll and deceleration on the screen
+/// `[bench] scroll-through` reaches (XCTOSSignpostMetric's hitch time ratio and frame rate, on a
+/// device).
+fn perf_tests_swift(bench: &Bench) -> String {
+    let swift_string = |s: &str| format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""));
+    let through = bench.scroll_through.iter().map(|id| swift_string(id)).collect::<Vec<_>>().join(", ");
+    format!("{SWIFT_HEADER}{PERF_TESTS}").replace("[/* scroll-through */]", &format!("[{through}]"))
+}
+
+const PERF_TESTS: &str = include_str!("PerfTests.swift");
 
 /// UniFFI's Swift and C headers for every crate, from the host build's metadata, sorted: what
 /// `twinui generate` holds to [`swift_keywords`], for Android too (an Android-first app hears
@@ -473,7 +553,7 @@ fn utf8(path: &Path) -> Result<Utf8PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{app_swift, header_keywords, image_assets, xcodebuild_args};
+    use super::{app_swift, header_keywords, image_assets, perf_tests, perf_tests_swift, xcodebuild_args, Bench};
     use crate::project::Project;
     use crate::util::write;
 
@@ -544,8 +624,53 @@ mod tests {
     /// `twinui build ios --release` builds the Release configuration, not Debug.
     #[test]
     fn release_builds_the_release_configuration() {
-        assert_eq!(xcodebuild_args("Notes", false).join(" "), "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Debug build");
-        assert_eq!(xcodebuild_args("Notes", true).join(" "), "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Release build");
+        assert_eq!(xcodebuild_args("Notes", false, false).join(" "), "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Debug build");
+        assert_eq!(xcodebuild_args("Notes", true, false).join(" "), "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Release build");
+        // With the performance tests: the app and the tests, for any simulator.
+        assert_eq!(
+            xcodebuild_args("Notes", true, true).join(" "),
+            "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Release -destination generic/platform=iOS Simulator build-for-testing"
+        );
+    }
+
+    /// `[bench] scroll-through` takes ids, and nothing else is in `[bench]`.
+    #[test]
+    fn bench_takes_the_ids_to_scroll_through() {
+        let sections = |toml: &str| toml.parse::<toml::Table>().unwrap().into_iter().map(|(k, v)| (k, v.as_table().unwrap().clone())).collect();
+        assert_eq!(Bench::load(&sections("[notifications]\nongoing-reason = \"x\"\n")), Ok(Bench::default()));
+        assert_eq!(Bench::load(&sections("[bench]\nscroll-through = [\"home-contacts\", \"a\\\"b\"]\n")), Ok(Bench { scroll_through: vec!["home-contacts".into(), "a\"b".into()] }));
+        assert!(Bench::load(&sections("[bench]\nscroll-through = \"home-contacts\"\n")).unwrap_err().contains("a list of ids"));
+        assert!(Bench::load(&sections("[bench]\nscroll-through = [1]\n")).unwrap_err().contains("isn't an id"));
+        assert!(Bench::load(&sections("[bench]\nscroll = [\"x\"]\n")).unwrap_err().contains("no `scroll`"));
+    }
+
+    /// `twinui generate ios --perf` adds the performance tests, with `[bench] scroll-through`, and
+    /// a UI-test target in the app's scheme; without it, project.yml is as it was and the tests an
+    /// earlier `--perf` wrote are gone.
+    #[test]
+    fn perf_adds_a_ui_test_target_and_takes_it_away() {
+        let tests = perf_tests_swift(&Bench { scroll_through: vec!["home-contacts".into(), "say \"hi\"".into()] });
+        assert!(tests.starts_with("// Generated by twinui"), "{tests}");
+        assert!(tests.contains("static let scrollThrough: [String] = [\"home-contacts\", \"say \\\"hi\\\"\"]\n"), "{tests}");
+        assert!(tests.contains("func testLaunch() {") && tests.contains("measure(metrics: [XCTApplicationLaunchMetric()], options: options)"), "{tests}");
+        assert!(tests.contains("func testLaunchResponsive() {") && tests.contains("measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: options)"), "{tests}");
+        assert!(tests.contains("func testScroll() throws {") && tests.contains("XCTOSSignpostMetric.scrollingAndDecelerationMetric"), "{tests}");
+        assert!(perf_tests_swift(&Bench::default()).contains("static let scrollThrough: [String] = []\n"));
+
+        let out = std::env::temp_dir().join(format!("twinui-ios-perf-tests-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        let bench = Bench { scroll_through: vec!["home-contacts".into()] };
+        let (scheme, target) = perf_tests(&out, "Notes", "com.example.notes", &bench, true).unwrap();
+        assert_eq!(std::fs::read_to_string(out.join("PerfTests/PerfTests.swift")).unwrap(), perf_tests_swift(&bench));
+        assert_eq!(scheme, "    scheme:\n      testTargets: [NotesPerfTests]\n");
+        assert_eq!(
+            target,
+            "  NotesPerfTests:\n    type: bundle.ui-testing\n    platform: iOS\n    sources:\n      - path: PerfTests\n    dependencies:\n      - target: Notes\n    \
+             settings:\n      base:\n        PRODUCT_BUNDLE_IDENTIFIER: com.example.notes.perftests\n        GENERATE_INFOPLIST_FILE: YES\n        TEST_TARGET_NAME: Notes\n"
+        );
+        assert_eq!(perf_tests(&out, "Notes", "com.example.notes", &bench, false).unwrap(), (String::new(), String::new()));
+        assert!(!out.join("PerfTests").exists() && out.is_dir());
+        let _ = std::fs::remove_dir_all(&out);
     }
 
     /// A real header's lines around the `open` UniFFI writes, with what's in its comments.

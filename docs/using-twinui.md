@@ -148,6 +148,33 @@ expression), but then there's no getter to test it by.
 UI tests (Maestro, Espresso, XCUITest) find elements by their `id:`, which is the Android
 resource-id and the iOS accessibility identifier.
 
+### 5. Measure it (iOS)
+
+`--perf` adds XCTest's performance tests to the iOS project, a UI-test target in the app's
+scheme: cold launch until the first frame and until the app responds (`XCTApplicationLaunchMetric`,
+testLaunch and testLaunchResponsive), and a fast swipe and its deceleration on one screen
+(`XCTOSSignpostMetric.scrollingAndDecelerationMetric`: hitch time ratio, frame rate; testScroll).
+twinui.toml says which screen, by the `id:`s tapped from the root to reach it (none: the root
+screen):
+
+```toml
+[bench]
+scroll-through = ["home-contacts"]
+```
+
+```sh
+twinui build ios --release --perf      # the app and its tests, built for testing
+TEST_RUNNER_TWINUI_PERF_ITERATIONS=30 xcodebuild test-without-building \
+  -project target/twinui/myapp/ios/Myapp.xcodeproj -scheme Myapp -configuration Release \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -resultBundlePath perf.xcresult
+```
+
+Each iteration's numbers are in the result bundle (`xcrun xcresulttool get test-results metrics
+--path perf.xcresult`); Xcode's report navigator shows them too. The default is 10 iterations a
+test, after one XCTest doesn't count. A simulator records no scrolling (it signposts none:
+testScroll passes with no numbers), so scrolling needs a device; and on a simulator XCTest can drop
+launch iterations, or a whole run's, without saying so: count what's in the result bundle.
+
 ## The view language
 
 Elements (Column, Row, Card, List, Modal, TextField, …), their attributes, view expressions and
@@ -203,6 +230,7 @@ XCTApplicationLaunchMetric reads, and UIKit's update cycle in the app, once per 
 twinui bench                                   # the app here: built (release), installed, 10 cold launches
 twinui bench --compare kmp=com.example.kmp     # …and an installed app, interleaved with it
 twinui bench --flow bench/scroll.yaml --iterations 20
+twinui bench --scroll                          # through twinui.toml's [bench] scroll-through ids, then flings
 twinui bench --platform ios --device <simulator udid> --compare kmp=com.example.kmp
 twinui bench --id com.example.myapp --no-build # an installed app, by its package or bundle id
 twinui bench --compilation baseline            # Android: with the Baseline Profile compiled
@@ -262,14 +290,16 @@ numbers; one that measures after the launch gives frame numbers.
 | Android | `jank_pct` | the share of those frames FrameTimeline found late because of the app (App Deadline Missed) |
 | iOS | `startup_launch_ms` | the launch to the app's first frame (`ApplicationFirstFramePresentation`) |
 | iOS | `startup_responsive_ms` | …to the app responding after it (`…Responsive`) |
-| iOS | `scroll_fps` | frames per second while the app draws (gestures, not the pauses between them) |
-| iOS | `scroll_hitch_ratio_ms_per_s` | ms per second by which frames came later than the next refresh |
+| iOS | `scroll_main_fps` | frames per second the app's main thread drew while scrolling (UIKit's update cycles) |
+| iOS | `scroll_main_late_ms_per_s` | ms per second by which those frames came later than the next refresh |
 
 On iOS the startup numbers are XCTApplicationLaunchMetric's (XCTest's `Duration (AppLaunch)` of
 the same launch is 0.3 ms more), without XCTest, which on a simulator drops most launches. A
-simulator has no Hitches or graphics instruments and signposts no scrolling for XCTest, so iOS
-scrolling is counted from UIKit's update cycles in the app: the main thread's frames, not the
-render server's. That compares two apps on the same simulator; a phone's hitches need Instruments.
+simulator has no Hitches or graphics instruments and signposts no scrolling for XCTest, so it
+has no hitch ratio (`scroll_hitch_ratio_ms_per_s`, `scroll_fps`): those need a device. What it
+has is UIKit's update cycle in the app, once per frame its main thread draws, so iOS scrolling
+on a simulator is the main thread's frames (`scroll_main_…`), not the render server's: enough to
+see one app's main thread fall behind where another's doesn't, not the hitches a user sees.
 
 Each iteration's numbers go to `target/bench/<run>/results.jsonl`, one JSON line per metric
 (`{"platform","app","variant","metric","iteration","value","build","device"}`, the shape
