@@ -213,6 +213,8 @@ struct Nav {
     next: u64,
     /// The stack has its bottom: the host started it, or `reset` or a restore put one there.
     rooted: bool,
+    /// A tab chosen before the start (a link the app was opened with), for the root's tabs.
+    early_tab: Option<u32>,
 }
 
 impl Nav {
@@ -488,9 +490,15 @@ pub fn reset(route: impl Into<Route>) {
 }
 
 /// Chooses tab `index` of the tab screen on top; the tab it was on keeps its stack. The tab
-/// already chosen: back to its root (a tap on the chosen tab, on both platforms).
+/// already chosen: back to its root (a tap on the chosen tab, on both platforms). Before the
+/// host starts the stack (a link the app was opened with), the root's tab, and what's pushed
+/// then goes on its stack.
 pub fn select_tab(index: u32) {
     change(|nav| {
+        if !nav.rooted {
+            nav.early_tab = Some(index);
+            return;
+        }
         if let Some(bar) = nav.bar_mut() {
             let index = index as usize;
             if index >= bar.stacks.len() {
@@ -538,6 +546,9 @@ pub fn navigation_start(root: String) {
         }
         let early = std::mem::take(&mut nav.stack);
         nav.reset(&Route::from(root));
+        if let (Some(index), Some(bar)) = (nav.early_tab.take(), nav.bar_mut()) {
+            bar.selected = (index as usize).min(bar.stacks.len() - 1);
+        }
         for entry in early {
             let route = Route { screen: entry.screen, args: entry.args, tabs: Vec::new() };
             nav.push(&route);
@@ -771,6 +782,17 @@ pub(crate) mod tests {
         push("Note");
         navigation_start("People".into());
         assert_eq!(stack(), ["People", "Note"]);
+    }
+
+    #[test]
+    fn a_link_before_the_start_can_choose_the_tab() {
+        let _one = fresh();
+        navigation_declare_tabs("Main".into(), MAIN.tabs.iter().map(|t| t.to_string()).collect());
+        select_tab(1);
+        push(contact(3));
+        navigation_start("Main".into());
+        assert_eq!(stack(), ["Main", "People", "Contact"]);
+        assert_eq!(__arrival("Contact").as_deref(), Some("id=3"));
     }
 
     #[test]
