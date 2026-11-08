@@ -8,6 +8,8 @@
 
 pub use twinui_macros::{catalog, components, screen, t};
 
+pub use date::{Date, Time};
+
 uniffi::setup_scaffolding!();
 
 #[cfg(all(feature = "canvas", target_os = "android"))]
@@ -18,6 +20,7 @@ pub mod appearance;
 #[cfg(feature = "canvas")]
 pub mod canvas;
 pub mod clipboard;
+mod date;
 pub mod dialog;
 pub mod i18n;
 pub mod list;
@@ -100,7 +103,7 @@ pub mod __private {
             }
         )*};
     }
-    shown_by_display!(String, str, char, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, f32, f64);
+    shown_by_display!(String, str, char, crate::Date, crate::Time, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, f32, f64);
 
     impl Shown for std::borrow::Cow<'_, str> {
         fn shown(&self) -> String {
