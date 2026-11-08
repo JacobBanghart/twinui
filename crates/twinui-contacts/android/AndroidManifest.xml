@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Reading the picked person's name and number. WRITE_CONTACTS asks with it, as nijii's
-         app does, so the system shows one prompt for the contacts group. -->
+    <!-- Reading the picked person's name and number. WRITE_CONTACTS asks with it, so the system
+         shows one prompt for the contacts group. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
 </manifest>

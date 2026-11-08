@@ -205,7 +205,7 @@ pub struct Style {
 impl Style {
     /// Every field by name, so a new one doesn't compile until it's here.
     fn of(modifiers: &Modifiers) -> Style {
-        let Modifiers { id, margin, fill: _, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = modifiers.clone();
+        let Modifiers { id, margin, fill: _, hug: _, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = modifiers.clone();
         let edge = border.and_then(|color| Edge::drawn(color, border_width, dashed));
         Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, padding }
     }
@@ -710,8 +710,8 @@ impl Lowering<'_> {
         let fill = match inner {
             Element::Scroll { .. } | Element::List { .. } => scroll_fill(parent),
             Element::Spacer => spacer_fill(parent),
-            // The screen's root column is the screen.
-            Element::Column { .. } if parent == Parent::Root => Fill::All,
+            // The screen's root column is the screen, unless it says `fill: false`.
+            Element::Column { .. } if parent == Parent::Root && !modifiers.hug => Fill::All,
             _ => fill(parent, &modifiers),
         };
         let kind = self.kind(inner, parent);

@@ -85,7 +85,7 @@ enum TwinHttp {
             case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
                  .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot, .clientCertificateRejected,
                  .clientCertificateRequired:
-                if pinFailed(error) { return .pinning(message: error.localizedDescription) }
+                if let pins = pinFailure(error) { return .pinning(message: pins) }
                 return .tls(message: error.localizedDescription)
             case .appTransportSecurityRequiresSecureConnection:
                 return .notPermitted(message: error.localizedDescription)
@@ -94,17 +94,29 @@ enum TwinHttp {
             }
         }
 
-        /// ATS refused a pinned host's certificate, and the server's chain is trusted on its own
-        /// (the trust URLError carries evaluates): what failed was the pins. Unverified on a
-        /// device (no Mac): which URLError code ATS uses for a pin failure is undocumented, so
-        /// every TLS code is checked this way.
-        private static func pinFailed(_ error: URLError) -> Bool {
+        /// ATS refused a pinned host's certificate, and the server's chain is trusted on its own:
+        /// what failed was the pins, and this says why. The trust the URLError carries fails
+        /// again ("certificates do not meet pinning requirements", -9886), and so does any SSL
+        /// trust for that host in this process (ATS applies its pins to them too): every pin
+        /// failure read as TLS. So the chain is evaluated with no hostname, where no pins apply.
+        /// (A pinned host's certificate for another name passes that too, and is reported here
+        /// with the system's words for it.) ATS gives a pin failure secureConnectionFailed
+        /// (-1200) on iOS 26; every TLS code is checked this way.
+        private static func pinFailure(_ error: URLError) -> String? {
             guard let host = error.failingURL?.host?.lowercased(), TwinHttp.pinned(host),
                   let value = error.userInfo[NSURLErrorFailingURLPeerTrustErrorKey],
                   CFGetTypeID(value as CFTypeRef) == SecTrustGetTypeID()
-            else { return false }
-            let trust = value as! SecTrust
-            return SecTrustEvaluateWithError(trust, nil)
+            else { return nil }
+            let pinned = value as! SecTrust
+            var refused: CFError?
+            guard !SecTrustEvaluateWithError(pinned, &refused),
+                  let chain = SecTrustCopyCertificateChain(pinned) as? [SecCertificate]
+            else { return nil }
+            var plain: SecTrust?
+            guard SecTrustCreateWithCertificates(chain as CFArray, SecPolicyCreateSSL(true, nil), &plain) == errSecSuccess,
+                  let plain, SecTrustEvaluateWithError(plain, nil)
+            else { return nil }
+            return refused.map { CFErrorCopyDescription($0) as String } ?? error.localizedDescription
         }
     }
 }

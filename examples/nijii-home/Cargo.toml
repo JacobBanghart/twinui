@@ -1,6 +1,6 @@
 [package]
 name = "nijii-home"
-description = "nijii's Home screen as a twinui screen!, for comparing against the hand-written one"
+description = "nijii's Home, Settings and Contacts as twinui screens, on stand-in data: what scripts/ui-diff compares across commits"
 edition.workspace = true
 version.workspace = true
 license.workspace = true

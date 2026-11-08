@@ -65,3 +65,17 @@ fn names_in_a_components_children_are_used_for_the_editor() {
     let editor = |out: &str| out[..out.find("fn view").unwrap() + out[out.find("fn view").unwrap()..].find("mod tokens").unwrap()].matches("let _").count();
     assert_eq!(editor(&whole), editor(&half), "the same shape:\n{whole}\n{half}");
 }
+
+/// A held record's field bound by an input is used for the editor where it's written, as in an
+/// expression: hover and go to definition on `agree` in `Toggle(bind: form.agree)`.
+#[test]
+fn a_held_field_bound_by_an_input_is_used_for_the_editor() {
+    let out = expanded(quote! {
+        struct S { form: Form }
+        struct Form { pub agree: bool, pub name: String }
+        view { Column { Toggle("Agree", bind: form.agree) TextField(form.name) } }
+    });
+    for used in ["let _ = & state . form . agree ;", "let _ = & state . form . name ;"] {
+        assert!(out.contains(used), "{used} in {out}");
+    }
+}

@@ -3,6 +3,10 @@
 The state of record for closing the gaps in README.md's Status. Work top to bottom; tick an item
 only when its "done when" holds and is committed. The scheduled auto-resume job reads this file.
 
+nijii moved to its own repository on 2026-11-07 (CHANGELOG.md, Maintainers): the items about it
+are history. The examples/nijii paths and scripts/nijii-* commands they name are in git as of
+f247720, and in JacobBanghart/BackToSafety-twinui (branch `twinui-app`, `twinui/`) from then on.
+
 ## Rules for every run (including unattended ones)
 
 - The scheduled auto-resume job is retired (2026-11-02): the nijii port is done (PR #1). Don't

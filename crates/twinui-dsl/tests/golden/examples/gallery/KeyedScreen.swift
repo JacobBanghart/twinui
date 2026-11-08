@@ -68,16 +68,28 @@ struct KeyedScreen: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 12) {
-                Button("‹ Back") {
+                Button {
                     store.model.back()
+                } label: {
+                    Text("‹ Back")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
-                Button("Add above") {
+                Button {
                     store.model.prepend()
+                } label: {
+                    Text("Add above")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
             }
                 .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.entries.enumerated()), id: \.element.id) { _, entry in
                 HStack(spacing: 8) {
                     Text(entry.title)
@@ -86,6 +98,9 @@ struct KeyedScreen: View {
                     Text(entry.exprEntryId)
                         .layoutPriority(1)
                 }
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
             }
         }
             .listStyle(.plain)

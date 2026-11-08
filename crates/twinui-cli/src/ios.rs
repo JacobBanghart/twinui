@@ -5,6 +5,8 @@
 //!   headers and one module map.
 //! - Sources/<capability>: each capability's adapter, from the crate's ios/ directory.
 //! - Sources/Screens and Sources/App.swift: the generated screens and app.
+//! - PerfTests (with `--perf`): XCTest's launch and scrolling performance tests, a UI-test target
+//!   in the app's scheme.
 //!
 //! Generating works anywhere; building needs macOS, Xcode and XcodeGen.
 
@@ -18,9 +20,10 @@ use crate::util::{mirror, run, write, xml};
 pub(crate) const DEPLOYMENT_TARGET: &str = "17.0";
 pub(crate) const TARGETS: [&str; 2] = ["aarch64-apple-ios", "aarch64-apple-ios-sim"];
 
-pub fn generate(project: &Project) -> Result<PathBuf, String> {
+pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
     project.check_natives("ios", "struct", twinui_dsl::swift::native_stubs)?;
     let pins = crate::pins::load(&project.config.sections)?;
+    let bench = Bench::load(&project.config.sections)?;
     let out = project.out_dir("ios");
     let app = &project.config.app;
     let product = product_name(&project.package);
@@ -72,18 +75,9 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
     };
     // The screens' Image assets, as image sets named after them.
     let catalog = out.join("Sources/Assets.xcassets");
-    let assets: Vec<_> = project.screens.iter().flat_map(|s| s.assets()).collect();
-    for asset in &assets {
-        let path = project.dir.join("assets").join(&asset.file);
-        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let set = catalog.join(format!("{}.imageset", asset.resource));
-        write(&set.join(&asset.file), bytes)?;
-        write(&set.join("Contents.json"), format!(
-            "{{\n  \"images\" : [\n    {{\n      \"filename\" : \"{}\",\n      \"idiom\" : \"universal\"\n    }}\n  ],\n  \"info\" : {{\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }}\n}}\n",
-            asset.file
-        ))?;
-    }
-    if has_icon || !assets.is_empty() {
+    let assets: Vec<_> = project.screens.iter().flat_map(|s| s.assets()).map(|a| (a.file, a.resource)).collect();
+    let sets = image_assets(&assets, &project.dir.join("assets"), &catalog, &out.join("Sources/Images"))?;
+    if has_icon || sets > 0 {
         write(&catalog.join("Contents.json"), "{\n  \"info\" : {\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }\n}\n")?;
     }
     // XcodeGen sets AppIcon either way, which a catalog of images alone fails on.
@@ -171,15 +165,16 @@ pub fn generate(project: &Project) -> Result<PathBuf, String> {
             format!("    dependencies:\n{}", packages.iter().map(|p| format!("      - package: {}\n", p.name)).collect::<String>()),
         )
     };
+    let (scheme, perf_target) = perf_tests(&out, &product, &app.id, &bench, perf)?;
     write(&out.join("project.yml"), format!(
         "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n{development_language}  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n{packages_section}\
-         targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}    settings:\n      base:\n        \
+         targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}{scheme}    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
          INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{info_plist_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n        \
-         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64\n{release_settings}",
+         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64\n{release_settings}{perf_target}",
         id = app.id,
         version = app.version,
         build = app.build,
@@ -209,15 +204,27 @@ fn app_swift(project: &Project) -> String {
         .iter()
         .map(|screen| format!("        case \"{0}\":\n            {0}Screen()\n", screen.name))
         .collect();
+    // The first frame's color: the theme's `background` (as Android's window), or the system's,
+    // which is the generated launch screen's.
+    let background = if project.theme.colors.contains_key("background") { "Tokens.background" } else { "Color(uiColor: .systemBackground)" };
     format!(
         "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start(backup: {backup})\n        TwinDialogs.install()\n{installs}        TwinNavigation.shared.start(root: \"{root}\")\n    }}\n\n    \
          var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n                .tint(Tokens.Platform.tint)\n                .onOpenURL {{ platformOpened(url: $0.absoluteString) }}\n        }}\n    }}\n}}\n\n\
          /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
+         /// Off for the app's first frame, which is the background alone: iOS starts its launch\n    \
+         /// transition (a fade from the launch screen) at an app's first frame, so the stack and the\n    \
+         /// first screen are built while it runs rather than before it starts.\n    \
+         @State private var started = false\n    \
          @Environment(\\.colorScheme) private var colorScheme\n\n    \
-         var body: some View {{\n        NavigationStack(path: navigation.path) {{\n            screen(navigation.stack.first ?? \"{root}\")\n                \
-         .navigationDestination(for: String.self) {{ screen($0).toolbar(.hidden, for: .navigationBar) }}\n                \
-         .toolbar(.hidden, for: .navigationBar)\n        }}\n        \
-         .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n    }}\n\n    @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
+         var body: some View {{\n        if started {{\n            NavigationStack(path: navigation.path) {{\n                screen(navigation.stack.first ?? \"{root}\")\n                    \
+         .navigationDestination(for: String.self) {{ screen($0).toolbar(.hidden, for: .navigationBar) }}\n                    \
+         .toolbar(.hidden, for: .navigationBar)\n            }}\n            \
+         .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n            \
+         // The run loop's next turn is after the first screen's first frame.\n            \
+         .onAppear {{ DispatchQueue.main.async {{ TwinPlatform.firstScreenDrawn() }} }}\n        \
+         }} else {{\n            {background}\n                .ignoresSafeArea()\n                \
+         .onAppear {{ DispatchQueue.main.async {{ started = true }} }}\n        }}\n    }}\n\n    \
+         @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
          switch route {{\n{routes}        default:\n            Text(\"No screen named \\(route)\")\n        }}\n    }}\n}}\n",
         root = app.root,
         backup = app.backup,
@@ -259,20 +266,103 @@ fn localizations(project: &Project, out: &Path) -> Result<(String, String), Stri
     Ok((format!("  developmentLanguage: {}\n", catalog.source), release))
 }
 
-/// The static libraries for device and simulator, the project, and a simulator build.
-pub fn build(project: &Project) -> Result<PathBuf, String> {
+/// The static libraries for device and simulator, the project, and a simulator build: Debug, or
+/// with `release` the Release configuration; with `perf`, the app and its performance tests
+/// (build-for-testing), which `xcodebuild test-without-building` then runs on a simulator.
+pub fn build(project: &Project, release: bool, perf: bool) -> Result<PathBuf, String> {
     if !cfg!(target_os = "macos") {
         return Err("building for iOS needs macOS (twinui generate ios works anywhere)".into());
     }
-    let out = generate(project)?;
+    let out = generate(project, perf)?;
     for target in TARGETS {
         run(&project.dir, "cargo", &["rustc", "-p", &project.package, "--lib", "--release", "--target", target, "--crate-type", "staticlib"])?;
     }
     run(&out, "xcodegen", &["generate"])?;
     let product = product_name(&project.package);
-    run(&out, "xcodebuild", &["-project", &format!("{product}.xcodeproj"), "-scheme", &product, "-sdk", "iphonesimulator", "-configuration", "Debug", "build"])?;
+    let args = xcodebuild_args(&product, release, perf);
+    run(&out, "xcodebuild", &args.iter().map(String::as_str).collect::<Vec<_>>())?;
+    if perf {
+        let configuration = if release { "Release" } else { "Debug" };
+        eprintln!(
+            "twinui: performance tests built; run them on a simulator with\n  \
+             xcodebuild test-without-building -project {} -scheme {product} -configuration {configuration} \
+             -destination 'platform=iOS Simulator,id=<udid>' -resultBundlePath perf.xcresult\n\
+             (TEST_RUNNER_TWINUI_PERF_ITERATIONS=<n> for other than 10 iterations a test)",
+            out.join(format!("{product}.xcodeproj")).display()
+        );
+    }
     Ok(out)
 }
+
+fn xcodebuild_args(product: &str, release: bool, perf: bool) -> Vec<String> {
+    let configuration = if release { "Release" } else { "Debug" };
+    let project = format!("{product}.xcodeproj");
+    let mut args = ["-project", &project, "-scheme", product, "-sdk", "iphonesimulator", "-configuration", configuration].map(str::to_owned).to_vec();
+    if perf {
+        args.extend(["-destination", "generic/platform=iOS Simulator", "build-for-testing"].map(str::to_owned));
+    } else {
+        args.push("build".to_owned());
+    }
+    args
+}
+
+/// The performance tests for `--perf`: their Swift, and for project.yml the app's scheme testing
+/// with them and their UI-test target. Without `--perf`, none, and what an earlier one wrote goes.
+fn perf_tests(out: &Path, product: &str, id: &str, bench: &Bench, perf: bool) -> Result<(String, String), String> {
+    let dir = out.join("PerfTests");
+    if !perf {
+        let _ = std::fs::remove_dir_all(&dir);
+        return Ok((String::new(), String::new()));
+    }
+    write(&dir.join("PerfTests.swift"), perf_tests_swift(bench))?;
+    Ok((
+        format!("    scheme:\n      testTargets: [{product}PerfTests]\n"),
+        format!(
+            "  {product}PerfTests:\n    type: bundle.ui-testing\n    platform: iOS\n    sources:\n      - path: PerfTests\n    dependencies:\n      - target: {product}\n    \
+             settings:\n      base:\n        PRODUCT_BUNDLE_IDENTIFIER: {id}.perftests\n        GENERATE_INFOPLIST_FILE: YES\n        TEST_TARGET_NAME: {product}\n"
+        ),
+    ))
+}
+
+/// twinui.toml's `[bench]`: what the performance tests do beyond launching the app.
+#[derive(Debug, Default, PartialEq)]
+struct Bench {
+    /// The `id:`s the scroll test taps, in turn, from the root screen to reach the screen it
+    /// scrolls (none: it scrolls the root screen).
+    scroll_through: Vec<String>,
+}
+
+impl Bench {
+    fn load(sections: &std::collections::BTreeMap<String, toml::Table>) -> Result<Bench, String> {
+        let Some(section) = sections.get("bench") else { return Ok(Bench::default()) };
+        let mut bench = Bench::default();
+        for (key, value) in section {
+            match (key.as_str(), value) {
+                ("scroll-through", toml::Value::Array(ids)) => {
+                    for id in ids {
+                        let id = id.as_str().ok_or_else(|| format!("twinui.toml [bench] scroll-through: {id} isn't an id; write the ids as strings"))?;
+                        bench.scroll_through.push(id.to_owned());
+                    }
+                }
+                ("scroll-through", _) => return Err("twinui.toml [bench] scroll-through is a list of ids: scroll-through = [\"home-contacts\"]".into()),
+                _ => return Err(format!("twinui.toml [bench] has no `{key}` (it has scroll-through)")),
+            }
+        }
+        Ok(bench)
+    }
+}
+
+/// The performance tests, measured by XCTest: cold launch until the first frame and until the app
+/// responds (XCTApplicationLaunchMetric), and a fast swipe's scroll and deceleration on the screen
+/// `[bench] scroll-through` reaches (XCTOSSignpostMetric's hitch time ratio and frame rate, on a
+/// device).
+fn perf_tests_swift(bench: &Bench) -> String {
+    let swift_string = |s: &str| format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""));
+    let through = bench.scroll_through.iter().map(|id| swift_string(id)).collect::<Vec<_>>().join(", ");
+    format!("{SWIFT_HEADER}{PERF_TESTS}").replace("[/* scroll-through */]", &format!("[{through}]"))
+}
+
+const PERF_TESTS: &str = include_str!("PerfTests.swift");
 
 /// UniFFI's Swift and C headers for every crate, from the host build's metadata, sorted: what
 /// `twinui generate` holds to [`swift_keywords`], for Android too (an Android-first app hears
@@ -397,6 +487,50 @@ fn duplicate_types(files: &[PathBuf]) -> Result<(), String> {
     ))
 }
 
+/// Image assets: a PNG or JPEG as an image set (`twin_asset_<stem>.imageset`, holding the file as
+/// it is); a WebP, which an asset catalog drops ("not a valid extension"), as a file of the bundle
+/// (`Images/twin_asset_<stem>.webp`, which the generated Swift loads with UIKit). Nothing an
+/// earlier build left stays: the old file of an asset whose format changed (logo.png, now
+/// logo.webp) or what's left of one removed. Returns how many image sets there are.
+fn image_assets(assets: &[(String, String)], from: &Path, catalog: &Path, loose: &Path) -> Result<usize, String> {
+    let mut sets = Vec::new();
+    let mut files = Vec::new();
+    for (file, resource) in assets {
+        let path = from.join(file);
+        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        if file.to_ascii_lowercase().ends_with(".webp") {
+            let shipped = loose.join(format!("{resource}.webp"));
+            write(&shipped, bytes)?;
+            files.push(shipped);
+            continue;
+        }
+        let set = catalog.join(format!("{resource}.imageset"));
+        write(&set.join(file), bytes)?;
+        write(&set.join("Contents.json"), format!(
+            "{{\n  \"images\" : [\n    {{\n      \"filename\" : \"{}\",\n      \"idiom\" : \"universal\"\n    }}\n  ],\n  \"info\" : {{\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }}\n}}\n",
+            file
+        ))?;
+        for stale in std::fs::read_dir(&set).into_iter().flatten().flatten().map(|e| e.path()) {
+            if stale.file_name().is_some_and(|n| n != "Contents.json" && n != file.as_str()) {
+                std::fs::remove_file(&stale).map_err(|e| format!("{}: {e}", stale.display()))?;
+            }
+        }
+        sets.push(set);
+    }
+    let ours = |p: &Path| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("twin_asset_"));
+    for stale in std::fs::read_dir(catalog).into_iter().flatten().flatten().map(|e| e.path()) {
+        if ours(&stale) && stale.extension().is_some_and(|e| e == "imageset") && !sets.contains(&stale) {
+            std::fs::remove_dir_all(&stale).map_err(|e| format!("{}: {e}", stale.display()))?;
+        }
+    }
+    for stale in std::fs::read_dir(loose).into_iter().flatten().flatten().map(|e| e.path()) {
+        if ours(&stale) && !files.contains(&stale) {
+            std::fs::remove_file(&stale).map_err(|e| format!("{}: {e}", stale.display()))?;
+        }
+    }
+    Ok(sets.len())
+}
+
 /// `notes` → `Notes`: the Xcode target and scheme.
 fn product_name(package: &str) -> String {
     package
@@ -418,8 +552,42 @@ fn utf8(path: &Path) -> Result<Utf8PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{app_swift, header_keywords};
+    use super::{app_swift, header_keywords, image_assets, perf_tests, perf_tests_swift, xcodebuild_args, Bench};
     use crate::project::Project;
+    use crate::util::write;
+
+    /// A WebP asset ships as a file of the bundle, as it is (an asset catalog drops one), a PNG
+    /// in its image set; what an earlier build left goes: the image set of the PNG the WebP was
+    /// before, the set of an asset since removed, a WebP since removed. The app icon's set stays.
+    #[test]
+    fn a_webp_asset_ships_beside_the_catalog_and_nothing_old_stays() {
+        let dir = std::env::temp_dir().join(format!("twinui-ios-image-assets-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let webp = webp::Encoder::from_rgba(&[200, 100, 50, 255].repeat(16), 4, 4).encode(90.0).to_vec();
+        write(&dir.join("assets/logo.webp"), &webp).unwrap();
+        write(&dir.join("assets/badge.png"), "a png").unwrap();
+        let (catalog, loose) = (dir.join("Assets.xcassets"), dir.join("Images"));
+        for old in ["twin_asset_logo.imageset/logo.png", "twin_asset_gone.imageset/gone.png", "AppIcon.appiconset/icon.png", "twin_asset_badge.imageset/badge.jpg"] {
+            write(&catalog.join(old), "stale").unwrap();
+        }
+        write(&loose.join("twin_asset_old.webp"), "stale").unwrap();
+        let assets = [("logo.webp".to_string(), "twin_asset_logo".to_string()), ("badge.png".to_string(), "twin_asset_badge".to_string())];
+        assert_eq!(image_assets(&assets, &dir.join("assets"), &catalog, &loose).unwrap(), 1);
+
+        let names = |d: &std::path::Path| {
+            let mut names: Vec<_> = std::fs::read_dir(d).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+            names.sort();
+            names
+        };
+        assert_eq!(names(&loose), ["twin_asset_logo.webp"]);
+        assert_eq!(std::fs::read(loose.join("twin_asset_logo.webp")).unwrap(), webp);
+        assert_eq!(names(&catalog), ["AppIcon.appiconset", "twin_asset_badge.imageset"]);
+        let set = catalog.join("twin_asset_badge.imageset");
+        assert_eq!(names(&set), ["Contents.json", "badge.png"]);
+        let contents = std::fs::read_to_string(set.join("Contents.json")).unwrap();
+        assert!(contents.contains("\"filename\" : \"badge.png\""), "{contents}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// The app's data stays off iCloud unless twinui.toml says otherwise, set before the
     /// capabilities and the app's `start` can write anything.
@@ -432,6 +600,76 @@ mod tests {
 
         project.config.app.backup = true;
         assert!(app_swift(&project).contains("TwinPlatform.start(backup: true)\n"));
+    }
+
+    /// The app's first frame is the background alone, in the theme's `background` or the
+    /// system's: the stack and the first screen come on the next turn, under iOS's launch fade.
+    /// on_first_frame waits for the first screen.
+    #[test]
+    fn the_first_frame_is_the_background() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let home = app_swift(&Project::load(&examples.join("nijii-home")).unwrap());
+        let root = &home[home.find("struct TwinNavRoot").unwrap()..];
+        let background = root.find("            Tokens.background\n                .ignoresSafeArea()\n").expect(&home);
+        let stack = root.find("NavigationStack(path:").unwrap();
+        assert!(root.find("if started {").unwrap() < stack && stack < background, "{home}");
+        assert!(root[background..].contains(".onAppear { DispatchQueue.main.async { started = true } }"), "{home}");
+        assert!(root[stack..background].contains(".onAppear { DispatchQueue.main.async { TwinPlatform.firstScreenDrawn() } }"), "{home}");
+
+        // feed's theme has no `background`.
+        assert!(app_swift(&Project::load(&examples.join("feed")).unwrap()).contains("            Color(uiColor: .systemBackground)\n"));
+    }
+
+    /// `twinui build ios --release` builds the Release configuration, not Debug.
+    #[test]
+    fn release_builds_the_release_configuration() {
+        assert_eq!(xcodebuild_args("Notes", false, false).join(" "), "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Debug build");
+        assert_eq!(xcodebuild_args("Notes", true, false).join(" "), "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Release build");
+        // With the performance tests: the app and the tests, for any simulator.
+        assert_eq!(
+            xcodebuild_args("Notes", true, true).join(" "),
+            "-project Notes.xcodeproj -scheme Notes -sdk iphonesimulator -configuration Release -destination generic/platform=iOS Simulator build-for-testing"
+        );
+    }
+
+    /// `[bench] scroll-through` takes ids, and nothing else is in `[bench]`.
+    #[test]
+    fn bench_takes_the_ids_to_scroll_through() {
+        let sections = |toml: &str| toml.parse::<toml::Table>().unwrap().into_iter().map(|(k, v)| (k, v.as_table().unwrap().clone())).collect();
+        assert_eq!(Bench::load(&sections("[notifications]\nongoing-reason = \"x\"\n")), Ok(Bench::default()));
+        assert_eq!(Bench::load(&sections("[bench]\nscroll-through = [\"home-contacts\", \"a\\\"b\"]\n")), Ok(Bench { scroll_through: vec!["home-contacts".into(), "a\"b".into()] }));
+        assert!(Bench::load(&sections("[bench]\nscroll-through = \"home-contacts\"\n")).unwrap_err().contains("a list of ids"));
+        assert!(Bench::load(&sections("[bench]\nscroll-through = [1]\n")).unwrap_err().contains("isn't an id"));
+        assert!(Bench::load(&sections("[bench]\nscroll = [\"x\"]\n")).unwrap_err().contains("no `scroll`"));
+    }
+
+    /// `twinui generate ios --perf` adds the performance tests, with `[bench] scroll-through`, and
+    /// a UI-test target in the app's scheme; without it, project.yml is as it was and the tests an
+    /// earlier `--perf` wrote are gone.
+    #[test]
+    fn perf_adds_a_ui_test_target_and_takes_it_away() {
+        let tests = perf_tests_swift(&Bench { scroll_through: vec!["home-contacts".into(), "say \"hi\"".into()] });
+        assert!(tests.starts_with("// Generated by twinui"), "{tests}");
+        assert!(tests.contains("static let scrollThrough: [String] = [\"home-contacts\", \"say \\\"hi\\\"\"]\n"), "{tests}");
+        assert!(tests.contains("func testLaunch() {") && tests.contains("measure(metrics: [XCTApplicationLaunchMetric()], options: options)"), "{tests}");
+        assert!(tests.contains("func testLaunchResponsive() {") && tests.contains("measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: options)"), "{tests}");
+        assert!(tests.contains("func testScroll() throws {") && tests.contains("XCTOSSignpostMetric.scrollingAndDecelerationMetric"), "{tests}");
+        assert!(perf_tests_swift(&Bench::default()).contains("static let scrollThrough: [String] = []\n"));
+
+        let out = std::env::temp_dir().join(format!("twinui-ios-perf-tests-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        let bench = Bench { scroll_through: vec!["home-contacts".into()] };
+        let (scheme, target) = perf_tests(&out, "Notes", "com.example.notes", &bench, true).unwrap();
+        assert_eq!(std::fs::read_to_string(out.join("PerfTests/PerfTests.swift")).unwrap(), perf_tests_swift(&bench));
+        assert_eq!(scheme, "    scheme:\n      testTargets: [NotesPerfTests]\n");
+        assert_eq!(
+            target,
+            "  NotesPerfTests:\n    type: bundle.ui-testing\n    platform: iOS\n    sources:\n      - path: PerfTests\n    dependencies:\n      - target: Notes\n    \
+             settings:\n      base:\n        PRODUCT_BUNDLE_IDENTIFIER: com.example.notes.perftests\n        GENERATE_INFOPLIST_FILE: YES\n        TEST_TARGET_NAME: Notes\n"
+        );
+        assert_eq!(perf_tests(&out, "Notes", "com.example.notes", &bench, false).unwrap(), (String::new(), String::new()));
+        assert!(!out.join("PerfTests").exists() && out.is_dir());
+        let _ = std::fs::remove_dir_all(&out);
     }
 
     /// A real header's lines around the `open` UniFFI writes, with what's in its comments.
