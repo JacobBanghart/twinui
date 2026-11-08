@@ -323,8 +323,11 @@ pub(crate) fn prepare(project: &Project, perf: bool, targets: &[&str]) -> Result
         return Err("building for iOS needs macOS (twinui generate ios works anywhere)".into());
     }
     let out = generate(project, perf)?;
+    // The C in the app's crates (ring's, say) built for the app's oldest iOS, as Xcode builds the
+    // Swift: without it, cc builds for the SDK's iOS, and the linker warns of each object.
+    let deployment_target = format!("IPHONEOS_DEPLOYMENT_TARGET={DEPLOYMENT_TARGET}");
     for target in targets {
-        run(&project.dir, "cargo", &["rustc", "-p", &project.package, "--lib", "--release", "--target", target, "--crate-type", "staticlib"])?;
+        run(&project.dir, "env", &[&deployment_target, "cargo", "rustc", "-p", &project.package, "--lib", "--release", "--target", target, "--crate-type", "staticlib"])?;
     }
     run(&out, "xcodegen", &["generate"])?;
     Ok(out)
