@@ -23,10 +23,12 @@ twinui::screen! {
         busy: bool,
     }
 
-    /// One row: a post's title and body, or an object's key and value.
+    /// One row: a post's title and body, or an object's key and value, and its author's avatar.
     pub struct Post {
         pub title: String,
         pub body: String,
+        /// An https: address, or empty (the placeholder).
+        pub avatar: String,
     }
 
     impl Posts {
@@ -74,6 +76,7 @@ twinui::screen! {
                 }
                 Text(status, style: caption, id: "feed-status")
             }
+            Image(url: post.avatar, placeholder: "person.circle", label: "Author", size: 40, shape: circle)
             Column(gap: 4, fill: true) {
                 Text(post.title, style: headline)
                 Text(post.body, style: caption, lines: 3)
@@ -156,6 +159,11 @@ impl Posts {
     }
 }
 
+/// The avatar of GitHub's user `id`, 80 pixels across.
+pub fn avatar(id: u64) -> String {
+    format!("https://avatars.githubusercontent.com/u/{id}?s=80")
+}
+
 /// A JSON array's objects as rows (title and body, or the first two text fields), or an
 /// object's fields as rows; nothing for anything else.
 pub fn rows(body: &[u8]) -> Vec<Post> {
@@ -172,10 +180,12 @@ pub fn rows(body: &[u8]) -> Vec<Post> {
                 let mut strings = item.values().filter(|v| v.is_string()).map(text);
                 let title = item.get("title").or(item.get("name")).map(text).or_else(|| strings.next()).unwrap_or_default();
                 let body = item.get("body").or(item.get("description")).map(text).or_else(|| strings.next()).unwrap_or_default();
-                Post { title, body }
+                // jsonplaceholder has authors (userId 1 to 10) but no pictures: GitHub's first users'.
+                let avatar = item.get("userId").and_then(|id| id.as_u64()).map_or(String::new(), avatar);
+                Post { title, body, avatar }
             })
             .collect(),
-        serde_json::Value::Object(fields) => fields.iter().map(|(key, value)| Post { title: key.clone(), body: text(value) }).collect(),
+        serde_json::Value::Object(fields) => fields.iter().map(|(key, value)| Post { title: key.clone(), body: text(value), avatar: String::new() }).collect(),
         _ => Vec::new(),
     }
 }

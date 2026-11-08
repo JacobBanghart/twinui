@@ -296,6 +296,12 @@ fun FeedScreen(modifier: Modifier = Modifier, store: FeedStore = FeedStore.share
             ) {
                 Text("HTTP")
             }
+            TextButton(
+                onClick = { store.model.openPictures() },
+                modifier = Modifier.testTag("feed-pictures"),
+            ) {
+                Text("Pictures")
+            }
         }
         Text(
             text = store.status,
