@@ -117,6 +117,8 @@ import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
 import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
+import dev.twinui.runtime.TwinRemoteImage
+import dev.twinui.runtime.TwinStand
 import uniffi.gallery.GalleryModel
 import uniffi.gallery.GalleryObserver
 import uniffi.gallery.Tile
@@ -188,6 +190,8 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
     var strict: Boolean by mutableStateOf(model.strict())
         private set
     var photo: String by mutableStateOf(model.photo())
+        private set
+    var avatar: String by mutableStateOf(model.avatar())
         private set
     var symbol: String by mutableStateOf(model.symbol())
         private set
@@ -384,6 +388,7 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "open" -> this.open = model.open()
                 "strict" -> this.strict = model.strict()
                 "photo" -> this.photo = model.photo()
+                "avatar" -> this.avatar = model.avatar()
                 "symbol" -> this.symbol = model.symbol()
                 "tag" -> this.tag = model.tag()
                 "r#type" -> this.type = model.type()
@@ -1517,6 +1522,34 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        TwinRemoteImage(
+            url = store.avatar,
+            contentDescription = "Avatar",
+            size = 56.dp,
+            placeholder = TwinStand.Icon(Icons.Filled.AccountCircle),
+            failure = TwinStand.Icon(Icons.Filled.Warning),
+            modifier = Modifier.testTag("gallery-url-image").size(56.dp).clip(CircleShape),
+        )
+        TwinRemoteImage(
+            url = store.avatar,
+            contentDescription = translated("gallery:avatar"),
+            size = 48.dp,
+            placeholder = TwinStand.Drawable(R.drawable.twin_asset_swatch),
+            modifier = Modifier.background(Tokens.cardBorder).size(48.dp).clip(RoundedCornerShape(12.dp)),
+        )
+        TwinRemoteImage(
+            url = store.photo,
+            contentDescription = null,
+            size = 48.dp,
+            placeholder = TwinStand.Icon(Icons.Filled.Person, Tokens.onAccent),
+            modifier = Modifier.background(Tokens.accent).size(48.dp).clipToBounds(),
+        )
+    }
+    Row(
+        modifier = Modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         TwinPhoto(
             path = store.photo,
             contentDescription = "Photo",
@@ -1614,18 +1647,18 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
         )
         Spacer(Modifier.height((if (store.open) 16.dp else 0.dp)))
     }
-    Column(
-        modifier = Modifier.width(store.exprSelfProgressTimes200.dp).height(store.expr4PlusRatio.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Spacer(Modifier.height(0.dp))
-    }
 }
 
 /** GalleryScreen's piece with `gallery-boxed-text`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.GalleryPart16(store: GalleryStore) {
+    Column(
+        modifier = Modifier.width(store.exprSelfProgressTimes200.dp).height(store.expr4PlusRatio.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Spacer(Modifier.height(0.dp))
+    }
     Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
         Box(Modifier.fillMaxWidth(store.exprRatioTimes0p5.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
     }
@@ -1748,6 +1781,12 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
     ) {
         Text("Boxed button")
     }
+}
+
+/** GalleryScreen's piece with `gallery-fills`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart17(store: GalleryStore) {
     TwinCanvas(
         target = store.canvas2,
         gate = store.canvas2Gate,
@@ -1755,12 +1794,6 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
             contentDescription = "Boxed canvas"
         },
     )
-}
-
-/** GalleryScreen's piece with `gallery-fills`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart17(store: GalleryStore) {
     Box(Modifier.padding(vertical = 4.dp).width(120.dp).height(6.dp).alpha(0.9f).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
         Box(Modifier.fillMaxWidth(store.ratio.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.primary))
     }
@@ -1891,6 +1924,12 @@ private fun ColumnScope.GalleryPart17(store: GalleryStore) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
+}
+
+/** GalleryScreen's piece with `gallery-caption`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart18(store: GalleryStore) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.show() }.padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1907,12 +1946,6 @@ private fun ColumnScope.GalleryPart17(store: GalleryStore) {
             modifier = Modifier.size(20.dp),
         )
     }
-}
-
-/** GalleryScreen's piece with `gallery-caption`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart18(store: GalleryStore) {
     Text(
         text = "A Text in it",
         style = MaterialTheme.typography.bodyLarge,
@@ -2173,6 +2206,12 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
             )
         },
     )
+}
+
+/** GalleryScreen's piece with `gallery-modal`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart19(store: GalleryStore) {
     Column(
         modifier = Modifier.background(Tokens.accent),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -2197,12 +2236,6 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
             )
         },
     )
-}
-
-/** GalleryScreen's piece with `gallery-modal`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart19(store: GalleryStore) {
     Column(
         modifier = Modifier.background(Tokens.accent),
         verticalArrangement = Arrangement.spacedBy(8.dp),

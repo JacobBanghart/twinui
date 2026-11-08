@@ -1,7 +1,7 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name, Picture, Stand};
 use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Piece, Style};
 use crate::text::{Code, camel, local, num, pascal, reindent, state, swift_str, test, value};
 
@@ -1158,10 +1158,10 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
             dress(code, style, Frame::default());
         }
-        Kind::Image { asset, label, size, shape } => {
+        Kind::Image { source: Picture::Asset(asset), label, size, shape } => {
             // An asset catalog drops a WebP (actool: "not a valid extension"), so one ships beside
             // it in the bundle (the CLI's ios.rs), and UIKit, which reads WebP, loads it.
-            if asset.file.to_ascii_lowercase().ends_with(".webp") {
+            if is_webp(asset) {
                 code.line(format!("Image(uiImage: UIImage(named: {}) ?? UIImage())", swift_str(&format!("{}.webp", asset.resource))));
             } else {
                 code.line(format!("Image({})", swift_str(&asset.resource)));
@@ -1181,6 +1181,37 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 }
             });
             dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden: label.is_none(), ..Frame::default() });
+        }
+        Kind::Image { source: Picture::Url { url, placeholder, failure }, label, size, shape } => {
+            let shape = match shape {
+                crate::check::Shape::Square => "Rectangle()".to_string(),
+                crate::check::Shape::Rounded => format!("RoundedRectangle(cornerRadius: {})", number(&lower::ROUNDED)),
+                crate::check::Shape::Circle => "Circle()".to_string(),
+            };
+            let stand = |stand: &Stand| match stand {
+                // A WebP isn't in the asset catalog but beside it (see Image), which UIImage reads.
+                Stand::Asset(asset) if is_webp(asset) => format!(".asset({})", swift_str(&format!("{}.webp", asset.resource))),
+                Stand::Asset(asset) => format!(".asset({})", swift_str(&asset.resource)),
+                Stand::Icon { symbol, color: Some(color) } => format!(".symbol({}, {})", swift_str(&symbol.name), paint(color)),
+                Stand::Icon { symbol, color: None } => format!(".symbol({}, nil)", swift_str(&symbol.name)),
+            };
+            let hidden = label.is_none();
+            let mut args = vec![
+                format!("url: {}", binding(url)),
+                format!("size: {}", number(size)),
+                format!("shape: {shape}"),
+                format!("label: {}", label.as_ref().map_or("nil".into(), words)),
+            ];
+            if let Some(placeholder) = placeholder {
+                args.push(format!("placeholder: {}", stand(placeholder)));
+            }
+            // The failure is the placeholder unless it's another.
+            if failure.is_some() && placeholder.as_ref().map(stand) != failure.as_ref().map(stand) {
+                args.push(format!("failure: {}", failure.as_ref().map_or("nil".into(), stand)));
+            }
+            // TwinRemoteImage.swift: URLSession, a cache in memory and on disk, ImageIO's thumbnails.
+            code.line(format!("TwinRemoteImage({})", args.join(", ")));
+            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden, ..Frame::default() });
         }
         Kind::Photo { source, label, size, shape } => {
             let shape = match shape {
@@ -1215,4 +1246,9 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             dress(code, style, Frame::default());
         }
     }
+}
+
+/// An asset the catalog can't hold (actool drops a WebP), so it ships beside it.
+fn is_webp(asset: &crate::check::Asset) -> bool {
+    asset.file.to_ascii_lowercase().ends_with(".webp")
 }

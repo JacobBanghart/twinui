@@ -117,6 +117,8 @@ import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
 import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
+import dev.twinui.runtime.TwinRemoteImage
+import dev.twinui.runtime.TwinStand
 import uniffi.feed.PostsModel
 import uniffi.feed.PostsObserver
 import uniffi.feed.Post
@@ -259,6 +261,13 @@ fun PostsScreen(modifier: Modifier = Modifier, store: PostsStore = PostsStore.sh
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                TwinRemoteImage(
+                    url = post.avatar,
+                    contentDescription = "Author",
+                    size = 40.dp,
+                    placeholder = TwinStand.Icon(Icons.Filled.AccountCircle),
+                    modifier = Modifier.size(40.dp).clip(CircleShape),
+                )
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),

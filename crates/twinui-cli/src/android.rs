@@ -25,6 +25,9 @@ pub(crate) const JNA: &str = "5.17.0";
 /// Macrobenchmark and the Baseline Profile Gradle plugin (the generated `baselineprofile` module).
 pub(crate) const BENCHMARK: &str = "1.5.0";
 pub(crate) const PROFILEINSTALLER: &str = "1.4.1";
+/// Coil 3, the loader behind `Image(url:)`, in an app that has one: its Compose painter and its
+/// network fetcher over HttpURLConnection (the runtime's TwinRemoteImage.kt), without OkHttp.
+pub(crate) const COIL: &str = "3.6.3";
 const UIAUTOMATOR: &str = "2.3.0";
 const TEST_EXT_JUNIT: &str = "1.3.0";
 /// Where an app keeps the profiles `twinui profile android` wrote, in its own `android/`.
@@ -465,6 +468,18 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
         .map(|m| format!("implementation(project(\":{m}\"))"))
         .collect();
     deps.extend(compose_dependencies());
+    // Pictures from the web (Image(url:)): the loader, and Coil under it, only in an app that has
+    // one. It's in the app's module, beside the screens; the runtime's TwinIcon draws its icons.
+    let remote = dir.join("src/main/kotlin/twinui/TwinRemoteImage.kt");
+    if project.screens.iter().any(|s| s.uses_url_images()) {
+        let runtime = project.capabilities.iter().find(|c| c.package == "twinui").ok_or("the app doesn't depend on twinui")?;
+        let source = runtime.dir.join("android/remote/TwinRemoteImage.kt");
+        write(&remote, std::fs::read(&source).map_err(|e| format!("{}: {e}", source.display()))?)?;
+        deps.push(format!("implementation(\"io.coil-kt.coil3:coil-compose:{COIL}\")"));
+        deps.push(format!("implementation(\"io.coil-kt.coil3:coil-network-core:{COIL}\")"));
+    } else {
+        let _ = std::fs::remove_file(&remote);
+    }
     if project.screens.iter().any(|s| s.uses_extended_icons()) {
         // An Icon outside the core set: the extended library (R8 keeps only the icons used).
         deps.push("implementation(\"androidx.compose.material:material-icons-extended:1.7.8\")".into());
@@ -888,6 +903,23 @@ mod tests {
         let activity = read("src/main/kotlin/dev/twinui/notes/MainActivity.kt");
         assert!(activity.contains("super.onCreate(savedInstanceState)\n        setContent {"), "{activity}");
         assert!(activity.contains("override fun onAttachedToWindow() {\n        super.onAttachedToWindow()\n        dev.twinui.runtime.TwinStart.await()\n        TwinNavigation.start(\"Notes\")\n    }"), "{activity}");
+    }
+
+    /// Image(url:) brings its loader and Coil into the app that has one, and only that app.
+    #[test]
+    fn an_app_with_pictures_from_the_web_has_coil() {
+        let read = generated_as("feed", "feed-coil", |_| {});
+        let gradle = read("build.gradle.kts");
+        assert!(gradle.contains(&format!("implementation(\"io.coil-kt.coil3:coil-compose:{COIL}\")")), "{gradle}");
+        assert!(gradle.contains(&format!("implementation(\"io.coil-kt.coil3:coil-network-core:{COIL}\")")) && !gradle.contains("okhttp"), "{gradle}");
+        let loader = read("src/main/kotlin/twinui/TwinRemoteImage.kt");
+        assert!(loader.contains("fun TwinRemoteImage(") && loader.contains("HttpURLConnection"), "{loader}");
+        // A placeholder asset is a drawable like an Image's.
+        assert!(module_dir("feed-coil").join("src/main/res/drawable-nodpi/twin_asset_placeholder.png").is_file());
+
+        let read = generated_as("notes", "notes-no-coil", |_| {});
+        assert!(!read("build.gradle.kts").contains("coil"));
+        assert!(!module_dir("notes-no-coil").join("src/main/kotlin/twinui/TwinRemoteImage.kt").exists());
     }
 
     #[test]

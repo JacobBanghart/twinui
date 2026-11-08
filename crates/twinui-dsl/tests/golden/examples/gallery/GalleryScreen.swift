@@ -25,6 +25,7 @@ final class GalleryStore {
     private(set) var open: Bool
     private(set) var strict: Bool
     private(set) var photo: String
+    private(set) var avatar: String
     private(set) var symbol: String
     private(set) var tag: String
     private(set) var type: String
@@ -87,6 +88,7 @@ final class GalleryStore {
         open = model.open()
         strict = model.strict()
         photo = model.photo()
+        avatar = model.avatar()
         symbol = model.symbol()
         tag = model.tag()
         type = model.type()
@@ -165,6 +167,9 @@ final class GalleryStore {
             case "photo":
                 let photo = model.photo()
                 if photo != self.photo { self.photo = photo }
+            case "avatar":
+                let avatar = model.avatar()
+                if avatar != self.avatar { self.avatar = avatar }
             case "symbol":
                 let symbol = model.symbol()
                 if symbol != self.symbol { self.symbol = symbol }
@@ -777,6 +782,14 @@ struct GalleryScreen: View {
                         .frame(width: 48, height: 48)
                         .clipShape(Circle())
                         .accessibilityHidden(true)
+                }
+                HStack(spacing: 8) {
+                    TwinRemoteImage(url: store.avatar, size: 56, shape: Circle(), label: "Avatar", placeholder: .symbol("person.circle", nil), failure: .symbol("exclamationmark.triangle.fill", nil))
+                        .accessibilityIdentifier("gallery-url-image")
+                    TwinRemoteImage(url: store.avatar, size: 48, shape: RoundedRectangle(cornerRadius: 12), label: translated("gallery:avatar"), placeholder: .asset("twin_asset_swatch"))
+                        .background(Tokens.cardBorder)
+                    TwinRemoteImage(url: store.photo, size: 48, shape: Rectangle(), label: nil, placeholder: .symbol("person.fill", Tokens.onAccent))
+                        .background(Tokens.accent)
                 }
                 HStack(spacing: 8) {
                     TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: "Photo")

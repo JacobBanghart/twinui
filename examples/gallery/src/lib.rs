@@ -31,6 +31,8 @@ twinui::screen! {
         strict: bool,
         role: String,
         photo: String,
+        /// An https: address, for Image(url:).
+        avatar: String,
         symbol: String,
         tag: String,
         // A raw identifier: `type` to UniFFI, Kotlin and Swift.
@@ -65,6 +67,7 @@ twinui::screen! {
             if self.tiles.is_empty() {
                 self.name = "Gallery".into();
                 self.symbol = "star.fill".into();
+                self.avatar = "https://avatars.githubusercontent.com/u/1?s=112".into();
                 self.tag = "gallery-bound-id".into();
                 self.words = vec!["one".into(), "two".into()];
                 self.tiles = vec![
@@ -253,6 +256,11 @@ twinui::screen! {
                 Image(asset: "swatch.png", label: "Swatch", size: 40, shape: square, id: "gallery-image")
                 Image(asset: "swatch.png", label: t("gallery:swatch"), shape: rounded)
                 Image(asset: "swatch.png", decorative: true, shape: circle)
+            }
+            Row {
+                Image(url: avatar, placeholder: "person.circle", failure: "exclamationmark.triangle.fill", label: "Avatar", size: 56, shape: circle, id: "gallery-url-image")
+                Image(url: avatar, placeholder: "swatch.png", label: t("gallery:avatar"), shape: rounded, background: card_border)
+                Image(url: photo, placeholder: "person.fill", decorative: true, background: accent)
             }
             Row {
                 Photo(photo, label: "Photo", size: 56, shape: circle, id: "gallery-photo")
@@ -506,17 +514,19 @@ twinui::screen! {
     pub struct Entry {
         pub id: i32,
         pub title: String,
+        /// Image(url:) in a row: empty, so its placeholder.
+        pub picture: String,
     }
 
     impl Keyed {
         fn appeared(&mut self) {
             if self.entries.is_empty() {
-                self.entries = (1..=3).map(|id| Entry { id, title: format!("Entry {id}") }).collect();
+                self.entries = (1..=3).map(|id| Entry { id, title: format!("Entry {id}"), picture: String::new() }).collect();
             }
         }
         fn prepend(&mut self) {
             let id = self.entries.iter().map(|e| e.id).max().unwrap_or(0) + 1;
-            self.entries.insert(0, Entry { id, title: format!("Entry {id}") });
+            self.entries.insert(0, Entry { id, title: format!("Entry {id}"), picture: String::new() });
         }
         fn back(&mut self) {
             twinui::navigation::back();
@@ -529,6 +539,7 @@ twinui::screen! {
                 Button("‹ Back", action: back, style: plain)
                 Button("Add above", action: prepend, style: plain)
             }
+            Image(url: entry.picture, placeholder: "person.fill", decorative: true, size: 32, shape: circle)
             Text(entry.title, id: entry.title, fill: true)
             Text(entry.id)
         }

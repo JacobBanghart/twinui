@@ -559,8 +559,8 @@ pub enum Element {
     Gap(Num),
     /// A hairline rule across a column (down a row); the platform's color without `color:`.
     Divider { color: Option<Color>, thickness: Num },
-    /// A picture from the app crate's assets/ directory.
-    Image { asset: Asset, label: Option<TextSource>, size: Num, shape: Shape },
+    /// A picture from the app crate's assets/ directory, or from the web.
+    Image { source: Picture, label: Option<TextSource>, size: Num, shape: Shape },
     /// A picture from a file (a path or a file:// URI) named by a String: a photo the user
     /// took. Nothing shows while it's empty or doesn't load.
     Photo { source: Binding, label: Option<TextSource>, size: Num, shape: Shape },
@@ -757,6 +757,24 @@ pub enum BoxAlign {
     BottomEnd,
 }
 
+/// Where an Image's picture comes from.
+#[derive(Clone, Debug)]
+pub enum Picture {
+    /// The app crate's assets/, bundled.
+    Asset(Asset),
+    /// The web: a String holding an https: address, and what shows while it loads (or while the
+    /// String is empty) and when it doesn't.
+    Url { url: Binding, placeholder: Option<Stand>, failure: Option<Stand> },
+}
+
+/// What an Image(url:) shows in the picture's place.
+#[derive(Clone, Debug)]
+pub enum Stand {
+    Asset(Asset),
+    /// At half the Image's size, centered; `color` as an Icon's that names none.
+    Icon { symbol: Symbol, color: Option<Color> },
+}
+
 /// A file in the app crate's assets/, bundled into both apps under `resource`.
 #[derive(Clone, Debug)]
 pub struct Asset {
@@ -886,7 +904,10 @@ impl Element {
                     source(l);
                 }
             }
-            Element::Image { label, .. } => {
+            Element::Image { source: picture, label, .. } => {
+                if let Picture::Url { url, .. } = picture {
+                    fix(url);
+                }
                 if let Some(l) = label {
                     source(l);
                 }
@@ -1000,7 +1021,19 @@ impl Screen {
     pub fn assets(&self) -> Vec<Asset> {
         let mut out: Vec<Asset> = Vec::new();
         self.root.visit(&mut |element| {
-            if let Element::Image { asset, .. } = element {
+            let assets = match element {
+                Element::Image { source: Picture::Asset(asset), .. } => vec![asset],
+                Element::Image { source: Picture::Url { placeholder, failure, .. }, .. } => placeholder
+                    .iter()
+                    .chain(failure)
+                    .filter_map(|stand| match stand {
+                        Stand::Asset(asset) => Some(asset),
+                        Stand::Icon { .. } => None,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            for asset in assets {
                 if !out.iter().any(|a| a.resource == asset.resource) {
                     out.push(asset.clone());
                 }
@@ -1017,6 +1050,13 @@ impl Screen {
         binds
     }
 
+    /// Whether an Image comes from the web (Android adds its loader, Coil, only then).
+    pub fn uses_url_images(&self) -> bool {
+        let mut uses = false;
+        self.root.visit(&mut |element| uses |= matches!(element, Element::Image { source: Picture::Url { .. }, .. }));
+        uses
+    }
+
     /// Whether an Icon needs Material's extended set (a much larger library than the core one;
     /// R8 drops the icons a release build doesn't use).
     pub fn uses_extended_icons(&self) -> bool {
@@ -1028,6 +1068,9 @@ impl Screen {
             }
             if let Element::Use(used) = element {
                 uses |= used.args.iter().any(|a| matches!(a, Arg::Icon { material, .. } if EXTENDED_ICONS.iter().any(|(_, m)| m == material)));
+            }
+            if let Element::Image { source: Picture::Url { placeholder, failure, .. }, .. } = element {
+                uses |= placeholder.iter().chain(failure).any(|s| matches!(s, Stand::Icon { symbol, .. } if EXTENDED_ICONS.iter().any(|(_, m)| *m == symbol.material)));
             }
         });
         uses
@@ -1596,6 +1639,83 @@ impl<'a> Checker<'a> {
         let Some(outer) = outer else { return false };
         self.content.push(on(&self.theme, fill, &outer));
         true
+    }
+
+    /// `"file.png"`: a picture in the app crate's assets/, checked to be there.
+    fn asset(&mut self, lit: &syn::LitStr) -> Option<Asset> {
+        let file = lit.value();
+        let stem = file.rsplit_once('.').map_or(file.as_str(), |(stem, _)| stem);
+        let resource = format!(
+            "twin_asset_{}",
+            stem.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect::<String>()
+        );
+        if !is_picture_file(&file) {
+            self.error(lit.span(), "an asset is a .png, .jpg or .webp in the crate's assets/");
+        } else if let Some(root) = self.shader_root {
+            let path = root.join("assets").join(&file);
+            if !path.is_file() {
+                self.error(lit.span(), format!("no {}", path.display()));
+            }
+        }
+        Some(Asset { file, resource })
+    }
+
+    /// An Image's `url:`: a String of the state (a field, a method, a row's), or an expression
+    /// of one. A literal is an asset's job, and a number isn't an address.
+    fn url(&mut self, value: &Value) -> Option<Binding> {
+        const TAKES: &str = "`url:` takes a String: a field, a method, a row's field or an expression";
+        let wrong = |ty: ValueType| ty != ValueType::String;
+        let mistyped = match value {
+            Value::Str(lit) => {
+                self.error(lit.span(), "a picture fixed in the code is an `asset:` (in the crate's assets/); `url:` takes a String the state holds");
+                return None;
+            }
+            Value::Ident(name) => match (self.fields.iter().find(|(f, _)| f == name).and_then(|(_, ty)| *ty), self.methods.iter().find(|m| m.name == *name)) {
+                (Some(ty), _) if wrong(ty) => Some((name.span(), ty)),
+                (None, Some(Method { kind: MethodKind::Getter(ty), .. })) if wrong(*ty) => Some((name.span(), *ty)),
+                _ => None,
+            },
+            Value::Path(item, field) => self
+                .scopes
+                .iter()
+                .rev()
+                .find(|s| s.item == *item)
+                .and_then(|scope| scope.record)
+                .and_then(|record| self.records[record].fields.iter().find(|(f, _)| f == field))
+                .and_then(|(_, ty)| wrong(*ty).then_some((field.span(), *ty))),
+            _ => None,
+        };
+        if let Some((span, ty)) = mistyped {
+            self.error(span, format!("this is {}; {TAKES}", ty.rust_name()));
+            return None;
+        }
+        match self.text_binding(value)? {
+            binding @ (Binding::Field(_, ValueType::String) | Binding::Getter(_, ValueType::String) | Binding::Item(_) | Binding::ItemField(_, _, ValueType::String)) => Some(binding),
+            _ => {
+                self.error(value.span(), TAKES);
+                None
+            }
+        }
+    }
+
+    /// An Image(url:)'s `placeholder:` or `failure:`: an asset ("file.png") or an Icon's symbol.
+    fn stand(&mut self, value: &Value, name: &str) -> Option<Stand> {
+        let Value::Str(lit) = value else {
+            self.error(value.span(), format!("`{name}:` takes \"file.png\" (from the crate's assets/) or an Icon's symbol name"));
+            return None;
+        };
+        let text = lit.value();
+        if is_picture_file(&text) {
+            return self.asset(lit).map(Stand::Asset);
+        }
+        match ICONS.iter().chain(EXTENDED_ICONS).find(|(sf, _)| *sf == text) {
+            Some((_, material)) => Some(Stand::Icon { symbol: Symbol { name: text, material }, color: None }),
+            None => {
+                let names: Vec<&str> = ICONS.iter().chain(EXTENDED_ICONS).map(|(sf, _)| *sf).collect();
+                self.error(lit.span(), format!("`{name}:` is an asset (\"file.png\" in assets/) or an Icon's symbol, and there's no icon \"{text}\"; twinui has: {}", names.join(", ")));
+                None
+            }
+        }
     }
 
     /// The color a leaf (a Text, an Icon) that names none gets, on `fill` if it has its own.
@@ -3527,30 +3647,16 @@ impl<'a> Checker<'a> {
             }
             "Image" => {
                 let mut a = args.read(self);
-                let asset = match a.own("asset") {
-                    Some(Value::Str(lit)) => {
-                        let file = lit.value();
-                        let stem = file.rsplit_once('.').map_or(file.as_str(), |(stem, _)| stem);
-                        let resource = format!(
-                            "twin_asset_{}",
-                            stem.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect::<String>()
-                        );
-                        let supported = ["png", "jpg", "jpeg", "webp"].iter().any(|e| file.to_ascii_lowercase().ends_with(&format!(".{e}")));
-                        if !supported {
-                            self.error(lit.span(), "an asset is a .png, .jpg or .webp in the crate's assets/");
-                        } else if let Some(root) = self.shader_root {
-                            let path = root.join("assets").join(&file);
-                            if !path.is_file() {
-                                self.error(lit.span(), format!("no {}", path.display()));
-                            }
-                        }
-                        Asset { file, resource }
+                let asset = a.own("asset").map(|value| match value {
+                    Value::Str(lit) => self.asset(&lit),
+                    other => {
+                        self.error(other.span(), "`asset:` takes \"file.png\" (from the crate's assets/)");
+                        None
                     }
-                    _ => {
-                        self.error(node.kind.span(), "Image needs `asset: \"file.png\"` (from the crate's assets/)");
-                        Asset { file: String::new(), resource: String::new() }
-                    }
-                };
+                });
+                let url = a.own("url").map(|value| self.url(&value));
+                let placeholder = a.own("placeholder").map(|value| (value.span(), self.stand(&value, "placeholder")));
+                let failure = a.own("failure").map(|value| (value.span(), self.stand(&value, "failure")));
                 // A picture says something to a screen reader, or is marked as decoration.
                 let decorative = a.flag("decorative");
                 let label = a.words("label");
@@ -3566,7 +3672,38 @@ impl<'a> Checker<'a> {
                     _ => Shape::Square,
                 };
                 self.no_children(node);
-                Element::Image { asset, label, size, shape }
+                // An icon in place of the picture takes an Icon's color: the fill's `on` role.
+                let color = self.leaf_color(style.background.as_ref());
+                let stand = |stand: Option<Stand>| stand.map(|stand| match stand {
+                    Stand::Icon { symbol, .. } => Stand::Icon { symbol, color: color.clone() },
+                    asset => asset,
+                });
+                // Checked to the end, so every mistake is reported; nothing shows for a bad source.
+                let source = match (asset, url) {
+                    (Some(_), Some(_)) => {
+                        self.error(node.kind.span(), "an Image shows `asset:` (from the crate) or `url:` (from the web), not both");
+                        None
+                    }
+                    (Some(asset), None) => {
+                        for (span, _) in placeholder.iter().chain(&failure) {
+                            self.error(*span, "`placeholder:` and `failure:` are for an Image with `url:`; an asset shows at once");
+                        }
+                        asset.map(Picture::Asset)
+                    }
+                    (None, Some(url)) => {
+                        let placeholder = stand(placeholder.and_then(|(_, p)| p));
+                        let failure = stand(failure.and_then(|(_, f)| f)).or_else(|| placeholder.clone());
+                        url.map(|url| Picture::Url { url, placeholder, failure })
+                    }
+                    (None, None) => {
+                        self.error(node.kind.span(), "Image needs `asset: \"file.png\"` (from the crate's assets/) or `url:` (a String with an https: address)");
+                        None
+                    }
+                };
+                match source {
+                    Some(source) => Element::Image { source, label, size, shape },
+                    None => Element::Gap(Chosen::Fixed(0.0)),
+                }
             }
             "Photo" => {
                 let source = match args.positional(self, "the photo's file") {
@@ -4651,6 +4788,11 @@ fn in_range(checker: &mut Checker, name: &str, n: f64, span: Span) -> Option<f64
 }
 
 /// A number, or a spacing or radius token from theme.toml, for `name:`.
+/// A file name of a picture both platforms bundle: PNG, JPEG or WebP.
+fn is_picture_file(file: &str) -> bool {
+    ["png", "jpg", "jpeg", "webp"].iter().any(|e| file.to_ascii_lowercase().ends_with(&format!(".{e}")))
+}
+
 fn number(checker: &mut Checker, name: &str, value: &Value) -> Option<f64> {
     match value {
         Value::Number(n, span, _) => in_range(checker, name, *n, *span),
