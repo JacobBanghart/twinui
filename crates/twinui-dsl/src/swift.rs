@@ -1126,7 +1126,13 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             dress(code, style, Frame::default());
         }
         Kind::Image { asset, label, size, shape } => {
-            code.line(format!("Image({})", swift_str(&asset.resource)));
+            // An asset catalog drops a WebP (actool: "not a valid extension"), so one ships beside
+            // it in the bundle (the CLI's ios.rs), and UIKit, which reads WebP, loads it.
+            if asset.file.to_ascii_lowercase().ends_with(".webp") {
+                code.line(format!("Image(uiImage: UIImage(named: {}) ?? UIImage())", swift_str(&format!("{}.webp", asset.resource))));
+            } else {
+                code.line(format!("Image({})", swift_str(&asset.resource)));
+            }
             code.indent(|code| {
                 code.line(".resizable()");
                 code.line(".scaledToFill()");

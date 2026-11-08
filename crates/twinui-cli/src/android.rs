@@ -353,12 +353,8 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
     write(&res.join("values/twin_splash.xml"), splash_styles(project))?;
     write(&res.join("values-night/twin_splash.xml"), splash_night(project))?;
     // The screens' Image assets, as drawables named after them.
-    for asset in project.screens.iter().flat_map(|s| s.assets()) {
-        let path = project.dir.join("assets").join(&asset.file);
-        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let ext = asset.file.rsplit('.').next().unwrap_or("png").to_ascii_lowercase().replace("jpeg", "jpg");
-        write(&res.join(format!("drawable-nodpi/{}.{ext}", asset.resource)), bytes)?;
-    }
+    let assets: Vec<_> = project.screens.iter().flat_map(|s| s.assets()).map(|a| (a.file, a.resource)).collect();
+    drawables(&assets, &project.dir.join("assets"), &res)?;
     let label = languages(project, dir)?;
     // Certificate pins (twinui.toml [[http.pins]]): the network security config, which
     // HttpURLConnection enforces and twinui-http's adapter reads back for the Rust client.
@@ -460,6 +456,30 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
 /// circle Android 12 and up cuts it to, and on the compat library's 288 dp view the two thirds its
 /// mask leaves. The launcher's is 72 dp.
 const ICON_PX: u32 = 768;
+
+/// Image assets as drawables (`drawable-nodpi/twin_asset_<stem>.<ext>`), and no other
+/// `twin_asset_` file an earlier build left there: an asset since removed, or the old file of one
+/// whose format changed (logo.png, now logo.webp), which Android's build fails on as a duplicate
+/// resource.
+fn drawables(assets: &[(String, String)], from: &Path, res: &Path) -> Result<(), String> {
+    let dir = res.join("drawable-nodpi");
+    let mut wanted = Vec::new();
+    for (file, resource) in assets {
+        let path = from.join(file);
+        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let ext = file.rsplit('.').next().unwrap_or("png").to_ascii_lowercase().replace("jpeg", "jpg");
+        let file = dir.join(format!("{resource}.{ext}"));
+        write(&file, bytes)?;
+        wanted.push(file);
+    }
+    for stale in std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()) {
+        let ours = stale.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("twin_asset_"));
+        if ours && !wanted.contains(&stale) {
+            std::fs::remove_file(&stale).map_err(|e| format!("{}: {e}", stale.display()))?;
+        }
+    }
+    Ok(())
+}
 
 /// assets/icon.png as Android draws it, so an app doesn't carry 1024 px for a phone to shrink: one
 /// file, which Android scales for the density it's on, as a WebP (minSdk 26 reads them), because a
@@ -676,6 +696,28 @@ mod tests {
         let difference: u64 = shipped.as_raw().iter().zip(source.as_raw()).map(|(a, b)| a.abs_diff(*b) as u64).sum();
         let mean = difference as f64 / shipped.as_raw().len() as f64;
         assert!(mean < 2.0, "off by {mean} on average");
+    }
+
+    /// A WebP asset ships as it is, and what an earlier build left goes: the PNG it was before (a
+    /// duplicate resource to Android's build) and an asset since removed. Other drawables stay.
+    #[test]
+    fn an_asset_that_changed_format_leaves_no_old_drawable() {
+        let dir = std::env::temp_dir().join(format!("twinui-android-drawables-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let webp = webp::Encoder::from_rgba(&[200, 100, 50, 255].repeat(16), 4, 4).encode(90.0).to_vec();
+        write(&dir.join("assets/logo.webp"), &webp).unwrap();
+        let drawables_dir = dir.join("res/drawable-nodpi");
+        for old in ["twin_asset_logo.png", "twin_asset_gone.jpg", "twin_icon_foreground.png"] {
+            write(&drawables_dir.join(old), "stale").unwrap();
+        }
+        let assets = [("logo.webp".to_string(), "twin_asset_logo".to_string())];
+        drawables(&assets, &dir.join("assets"), &dir.join("res")).unwrap();
+
+        let mut left: Vec<_> = std::fs::read_dir(&drawables_dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+        left.sort();
+        assert_eq!(left, ["twin_asset_logo.webp", "twin_icon_foreground.png"]);
+        assert_eq!(std::fs::read(drawables_dir.join("twin_asset_logo.webp")).unwrap(), webp);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Nothing to set: an app with no icon has a splash too, Android's default icon, as in the
