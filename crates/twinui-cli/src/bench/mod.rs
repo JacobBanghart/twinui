@@ -15,14 +15,13 @@ mod perfetto;
 mod proto;
 mod server;
 mod stats;
-mod xml;
 
 use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
-pub const USAGE: &str = "usage: twinui bench [--platform android|ios] [--app <dir> | --id [name=]<package-or-bundle>] [--compare [name=]<package-or-bundle>]\n                    [--flow <yaml>] [--iterations N] [--device <serial-or-udid>] [--compilation none|baseline] [--no-build] [--keep-traces] [--out <dir>]\n       twinui bench stats [--baseline <app>[/<variant>]] <results.jsonl>...";
+pub const USAGE: &str = "usage: twinui bench [--platform android|ios] [--app <dir> | --id [name=]<package-or-bundle>] [--compare [name=]<package-or-bundle>]\n                    [--flow <yaml>] [--iterations N] [--device <serial-or-udid>] [--compilation none|baseline] [--no-build] [--keep-traces] [--out <dir>]\n       twinui bench stats [--baseline <app>] <results.jsonl>...";
 
 /// One iteration's numbers: metric names and values.
 pub type Measured = Vec<(&'static str, f64)>;
@@ -187,7 +186,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         device.prepare(t, o.compilation)?;
     }
     let variant = match (o.platform.as_str(), o.compilation) {
-        ("ios", _) => "default",
+        ("ios", _) => "release",
         (_, Compilation::None) => "none",
         (_, Compilation::Baseline) => "baseline",
     };
@@ -240,7 +239,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         match hook.step.as_str() {
             "begin" => {
                 began = Instant::now();
-                device.begin(target)
+                device.begin(target, &targets)
             }
             "measure" => device.measure(target),
             "launch" => device.launch(target),
@@ -293,13 +292,14 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     Ok(())
 }
 
-/// `twinui bench stats`: the table for results already written (scripts/bench-stats).
+/// `twinui bench stats`: the table for results already written, by this or another harness that
+/// writes the same shape.
 fn stats_command(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut baseline = None;
     let mut paths = Vec::new();
     while let Some(arg) = args.next() {
         if arg == "--baseline" {
-            baseline = Some(args.next().ok_or("--baseline needs an app or app/variant")?);
+            baseline = Some(args.next().ok_or("--baseline needs an app")?);
         } else {
             paths.push(PathBuf::from(arg));
         }
@@ -341,14 +341,14 @@ impl Device {
     fn prepare(&mut self, target: &Target, compilation: Compilation) -> Result<(), String> {
         match self {
             Device::Android(a) => a.prepare(target, compilation),
-            Device::Ios(_) => Ok(()),
+            Device::Ios(i) => i.prepare(target),
         }
     }
 
-    fn begin(&mut self, target: &Target) -> Result<(), String> {
+    fn begin(&mut self, target: &Target, targets: &[Target]) -> Result<(), String> {
         match self {
-            Device::Android(a) => a.begin(target),
-            Device::Ios(i) => i.begin(target),
+            Device::Android(a) => a.begin(target, targets),
+            Device::Ios(i) => i.begin(targets),
         }
     }
 

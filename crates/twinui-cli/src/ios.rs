@@ -453,7 +453,7 @@ fn image_assets(assets: &[(String, String)], from: &Path, catalog: &Path, loose:
 }
 
 /// `notes` → `Notes`: the Xcode target and scheme.
-fn product_name(package: &str) -> String {
+pub(crate) fn product_name(package: &str) -> String {
     package
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|part| !part.is_empty())

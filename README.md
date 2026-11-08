@@ -292,6 +292,7 @@ twinui build android | generate android
 twinui build android --release               # R8-shrunk APK + AAB; signed with TWINUI_KEYSTORE…
 twinui generate ios                          # anywhere; twinui build ios needs a Mac
 twinui doctor                                # this CLI vs the app's twinui, pinned versions, tools
+twinui bench --compare kmp=com.example.kmp   # startup and scrolling by the OS's numbers, vs another app
 ```
 
 Everything native is generated under `target/twinui/<app>/`:

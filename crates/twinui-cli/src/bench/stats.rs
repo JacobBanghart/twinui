@@ -55,7 +55,7 @@ impl Rng {
     }
 }
 
-/// A bootstrap 95% confidence interval of median(b) − median(a): each side resampled with
+/// A bootstrap 95% confidence interval of median(a) − median(b): each side resampled with
 /// replacement, 10,000 times.
 pub fn diff_ci(a: &[f64], b: &[f64]) -> (f64, f64) {
     const RESAMPLES: usize = 10_000;
@@ -68,60 +68,55 @@ pub fn diff_ci(a: &[f64], b: &[f64]) -> (f64, f64) {
     let (mut ra, mut rb) = (Vec::new(), Vec::new());
     let mut diffs: Vec<f64> = (0..RESAMPLES).map(|_| {
         let ma = resample(a, &mut ra);
-        resample(b, &mut rb) - ma
+        ma - resample(b, &mut rb)
     }).collect();
     diffs.sort_by(f64::total_cmp);
     (percentile(&diffs, 2.5), percentile(&diffs, 97.5))
 }
 
-/// The table: per platform and metric, each app/variant's median (and count), and each one's
-/// difference from the baseline's with its 95% CI. The baseline is `baseline` (an app, or
-/// app/variant), else the first app/variant in the records.
+/// The table, in Markdown, laid out as scripts/bench-stats (lane ios-xctperf) lays it out: per
+/// platform, variant and metric, each app's count and median, and the first app's difference
+/// from the other with its 95% CI. The first app is `baseline` if given, else the first in the
+/// records; with more than two apps, a row for each other one.
 pub fn table(records: &[Record], baseline: Option<&str>) -> Result<String, String> {
-    let label = |r: &Record| format!("{}/{}", r.app, r.variant);
-    let mut groups: Vec<String> = Vec::new();
+    let mut apps: Vec<&str> = Vec::new();
     for r in records {
-        if !groups.contains(&label(r)) {
-            groups.push(label(r));
+        if !apps.contains(&r.app.as_str()) {
+            apps.push(&r.app);
         }
     }
     if let Some(b) = baseline {
-        let at = groups.iter().position(|g| g == b || g.split('/').next() == Some(b)).ok_or_else(|| format!("no app or app/variant {b} in the results ({})", groups.join(", ")))?;
-        let g = groups.remove(at);
-        groups.insert(0, g);
+        let at = apps.iter().position(|a| *a == b).ok_or_else(|| format!("no app {b} in the results ({})", apps.join(", ")))?;
+        let a = apps.remove(at);
+        apps.insert(0, a);
     }
-    let mut keys: Vec<(String, String)> = Vec::new();
+    let mut keys: Vec<(&str, &str, &str)> = Vec::new();
     for r in records {
-        let key = (r.platform.clone(), r.metric.clone());
+        let key = (r.platform.as_str(), r.variant.as_str(), r.metric.as_str());
         if !keys.contains(&key) {
             keys.push(key);
         }
     }
-    let mut rows = vec![vec!["platform".to_string(), "metric".into(), "app/variant".into(), "n".into(), "median".into(), "diff".into(), "95% CI".into()]];
-    for (platform, metric) in &keys {
-        let values = |g: &str| -> Vec<f64> { records.iter().filter(|r| &r.platform == platform && &r.metric == metric && label(r) == g).map(|r| r.value).collect() };
-        let base: Option<Vec<f64>> = groups.first().map(|g| values(g)).filter(|v| !v.is_empty());
-        for g in &groups {
-            let v = values(g);
-            if v.is_empty() {
-                continue;
-            }
-            let (diff, ci) = match &base {
-                Some(base) if Some(g) != groups.first() => {
-                    let (lo, hi) = diff_ci(base, &v);
-                    (format!("{:+.1}", median(&v) - median(base)), format!("[{lo:+.1}, {hi:+.1}]"))
-                }
-                _ => (String::new(), String::new()),
-            };
-            rows.push(vec![platform.clone(), metric.clone(), g.clone(), v.len().to_string(), format!("{:.1}", median(&v)), diff, ci]);
+    let first = apps.first().copied().unwrap_or_default();
+    let mut out = String::from("| platform | variant | metric | n | first | other | first − other | 95% CI |\n|---|---|---|---|---|---|---|---|\n");
+    for (platform, variant, metric) in keys {
+        let values = |app: &str| -> Vec<f64> { records.iter().filter(|r| r.platform == platform && r.variant == variant && r.metric == metric && r.app == app).map(|r| r.value).collect() };
+        let a = values(first);
+        let others: Vec<&str> = apps[1..].iter().copied().filter(|o| !values(o).is_empty()).collect();
+        if others.is_empty() {
+            out.push_str(&format!("| {platform} | {variant} | {metric} | {} | {first} {:.1} | | | |\n", a.len(), if a.is_empty() { f64::NAN } else { median(&a) }));
         }
-    }
-    let widths: Vec<usize> = (0..rows[0].len()).map(|c| rows.iter().map(|r| r[c].chars().count()).max().unwrap_or(0)).collect();
-    let mut out = String::new();
-    for row in rows {
-        let line: Vec<String> = row.iter().zip(&widths).enumerate().map(|(c, (cell, w))| if c >= 3 { format!("{cell:>w$}") } else { format!("{cell:<w$}") }).collect();
-        out.push_str(line.join("  ").trim_end());
-        out.push('\n');
+        for other in others {
+            let b = values(other);
+            let (diff, ci) = if a.is_empty() {
+                (String::new(), String::new())
+            } else {
+                let (lo, hi) = diff_ci(&a, &b);
+                (format!("{:+.1}", median(&a) - median(&b)), format!("[{lo:+.1}, {hi:+.1}]"))
+            };
+            let ma = if a.is_empty() { String::new() } else { format!("{first} {:.1}", median(&a)) };
+            out.push_str(&format!("| {platform} | {variant} | {metric} | {}/{} | {ma} | {other} {:.1} | {diff} | {ci} |\n", a.len(), b.len(), median(&b)));
+        }
     }
     Ok(out)
 }
@@ -148,7 +143,7 @@ mod tests {
     fn the_interval_brackets_the_difference() {
         let a: Vec<f64> = (0..20).map(|i| 600.0 + (i % 7) as f64).collect();
         let b: Vec<f64> = (0..20).map(|i| 640.0 + (i % 5) as f64).collect();
-        let (lo, hi) = diff_ci(&a, &b);
+        let (lo, hi) = diff_ci(&b, &a);
         let d = median(&b) - median(&a);
         assert!(lo <= d && d <= hi && lo > 0.0, "{lo} {d} {hi}");
         let (lo, hi) = diff_ci(&a, &a);
@@ -168,9 +163,10 @@ mod tests {
         records.extend((0..5).map(|i| record("nijii", "startup_ttid_ms", i, 600.0 + i as f64)));
         let t = table(&records, Some("nijii")).unwrap();
         let lines: Vec<&str> = t.lines().collect();
-        assert!(lines[0].starts_with("platform  metric"), "{t}");
-        assert!(lines[1].contains("nijii/none") && lines[1].trim_end().ends_with("602.0"), "{t}");
-        assert!(lines[2].contains("kmp/none") && lines[2].contains("+100.0") && lines[2].contains("[+"), "{t}");
-        assert!(table(&records, Some("rn")).unwrap_err().contains("no app or app/variant rn"));
+        assert_eq!(lines[0], "| platform | variant | metric | n | first | other | first − other | 95% CI |", "{t}");
+        assert!(lines[2].starts_with("| android | none | startup_ttid_ms | 5/5 | nijii 602.0 | kmp 702.0 | -100.0 | [-"), "{t}");
+        // Without a baseline, the first app in the records is first.
+        assert!(table(&records, None).unwrap().lines().nth(2).unwrap().contains("| kmp 702.0 | nijii 602.0 | +100.0 |"));
+        assert!(table(&records, Some("rn")).unwrap_err().contains("no app rn"));
     }
 }
