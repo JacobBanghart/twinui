@@ -6,6 +6,7 @@
 //!   twinui build android|ios      …and build it (iOS: on a Mac)
 //!   twinui run android            …and install and start it on a device or emulator
 //!   twinui doctor                 this CLI vs the app's twinui, pinned versions, tools
+//!   twinui bench                  startup and scrolling, measured by the OS (bench/mod.rs)
 //!   twinui --version | --help
 //!
 //! Options:
@@ -17,6 +18,7 @@
 //!                         without them). iOS: the Release configuration (for the simulator)
 
 mod android;
+mod bench;
 mod doctor;
 mod ios;
 mod pins;
@@ -26,7 +28,7 @@ mod util;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]\n       twinui doctor [--app <dir>]\n       twinui --version | --help";
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]\n       twinui doctor [--app <dir>]\n       twinui bench [--platform android|ios] [--app <dir>] [--compare <id>] [--flow <yaml>] [--iterations N] (twinui bench --help)\n       twinui --version | --help";
 
 fn main() -> ExitCode {
     match run() {
@@ -50,6 +52,7 @@ fn run() -> Result<(), String> {
             println!("{USAGE}\n\nThe app is a Rust crate with a twinui.toml; the native projects go under target/twinui/<app>/.\nUsing twinui: docs/using-twinui.md in twinui's repository.");
             return Ok(());
         }
+        "bench" => return bench::run(args),
         _ => {}
     }
     // `doctor` takes no platform.
