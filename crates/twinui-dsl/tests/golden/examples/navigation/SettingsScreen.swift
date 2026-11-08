@@ -51,7 +51,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Settings")
+            Text("Preferences")
                 .font(.title.bold())
                 .accessibilityIdentifier("settings-title")
             Toggle("Compact rows", isOn: Binding(get: { store.compact }, set: { store.model.setCompact(value: $0) }))

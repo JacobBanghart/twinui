@@ -200,7 +200,7 @@ fun InboxScreen(modifier: Modifier = Modifier, store: InboxStore = InboxStore.sh
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = "Inbox",
+                    text = "Messages",
                     style = MaterialTheme.typography.headlineMedium,
                 )
                 Text(

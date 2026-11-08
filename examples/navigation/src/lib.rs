@@ -179,7 +179,7 @@ twinui::screen! {
     view(on_enter: load) {
         List(rows, padding: 16, on_select: open, id: "inbox-list") |line, index| {
             header(gap: 4) {
-                Text("Inbox", style: title)
+                Text("Messages", style: title)
                 Text(visits_line, style: caption, id: "inbox-visits")
             }
             Column(gap: 2, fill: true) {
@@ -269,7 +269,7 @@ twinui::screen! {
     view(on_enter: load) {
         List(people, padding: 16, on_select: open, id: "people-list") |person, index| {
             header {
-                Text("People", style: title)
+                Text("Everyone", style: title)
             }
             Column(gap: 2, fill: true) {
                 Text(person.name, style: headline)
@@ -344,7 +344,7 @@ twinui::screen! {
 
     view {
         Column(gap: 12, padding: 16) {
-            Text("Settings", style: title, id: "settings-title")
+            Text("Preferences", style: title, id: "settings-title")
             Toggle("Compact rows", bind: compact)
             Button("Open Grace Hopper", action: open_grace, id: "settings-person")
             Text("Back leaves a tab's stack, then goes to Inbox (Android).", style: caption)

@@ -2190,7 +2190,7 @@ pub struct Tabs;
 impl Tabs {
 }
 
-/// One tab of `Tabs`: the screen at the root of its stack (a screen of the crate without route parameters), and its item in the tab bar. Maestro and UI tests find the item by its title (Android also tags it `tab-<Screen>`).
+/// One tab of `Tabs`: the screen at the root of its stack (a screen of the crate without route parameters), and its item in the tab bar. UI tests find the item by its title: iOS's tab bar has no IDs for its items.
 ///
 /// First, unnamed: the screen, by its name.
 ///

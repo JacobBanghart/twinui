@@ -73,7 +73,7 @@ struct InboxScreen: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Inbox")
+                Text("Messages")
                     .font(.title.bold())
                 Text(store.visitsLine)
                     .font(.caption)

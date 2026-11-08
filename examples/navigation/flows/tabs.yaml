@@ -6,7 +6,12 @@ appId: dev.twinui.navigation
 - launchApp:
     clearState: true
 - assertVisible: "Entered 1 times"
-- assertVisible: "Inbox, 3"
+# The badge: Android's item reads it with its title (iOS's tab bar shows it, unread by Maestro).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "Inbox, 3"
 - tapOn: "Lunch on Friday?"
 - assertVisible:
     id: message-subject
@@ -15,9 +20,12 @@ appId: dev.twinui.navigation
     id: message-back
 - assertVisible: "Entered 2 times"
 # The message is read: the badge counts two.
-- assertVisible: "Inbox, 2"
-- tapOn:
-    id: tab-People
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "Inbox, 2"
+- tapOn: "People"
 - tapOn: "Alan Turing"
 - assertVisible:
     id: person-name
@@ -38,15 +46,12 @@ appId: dev.twinui.navigation
     text: "Alan Turing"
 - assertVisible: "#3, entered 3, exited 2"
 # Another tab covers this one; its stack waits as it was.
-- tapOn:
-    id: tab-Inbox
+- tapOn: "Inbox"
 - assertVisible: "Entered 3 times"
-- tapOn:
-    id: tab-People
+- tapOn: "People"
 - assertVisible: "#3, entered 4, exited 3"
 # The chosen tab again: its root.
-- tapOn:
-    id: tab-People
+- tapOn: "People"
 - assertVisible: "Grace Hopper"
 - assertNotVisible:
     id: person-name

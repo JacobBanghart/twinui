@@ -281,9 +281,16 @@ showing and exits as it leaves it, popped or covered, by a push or by another ta
 own hooks run while its tab bar shows.
 
 **After the OS ends the app.** With `restore-navigation = true` in `[app]`, the navigation (every
-stack, each screen's parameters, the chosen tab) goes into Android's saved instance state and
-iOS's scene storage, and comes back when the OS ends the app in the background and the user
-returns: each screen's model is new, gets its parameters, and enters. It's off by default
+stack, each screen's parameters, the chosen tab) is kept while the app is in the background
+(Android's saved instance state; on iOS a file in Caches, written as the scene goes to the
+background and removed as it's active again), and comes back when the OS ends the app there and
+the user returns: each screen's model is new, gets its parameters, and enters. On iOS that's also
+after the user swipes the app away from the switcher, which iOS doesn't tell an app apart from
+the OS ending it; Android starts afresh then, as it removes the task. SwiftUI's
+`@SceneStorage` was tried first: on the iOS 26.4 simulator it gave the state back on 2 of 12
+relaunches by Maestro, and none of 4 from the icon after a SIGKILL in the background.
+
+It's off by default
 because a screen its opener fills in (`OtherModel::shared().update(…)` then `push`) can't fill
 itself in a new process; turn it on once the app's screens load what they show from their
 parameters. examples/navigation has all of it, and its flows prove it on both platforms.
