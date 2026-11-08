@@ -1,0 +1,28 @@
+# Home → Contacts, then the list flung to the bottom and back: only the flings measured.
+appId: ${APP_ID}
+---
+- launchApp
+- tapOn:
+    id: home-contacts
+- assertVisible:
+    id: contacts-item-0-name
+# bench: measure
+- repeat:
+    times: 1
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 20%
+          duration: 150
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 20%
+          duration: 150
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 85%
+          duration: 150
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 85%
+          duration: 150

@@ -235,6 +235,102 @@ Each capability's Rust calls go through a `…Platform` trait; your tests instal
 (`twinui_links::install_links_platform(Arc::new(MyFake))`) and assert what the app asked the phone
 to do.
 
+## Measuring startup and scrolling
+
+`twinui bench` measures how long the app takes to start and how smoothly it scrolls, the same way
+on Android and iOS, and compares it with another app (another build, or the same app written
+another way) in one table. The numbers come from the OS, recorded underneath the run, not from
+the test driver's step times: on Android a Perfetto trace of each iteration (the system's
+`Displayed` and `Fully drawn` launch events, the main thread's time on a CPU, SurfaceFlinger's
+FrameTimeline), on an iOS simulator the system's signposts (the launch measurement
+XCTApplicationLaunchMetric reads, and UIKit's update cycle in the app, once per frame it draws).
+
+```sh
+twinui bench                                   # the app here: built (release), installed, 10 cold launches
+twinui bench --compare kmp=com.example.kmp     # …and an installed app, interleaved with it
+twinui bench --flow bench/scroll.yaml --iterations 20
+twinui bench --scroll                          # through twinui.toml's [bench] scroll-through ids, then flings
+twinui bench --platform ios --device <simulator udid> --compare kmp=com.example.kmp
+twinui bench --id com.example.myapp --no-build # an installed app, by its package or bundle id
+twinui bench --compilation baseline            # Android: with the Baseline Profile compiled
+twinui bench stats a.jsonl b.jsonl             # the table again, for results already written
+```
+
+A journey is a [Maestro](https://maestro.dev) flow, one YAML file for both platforms, written
+with `appId: ${APP_ID}` (the CLI sets it for each app) and finding elements by their `id:`. Each
+iteration starts cold: every app measured stopped until its process is gone (on Android the
+app's shader cache and the kernel's page cache dropped too, as Macrobenchmark does). Without
+`--flow` the journey is a cold launch. Steps above a `# bench: measure` line get the app to
+where the measuring starts and aren't measured:
+
+```yaml
+# bench/startup.yaml: cold launch to a settled first screen
+appId: ${APP_ID}
+---
+- launchApp
+- assertVisible:
+    id: home-title
+```
+
+```yaml
+# bench/scroll.yaml: open a screen, then measure flinging it
+appId: ${APP_ID}
+---
+- launchApp
+- tapOn:
+    id: home-settings
+- assertVisible:
+    id: settings-title
+# bench: measure
+- swipe:
+    start: 50%, 80%
+    end: 50%, 20%
+    duration: 150
+- swipe:
+    start: 50%, 25%
+    end: 50%, 85%
+    duration: 150
+```
+
+A plain `- launchApp` that starts the measured steps is done by the CLI, the way the home screen
+launches an app: on Android `am start` with the launcher's intent in a new task (what
+Macrobenchmark does; Maestro starts it from its own app, which the system launches differently),
+on iOS `simctl launch`. There are no fixed sleeps. Maestro waits for what the steps name, and
+after the measured steps the CLI waits for the OS: the launch event, then the app's frames going
+idle, before it takes the numbers. A journey whose measured steps launch the app gives startup
+numbers; one that measures after the launch gives frame numbers.
+
+| Platform | Metric | What |
+|---|---|---|
+| Android | `startup_ttid_ms` | time to initial display: ActivityTaskManager's `Displayed` |
+| Android | `startup_ttfd_ms` | time to full display: `Fully drawn`, when the app reports it |
+| Android | `startup_main_cpu_ms` | the main thread's time on a CPU over the iteration |
+| Android | `frame_duration_p50_ms`, `_p90_ms`, `_p99_ms` | the app's frames, start to end, as FrameTimeline saw them |
+| Android | `jank_pct` | the share of those frames FrameTimeline found late because of the app (App Deadline Missed) |
+| iOS | `startup_launch_ms` | the launch to the app's first frame (`ApplicationFirstFramePresentation`) |
+| iOS | `startup_responsive_ms` | …to the app responding after it (`…Responsive`) |
+| iOS | `scroll_main_fps` | frames per second the app's main thread drew while scrolling (UIKit's update cycles) |
+| iOS | `scroll_main_late_ms_per_s` | ms per second by which those frames came later than the next refresh |
+
+On iOS the startup numbers are XCTApplicationLaunchMetric's (XCTest's `Duration (AppLaunch)` of
+the same launch is 0.3 ms more), without XCTest, which on a simulator drops most launches. A
+simulator has no Hitches or graphics instruments and signposts no scrolling for XCTest, so it
+has no hitch ratio (`scroll_hitch_ratio_ms_per_s`, `scroll_fps`): those need a device. What it
+has is UIKit's update cycle in the app, once per frame its main thread draws, so iOS scrolling
+on a simulator is the main thread's frames (`scroll_main_…`), not the render server's: enough to
+see one app's main thread fall behind where another's doesn't, not the hitches a user sees.
+
+Each iteration's numbers go to `target/bench/<run>/results.jsonl`, one JSON line per metric
+(`{"platform","app","variant","metric","iteration","value","build","device"}`, the shape
+Macrobenchmark's and XCTest's results are written in too), and the CLI prints the table: each
+app's median, and the first app's difference from the other with a bootstrap 95% confidence
+interval. Two apps with the same id can't be installed side by side; measure them in two runs
+and give both files to `twinui bench stats`.
+
+It needs Maestro, and for iOS Xcode with a booted simulator (`--device` takes its udid). Measure
+release builds on a quiet machine, and compare numbers from the same device only: an emulator or
+simulator says which app is faster and by about how much, a phone says how fast.
+
 ## Upgrading twinui
 
 Releases are tags; [CHANGELOG.md](../CHANGELOG.md) says what each one changes, with a **Breaking**

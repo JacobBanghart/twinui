@@ -324,16 +324,17 @@ fn perf_tests(out: &Path, product: &str, id: &str, bench: &Bench, perf: bool) ->
     ))
 }
 
-/// twinui.toml's `[bench]`: what the performance tests do beyond launching the app.
+/// twinui.toml's `[bench]`: what the performance tests (and `twinui bench --scroll`) do beyond
+/// launching the app.
 #[derive(Debug, Default, PartialEq)]
-struct Bench {
+pub(crate) struct Bench {
     /// The `id:`s the scroll test taps, in turn, from the root screen to reach the screen it
     /// scrolls (none: it scrolls the root screen).
-    scroll_through: Vec<String>,
+    pub(crate) scroll_through: Vec<String>,
 }
 
 impl Bench {
-    fn load(sections: &std::collections::BTreeMap<String, toml::Table>) -> Result<Bench, String> {
+    pub(crate) fn load(sections: &std::collections::BTreeMap<String, toml::Table>) -> Result<Bench, String> {
         let Some(section) = sections.get("bench") else { return Ok(Bench::default()) };
         let mut bench = Bench::default();
         for (key, value) in section {
@@ -532,7 +533,7 @@ fn image_assets(assets: &[(String, String)], from: &Path, catalog: &Path, loose:
 }
 
 /// `notes` → `Notes`: the Xcode target and scheme.
-fn product_name(package: &str) -> String {
+pub(crate) fn product_name(package: &str) -> String {
     package
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|part| !part.is_empty())
