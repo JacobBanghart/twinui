@@ -1,0 +1,61 @@
+# A photo from the library, cropped square (twinui-photos): Android's photo picker then the
+# cropper, iOS's UIImagePickerController with its square editing. First the picker is backed out
+# of (Android's back; iOS's sheet swiped away, which UIImagePickerController doesn't report
+# itself): that answers Cancelled, and the next pick still shows a picker, as it wouldn't if the
+# first had ended without an answer (twinui shows one picker at a time).
+appId: dev.twinui.capabilities
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- addMedia:
+    - media/photo.jpg
+- tapOn:
+    id: caps-choose-photo
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: 'Photo taken on.*'
+          timeout: 15000
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: 'Photo, .*'
+          timeout: 15000
+      - swipe:
+          start: 50%, 12%
+          end: 50%, 95%
+- assertVisible:
+    id: caps-photo-status
+    text: Cancelled
+
+- tapOn:
+    id: caps-choose-photo
+# The added photo is the newest.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: 'Photo taken on.*'
+      - tapOn:
+          id: dev.twinui.capabilities:id/crop_image_menu_crop
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 'Photo, .*'
+          index: 0
+      - tapOn: Choose
+- assertVisible:
+    id: caps-photo-status
+    text: 'Picked a square photo, \d+ KB'
+- assertVisible:
+    id: caps-photo
+- takeScreenshot: ${OUT}-photos

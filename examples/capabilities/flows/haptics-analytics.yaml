@@ -1,0 +1,23 @@
+# A haptic (twinui-haptics' warning: the vibrator on Android, the notification feedback on iOS;
+# the emulator and simulator have neither, and nothing may crash), and an event with PostHog set
+# up without a key (twinui-posthog stays off, and the event reaches no SDK: tests/model.rs).
+appId: dev.twinui.capabilities
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: caps-buzz
+- assertVisible:
+    id: caps-haptic
+    text: Played a warning
+- tapOn:
+    id: caps-track
+- assertVisible:
+    id: caps-analytics
+    text: 'Sent nothing: no PostHog key'
+# Still running.
+- tapOn:
+    id: caps-buzz
+- assertVisible:
+    id: caps-pick-contact
+- takeScreenshot: ${OUT}-haptics-analytics
