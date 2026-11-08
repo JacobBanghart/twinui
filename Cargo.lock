@@ -907,6 +907,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "navigation"
+version = "0.1.0"
+dependencies = [
+ "twinui",
+ "uniffi",
+]
+
+[[package]]
 name = "ndk-sys"
 version = "0.6.0+11769913"
 source = "registry+https://github.com/rust-lang/crates.io-index"
