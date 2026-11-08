@@ -461,8 +461,9 @@ The capability's Rust API, its `…Platform` trait and its `[package.metadata.tw
   **Breaking** for that reason), or a new required setting, permission or entitlement: **Breaking**.
 - `scripts/semver-check` runs cargo-semver-checks on every crate under `crates/` against the last
   tag. A new crate is skipped until it's in a tag.
-- An adapter that uses something new from `dev.twinui.runtime` extends a promise. Add it to
-  docs/versioning.md's native-runtime row in the same change, or `native_runtime.rs` fails.
+- An adapter that uses something new from `dev.twinui.runtime`, or a new name of the iOS
+  runtime's Swift (`crates/twinui/ios/`), extends a promise. Add it to docs/versioning.md's
+  native-runtime row in the same change, or `native_runtime.rs` fails.
 - A bump of the capability's SDK (`android-dependencies`, `ios-packages`) goes under
   **Platforms** if the app doesn't see it, **Breaking** if it must change something.
 
@@ -615,10 +616,6 @@ Don't copy these. Each is a candidate for a small fix of its own.
   `request_permission` answers a `bool`. A `Busy` variant would break every app's `match` on
   them (Breaking, docs/versioning.md), so the fix that stopped dropping the first answer used what
   the types already had.
-- **iOS adapters do use the runtime.** docs/versioning.md says "no adapter uses a runtime type"
-  on iOS, but TwinNotifications.swift calls `TwinStart.afterStart` and TwinPostHog.swift calls
-  `TwinStart.post`. Treat `TwinStart.afterStart` and `TwinStart.post` as promised on iOS too, as
-  on Android, and add an iOS line to that row.
 - **No examples and no reference pages.** twinui-contacts, twinui-photos, twinui-haptics and
   twinui-posthog are used by no example in this repository (only by nijii, in its own), so
   `scripts/verify android` doesn't compile their adapters. None of the seven has a

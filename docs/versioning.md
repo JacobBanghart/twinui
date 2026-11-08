@@ -51,7 +51,7 @@ the app changes, and links the commit.
 | **Test IDs** (`id:` on an element: Android's resource-id through `testTagsAsResourceId`, iOS's `accessibilityIdentifier`) and accessibility (`label:`, `value:`, the roles each element reports) | an ID that moves to another node or stops showing in the tree; a label or role an element reported before that changes; UI tests (Maestro, Espresso, XCUITest) find elements through these | — |
 | **Capabilities** (each capability crate's Rust API, its `…Platform` foreign trait, which app tests implement as fakes, and its `[package.metadata.twinui]`) | removing or changing a function or type; a new trait method without a default (every fake must add it); a new permission or entitlement the app must declare or explain | a new function; a trait method with a default |
 | **The runtime's Rust API** (`twinui::navigation`, `twinui::task`, `Loadable`, `twinui::platform`, the canvas) | what [cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks) calls major (scripts/semver-check) | what it calls minor |
-| **The native runtime a capability builds on** (Android's `dev.twinui.runtime`: `TwinResult` and its `launch`; `TwinRuntime.application`, `TwinRuntime.activity`, `TwinRuntime.onIntent`; `TwinStart`'s `afterStart`, `post` and `await`) | removing or changing any of them; one that behaves differently for an adapter that uses it | a new member; a new optional parameter |
+| **The native runtime a capability builds on** (Android's `dev.twinui.runtime`: `TwinResult` and its `launch`; `TwinRuntime.application`, `TwinRuntime.activity`, `TwinRuntime.onIntent`; `TwinStart`'s `afterStart`, `post` and `await`. iOS's, in the app's one Swift module: `TwinStart.afterStart` and `TwinStart.post`) | removing or changing any of them; one that behaves differently for an adapter that uses it | a new member; a new optional parameter |
 | **The CLI** (`generate`, `build`, `run`, `doctor`, their `--flags`, the environment it reads: `TWINUI_KEYSTORE*`, `TWINUI_KEY_ALIAS*`, `TWINUI_ALLOW_MISMATCH`; where it writes: `target/twinui/<app>/<platform>`, the APK and AAB paths) | removing or renaming a command, flag or variable; another output location | a new command or optional flag |
 | **Native escape hatch** (`Native("Name", …)`: the Kotlin and Swift signature it calls, the app's `android/kotlin/` and `ios/` directories) | another signature for the same view | — |
 | **Minimum platforms** (Android `min-sdk`'s default 26, iOS deployment target 17.0, the Rust toolchain, UniFFI's minor version, which an app's own UniFFI core must match) | raising any of them; a UniFFI minor (0.32 → 0.33) | — |
@@ -63,9 +63,11 @@ that survives the activity. A capability outside this repository compiles its ad
 these, so they're a contract, whatever they look like from inside a release that moves as one
 (`crates/twinui/tests/native_runtime.rs` fails when an adapter here uses something else). The rest
 of `dev.twinui.runtime` is public to Kotlin only because the generated screens are in another
-module: it's what generated code calls, and changes with it. iOS has no such row: no adapter uses
-a runtime type, and it shares the app's Swift module, so one can see them all without any being
-promised.
+module: it's what generated code calls, and changes with it. On iOS the runtime's Swift and every
+adapter share the app's one module, so an adapter can see every runtime type, but only what the
+row lists is promised: `TwinStart.afterStart` (TwinNotifications.swift runs a tapped
+notification's `notification_opened` after the app's start) and `TwinStart.post`
+(TwinPostHog.swift queues calls behind the SDK's setup). The same test reads the Swift adapters.
 
 Not public, and free to change in any release: the generated Kotlin and Swift text itself
 (formatting, private names, how a body is split), as long as nothing above changes; files under
