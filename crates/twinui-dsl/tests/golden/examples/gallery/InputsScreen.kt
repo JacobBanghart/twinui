@@ -283,7 +283,7 @@ fun InputsScreen(modifier: Modifier = Modifier, store: InputsStore = InputsStore
                 selected = store.settingsTone,
                 onSelect = { store.model.setSettingsTone(it) },
                 enabled = store.exprNotLocked,
-                modifier = Modifier.padding(top = 4.dp).width(280.dp).height(64.dp).widthIn(min = 200.dp).alpha(0.9f),
+                modifier = Modifier.padding(top = 4.dp).width(280.dp).height(64.dp).widthIn(min = 200.dp).testTag("inputs-tone").alpha(0.9f),
             )
         }
         dev.twinui.runtime.TwinSegmented(

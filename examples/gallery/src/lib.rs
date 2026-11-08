@@ -618,7 +618,7 @@ twinui::screen! {
             Button("‹ Back", action: back, style: plain)
             Picker("Size", bind: size, options: ["Small", "Medium", "Large"], id: "inputs-size")
             Text(format!("size {size}"), id: "inputs-size-value")
-            Picker(t("gallery:tone"), bind: settings.tone, options: tones, enabled: !locked, color: accent,
+            Picker(t("gallery:tone"), bind: settings.tone, options: tones, enabled: !locked, color: accent, id: "inputs-tone",
                    margin_top: 4, width: 280, min_width: 200, height: 64, opacity: 0.9)
             Segmented(bind: unit, options: ["°C", "°F", t("gallery:kelvin")], label: "Units", id: "inputs-unit")
             Text(format!("unit {unit}"), id: "inputs-unit-value")

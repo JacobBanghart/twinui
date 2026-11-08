@@ -43,6 +43,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -113,8 +116,8 @@ fun TwinSegmented(label: String, options: List<String>, selected: UInt, onSelect
                 onClick = { if (index.toUInt() != selected) onSelect(index.toUInt()) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
                 enabled = enabled,
-                modifier = Modifier.semantics { contentDescription = "$option, $label" },
-                label = { Text(option, maxLines = 1) },
+                // Read as the segment's words, then the control's: "Selected, °F, Units".
+                label = { Text(option, maxLines = 1, modifier = Modifier.clearAndSetSemantics { contentDescription = "$option, $label" }) },
             )
         }
     }
@@ -129,8 +132,34 @@ fun TwinSlider(label: String, value: Double, onChange: (Double) -> Unit, min: Do
     // A range Rust computed upside down is one point, as on iOS.
     val top = maxOf(min, max)
     val steps = if (step != null && step > 0 && top > min) (((top - min) / step).roundToInt() - 1).coerceAtLeast(0) else 0
+    // Compose moves a slider's own contentDescription to a child TalkBack doesn't read ("4,
+    // Slider"), so the slider's semantics are written on a node around it, the label with them.
+    val current = value.coerceIn(min, top)
+    Box(
+        modifier.clearAndSetSemantics {
+            contentDescription = label
+            stateDescription = valueText
+            progressBarRangeInfo = ProgressBarRangeInfo(current.toFloat(), min.toFloat()..maxOf(top, min + 1).toFloat(), steps)
+            if (enabled && top > min) {
+                setProgress { target ->
+                    val next = twinSnap(target.toDouble(), min, top, step)
+                    if (next != value) onChange(next)
+                    true
+                }
+            } else {
+                disabled()
+            }
+        },
+        propagateMinConstraints = true,
+    ) {
+        TwinSliderTrack(value = current, onChange = onChange, min = min, top = top, step = step, steps = steps, enabled = enabled)
+    }
+}
+
+@Composable
+private fun TwinSliderTrack(value: Double, onChange: (Double) -> Unit, min: Double, top: Double, step: Double?, steps: Int, enabled: Boolean) {
     Slider(
-        value = value.coerceIn(min, top).toFloat(),
+        value = value.toFloat(),
         onValueChange = {
             val next = twinSnap(it.toDouble(), min, top, step)
             if (next != value) onChange(next)
@@ -138,10 +167,6 @@ fun TwinSlider(label: String, value: Double, onChange: (Double) -> Unit, min: Do
         valueRange = min.toFloat()..(if (top > min) top else min + 1).toFloat(),
         steps = steps,
         enabled = enabled && top > min,
-        modifier = modifier.semantics {
-            contentDescription = label
-            stateDescription = valueText
-        },
     )
 }
 
