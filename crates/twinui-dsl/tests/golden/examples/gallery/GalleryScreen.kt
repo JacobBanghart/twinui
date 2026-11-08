@@ -1500,6 +1500,12 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
     ) {
         Text("Destructive", modifier = Modifier.clearAndSetSemantics { contentDescription = "Close" })
     }
+    TextButton(
+        onClick = { store.model.inputs() },
+        modifier = Modifier.testTag("gallery-inputs"),
+    ) {
+        Text("Pickers and sliders")
+    }
     Text(
         text = "PICTURES",
         style = Tokens.label,

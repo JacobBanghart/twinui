@@ -1,7 +1,7 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
 use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Piece, Style};
 use crate::text::{Code, camel, local, num, pascal, reindent, state, swift_str, test, value};
 
@@ -386,6 +386,9 @@ fn swift_type(ty: ValueType, screen: &Screen) -> String {
         ValueType::Bool => "Bool".into(),
         ValueType::Int => "Int32".into(),
         ValueType::Double => "Double".into(),
+        ValueType::UInt => "UInt32".into(),
+        ValueType::Long => "Int64".into(),
+        ValueType::Date | ValueType::Time => "Int32".into(),
         ValueType::StringList => "[String]".into(),
         ValueType::RecordList(record) => format!("[{}]", pascal(&screen.records[record].name.to_string())),
     }
@@ -1025,6 +1028,36 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.line(format!("Toggle({}, isOn: {})", words(title), setter(field)));
             // The whole row toggles, as on Android (the runtime's TwinToggle.swift).
             code.indent(|code| code.line(".toggleStyle(TwinToggleStyle())"));
+            natural_size(code, node);
+            dress(code, style, Frame::default());
+        }
+        Kind::Input(input) => {
+            // The runtime's control (TwinInputs.swift).
+            let label = string(&input.label);
+            let bound = setter(&input.field);
+            let options = |options: &Options| match options {
+                Options::Listed(listed) => format!("[{}]", listed.iter().map(string).collect::<Vec<_>>().join(", ")),
+                Options::Bound(name) => state(name),
+            };
+            let mut call = match &input.control {
+                Control::Picker(listed) => format!("TwinPicker(title: {label}, options: {}, selection: {bound}", options(listed)),
+                Control::Segmented(listed) => format!("TwinSegmented(label: {label}, options: {}, selection: {bound}", options(listed)),
+                Control::Slider { min, max, step, value } => {
+                    let double = |n: &Num| chosen(n, &|n| format!("{n:?}"));
+                    let step = step.as_ref().map_or("nil".into(), double);
+                    format!("TwinSlider(label: {label}, value: {bound}, min: {}, max: {}, step: {step}, valueText: {}", double(min), double(max), string(value))
+                }
+                Control::DatePicker(Pick::Date) => format!("TwinDatePicker(title: {label}, days: {bound}"),
+                Control::DatePicker(Pick::Time) => format!("TwinTimePicker(title: {label}, minutes: {bound}"),
+                Control::DatePicker(Pick::Moment { utc }) => format!("TwinMomentPicker(title: {label}, ms: {bound}, utc: {utc}"),
+            };
+            if let Some(enabled) = &input.enabled {
+                call.push_str(&format!(", enabled: {}", state(enabled)));
+            }
+            code.line(format!("{call})"));
+            if let Some(color) = &input.color {
+                code.indent(|code| code.line(format!(".tint({})", paint(color))));
+            }
             natural_size(code, node);
             dress(code, style, Frame::default());
         }

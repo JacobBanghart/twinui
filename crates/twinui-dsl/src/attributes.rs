@@ -72,14 +72,16 @@ use Takes::*;
 /// `elements` of the attributes every element takes.
 pub const EVERY: &[&str] = &["*"];
 /// Every element with a box of its own: the shared set's sizes and margins go on these.
-const BOXED: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image", "Photo", "Icon", "Progress", "Divider"];
+const BOXED: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image", "Photo", "Icon", "Progress", "Divider", "Picker", "Segmented", "Slider", "DatePicker"];
 /// [`BOXED`] and a Modal (its content's distance from the screen's edges).
-const MARGINED: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image", "Photo", "Icon", "Progress", "Divider", "Modal"];
+const MARGINED: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image", "Photo", "Icon", "Progress", "Divider", "Modal", "Picker", "Segmented", "Slider", "DatePicker"];
 /// What can be a fixed square.
 const FRAMED: &[&str] = &["Column", "Card", "Row", "Box", "Text", "Image", "Photo", "Icon"];
 /// What keeps its natural size unless it says `fill: true` (decision D9d).
 const FILLED: &[&str] = &["Column", "Card", "Box", "Button", "Image", "Photo", "Icon"];
-/// What draws its own box, so chrome goes on it (not the platform's Button and Toggle).
+/// The platform's controls that edit a field, as a Toggle does.
+const INPUTS: &[&str] = &["Picker", "Segmented", "Slider", "DatePicker"];
+/// What draws its own box, so chrome goes on it (not the platform's Button, Toggle and inputs).
 const DRAWN: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "List", "Canvas", "Image", "Photo", "Icon"];
 /// What has an inside: padding (a Scroll's and a List's is around their content).
 const PADDED: &[&str] = &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "TextField", "List", "Image", "Photo", "Icon"];
@@ -134,6 +136,18 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("style", Keyword(&["prominent", "plain", "destructive"]), &["Button"], "The platform's button style. Default prominent."),
     attr("label", Words, &["Button"], "What screen readers read, instead of the title."),
     attr("bind", Own("a bool field"), &["Toggle"], "The bool it shows and sets. Required."),
+    attr("bind", Own("a u32 field, or a held record's"), &["Picker", "Segmented"], "The index of the option chosen, which it shows and sets. Required."),
+    attr("options", Own("[\"…\", t(\"ns:key\"), …], or a Vec<String> field or method"), &["Picker", "Segmented"], "What it chooses between, in order. Required."),
+    attr("bind", Own("an f64 field, or a held record's"), &["Slider"], "The number it shows and sets. Required."),
+    attr("min", Number, &["Slider"], "The least it sets; may be negative. Default 0."),
+    attr("max", Number, &["Slider"], "The most it sets. Default 1."),
+    attr("step", Number, &["Slider"], "It sets `min:` plus a whole number of these (Material draws a tick at each); without it, anything between."),
+    attr("value", Label, &["Slider"], "What screen readers read as its value. Default the number, as Rust writes it (`Text(field)` shows the same)."),
+    attr("label", Words, &["Segmented", "Slider"], "What screen readers read it as, before its value. Required: neither shows a title."),
+    attr("bind", Own("a twinui::Date, twinui::Time or i64 field"), &["DatePicker"], "What it shows and sets, which its type says: a day (`twinui::Date`), a time of day (`twinui::Time`), or both, as a moment (`i64`, ms since the Unix epoch, with `zone:`). Required."),
+    attr("zone", Keyword(&["local", "utc"]), &["DatePicker"], "The time zone a moment is shown and picked in: the phone's (`local`, as it changes) or UTC. Required for an i64, and an error for a Date or a Time, which are in none."),
+    attr("color", Color, INPUTS, "Its accent (Material's `primary`, iOS's tint): the chosen segment, the slider's track, the picker's value. Default the theme's `primary`."),
+    attr("enabled", Condition, INPUTS, "It can be changed only while true; drawn the platform's disabled way otherwise."),
     attr("gap", Number, &["header"], "The gap between the header's children. Default 12."),
     attr("on_select", Own("an indexed action"), &["List"], "Tapping a row calls it with the row's index."),
     attr("key", Own("a String or i32 field of the row's record"), &["List"], "Each row's identity (Compose `key`, SwiftUI `ForEach(id:)`): rows keep their state and scroll position across inserts above them. Must be unique; opt-in."),
@@ -166,7 +180,7 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("margin_end", Number, MARGINED, "Space outside after it."),
     attr("width", Number, BOXED, "A fixed width."),
     attr("frame", Number, FRAMED, "A fixed square, its content centered (a circle with `radius: round`)."),
-    attr("height", Number, &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "Button", "Toggle", "List", "Image", "Photo", "Icon", "Divider"], "A fixed height."),
+    attr("height", Number, &["Column", "Row", "Box", "Flow", "Scroll", "Card", "Text", "Button", "Toggle", "List", "Image", "Photo", "Icon", "Divider", "Picker", "Segmented", "Slider", "DatePicker"], "A fixed height."),
     attr("height", Number, &["TextField"], "Its height; makes it a styled field. Default 48 (80 for a text area, which grows from it)."),
     attr("height", Number, &["Canvas"], "Its height. Default 200."),
     attr("height", Number, &["Progress"], "The bar's height. Default 6."),
@@ -174,7 +188,7 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("fill", Flag, FILLED, "Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead."),
     attr("fill", Flag, &["Row"], "Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. With `justify: center` it does unless it says `fill: false`."),
     attr("fill", Flag, &["Text"], "Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. With `align: center` it does unless it says `fill: false`."),
-    attr("fill", Flag, &["TextField", "Toggle", "Canvas", "Progress"], "`false`: its natural size. It has none to speak of, so by default it takes the space it's given."),
+    attr("fill", Flag, &["TextField", "Toggle", "Canvas", "Progress", "Picker", "Segmented", "Slider", "DatePicker"], "`false`: its natural size. It has none to speak of, so by default it takes the space it's given."),
     attr("shadow", Number, DRAWN, "Elevation in points."),
     attr("radius", Number, &["Column", "Card", "Row", "Box", "Flow", "Scroll", "Text", "List", "Image", "Photo", "Icon"], "Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12."),
     attr("radius", Number, &["TextField"], "Corner radius (styled fields). Default 12."),

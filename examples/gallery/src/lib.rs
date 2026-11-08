@@ -112,6 +112,9 @@ twinui::screen! {
         fn rows(&mut self) {
             twinui::navigation::push(Rows::ROUTE);
         }
+        fn inputs(&mut self) {
+            twinui::navigation::push(Inputs::ROUTE);
+        }
         fn has_tiles(&self) -> bool {
             !self.tiles.is_empty()
         }
@@ -240,6 +243,7 @@ twinui::screen! {
             Button("Prominent", action: show, style: prominent, id: "gallery-button")
             Button(t("gallery:plain"), action: rows, style: plain, label: t("gallery:open-rows"))
             Button("Destructive", action: dismiss, style: destructive, label: "Close")
+            Button("Pickers and sliders", action: inputs, style: plain, id: "gallery-inputs")
 
             Caption(words: "Pictures")
             Row {
@@ -556,6 +560,88 @@ twinui::screen! {
             for item in a { Text(item.len()) }
             if read && write { Text("Both") }
             Button("Lock", action: lock)
+        }
+    }
+}
+
+twinui::screen! {
+    /// The inputs bound to fields: Picker, Segmented, Slider and DatePicker, each with what Rust
+    /// holds written beside it (flows/inputs.yaml sets each and reads that).
+    pub struct Inputs {
+        size: u32,
+        sizes: Vec<String>,
+        unit: u32,
+        volume: f64,
+        level: f64,
+        birthday: twinui::Date,
+        alarm: twinui::Time,
+        /// A moment: ms since the Unix epoch.
+        remind_at: i64,
+        locked: bool,
+        settings: Settings,
+    }
+
+    /// A held record: an input binds its fields as it does the state's.
+    pub struct Settings {
+        pub tone: u32,
+        pub gain: f64,
+    }
+
+    impl Inputs {
+        fn appeared(&mut self) {
+            if self.sizes.is_empty() {
+                self.sizes = vec!["S".into(), "M".into(), "L".into()];
+                self.volume = 4.0;
+                self.level = 0.25;
+                self.birthday = twinui::Date::new(1990, 7, 14).unwrap_or_default();
+                self.alarm = twinui::Time::new(7, 30).unwrap_or_default();
+                // 2027-01-15 08:00 UTC.
+                self.remind_at = 1_800_000_000_000;
+            }
+        }
+        fn back(&mut self) {
+            twinui::navigation::back();
+        }
+        fn tones(&self) -> Vec<String> {
+            vec!["Chime".into(), "Bell".into()]
+        }
+        fn gain_words(&self) -> String {
+            format!("{:+.1} decibels", self.settings.gain * 6.0)
+        }
+        fn top(&self) -> f64 {
+            if self.locked { 0.5 } else { 1.0 }
+        }
+    }
+
+    view(on_enter: appeared) {
+        Scroll(gap: sm, padding: lg) {
+            Button("‹ Back", action: back, style: plain)
+            Picker("Size", bind: size, options: ["Small", "Medium", "Large"], id: "inputs-size")
+            Text(format!("size {size}"), id: "inputs-size-value")
+            Picker(t("gallery:tone"), bind: settings.tone, options: tones, enabled: !locked, color: accent,
+                   margin_top: 4, width: 280, min_width: 200, height: 64, opacity: 0.9)
+            Segmented(bind: unit, options: ["°C", "°F", t("gallery:kelvin")], label: "Units", id: "inputs-unit")
+            Text(format!("unit {unit}"), id: "inputs-unit-value")
+            Segmented(bind: size, options: sizes, label: t("gallery:size"), enabled: !locked, color: accent, margin_y: 4)
+            Slider(bind: volume, max: 10, step: 1, label: "Volume", id: "inputs-volume")
+            Text(format!("volume {volume}"), id: "inputs-volume-value")
+            Slider(bind: settings.gain, min: -1, max: 1, label: t("gallery:gain"), value: gain_words, enabled: !locked, color: accent)
+            Slider(bind: level, min: 0, max: self.top(), label: "Level", fill: false, width: 200)
+            // In a Column of their own: what's in it is the screen's too.
+            Column(gap: sm, fill: true) {
+                DatePicker("Birthday", bind: birthday, id: "inputs-birthday")
+                Text(birthday, id: "inputs-birthday-value")
+                DatePicker("Alarm", bind: alarm, id: "inputs-alarm")
+                Text(alarm, id: "inputs-alarm-value")
+                DatePicker("Remind at", bind: remind_at, zone: utc, id: "inputs-remind")
+                Text(remind_at, id: "inputs-remind-value")
+                DatePicker(t("gallery:local"), bind: remind_at, zone: local, enabled: !locked, color: accent, margin_bottom: 4)
+            }
+            Toggle("Locked", bind: locked, id: "inputs-locked")
+            Row(gap: sm) {
+                Picker("In a row", bind: unit, options: ["°C", "°F"], fill: false)
+                Slider(bind: level, label: "Level in a row", fill: true)
+            }
         }
     }
 }
