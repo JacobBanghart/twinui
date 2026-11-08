@@ -205,50 +205,90 @@ fn app_swift(project: &Project) -> String {
     // The app's start then the stack, before any screen; with `start-in-background`, the start on
     // a queue of its own (TwinStart), and the stack as the first screen comes, once it's done.
     let background_start = app.start.is_some() && app.start_in_background;
-    let navigation = format!("TwinNavigation.shared.start(root: \"{}\")", app.root);
+    // Each tab screen's tabs are known first, and with `restore-navigation` what the scene saved.
+    let tabs: Vec<String> = project
+        .screens
+        .iter()
+        .filter_map(|screen| {
+            let tabs = screen.tabs.as_ref()?;
+            let roots: Vec<String> = tabs.iter().map(|t| format!("\"{}\"", t.screen)).collect();
+            Some(format!("\"{}\": [{}]", screen.name, roots.join(", ")))
+        })
+        .collect();
+    let mut start_args = vec![format!("root: \"{}\"", app.root)];
+    if !tabs.is_empty() {
+        start_args.push(format!("tabs: [{}]", tabs.join(", ")));
+    }
+    // The scene's saved navigation is read as the root view appears: the start waits for it.
+    let restore = app.restore_navigation;
+    if restore {
+        start_args.push("saved: saved".into());
+    }
+    let navigation = format!("TwinNavigation.shared.start({})", start_args.join(", "));
+    // The stack starts in the App's init, unless the start runs in the background or the
+    // scene's saved navigation is wanted (it's read as the root view appears).
+    let late = background_start || restore;
     let installs = installs
         + &app.start.as_ref().map_or(String::new(), |f| {
             let call = format!("{}()", twinui_dsl::text::camel(f));
             if background_start { format!("        TwinStart.begin {{ {call} }}\n") } else { format!("        {call}\n") }
         })
-        + &if background_start { String::new() } else { format!("        {navigation}\n") };
+        + &if late { String::new() } else { format!("        {navigation}\n") };
     // A link, and the first screen, after the start.
-    let (open, appeared) = if background_start {
-        (
-            "url in TwinStart.afterStart { platformOpened(url: url.absoluteString) }".to_string(),
-            format!("\n                    TwinStart.await()\n                    {navigation}\n                    started = true\n                "),
-        )
+    let open = if background_start {
+        "url in TwinStart.afterStart { platformOpened(url: url.absoluteString) }".to_string()
     } else {
-        ("platformOpened(url: $0.absoluteString)".to_string(), " started = true ".to_string())
+        "platformOpened(url: $0.absoluteString)".to_string()
     };
-    // Every screen is a route; TwinNavRoot binds a NavigationStack to the Rust stack.
+    let appeared = match (background_start, late) {
+        (true, _) => format!("\n                    TwinStart.await()\n                    {navigation}\n                    started = true\n                "),
+        (false, true) => format!("\n                    {navigation}\n                    started = true\n                "),
+        (false, false) => " started = true ".to_string(),
+    };
+    // Every screen is a route; TwinNavRoot binds a NavigationStack to the Rust stack, and
+    // TwinRoute shows a screen by its entry (a tab screen's tabs show theirs with it too).
     let routes: String = project
         .screens
         .iter()
         .map(|screen| format!("        case \"{0}\":\n            {0}Screen()\n", screen.name))
         .collect();
+    let (scene_storage, save) = if restore {
+        (
+            "    /// The navigation, saved with the scene (twinui.toml `restore-navigation`): iOS gives it back\n    \
+             /// when it ended the app in the background.\n    @SceneStorage(\"twinui.navigation\") private var saved = \"\"\n",
+            "\n            .onChange(of: navigation.version) { saved = navigationSave() }",
+        )
+    } else {
+        ("", "")
+    };
     // The first frame's color: the theme's `background` (as Android's window), or the system's,
     // which is the generated launch screen's.
     let background = if project.theme.colors.contains_key("background") { "Tokens.background" } else { "Color(uiColor: .systemBackground)" };
     format!(
         "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start(backup: {backup})\n        TwinDialogs.install()\n{installs}    }}\n\n    \
          var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n                .tint(Tokens.Platform.tint)\n                .onOpenURL {{ {open} }}\n        }}\n    }}\n}}\n\n\
-         /// The screen on top of the Rust navigation stack; a swipe back pops it.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
+         /// The screen on top of the Rust navigation stack; a swipe back pops it. A tab screen on top\n\
+         /// is shown alone: its tabs are NavigationStacks of their own.\nstruct TwinNavRoot: View {{\n    @State private var navigation = TwinNavigation.shared\n    \
          /// Off for the app's first frame, which is the background alone: iOS starts its launch\n    \
          /// transition (a fade from the launch screen) at an app's first frame, so the stack and the\n    \
          /// first screen are built while it runs rather than before it starts.\n    \
-         @State private var started = false\n    \
+         @State private var started = false\n{scene_storage}    \
          @Environment(\\.colorScheme) private var colorScheme\n\n    \
-         var body: some View {{\n        if started {{\n            NavigationStack(path: navigation.path) {{\n                screen(navigation.stack.first ?? \"{root}\")\n                    \
-         .navigationDestination(for: String.self) {{ screen($0).toolbar(.hidden, for: .navigationBar) }}\n                    \
-         .toolbar(.hidden, for: .navigationBar)\n            }}\n            \
+         var body: some View {{\n        if started {{\n            root{save}\n            \
          .onChange(of: colorScheme) {{ TwinPlatform.changed() }}\n            \
          // The run loop's next turn is after the first screen's first frame.\n            \
          .onAppear {{ DispatchQueue.main.async {{ TwinPlatform.firstScreenDrawn() }} }}\n        \
          }} else {{\n            {background}\n                .ignoresSafeArea()\n                \
          .onAppear {{ DispatchQueue.main.async {{{appeared}}} }}\n        }}\n    }}\n\n    \
-         @ViewBuilder\n    private func screen(_ route: String) -> some View {{\n        \
-         switch route {{\n{routes}        default:\n            Text(\"No screen named \\(route)\")\n        }}\n    }}\n}}\n",
+         @ViewBuilder\n    private var root: some View {{\n        \
+         if let top = navigation.state.stack.last, navigation.tabs(top) != nil {{\n            TwinRoute(key: top)\n        }} else {{\n            \
+         NavigationStack(path: navigation.path) {{\n                TwinRoute(key: navigation.state.stack.first ?? \"{root}\")\n                    \
+         .navigationDestination(for: String.self) {{ TwinRoute(key: $0).toolbar(.hidden, for: .navigationBar) }}\n                    \
+         .toolbar(.hidden, for: .navigationBar)\n            }}\n        }}\n    }}\n}}\n\n\
+         /// The screen of a navigation entry (`Contact#7`), told which entry it is.\nstruct TwinRoute: View {{\n    let key: String\n\n    \
+         var body: some View {{\n        screen.environment(\\.twinEntry, key)\n    }}\n\n    \
+         @ViewBuilder\n    private var screen: some View {{\n        \
+         switch TwinNavigation.screen(key) {{\n{routes}        default:\n            Text(\"No screen named \\(key)\")\n        }}\n    }}\n}}\n",
         root = app.root,
         backup = app.backup,
     )
@@ -675,8 +715,8 @@ mod tests {
         let home = app_swift(&Project::load(&examples.join("nijii-home")).unwrap());
         let root = &home[home.find("struct TwinNavRoot").unwrap()..];
         let background = root.find("            Tokens.background\n                .ignoresSafeArea()\n").expect(&home);
-        let stack = root.find("NavigationStack(path:").unwrap();
-        assert!(root.find("if started {").unwrap() < stack && stack < background, "{home}");
+        let stack = root.find("if started {\n            root\n").unwrap();
+        assert!(stack < background && background < root.find("NavigationStack(path: navigation.path)").unwrap(), "{home}");
         assert!(root[background..].contains(".onAppear { DispatchQueue.main.async { started = true } }"), "{home}");
         assert!(root[stack..background].contains(".onAppear { DispatchQueue.main.async { TwinPlatform.firstScreenDrawn() } }"), "{home}");
 

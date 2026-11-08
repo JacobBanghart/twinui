@@ -37,9 +37,10 @@ class TwinHooks(
 )
 
 /**
- * Each screen's phase, by route, for the process: kept across an activity recreated for a
- * configuration change (rotation, dark mode), as the screen's state in Rust is, so that calls
- * nothing. A new process starts every screen from Gone.
+ * Each screen's phase, by its navigation entry (`Contact#7`: two visits to a screen are two
+ * entries), for the process: kept across an activity recreated for a configuration change
+ * (rotation, dark mode), as the screen's state in Rust is, so that calls nothing. A new process
+ * starts every screen from Gone.
  */
 object TwinLifecycle {
     private val phases = mutableStateMapOf<String, TwinPhase>()
@@ -69,7 +70,7 @@ object TwinLifecycle {
             } else {
                 val from = phase
                 phase = TwinPhase.entries[phase.ordinal - 1]
-                phases[route] = phase
+                if (phase == TwinPhase.Gone) phases.remove(route) else phases[route] = phase
                 when (from) {
                     TwinPhase.Resumed -> hooks.onPause?.invoke()
                     TwinPhase.Started -> hooks.onStop?.invoke()
@@ -108,9 +109,11 @@ fun TwinScreenLifecycle(
     onTick: (() -> Unit)? = null,
 ) {
     val hooks by rememberUpdatedState(TwinHooks(onEnter, onExit, onStart, onStop, onResume, onPause))
-    val stack = TwinNavigation.stack
+    // The host says which visit this is; a tab switched away covers it, as a push does.
+    @Suppress("NAME_SHADOWING")
+    val route = LocalTwinEntry.current ?: route
     // Outside a TwinNavHost (a preview, a test), the screen is the top.
-    val top = stack.isEmpty() || stack.last() == route
+    val top = TwinNavigation.state.stack.isEmpty() || TwinNavigation.showing(route)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalContext.current.activity()
     // The process's first screen enters as it first composes, as iOS's onAppear does, rather
