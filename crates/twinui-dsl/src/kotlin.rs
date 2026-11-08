@@ -1,7 +1,7 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Edges, NativeArg, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name};
 use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Parent, Piece, Style};
 use crate::text::{Code, camel, kotlin_str, local, num, pascal, reindent, state, test, value};
 
@@ -548,6 +548,9 @@ fn kotlin_type(ty: ValueType, screen: &Screen) -> String {
         ValueType::Bool => "Boolean".into(),
         ValueType::Int => "Int".into(),
         ValueType::Double => "Double".into(),
+        ValueType::UInt => "UInt".into(),
+        ValueType::Long => "Long".into(),
+        ValueType::Date | ValueType::Time => "Int".into(),
         ValueType::StringList => "List<String>".into(),
         ValueType::RecordList(record) => format!("List<{}>", pascal(&screen.records[record].name.to_string())),
     }
@@ -1162,6 +1165,51 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.line(format!("Text({}, modifier = Modifier.weight(1f))", words(title)));
                 code.line(format!("Switch(checked = {value}, onCheckedChange = null)"));
             });
+        }
+        Kind::Input(input) => {
+            // The runtime's control (TwinInputs.kt), named in full so a screen without one
+            // imports nothing more.
+            let value = format!("store.{}", camel(&input.field.to_string()));
+            let set = format!("{{ store.model.{}(it) }}", setter(&input.field));
+            let options = |options: &Options| match options {
+                Options::Listed(listed) => format!("listOf({})", listed.iter().map(words).collect::<Vec<_>>().join(", ")),
+                Options::Bound(name) => state(name),
+            };
+            let (control, mut args) = match &input.control {
+                Control::Picker(listed) => ("TwinPicker", vec![format!("title = {}", words(&input.label)), format!("options = {}", options(listed)), format!("selected = {value}"), format!("onSelect = {set}")]),
+                Control::Segmented(listed) => ("TwinSegmented", vec![format!("label = {}", words(&input.label)), format!("options = {}", options(listed)), format!("selected = {value}"), format!("onSelect = {set}")]),
+                Control::Slider { min, max, step, value: read } => {
+                    let double = |n: &Num| chosen(n, &|n| format!("{n:?}"), &|s| s);
+                    let step = step.as_ref().map_or("null".into(), double);
+                    let args = vec![format!("label = {}", words(&input.label)), format!("value = {value}"), format!("onChange = {set}"), format!("min = {}", double(min)), format!("max = {}", double(max)), format!("step = {step}"), format!("valueText = {}", words(read))];
+                    ("TwinSlider", args)
+                }
+                Control::DatePicker(pick) => {
+                    let (control, given) = match pick {
+                        Pick::Date => ("TwinDatePicker", format!("days = {value}")),
+                        Pick::Time => ("TwinTimePicker", format!("minutes = {value}")),
+                        Pick::Moment { utc } => ("TwinMomentPicker", format!("ms = {value}, utc = {utc}")),
+                    };
+                    (control, vec![format!("title = {}", words(&input.label)), given, format!("onChange = {set}")])
+                }
+            };
+            if let Some(enabled) = &input.enabled {
+                args.push(format!("enabled = {}", state(enabled)));
+            }
+            let modifier = format!("{}{}", base(node), around(style));
+            if modifier != "Modifier" {
+                args.push(format!("modifier = {modifier}"));
+            }
+            let call = |code: &mut Code| {
+                code.line(format!("dev.twinui.runtime.{control}("));
+                code.indent(|code| args.iter().for_each(|arg| code.line(format!("{arg},"))));
+                code.line(")");
+            };
+            match &input.color {
+                // Material's controls take their accent from the scheme's primary.
+                Some(color) => code.block(format!("dev.twinui.runtime.TwinAccent({})", paint(color)), "", call),
+                None => call(code),
+            }
         }
         Kind::Scroll { gap, center, scrolled, children } => {
             let mut modifier = base(node);

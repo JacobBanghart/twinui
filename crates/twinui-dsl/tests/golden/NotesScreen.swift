@@ -21,6 +21,7 @@ final class NotesStore {
     private(set) var summary: String
     private(set) var latest: String?
     private(set) var statusLine: String
+    private(set) var focusWords: String
 
     init(model: NotesModel = NotesModel.shared()) {
         self.model = model
@@ -33,6 +34,7 @@ final class NotesStore {
         summary = model.summary()
         latest = model.latest()
         statusLine = model.statusLine()
+        focusWords = model.focusWords()
         applyNotes()
         model.observe(observer: NotesObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -67,6 +69,9 @@ final class NotesStore {
             case "status_line":
                 let statusLine = model.statusLine()
                 if statusLine != self.statusLine { self.statusLine = statusLine }
+            case "focus_words":
+                let focusWords = model.focusWords()
+                if focusWords != self.focusWords { self.focusWords = focusWords }
             default:
                 break
             }
@@ -146,7 +151,13 @@ struct NotesScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 Toggle("Pause orbits", isOn: Binding(get: { store.paused }, set: { store.model.setPaused(value: $0) }))
                     .toggleStyle(TwinToggleStyle())
-                FocusSlider(minutes: Binding(get: { store.focusMinutes }, set: { store.model.setFocusMinutes(value: $0) }), longest: 30, label: "Focus length")
+                HStack(spacing: 8) {
+                    Text("Focus length")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(store.focusWords)
+                        .layoutPriority(1)
+                }
+                TwinSlider(label: "Focus length", value: Binding(get: { store.focusMinutes }, set: { store.model.setFocusMinutes(value: $0) }), min: 1.0, max: 30.0, step: 1.0, valueText: store.focusWords)
                     .accessibilityIdentifier("notes-focus-length")
                 HStack(spacing: 0) {
                     Button {

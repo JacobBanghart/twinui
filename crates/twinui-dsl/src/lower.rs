@@ -2,7 +2,7 @@
 //! checker says what was written; kotlin.rs and swift.rs print what's here, so they can't come
 //! to different answers.
 
-use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, ParamKind, Screen, Shape, ValueType, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
+use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Control, Edges, Element, Input, Modifiers, NativeArg, Num, Options, PLATFORM_ACCENT, ParamKind, Screen, Shape, ValueType, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
 use crate::text::{comment, local, pascal};
 use syn::Ident;
 
@@ -197,6 +197,8 @@ impl Node {
             Kind::Button { .. } => 90,
             // A Row with a Text and a Switch.
             Kind::Toggle { .. } => 330,
+            // A call to the runtime's control (TwinInputs.kt) with its arguments.
+            Kind::Input(input) => 160 + if input.enabled.is_some() { 10 } else { 0 } + if input.color.is_some() { 30 } else { 0 },
             Kind::Canvas { .. } => 120,
             Kind::Native { args, .. } => 40 + 12 * args.len(),
             Kind::Spacer | Kind::Gap { .. } => 20,
@@ -380,6 +382,9 @@ pub enum Kind {
     TextField { field: Ident, placeholder: TextSource, on_submit: Option<ActionRef>, look: Option<FieldLook> },
     Button { title: TextSource, action: ActionRef, style: ButtonStyle, label: Option<TextSource> },
     Toggle { title: TextSource, field: Ident },
+    /// A Picker, Segmented, Slider or DatePicker: the runtime's control (TwinInputs.kt and
+    /// TwinInputs.swift) for each.
+    Input(Box<Input>),
     Scroll { gap: Num, center: bool, scrolled: Option<Ident>, children: Vec<Node> },
     /// `item`, `index`: the row's locals (`_`: no index; a row that's tapped has one).
     List { field: Ident, item: String, index: String, header: Vec<Node>, header_gap: Num, on_select: Option<Ident>, key: Option<Ident>, children: Vec<Node> },
@@ -424,6 +429,7 @@ impl Kind {
             | Kind::TextField { .. }
             | Kind::Button { .. }
             | Kind::Toggle { .. }
+            | Kind::Input(_)
             | Kind::Canvas { .. }
             | Kind::Native { .. }
             | Kind::Spacer
@@ -615,7 +621,7 @@ fn has_modal(e: &Element) -> bool {
         Element::List { header, .. } => header.iter().any(has_modal),
         Element::Use(used) => matches!(used.body.untagged(), Element::Modal { .. }) || used.slots.iter().flat_map(|(_, children)| children).any(has_modal),
         // The checker keeps a Modal out of rows, so it never needs a row's names here.
-        Element::For { .. } | Element::Slot(_) | Element::Progress { .. } | Element::Text { .. } | Element::Icon { .. } | Element::TextField { .. } | Element::Button { .. } | Element::Toggle { .. } | Element::Canvas { .. } | Element::Native { .. } | Element::Spacer | Element::Gap(_) | Element::Divider { .. } | Element::Image { .. } | Element::Photo { .. } => false,
+        Element::For { .. } | Element::Slot(_) | Element::Progress { .. } | Element::Text { .. } | Element::Icon { .. } | Element::TextField { .. } | Element::Button { .. } | Element::Toggle { .. } | Element::Input(_) | Element::Canvas { .. } | Element::Native { .. } | Element::Spacer | Element::Gap(_) | Element::Divider { .. } | Element::Image { .. } | Element::Photo { .. } => false,
     }
 }
 
@@ -728,6 +734,18 @@ impl Reads {
                 label.iter().for_each(|l| self.words(l));
             }
             Kind::Toggle { title, .. } => self.words(title),
+            Kind::Input(input) => {
+                self.words(&input.label);
+                input.color.iter().for_each(|c| self.chosen(c));
+                match &input.control {
+                    Control::Picker(Options::Listed(options)) | Control::Segmented(Options::Listed(options)) => options.iter().for_each(|o| self.words(o)),
+                    Control::Slider { min, max, step, value } => {
+                        [min, max].into_iter().chain(step).for_each(|n| self.chosen(n));
+                        self.words(value);
+                    }
+                    Control::Picker(Options::Bound(_)) | Control::Segmented(Options::Bound(_)) | Control::DatePicker(_) => {}
+                }
+            }
             Kind::List { header_gap, .. } => self.chosen(header_gap),
             Kind::Canvas { value, .. } => value.iter().for_each(|b| self.binding(b)),
             Kind::Native { args, .. } => {
@@ -890,6 +908,7 @@ impl Lowering<'_> {
             Element::TextField { field, placeholder, on_submit, look } => Kind::TextField { field: field.clone(), placeholder: placeholder.clone(), on_submit: on_submit.clone(), look: look.as_ref().map(FieldLook::of) },
             Element::Button { title, action, style, label } => Kind::Button { title: title.clone(), action: action.clone(), style: *style, label: label.clone() },
             Element::Toggle { title, field } => Kind::Toggle { title: title.clone(), field: field.clone() },
+            Element::Input(input) => Kind::Input(input.clone()),
             Element::Scroll { gap, center, scrolled, children } => Kind::Scroll { gap: gap.clone(), center: *center, scrolled: scrolled.clone(), children: self.nodes(children, Parent::Column) },
             Element::List { field, item, index, header, header_gap, on_select, key, children } => {
                 let (item, index) = (local(item), index.as_ref().map_or(if on_select.is_some() { "rowIndex" } else { "_" }.to_string(), local));

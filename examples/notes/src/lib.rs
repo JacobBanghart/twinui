@@ -24,8 +24,7 @@ twinui::screen! {
         draft: String,
         notes: Vec<Note>,
         paused: bool,
-        /// How long Focus runs, set with the app's own slider (`Native("FocusSlider")`, in
-        /// android/ and ios/: twinui has no slider); a minute at the least.
+        /// How long Focus runs, set with the slider; a minute at the least.
         focus_minutes: f64,
         /// What the last reminder, focus or call button did.
         status: String,
@@ -142,6 +141,11 @@ twinui::screen! {
             self.status = if shown { format!("Focusing for {minutes} min") } else { "No focus timer on this phone".into() };
         }
 
+        /// The focus length as the slider's label shows it and screen readers read it.
+        fn focus_words(&self) -> String {
+            format!("{} min", self.focus_minutes.max(1.0))
+        }
+
         fn stop_focus(&mut self) {
             twinui_notifications::hide_ongoing();
             self.status = "Focus stopped".into();
@@ -181,7 +185,11 @@ twinui::screen! {
                 Canvas(shader: "shaders/orbits.wgsl", uniforms: orbit_uniforms, animate: orbiting,
                        height: 140, label: "Orbit visualization", value: summary)
                 Toggle("Pause orbits", bind: paused)
-                Native("FocusSlider", minutes: bind(focus_minutes), longest: 30, label: "Focus length",
+                Row(gap: 8) {
+                    Text("Focus length", fill: true)
+                    Text(focus_words)
+                }
+                Slider(bind: focus_minutes, min: 1, max: 30, step: 1, label: "Focus length", value: focus_words,
                        id: "notes-focus-length")
                 Row(gap: 0) {
                     Button("Remind in 10 s", action: remind, style: plain)

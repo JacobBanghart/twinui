@@ -157,6 +157,8 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         private set
     var statusLine: String by mutableStateOf(model.statusLine())
         private set
+    var focusWords: String by mutableStateOf(model.focusWords())
+        private set
 
     /** What changed off the main thread since the last refresh posted. */
     private val pending = mutableSetOf<String>()
@@ -208,6 +210,7 @@ class NotesStore(val model: NotesModel) : NotesObserver {
                 "summary" -> this.summary = model.summary()
                 "latest" -> this.latest = model.latest()
                 "status_line" -> this.statusLine = model.statusLine()
+                "focus_words" -> this.focusWords = model.focusWords()
             }
         }
         canvas0Gate.open()
@@ -284,11 +287,29 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     Text("Pause orbits", modifier = Modifier.weight(1f))
                     Switch(checked = store.paused, onCheckedChange = null)
                 }
-                FocusSlider(
-                    minutes = store.focusMinutes,
-                    onMinutesChange = { store.model.setFocusMinutes(it) },
-                    longest = 30.0,
+                Row(
+                    modifier = Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Focus length",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = store.focusWords,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                dev.twinui.runtime.TwinSlider(
                     label = "Focus length",
+                    value = store.focusMinutes,
+                    onChange = { store.model.setFocusMinutes(it) },
+                    min = 1.0,
+                    max = 30.0,
+                    step = 1.0,
+                    valueText = store.focusWords,
                     modifier = Modifier.fillMaxWidth().testTag("notes-focus-length"),
                 )
                 Row(
