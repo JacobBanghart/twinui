@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import dev.twinui.runtime.TwinResult
 import dev.twinui.runtime.TwinRuntime
+import dev.twinui.runtime.TwinStart
 import uniffi.twinui_notifications.Alert
 import uniffi.twinui_notifications.Channel
 import uniffi.twinui_notifications.Importance
@@ -44,8 +45,6 @@ object TwinNotifications {
     }
 
     private class Adapter(private val app: Application) : NotificationsPlatform {
-        private val main = android.os.Handler(android.os.Looper.getMainLooper())
-
         override fun enabled(): Boolean = NotificationManagerCompat.from(app).areNotificationsEnabled()
 
         override fun exactAlarms(): Boolean? = Alerts.canScheduleExact(app)
@@ -64,7 +63,7 @@ object TwinNotifications {
 
         override fun requestPermission() {
             // Asked for since Android 13, from an activity.
-            main.post {
+            TwinStart.post {
                 if (Build.VERSION.SDK_INT < 33 || enabled() || !permission.launch(Manifest.permission.POST_NOTIFICATIONS)) {
                     notificationsPermissionAnswered(enabled())
                 }
