@@ -151,10 +151,11 @@ resource-id and the iOS accessibility identifier.
 ### 5. Measure it (iOS)
 
 `--perf` adds XCTest's performance tests to the iOS project, a UI-test target in the app's
-scheme: cold launch until the app responds (`XCTApplicationLaunchMetric`), and a fast swipe and
-its deceleration on one screen (`XCTOSSignpostMetric.scrollDecelerationMetric`: hitch time ratio,
-frame rate). twinui.toml says which screen, by the `id:`s tapped from the root to reach it (none:
-the root screen):
+scheme: cold launch until the first frame and until the app responds (`XCTApplicationLaunchMetric`,
+testLaunch and testLaunchResponsive), and a fast swipe and its deceleration on one screen
+(`XCTOSSignpostMetric.scrollingAndDecelerationMetric`: hitch time ratio, frame rate; testScroll).
+twinui.toml says which screen, by the `id:`s tapped from the root to reach it (none: the root
+screen):
 
 ```toml
 [bench]
@@ -170,7 +171,9 @@ TEST_RUNNER_TWINUI_PERF_ITERATIONS=30 xcodebuild test-without-building \
 
 Each iteration's numbers are in the result bundle (`xcrun xcresulttool get test-results metrics
 --path perf.xcresult`); Xcode's report navigator shows them too. The default is 10 iterations a
-test, after one XCTest doesn't count.
+test, after one XCTest doesn't count. A simulator records launches but not scrolling (it
+signposts none: testScroll passes with no numbers); scrolling needs a device. XCTest records no
+launch for an app whose Info.plist has `UIRequiresFullScreen`.
 
 ## The view language
 
