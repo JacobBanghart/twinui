@@ -26,7 +26,7 @@ mod util;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]\n       twinui doctor [--app <dir>]\n       twinui --version | --help";
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]\n       twinui profile android [--app <dir>] [--abis <a,b>] [--serial <serial>]\n       twinui doctor [--app <dir>]\n       twinui --version | --help";
 
 fn main() -> ExitCode {
     match run() {
@@ -84,6 +84,7 @@ fn run() -> Result<(), String> {
         ("generate", "android") => android::generate(&project, &android).map(drop),
         ("build", "android") => android::build(&project, &android).map(|apk| eprintln!("twinui: {}", apk.display())),
         ("run", "android") => android::run_app(&project, &android, serial.as_deref()),
+        ("profile", "android") => android::profile(&project, &android, serial.as_deref()),
         ("generate", "ios") => ios::generate(&project).map(drop),
         ("build", "ios") => ios::build(&project).map(drop),
         ("run", "ios") => Err("twinui run ios isn't there yet: twinui build ios, then run from Xcode".into()),
