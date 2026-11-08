@@ -272,9 +272,13 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var exprSelfProgressPlus1: Double by mutableStateOf(model.exprSelfProgressPlus1())
         private set
+    var exprOpenAndNotOn: Boolean by mutableStateOf(model.exprOpenAndNotOn())
+        private set
     var exprStrictAndOn: Boolean by mutableStateOf(model.exprStrictAndOn())
         private set
     var exprStrictAndNotOpen: Boolean by mutableStateOf(model.exprStrictAndNotOpen())
+        private set
+    var exprOpenAndStrict: Boolean by mutableStateOf(model.exprOpenAndStrict())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -420,8 +424,10 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "expr_not_on" -> this.exprNotOn = model.exprNotOn()
                 "expr_ticks" -> this.exprTicks = model.exprTicks()
                 "expr_self_progress_plus_1" -> this.exprSelfProgressPlus1 = model.exprSelfProgressPlus1()
+                "expr_open_and_not_on" -> this.exprOpenAndNotOn = model.exprOpenAndNotOn()
                 "expr_strict_and_on" -> this.exprStrictAndOn = model.exprStrictAndOn()
                 "expr_strict_and_not_open" -> this.exprStrictAndNotOpen = model.exprStrictAndNotOpen()
+                "expr_open_and_strict" -> this.exprOpenAndStrict = model.exprOpenAndStrict()
             }
         }
         canvas0Gate.open()
@@ -1635,7 +1641,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 },
             )
         }
-        if (store.open) {
+        if (store.exprOpenAndNotOn) {
             Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
@@ -1694,6 +1700,12 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                             text = "Shown under an if",
                             style = MaterialTheme.typography.bodyLarge,
                         )
+                        Button(
+                            onClick = { store.model.dismiss() },
+                            modifier = Modifier.testTag("gallery-modal-in-if-close"),
+                        ) {
+                            Text("Close")
+                        }
                         if (store.strict) {
                             Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
@@ -1708,7 +1720,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 }
             }
         } else {
-            if (store.open) {
+            if (store.exprOpenAndStrict) {
                 Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
                         Text(
