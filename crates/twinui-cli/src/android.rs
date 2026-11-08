@@ -871,6 +871,22 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// The host shows entries through TwinRoute and Android's back is the navigation's; tab
+    /// screens' tabs are declared at the start, and `restore-navigation` saves the navigation in
+    /// the activity's instance state and starts from it. Without it, the activity saves nothing.
+    #[test]
+    fn the_activity_starts_with_the_tabs_and_saves_the_navigation() {
+        let read = generated("navigation");
+        let activity = read("src/main/kotlin/dev/twinui/navigation/MainActivity.kt");
+        assert!(activity.contains("        saved = savedInstanceState?.getString(SAVED_NAVIGATION)\n        TwinNavigation.start(\"Main\", tabs = mapOf(\"Main\" to listOf(\"Inbox\", \"People\", \"Settings\")), saved = saved)\n"), "{activity}");
+        assert!(activity.contains("outState.putString(SAVED_NAVIGATION, uniffi.twinui.navigationSave())"), "{activity}");
+        let host = read("src/main/kotlin/dev/twinui/navigation/TwinNavHost.kt");
+        assert!(host.contains("BackHandler(enabled = navigation.back) { navigationSystemBack() }"), "{host}");
+        assert!(host.contains("CompositionLocalProvider(LocalTwinEntry provides key)") && host.contains("\"Person\" -> PersonScreen(modifier)"), "{host}");
+        let notes = generated("nijii-home")("src/main/kotlin/dev/twinui/nijiihome/MainActivity.kt");
+        assert!(!notes.contains("onSaveInstanceState") && notes.contains("TwinNavigation.start(\"Home\")\n"), "{notes}");
+    }
+
     /// Nothing to set: an app with no icon has a splash too, Android's default icon, as in the
     /// launcher, on the theme's `background` in each mode.
     #[test]

@@ -101,7 +101,7 @@ pub struct AppConfig {
     #[serde(default)]
     pub backup: bool,
     /// After the OS ends the app in the background, it comes back on the screens it showed
-    /// (Android's saved instance state, iOS's scene storage): every stack, each screen's route
+    /// (Android's saved instance state; on iOS a file written as the app goes to the background): every stack, each screen's route
     /// parameters, the chosen tabs. Off by default: a screen its opener fills in can't fill
     /// itself in a new process, and comes back empty; a screen with `#[param]`s that loads in
     /// `on_enter` can.

@@ -5,8 +5,7 @@ appId: dev.twinui.navigation
 ---
 - launchApp:
     clearState: true
-- tapOn:
-    id: tab-People
+- tapOn: "People"
 - tapOn: "Alan Turing"
 - tapOn:
     id: person-next
@@ -25,6 +24,5 @@ appId: dev.twinui.navigation
 - tapOn:
     id: person-back
 - assertVisible: "#3, entered 2, exited 1"
-- tapOn:
-    id: tab-Inbox
+- tapOn: "Inbox"
 - assertVisible: "Entered 1 times"

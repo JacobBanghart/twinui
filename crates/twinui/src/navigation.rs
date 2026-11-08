@@ -614,8 +614,9 @@ pub fn navigation_system_back() -> bool {
     went
 }
 
-/// The navigation as text, for the platform's saved state (Android's instance state, iOS's
-/// scene storage): every stack with each screen's parameters, and the chosen tabs.
+/// The navigation as text, for the platform's saved state (Android's instance state; on iOS a
+/// file while the app is in the background): every stack with each screen's parameters, and
+/// the chosen tabs.
 #[uniffi::export]
 pub fn navigation_save() -> String {
     nav().save()

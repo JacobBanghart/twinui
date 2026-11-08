@@ -164,7 +164,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, store: SettingsStore = Setting
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Settings",
+            text = "Preferences",
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.testTag("settings-title"),
         )

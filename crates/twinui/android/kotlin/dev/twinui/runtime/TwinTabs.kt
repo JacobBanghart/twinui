@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import uniffi.twinui.navigationDeclareTabs
@@ -70,7 +69,7 @@ fun TwinTabs(route: String, tabs: List<TwinTab>, modifier: Modifier = Modifier, 
                         label = { Text(tab.title) },
                         // The item hides its icon's semantics, the badge's with them: TalkBack
                         // reads the count with the title ("Inbox, 3"), as iOS reads its badge.
-                        modifier = Modifier.testTag("tab-${tab.screen}").semantics {
+                        modifier = Modifier.semantics {
                             if (badge != null) contentDescription = "${tab.title}, $badge"
                         },
                     )
