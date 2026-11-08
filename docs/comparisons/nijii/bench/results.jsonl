@@ -1,0 +1,360 @@
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":0,"value":16.420417,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":0,"value":17.146708,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":0,"value":19.70441845,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":0,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":0,"value":16.418959,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":0,"value":17.4845252,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":0,"value":21.517709720000013,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":0,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":1,"value":16.3876665,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":1,"value":17.1632331,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":1,"value":19.47993381,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":1,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":1,"value":16.563708,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":1,"value":21.5799585,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":1,"value":24.330543900000006,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":1,"value":0.684931506849315,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":2,"value":16.591541,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":2,"value":20.3226,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":2,"value":25.63688267999998,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":2,"value":0.6802721088435374,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":2,"value":16.49625,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":2,"value":20.1832956,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":2,"value":25.166495689999998,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":2,"value":1.3888888888888888,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":3,"value":16.436187,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":3,"value":17.337875,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":3,"value":19.25990420000001,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":3,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":3,"value":16.4831665,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":3,"value":20.295283200000004,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":3,"value":23.00756549,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":3,"value":0.6756756756756757,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":4,"value":16.655458,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":4,"value":21.0257498,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":4,"value":26.089964499999986,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":4,"value":1.3605442176870748,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":4,"value":16.822146,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":4,"value":22.9612169,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":4,"value":32.47289105999999,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":4,"value":2.7777777777777777,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":5,"value":16.3970205,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":5,"value":17.274129400000003,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":5,"value":19.783176379999997,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":5,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":5,"value":16.63475,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":5,"value":20.899583400000004,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":5,"value":23.729288179999998,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":5,"value":0.6802721088435374,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":6,"value":16.365875,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":6,"value":17.4246914,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":6,"value":20.385500679999996,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":6,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":6,"value":16.381792,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":6,"value":17.0098042,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":6,"value":20.25272449999998,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":6,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":7,"value":16.449459,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":7,"value":17.3264834,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":7,"value":20.30078492,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":7,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":7,"value":16.8637705,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":7,"value":21.112104000000002,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":7,"value":30.862546500000054,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":7,"value":2.0547945205479454,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":8,"value":16.379645500000002,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":8,"value":17.6689661,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":8,"value":19.936897499999997,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":8,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":8,"value":16.3879375,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":8,"value":17.354709,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":8,"value":18.98347035,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":8,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":9,"value":16.621187,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":9,"value":20.993521,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":9,"value":24.701585750000017,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":9,"value":0.684931506849315,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":9,"value":16.587271,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":9,"value":19.8808955,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":9,"value":24.426193600000023,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":9,"value":0.684931506849315,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":0,"value":19.689417,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":0,"value":23.5352,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":0,"value":31.01082444000002,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":0,"value":2.255639097744361,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":0,"value":19.796708,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":0,"value":22.546449600000003,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":0,"value":27.085157,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":0,"value":0.9345794392523364,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":1,"value":19.725875,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":1,"value":22.0517836,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":1,"value":26.006679999999996,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":1,"value":1.7699115044247788,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":1,"value":19.407791500000002,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":1,"value":24.6717413,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":1,"value":33.45829574999999,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":1,"value":2.3076923076923075,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":2,"value":16.6330625,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":2,"value":20.1941709,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":2,"value":25.00346645999999,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":2,"value":1.4492753623188406,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":2,"value":19.991750500000002,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":2,"value":22.501479,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":2,"value":26.178737449999996,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":2,"value":0.8620689655172413,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":3,"value":19.4285,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":3,"value":21.5080578,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":3,"value":26.62019716,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":3,"value":0.970873786407767,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":3,"value":16.42,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":3,"value":17.2913748,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":3,"value":18.11694952,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":3,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":4,"value":16.8055,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":4,"value":20.4551166,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":4,"value":25.3622675,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":4,"value":1.6260162601626016,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":4,"value":19.956208,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":4,"value":21.9169502,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":4,"value":26.005753359999947,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":4,"value":2.0618556701030926,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":5,"value":16.303375,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":5,"value":17.2676418,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":5,"value":18.884535,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":5,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":5,"value":16.4735005,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":5,"value":17.4287375,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":5,"value":19.649001589999997,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":5,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":6,"value":16.436729,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":6,"value":17.315833700000002,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":6,"value":20.302954160000002,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":6,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":6,"value":19.9160835,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":6,"value":23.609625,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":6,"value":25.259289249999977,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":6,"value":1.0416666666666667,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":7,"value":16.388375,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":7,"value":17.387158600000003,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":7,"value":19.350832880000002,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":7,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":7,"value":16.550583,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":7,"value":20.8918084,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":7,"value":24.642448960000007,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":7,"value":0.7194244604316546,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":8,"value":16.5170005,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":8,"value":19.862308600000002,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":8,"value":25.100967269999995,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":8,"value":1.5151515151515151,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":8,"value":16.631396,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":8,"value":21.4431255,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":8,"value":23.917639249999997,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":8,"value":0.8620689655172413,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p50_ms","iteration":9,"value":16.408,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p90_ms","iteration":9,"value":17.4114334,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"frame_duration_p99_ms","iteration":9,"value":19.511538359999996,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"jank_pct","iteration":9,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p50_ms","iteration":9,"value":16.409916,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p90_ms","iteration":9,"value":17.205875,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"frame_duration_p99_ms","iteration":9,"value":19.83003329999999,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"jank_pct","iteration":9,"value":0.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":0,"value":199.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":0,"value":92.387454,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":0,"value":94.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":0,"value":83.722208,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":1,"value":102.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":1,"value":82.915458,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":1,"value":172.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":1,"value":94.384083,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":2,"value":160.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":2,"value":97.526747,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":2,"value":96.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":2,"value":83.213582,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":3,"value":81.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":3,"value":85.423535,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":3,"value":163.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":3,"value":102.092754,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":4,"value":169.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":4,"value":95.552545,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":4,"value":88.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":4,"value":81.93159,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":5,"value":101.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":5,"value":87.072288,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":5,"value":164.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":5,"value":97.676631,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":6,"value":164.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":6,"value":95.462841,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":6,"value":102.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":6,"value":83.675372,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":7,"value":96.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":7,"value":85.8697,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":7,"value":178.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":7,"value":100.697876,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":8,"value":172.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":8,"value":93.368951,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":8,"value":97.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":8,"value":84.36158,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":9,"value":99.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":9,"value":85.169801,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":9,"value":171.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":9,"value":92.489717,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":10,"value":163.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":10,"value":95.543924,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":10,"value":104.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":10,"value":88.980127,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":11,"value":104.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":11,"value":81.082462,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":11,"value":180.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":11,"value":98.478285,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":12,"value":173.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":12,"value":93.366969,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":12,"value":94.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":12,"value":80.045995,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":13,"value":89.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":13,"value":79.415835,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":13,"value":165.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":13,"value":91.224012,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":14,"value":170.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":14,"value":94.387245,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":14,"value":87.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":14,"value":82.049235,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":15,"value":88.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":15,"value":83.236996,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":15,"value":170.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":15,"value":94.018331,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":16,"value":162.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":16,"value":91.217503,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":16,"value":90.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":16,"value":76.805039,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":17,"value":96.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":17,"value":80.97084,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":17,"value":174.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":17,"value":87.268244,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":18,"value":165.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":18,"value":96.028415,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":18,"value":100.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":18,"value":92.746621,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_ttid_ms","iteration":19,"value":100.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"kmp","variant":"none","metric":"startup_main_cpu_ms","iteration":19,"value":80.625129,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":19,"value":177.0,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"android","app":"twinui","variant":"none","metric":"startup_main_cpu_ms","iteration":19,"value":102.549532,"build":"1.3.3 (13)","device":"nijii-pixel7 (API 36)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":0,"value":60.16880630979354,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":0,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":0,"value":60.09318709880368,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":0,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":1,"value":60.18469394655346,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":1,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":1,"value":59.829011405360816,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":1,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":2,"value":59.97576867385466,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":2,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":2,"value":60.22696146237231,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":2,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":3,"value":60.22792443420354,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":3,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":3,"value":59.96758480589863,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":3,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":4,"value":60.18151138468364,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":4,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":4,"value":59.947492684461466,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":4,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":5,"value":59.87989071303706,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":5,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":5,"value":59.992775561605804,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":5,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":6,"value":60.10663733725366,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":6,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":6,"value":59.731100992929434,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":6,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":7,"value":59.94031542139474,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":7,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":7,"value":59.900975889972386,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":7,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":8,"value":59.793957927802474,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":8,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":8,"value":59.98587853136905,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":8,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_fps","iteration":9,"value":57.61734324717929,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":9,"value":38.583070579176926,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_fps","iteration":9,"value":60.19398684022261,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"scroll_main_late_ms_per_s","iteration":9,"value":0.0,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":0,"value":553.57425,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":0,"value":687.4687916666667,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":0,"value":547.3823333333332,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":0,"value":692.934875,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":1,"value":535.7937916666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":1,"value":682.7405,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":1,"value":522.7173333333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":1,"value":657.9364166666667,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":2,"value":522.4952083333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":2,"value":660.5914166666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":2,"value":548.2751666666667,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":2,"value":694.849625,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":3,"value":537.507875,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":3,"value":683.4508333333332,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":3,"value":518.5266666666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":3,"value":654.8446666666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":4,"value":535.607,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":4,"value":670.0994166666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":4,"value":540.5046666666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":4,"value":687.2932916666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":5,"value":541.30825,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":5,"value":686.5214166666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":5,"value":528.4810833333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":5,"value":666.2967916666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":6,"value":533.2642083333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":6,"value":671.44225,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":6,"value":536.6536249999999,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":6,"value":683.046875,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":7,"value":531.7919999999999,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":7,"value":683.5077916666667,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":7,"value":542.6444583333332,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":7,"value":686.078125,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":8,"value":539.6424166666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":8,"value":677.831375,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":8,"value":537.7617083333332,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":8,"value":684.54175,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":9,"value":531.9465416666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":9,"value":677.1001666666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":9,"value":528.1405,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":9,"value":664.6780833333332,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":10,"value":529.3955,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":10,"value":665.4287916666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":10,"value":537.863125,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":10,"value":684.0654583333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":11,"value":537.3563333333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":11,"value":681.86025,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":11,"value":527.9724583333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":11,"value":663.599125,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":12,"value":532.8720833333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":12,"value":670.6170416666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":12,"value":525.9732083333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":12,"value":670.5417083333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":13,"value":526.6115416666667,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":13,"value":673.7637916666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":13,"value":527.4892916666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":13,"value":664.477875,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":14,"value":531.0436666666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":14,"value":668.0674166666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":14,"value":538.334,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":14,"value":674.2016666666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":15,"value":544.1413333333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":15,"value":677.5848333333332,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":15,"value":531.3421249999999,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":15,"value":668.5464583333332,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":16,"value":523.2508333333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":16,"value":658.1085833333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":16,"value":538.827875,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":16,"value":685.0047916666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":17,"value":540.6135,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":17,"value":676.1145416666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":17,"value":537.717875,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":17,"value":672.0244583333332,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":18,"value":532.3909583333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":18,"value":666.096375,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":18,"value":538.8081666666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":18,"value":684.3490416666666,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_launch_ms","iteration":19,"value":538.6437083333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"kmp","variant":"release","metric":"startup_responsive_ms","iteration":19,"value":689.5953333333332,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_launch_ms","iteration":19,"value":539.1649583333333,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
+{"platform":"ios","app":"twinui","variant":"release","metric":"startup_responsive_ms","iteration":19,"value":672.9875,"build":"1.3.3 (13)","device":"iPhone 17 Pro (iOS 26.4)"}
