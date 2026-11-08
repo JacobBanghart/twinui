@@ -982,7 +982,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     code.line(format!("keyboardOptions = KeyboardOptions({}),", keyboard.join(", ")));
                 }
                 if let Some(submit) = on_submit {
-                    code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
+                    code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {}; defaultKeyboardAction(ImeAction.Done) }}),", action(submit)));
                 }
                 code.line(format!("modifier = {modifier},"));
                 // The placeholder shows inside the field until something's typed.
@@ -1006,7 +1006,8 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.line("singleLine = true,");
                 if let Some(submit) = on_submit {
                     code.line("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),");
-                    code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
+                    // And then what Done does by default, as iOS's submit: the keyboard goes.
+                    code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {}; defaultKeyboardAction(ImeAction.Done) }}),", action(submit)));
                 }
                 code.line(format!("modifier = {}{},", base(node), around(style)));
             });
