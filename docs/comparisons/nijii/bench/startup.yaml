@@ -1,0 +1,7 @@
+# Cold launch to a settled Home: measured from the launch until the system's launch event and
+# the app's frames are idle.
+appId: ${APP_ID}
+---
+- launchApp
+- assertVisible:
+    id: home-start-emergency
