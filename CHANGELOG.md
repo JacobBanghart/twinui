@@ -100,6 +100,17 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **Shipping to iOS from the CLI.** `twinui run ios [--device <udid|name>] [--release]` builds for
+  the simulator, boots one if need be (the booted one, else the newest runtime's first iPhone),
+  installs and starts the app and prints its output (Rust's `log` lines and panics, NSLog) until
+  Ctrl-C. `twinui build ios --archive` builds the Release configuration for devices into an
+  .xcarchive and exports a signed .ipa, never uploaded, with `[app]`'s version and build and the
+  app icon; twinui.toml's new `[ios]` signs it: `team` (or TWINUI_IOS_TEAM), `export`
+  (development, ad-hoc, app-store, enterprise), automatic signing by default, a manual `profile`,
+  and `provisioning-updates = false` to keep automatic signing off the team's account.
+  `twinui doctor` checks Xcode, xcodegen, a simulator runtime, the team's signing identities,
+  the profile (team, app id, kind, expiry, and the capabilities' entitlements) and a keychain
+  locked over SSH. docs/using-twinui.md, "iOS".
 - **A start off the main thread:** `start-in-background = true` in `[app]` runs the app's `start` on
   a thread of its own while the main thread prepares the first frame (Android: the activity and
   its window; iOS: the background frame). The first screen waits for it, and so does everything
@@ -287,6 +298,9 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **iOS:** the app's Rust static library builds its C (ring's, say) for iOS 17.0, the app's
+  deployment target, not the SDK's (27.2 with Xcode 27.2: the linker warned of each object, 24 in
+  feed's device build).
 - **Android: no empty first screen.** The process's first screen runs `on_enter` as it first
   composes, as iOS's `onAppear` does, so the first frame after the splash has what it loaded:
   nijii's Home showed one frame without its name and info card (~0.1 s on the emulator). a880946
