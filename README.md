@@ -9,7 +9,7 @@ A prototype with one real app behind it. nijii (Back to Safety) is ported whole:
 of Rust against 11,285 of hand-written Kotlin and Swift on the same core, 0.33 MB larger on arm64,
 and all 14 of its Maestro flows pass unchanged on Android. On iOS it builds and runs, but nothing
 has tapped it yet ([Status](#status)). It's a consumer of twinui in its own repository; this one
-is the framework. twinui has 20 elements and 7 capability crates. The app crate holds only Rust
+is the framework. twinui has 24 elements and 7 capability crates. The app crate holds only Rust
 and a `twinui.toml`; the Android and iOS projects are generated.
 
 **Building an app on twinui:** [docs/using-twinui.md](docs/using-twinui.md). Releases are git
@@ -87,7 +87,7 @@ What that costs:
 
 - Phones only: no desktop and no web.
 - No hot reload and no previews. A change is a rebuild.
-- 20 elements, and what the two platforms can't do alike is an error or a `Native`.
+- 24 elements, and what the two platforms can't do alike is an error or a `Native`.
 - One real app, unproven under touch on iOS, and seven capability crates against years of packages.
 
 ### twinui and WaterUI
@@ -184,8 +184,9 @@ used outside a List, unknown elements and arguments, and generated-name collisio
 Every element, every attribute it takes, `if`, `for`, expressions and components are in
 [docs/reference/elements.md](docs/reference/elements.md). It's generated from the checker, so
 it's complete and current (the editor shows the same words when hovering a view). The
-elements: Column, Row, Box, Flow, Scroll, Card, Modal, Text, TextField, Button, Toggle, List,
-Canvas, Image, Photo, Icon, Progress, Spacer, Divider and Native.
+elements: Column, Row, Box, Flow, Scroll, Card, Modal, Text, TextField, Button, Toggle, Picker,
+Segmented, Slider, DatePicker, List, Canvas, Image, Photo, Icon, Progress, Spacer, Divider and
+Native.
 
 A screen can declare `component Name(param, …) { … }` pieces between its impl and its view, used
 as `Name(param: value, …)`. A component takes children where its body says `children`, and a
@@ -307,14 +308,14 @@ Everything native is generated under `target/twinui/<app>/`:
   generated `App`, the entitlements the capabilities need, and one module map for the C modules.
 
 Unless it uses `Native`: what no element does, the app can write itself, once per platform,
-and keep its state in Rust. `Native("FocusSlider", minutes: bind(focus_minutes), longest: 30,
-label: "Focus length")` calls `FocusSlider(minutes = store.focusMinutes, onMinutesChange = { … },
-longest = 30.0, label = "Focus length", modifier = …)` in Compose and `FocusSlider(minutes:
-Binding(…), longest: 30, label: "Focus length")` in SwiftUI (arguments in the order written:
-Swift's memberwise init wants the View's properties in that order). The views go in the app
+and keep its state in Rust. `Native("Sparkline", values: points, level: bind(level), size: 24)`
+calls `Sparkline(values = store.points, level = store.level, onLevelChange = { … }, size = 24.0,
+modifier = …)` in Compose and `Sparkline(values: …, level: Binding(…), size: 24)` in SwiftUI
+(arguments in the order written: Swift's memberwise init wants the View's properties in that
+order). The views go in the app
 crate's `android/kotlin/` (package: the app's id) and `ios/`, as a capability's native code
 does; one that's missing is a CLI error showing the signature the screen calls.
-examples/notes has one (its focus-length slider).
+examples/gallery has two (GalleryBadge, GalleryRowMark).
 
 ## Capabilities
 

@@ -149,6 +149,14 @@ built, except:
   elements: the gallery's Scroll, past ART's real limit of 10,000 code units) is cut into runs
   by an estimate of its dex size made from the tree, in Compose only (`lower::PART_BUDGET`;
   docs/spikes/lifecycle-and-codegen.md, "Since").
+- **Inputs (2026-11-08):** Picker, Segmented, Slider and DatePicker. A day and a time of day are
+  twinui's own `twinui::Date` and `twinui::Time` (days since 1970-01-01, minutes since midnight
+  underneath), not a date crate's: they cross to Kotlin and Swift as one number each, the
+  platforms' own java.time and Foundation apply time zones from the OS's tz data (nothing bundled
+  in the app), and the `time` crate can't find the local offset in a threaded process. A moment
+  is an `i64` of ms since the epoch, as `twinui_notifications` already takes it, picked in
+  `zone: local` or `zone: utc`. A Picker binds the chosen option's index (`u32`), so options can
+  be translated words.
 - **Not asked for:** the Rust client holds pins too (N1 said the platform client), and
   `[platform] dynamic_color` is an opt-in beyond D11e.
 - **Beyond the hand-written app:** nijii runs an ongoing foreground service with a search, which
