@@ -593,8 +593,9 @@ A capability is finished when all of these hold. Copy the list into the PR.
       required.
 - [ ] Any CLI gap it needs (G1–G8) built first, with tests in `crates/twinui-cli`.
 - [ ] An example in `examples/` that uses it (a screen, model tests with a fake), so
-      `scripts/verify android` compiles the adapter. New capabilities go in one shared example
-      app rather than one app each: each app costs a Gradle build in every verify.
+      `scripts/verify android` compiles the adapter. New capabilities go in the shared
+      examples/capabilities rather than an app each: each app costs a Gradle build in every
+      verify.
 - [ ] A Maestro flow for that screen that passes on the Android emulator, and on the iOS
       simulator when a Mac is available (say so if it couldn't run there).
 - [ ] `scripts/verify rust swift android semver` passes; `scripts/verify ios` too, on a Mac.
@@ -616,7 +617,4 @@ Don't copy these. Each is a candidate for a small fix of its own.
   `request_permission` answers a `bool`. A `Busy` variant would break every app's `match` on
   them (Breaking, docs/versioning.md), so the fix that stopped dropping the first answer used what
   the types already had.
-- **No examples and no reference pages.** twinui-contacts, twinui-photos, twinui-haptics and
-  twinui-posthog are used by no example in this repository (only by nijii, in its own), so
-  `scripts/verify android` doesn't compile their adapters. None of the seven has a
-  docs/reference page.
+- **No reference pages.** None of the seven has a docs/reference page.
