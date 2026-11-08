@@ -272,9 +272,13 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var exprSelfProgressPlus1: Double by mutableStateOf(model.exprSelfProgressPlus1())
         private set
+    var exprOpenAndNotOn: Boolean by mutableStateOf(model.exprOpenAndNotOn())
+        private set
     var exprStrictAndOn: Boolean by mutableStateOf(model.exprStrictAndOn())
         private set
     var exprStrictAndNotOpen: Boolean by mutableStateOf(model.exprStrictAndNotOpen())
+        private set
+    var exprOpenAndStrict: Boolean by mutableStateOf(model.exprOpenAndStrict())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -420,8 +424,10 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "expr_not_on" -> this.exprNotOn = model.exprNotOn()
                 "expr_ticks" -> this.exprTicks = model.exprTicks()
                 "expr_self_progress_plus_1" -> this.exprSelfProgressPlus1 = model.exprSelfProgressPlus1()
+                "expr_open_and_not_on" -> this.exprOpenAndNotOn = model.exprOpenAndNotOn()
                 "expr_strict_and_on" -> this.exprStrictAndOn = model.exprStrictAndOn()
                 "expr_strict_and_not_open" -> this.exprStrictAndNotOpen = model.exprStrictAndNotOpen()
+                "expr_open_and_strict" -> this.exprOpenAndStrict = model.exprOpenAndStrict()
             }
         }
         canvas0Gate.open()
@@ -728,7 +734,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             color = Tokens.muted,
         )
         Column(
-            modifier = Modifier.fillMaxWidth().height(80.dp).widthIn(min = 120.dp).testTag("gallery-card").alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).alpha(0.9f).shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.sweep(store.ratio.toFloat(), Tokens.accent)).border(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.on, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = store.summary }.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().height(80.dp).widthIn(min = 120.dp).testTag("gallery-card").shadow(4.dp, RoundedCornerShape(16.dp)).alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).alpha(0.9f).clip(RoundedCornerShape(16.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.sweep(store.ratio.toFloat(), Tokens.accent)).border(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.on, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = store.summary }.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -784,7 +790,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             placeholder = { Text("Plain") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { store.model.submit() }),
+            keyboardActions = KeyboardActions(onDone = { store.model.submit(); defaultKeyboardAction(ImeAction.Done) }),
             modifier = Modifier.fillMaxWidth().testTag("gallery-plain-field"),
         )
         var formEmailField by remember { mutableStateOf(TextFieldValue(store.formEmail, TextRange(store.formEmail.length))) }
@@ -796,7 +802,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             textStyle = Tokens.field.copy(color = Tokens.accent),
             cursorBrush = SolidColor(Tokens.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { store.model.submit() }),
+            keyboardActions = KeyboardActions(onDone = { store.model.submit(); defaultKeyboardAction(ImeAction.Done) }),
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("gallery-styled-field").clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
@@ -1039,7 +1045,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             color = Tokens.muted,
         )
         Column(
-            modifier = Modifier.fillMaxWidth().testTag("gallery-chosen").alpha((if (store.exprCountGt3) 0.5f else 1f)).shadow((if (store.on) 2.dp else 0.dp), RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background((if (store.on) Tokens.accent else Tokens.card)).border((if (store.open) 2.dp else 1.dp), (if (store.roleIsAdmin) Tokens.accent else (if (store.strict) Tokens.muted else Tokens.cardBorder)), RoundedCornerShape(12.dp)).padding((if (store.strict) 16.dp else 8.dp)),
+            modifier = Modifier.fillMaxWidth().testTag("gallery-chosen").shadow((if (store.on) 2.dp else 0.dp), RoundedCornerShape(12.dp)).alpha((if (store.exprCountGt3) 0.5f else 1f)).clip(RoundedCornerShape(12.dp)).background((if (store.on) Tokens.accent else Tokens.card)).border((if (store.open) 2.dp else 1.dp), (if (store.roleIsAdmin) Tokens.accent else (if (store.strict) Tokens.muted else Tokens.cardBorder)), RoundedCornerShape(12.dp)).padding((if (store.strict) 16.dp else 8.dp)),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
@@ -1073,7 +1079,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             text = "Chrome on a leaf",
             style = MaterialTheme.typography.bodyLarge,
             color = Tokens.onAccent,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp).testTag("gallery-boxed-text").alpha(0.9f).shadow(2.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.accent).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp))).padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp).testTag("gallery-boxed-text").shadow(2.dp, RoundedCornerShape(16.dp)).alpha(0.9f).clip(RoundedCornerShape(16.dp)).background(Tokens.accent).then(dev.twinui.runtime.TwinDraw.dashedBorder(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp))).padding(horizontal = 8.dp, vertical = 4.dp),
         )
         Text(
             text = "Each side",
@@ -1104,7 +1110,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         TwinPhoto(
             path = store.photo,
             contentDescription = null,
-            modifier = Modifier.padding(vertical = 2.dp).alpha(0.5f).shadow(1.dp).clickable(role = Role.Button) { store.model.show() }.size(48.dp).clipToBounds(),
+            modifier = Modifier.padding(vertical = 2.dp).shadow(1.dp).alpha(0.5f).clickable(role = Role.Button) { store.model.show() }.size(48.dp).clipToBounds(),
         )
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("gallery-boxed-row").clip(RoundedCornerShape((if (store.strict) 16.dp else 8.dp))).background(Tokens.accent).clickable(role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = "A tappable row" }.padding(8.dp),
@@ -1162,7 +1168,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
             singleLine = true,
             textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(40.dp).testTag("gallery-boxed-field").alpha(0.9f).shadow(1.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(40.dp).testTag("gallery-boxed-field").shadow(1.dp, RoundedCornerShape(12.dp)).alpha(0.9f).clip(RoundedCornerShape(12.dp)).border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
                     if (store.name.isEmpty()) Text("Boxed", style = LocalTextStyle.current, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1635,7 +1641,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 },
             )
         }
-        if (store.open) {
+        if (store.exprOpenAndNotOn) {
             Dialog(onDismissRequest = { store.model.dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
@@ -1694,6 +1700,12 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                             text = "Shown under an if",
                             style = MaterialTheme.typography.bodyLarge,
                         )
+                        Button(
+                            onClick = { store.model.dismiss() },
+                            modifier = Modifier.testTag("gallery-modal-in-if-close"),
+                        ) {
+                            Text("Close")
+                        }
                         if (store.strict) {
                             Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
@@ -1708,7 +1720,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
                 }
             }
         } else {
-            if (store.open) {
+            if (store.exprOpenAndStrict) {
                 Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
                         Text(

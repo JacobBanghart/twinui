@@ -9,6 +9,13 @@ appId: dev.twinui.notes
     permissions:
       all: allow
 - tapOn: "Remind in 10 s"
+# iOS asks now; the simulator can't be told the answer beforehand (clearState resets it, and
+# neither `permissions:` nor `simctl privacy` covers notifications).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Allow"
 - pressKey: Home
 - swipe:
     start: 50%, 1%
@@ -16,12 +23,28 @@ appId: dev.twinui.notes
 - extendedWaitUntil:
     visible: "Notes reminder"
     timeout: 30000
-- pressKey: Back
+# Out of the shade: Back on Android, Home on iOS.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: Back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Home
 - killApp
 - swipe:
     start: 50%, 1%
     end: 50%, 80%
 - tapOn: "Notes reminder"
+# iOS's Notification Center over the home screen is the lock screen's: the tap shows Open.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Open"
 - extendedWaitUntil:
     visible:
       id: notes-status
