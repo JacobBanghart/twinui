@@ -9,7 +9,7 @@ A prototype with one real app behind it. nijii (Back to Safety) is ported whole:
 of Rust against 11,285 of hand-written Kotlin and Swift on the same core, 0.33 MB larger on arm64,
 and all 14 of its Maestro flows pass unchanged on Android and on the iOS simulator
 ([Status](#status)). It's a consumer of twinui in its own repository; this one
-is the framework. twinui has 24 elements and 7 capability crates. The app crate holds only Rust
+is the framework. twinui has 26 elements and 7 capability crates. The app crate holds only Rust
 and a `twinui.toml`; the Android and iOS projects are generated.
 
 **Building an app on twinui:** [docs/using-twinui.md](docs/using-twinui.md). Releases are git
@@ -87,7 +87,7 @@ What that costs:
 
 - Phones only: no desktop and no web.
 - No hot reload and no previews. A change is a rebuild.
-- 24 elements, and what the two platforms can't do alike is an error or a `Native`.
+- 26 elements, and what the two platforms can't do alike is an error or a `Native`.
 - One real app, not yet on a real iPhone, and seven capability crates against years of packages.
 
 ### twinui and WaterUI
@@ -185,8 +185,8 @@ Every element, every attribute it takes, `if`, `for`, expressions and components
 [docs/reference/elements.md](docs/reference/elements.md). It's generated from the checker, so
 it's complete and current (the editor shows the same words when hovering a view). The
 elements: Column, Row, Box, Flow, Scroll, Card, Modal, Text, TextField, Button, Toggle, Picker,
-Segmented, Slider, DatePicker, List, Canvas, Image, Photo, Icon, Progress, Spacer, Divider and
-Native.
+Segmented, Slider, DatePicker, List, Canvas, Image, Photo, Icon, Progress, Spacer, Divider,
+Native, Tabs and Tab.
 
 A screen can declare `component Name(param, …) { … }` pieces between its impl and its view, used
 as `Name(param: value, …)`. A component takes children where its body says `children`, and a
@@ -240,7 +240,7 @@ meaning on both platforms (the runtime's TwinLifecycle.kt and TwinLifecycle.swif
 
 | Hook | Runs when | Android | iOS |
 |---|---|---|---|
-| `on_enter` / `on_exit` | the screen comes to / leaves the top of the navigation stack (pushed, uncovered by a pop, the first screen; popped, covered) | composed on top of TwinNavHost | on top of the Rust stack |
+| `on_enter` / `on_exit` | the screen comes to / leaves the top of the navigation stack (pushed, uncovered by a pop, the first screen, its tab chosen; popped, covered by a push or another tab) | composed on top of TwinNavHost | on top of the Rust stack |
 | `on_start` / `on_stop` | entered and the app in the foreground / covered, popped or the app in the background | ON_START / ON_STOP | scene out of / into `.background` |
 | `on_resume` / `on_pause` | started and interactive; the shade, a permission dialog or a link pauses | ON_RESUME / ON_PAUSE | scene `.active` / `.inactive` |
 | `every_second` | each second between on_start and on_stop, the first at the start | | |
@@ -249,6 +249,24 @@ meaning on both platforms (the runtime's TwinLifecycle.kt and TwinLifecycle.swif
 They come in order and in pairs (enter, start, resume … pause, stop, exit); rotation calls none.
 Load what a screen shows in `on_enter`; use `on_start`/`on_stop` for what must stop while it
 isn't seen (a countdown's in-app alerts).
+
+Navigation is a stack in Rust (`twinui::navigation`). A screen's `#[param]` fields make a typed
+route (`push(ContactRoute { id: 42 })`, checked by rustc, given to the model before `on_enter`),
+and a view can be a tab bar, each tab a stack of its own:
+
+```rust
+view {
+    Tabs {
+        Tab(Inbox, title: "Inbox", icon: "envelope", badge: unread)
+        Tab(People, title: "People", icon: "person.2.fill")
+    }
+}
+```
+
+A tab switched away from is covered (its top screen exits, and enters when it's chosen again), a
+tap on the chosen tab pops it to its root, and Android's back leaves a tab's stack, then goes to
+the first tab. With `restore-navigation = true` the navigation comes back after the OS ends the
+app (docs/using-twinui.md, "Navigation").
 
 Any element takes `id: "…"`: a Compose testTag (a resource-id for uiautomator and Maestro) and
 an iOS accessibilityIdentifier.
@@ -410,6 +428,7 @@ tablet and fold), `OUT=`. States beyond Home are test IDs to tap (examples/nijii
 | `examples/nijii-home` | nijii's Home, Settings and Contacts on stand-in data: a small app with no outside dependency, which `scripts/ui-diff` compares across commits |
 | `examples/biglist` | a benchmark: a List of 100 to 10,000 records as it changes (docs/spikes/lists.md) |
 | `examples/feed` | the async and networking spikes: slow work off the UI thread, and posts from a public JSON API |
+| `examples/navigation` | tabs with a stack each, typed route parameters, links and restored navigation, with Maestro flows |
 | `crates/twinui-dsl/tests/big-app` | a test-only app the size and shape of a real one, never built: what the splitting and component-function tests cut up |
 
 nijii (Back to Safety) on twinui is in its own private repository:
@@ -452,6 +471,4 @@ the foreground-service reason comes from twinui.toml.
 Not yet:
 
 - **A real iPhone**: the .ipa `twinui build ios --archive` signs hasn't been installed on one, and
-  `twinui run ios` runs on simulators only.
-- Images are bundled assets (`Image`) or files (`Photo`, a path or file:// URI), not URLs;
-  navigation has no route parameters (the opening screen fills in the next).
+  `twinui run ios` runs on simulators only. iOS's edge swipe back is unproven on the simulator.

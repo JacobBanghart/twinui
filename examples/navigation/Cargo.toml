@@ -1,0 +1,15 @@
+[package]
+name = "navigation"
+description = "Navigation a normal app needs: a tab bar with a stack per tab, screens opened with typed route parameters, deep links, and the navigation restored after the OS ends the app"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "navigation"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui.workspace = true
+uniffi.workspace = true

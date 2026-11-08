@@ -1,0 +1,38 @@
+# Links with parameters: a cold start on twinnav://person/3 opens Person on the People tab, over
+# its root; a link while the app runs opens Message on the Inbox tab.
+appId: dev.twinui.navigation
+---
+- launchApp:
+    clearState: true
+- stopApp
+- openLink: "twinnav://person/3"
+# iOS asks before another app opens a link of the app's scheme (not with the app in front).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
+- assertVisible:
+    id: person-name
+    text: "Alan Turing"
+- tapOn:
+    id: person-back
+- assertVisible: "Ada Lovelace"
+- openLink: "twinnav://message/2"
+# iOS asks before another app opens a link of the app's scheme (not with the app in front).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
+- assertVisible:
+    id: message-subject
+    text: "The draft"
+- tapOn:
+    id: message-back
+- assertVisible:
+    id: inbox-list

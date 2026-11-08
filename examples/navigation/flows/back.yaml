@@ -1,0 +1,35 @@
+# Back, by each platform's convention. Android's (Material's): a tab's stack, then the first tab,
+# then out of the app. iOS's: a tab's stack pops, and there's no back across tabs.
+appId: dev.twinui.navigation
+---
+- launchApp:
+    clearState: true
+- tapOn: "Settings"
+- tapOn:
+    id: settings-person
+- assertVisible:
+    id: person-name
+    text: "Grace Hopper"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      - assertVisible:
+          id: settings-title
+      - back
+      - assertVisible: "Entered 2 times"
+      - back
+      - assertNotVisible:
+          id: inbox-list
+# iOS: the screen's own back pops the tab's stack, and at its root the tab stays (no back across
+# tabs). The edge swipe isn't here: XCTest's synthesized drags don't start it on the simulator.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: person-back
+      - assertVisible:
+          id: settings-title
+      - assertVisible: "Open Grace Hopper"

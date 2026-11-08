@@ -1189,3 +1189,65 @@ fn a_modal_in_a_row_is_an_error() {
     });
     assert!(message.contains("a Modal can't be in a `for` or a List row"), "{message}");
 }
+
+#[test]
+fn tabs_are_a_whole_view() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Column { Tabs { Tab(A, title: "A", icon: "house") Tab(B, title: "B", icon: "house") } } }
+    });
+    assert!(message.contains("Tabs is a screen's whole view"), "{message}");
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Column { Tab(A, title: "A", icon: "house") } }
+    });
+    assert!(message.contains("a Tab goes in Tabs"), "{message}");
+}
+
+#[test]
+fn tabs_hold_tabs_with_a_title_and_an_icon() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Tabs { Text("x") Tab(A, icon: "house") Tab(B, title: "B") Tab(C, title: "C", icon: "nope") } }
+    });
+    assert!(message.contains("Tabs holds Tabs only"), "{message}");
+    assert!(message.contains("a Tab needs `title:`"), "{message}");
+    assert!(message.contains("a Tab needs `icon:`"), "{message}");
+    assert!(message.contains("no icon \"nope\""), "{message}");
+}
+
+#[test]
+fn a_tab_is_one_screen_once() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Tabs { Tab(A, title: "A", icon: "house") Tab(A, title: "B", icon: "house") Tab(S, title: "S", icon: "house") } }
+    });
+    assert!(message.contains("A is a tab already"), "{message}");
+    assert!(message.contains("a tab screen can't be one of its own tabs"), "{message}");
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Tabs { Tab(A, title: "A", icon: "house") } }
+    });
+    assert!(message.contains("Tabs needs at least two Tabs"), "{message}");
+}
+
+#[test]
+fn a_tab_has_no_children_id_or_back() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        impl S { fn back(&mut self) {} }
+        view(on_back: back) { Tabs { Tab(A, title: "A", icon: "house", id: "a") { Text("x") } Tab(B, title: "B", icon: "house") } }
+    });
+    assert!(message.contains("a Tab has no children"), "{message}");
+    assert!(message.contains("Tab has no argument `id`"), "{message}");
+    assert!(message.contains("`on_back:` goes on those"), "{message}");
+}
+
+#[test]
+fn a_badge_shows_what_a_text_shows() {
+    let message = errors(quote! {
+        struct S { flags: Vec<String> }
+        view { Tabs { Tab(A, title: "A", icon: "house", badge: flags) Tab(B, title: "B", icon: "house") } }
+    });
+    assert!(!message.is_empty(), "{message}");
+}
