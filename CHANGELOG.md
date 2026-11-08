@@ -105,8 +105,9 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   its window; iOS: the background frame). The first screen waits for it, and so does everything
   else that touches the app, in the order it came: links, tapped notifications, activity results,
   configuration changes, the notification receivers and service, and what Rust and the adapters
-  post to the main thread. PostHog's setup stays on the main thread. nijii's TTFD on Android
-  −21 ms against KMP, main-thread CPU level with it (docs/comparisons/nijii/startup.md).
+  post to the main thread. PostHog's setup stays on the main thread. With it and the R8 change, nijii's
+  TTFD on Android is −23 ms against KMP and its main-thread CPU level with it
+  (docs/comparisons/nijii/startup.md).
 - **Baseline Profiles (Android):** `twinui profile android` records the app's Baseline Profile and
   startup profile on a connected API 33+ emulator or phone (a cold start to the first screen) and
   keeps them in the app's `android/`; every build ships them, with profileinstaller, and R8 lays
