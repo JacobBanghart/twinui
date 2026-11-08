@@ -1,0 +1,106 @@
+# Each input sets its field: the Text beside it shows what Rust holds after the platform's own
+# control changed it (a Picker's menu, a segment, a dragged Slider, the date and time dialogs).
+appId: dev.twinui.gallery
+---
+- launchApp:
+    clearState: true
+- scrollUntilVisible:
+    element:
+      id: gallery-inputs
+- tapOn:
+    id: gallery-inputs
+- assertVisible:
+    id: inputs-size-value
+    text: "size 0"
+# Picker: the menu's third option.
+- tapOn:
+    id: inputs-size
+- tapOn: "Large"
+- assertVisible:
+    id: inputs-size-value
+    text: "size 2"
+# Segmented: the second segment (Android reads it "°F, Units", iOS "°F").
+- tapOn: "°F.*"
+- assertVisible:
+    id: inputs-unit-value
+    text: "unit 1"
+# Slider: dragged right from its middle, in steps of 1 from 4 (where the swipe stops differs).
+- swipe:
+    from:
+      id: inputs-volume
+    direction: RIGHT
+- assertVisible:
+    id: inputs-volume-value
+    text: "volume ([5-9]|10)"
+# DatePicker of a twinui::Date: the dialog opens on the bound day; the 15th, then OK.
+- scrollUntilVisible:
+    element:
+      id: inputs-remind-value
+- tapOn:
+    id: inputs-birthday
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Sunday, July 15, 1990"
+      - tapOn: "OK"
+- assertVisible:
+    id: inputs-birthday-value
+    text: "1990-07-15"
+# DatePicker of a twinui::Time: 9 on the hour dial, then 15 on the minutes', then OK.
+- tapOn:
+    id: inputs-alarm
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "9 o'clock"
+      - tapOn: "15 minutes"
+      - tapOn: "OK"
+- assertVisible:
+    id: inputs-alarm-value
+    text: "09:15"
+# DatePicker of an i64 moment in UTC: the 16th, OK, then 10:30, OK. 2027-01-15 08:00 UTC was
+# 1,800,000,000,000 ms; a day, two hours and a half later is 1,800,095,400,000.
+- tapOn:
+    id: inputs-remind
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Saturday, January 16, 2027"
+      - tapOn: "OK"
+      - tapOn: "10 o'clock"
+      - tapOn: "30 minutes"
+      - tapOn: "OK"
+- assertVisible:
+    id: inputs-remind-value
+    text: "1800095400000"
+# `enabled:` false: with Locked on, the Tone picker's menu doesn't open; off, it does.
+- scrollUntilVisible:
+    element:
+      id: inputs-locked
+- tapOn:
+    id: inputs-locked
+- scrollUntilVisible:
+    element:
+      id: inputs-tone
+    direction: UP
+- tapOn:
+    id: inputs-tone
+- assertNotVisible: "Bell"
+- scrollUntilVisible:
+    element:
+      id: inputs-locked
+- tapOn:
+    id: inputs-locked
+- scrollUntilVisible:
+    element:
+      id: inputs-tone
+    direction: UP
+- tapOn:
+    id: inputs-tone
+- tapOn: "Bell"
+- assertVisible:
+    id: inputs-tone
+    text: "Bell"
