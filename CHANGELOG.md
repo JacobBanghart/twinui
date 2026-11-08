@@ -100,6 +100,17 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **Pictures from the web:** `Image(url: post.avatar, placeholder: "person.circle", failure:
+  "broken.png", label: "Author")`. `url:` is an https: address in a String of the state (a field,
+  a method, a row's field, an expression); `placeholder:` shows while it loads and while the
+  String is empty, `failure:` when it doesn't load (default the placeholder), each an asset or an
+  Icon's symbol; a color behind it is `background:`. It's decoded at the size it's shown, kept in
+  memory and on disk (250 MB), not loaded again as a row scrolls back, and cancelled when a row
+  leaves. https: only, on both platforms: an http: address, or a redirect to one, is the failure.
+  A host with `[[http.pins]]` keeps its pins. Android: Coil 3 over HttpURLConnection, added only
+  to an app that has one; iOS: the runtime's loader on URLSession and ImageIO
+  (docs/reference/elements.md, "Image"). The checker refuses a url that isn't a String, a
+  literal one (an asset's job), `asset:` with `url:`, and a placeholder on an asset.
 - **A start off the main thread:** `start-in-background = true` in `[app]` runs the app's `start` on
   a thread of its own while the main thread prepares the first frame (Android: the activity and
   its window; iOS: the background frame). The first screen waits for it, and so does everything
@@ -225,6 +236,9 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Generated code
 
+- **Image(url:)** is `TwinRemoteImage(…)` with `TwinStand` placeholders in Compose (imported only
+  by a screen that has one) and `TwinRemoteImage(url:size:shape:label:placeholder:failure:)` in
+  SwiftUI; the gallery's and feed's goldens show them. A screen without one is unchanged.
 - **Android icons are `TwinIcon`** (the runtime's), not Material's `Icon`: drawn the same, pixel
   for pixel, but every Icon of one vector at one size draws one immutable bitmap. Material's gives
   each Icon a mutable bitmap of its own, which the renderer re-pins every frame: nijii's 60
@@ -281,6 +295,9 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   release APK is 288 KB smaller. iOS still takes the 1024 px source.
 
 ### Platforms
+
+- Coil 3.6.3 (coil-compose, coil-network-core; no OkHttp) in an Android app with an
+  Image(url:), and nowhere else. `twinui doctor` prints it.
 
 Unchanged: AGP 9.4.1, Gradle 9.8.0, Kotlin 2.4.20, Compose BOM 2026.09.00, compileSdk 37,
 targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/naga 30.
@@ -347,6 +364,10 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Maintainers
 
+- `examples/feed/flows/pictures/run android|ios`: Image(url:) on a device against an HTTPS
+  server of its own (a test CA trusted for the run): placeholder, picture and failure cropped and
+  checked by color; 200 rows scrolled down, up and down with each picture served once; a fling
+  with slow answers, which the server sees cancelled.
 - `scripts/verify ios` builds every example for the simulator.
 - `twinui bench`'s hook server goes on past a connection that isn't a hook (T3's server scans new
   ports, and its probe ended the server, so the bench hung on its first iteration); the gallery
