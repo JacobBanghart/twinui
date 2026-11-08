@@ -16,6 +16,8 @@
 //!   --release             Android: an R8-shrunk APK and an AAB, signed with the key in
 //!                         TWINUI_KEYSTORE / _PASSWORD, TWINUI_KEY_ALIAS / _PASSWORD (debug key
 //!                         without them). iOS: the Release configuration (for the simulator)
+//!   --perf                iOS: with XCTest's performance tests (cold launch, scrolling), a
+//!                         UI-test target in the app's scheme; `build` builds them for testing
 
 mod android;
 mod bench;
@@ -28,7 +30,7 @@ mod util;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release]\n       twinui doctor [--app <dir>]\n       twinui bench [--platform android|ios] [--app <dir>] [--compare <id>] [--flow <yaml>] [--iterations N] (twinui bench --help)\n       twinui --version | --help";
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release] [--perf]\n       twinui doctor [--app <dir>]\n       twinui bench [--platform android|ios] [--app <dir>] [--compare <id>] [--flow <yaml>] [--iterations N] (twinui bench --help)\n       twinui --version | --help";
 
 fn main() -> ExitCode {
     match run() {
@@ -57,7 +59,7 @@ fn run() -> Result<(), String> {
     }
     // `doctor` takes no platform.
     let platform = if command == "doctor" { String::new() } else { args.next().ok_or_else(|| USAGE.to_string())? };
-    let Options { app, abis, serial, release } = options(args)?;
+    let Options { app, abis, serial, release, perf } = options(args)?;
 
     if command == "doctor" {
         return doctor::run(&app);
@@ -71,8 +73,8 @@ fn run() -> Result<(), String> {
         ("generate", "android") => android::generate(&project, &android).map(drop),
         ("build", "android") => android::build(&project, &android).map(|apk| eprintln!("twinui: {}", apk.display())),
         ("run", "android") => android::run_app(&project, &android, serial.as_deref()),
-        ("generate", "ios") => ios::generate(&project).map(drop),
-        ("build", "ios") => ios::build(&project, release).map(drop),
+        ("generate", "ios") => ios::generate(&project, perf).map(drop),
+        ("build", "ios") => ios::build(&project, release, perf).map(drop),
         ("run", "ios") => Err("twinui run ios isn't there yet: twinui build ios, then run from Xcode".into()),
         _ => Err(USAGE.into()),
     }
@@ -85,6 +87,7 @@ struct Options {
     abis: Vec<String>,
     serial: Option<String>,
     release: bool,
+    perf: bool,
 }
 
 fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
@@ -93,10 +96,15 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
         abis: vec!["arm64-v8a".to_string(), "x86_64".to_string()],
         serial: None,
         release: false,
+        perf: false,
     };
     while let Some(flag) = args.next() {
         if flag == "--release" {
             options.release = true;
+            continue;
+        }
+        if flag == "--perf" {
+            options.perf = true;
             continue;
         }
         let value = args.next().ok_or_else(|| format!("{flag} needs a value\n{USAGE}"))?;
@@ -128,5 +136,8 @@ mod tests {
         assert!(parse(&["--app", "examples/notes", "--release"]).unwrap().release);
         assert!(parse(&["--app"]).unwrap_err().starts_with("--app needs a value"));
         assert!(parse(&["--debug", "x"]).unwrap_err().starts_with("unknown option --debug"));
+        assert!(!parse(&[]).unwrap().perf);
+        let options = parse(&["--perf", "--app", "examples/notes", "--release"]).unwrap();
+        assert!(options.perf && options.release && options.app.ends_with("examples/notes"));
     }
 }

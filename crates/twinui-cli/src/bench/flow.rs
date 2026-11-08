@@ -12,6 +12,22 @@ pub const MARKER: &str = "# bench: measure";
 /// the app's frames going idle (the hooks' ready checks).
 pub const COLD_LAUNCH: &str = "appId: ${APP_ID}\n---\n- launchApp\n";
 
+/// The journey for `--scroll`: from the root screen through twinui.toml's `[bench]
+/// scroll-through` ids (as the XCTest scroll test goes), then flung to the bottom and back,
+/// measured.
+pub fn scroll_through(ids: &[String]) -> String {
+    let mut out = String::from("appId: ${APP_ID}\n---\n- launchApp\n");
+    for id in ids {
+        out.push_str(&format!("- tapOn:\n    id: \"{}\"\n", id.replace('\\', "\\\\").replace('"', "\\\"")));
+    }
+    out.push_str(MARKER);
+    out.push('\n');
+    for (from, to) in [("80%", "20%"), ("80%", "20%"), ("25%", "85%"), ("25%", "85%")] {
+        out.push_str(&format!("- swipe:\n    start: 50%, {from}\n    end: 50%, {to}\n    duration: 150\n"));
+    }
+    out
+}
+
 /// A journey split at [`MARKER`]: its header (the part before `---`) and the commands before and
 /// after the marker.
 #[derive(Debug, PartialEq)]
@@ -173,6 +189,17 @@ mod tests {
         assert!(!j.launches_itself());
         assert!(Journey::parse("- launchApp\n").unwrap_err().contains("no `---`"));
         assert!(Journey::parse("appId: a\n---\n- launchApp\n# bench: measure\n").unwrap_err().contains("nothing to measure"));
+    }
+
+    /// `--scroll`'s journey taps through `[bench] scroll-through`, then measures flings.
+    #[test]
+    fn the_scroll_journey_goes_through_the_ids() {
+        let j = Journey::parse(&scroll_through(&["home-contacts".into(), "say \"hi\"".into()])).unwrap();
+        assert_eq!(j.setup, "- launchApp\n- tapOn:\n    id: \"home-contacts\"\n- tapOn:\n    id: \"say \\\"hi\\\"\"\n");
+        assert_eq!(j.measured.matches("- swipe:").count(), 4);
+        assert!(!j.launches());
+        // No ids: the root screen, after the launch, is what's scrolled.
+        assert_eq!(Journey::parse(&scroll_through(&[])).unwrap().setup, "- launchApp\n");
     }
 
     /// One session: run.yaml runs each iteration's flow in the order given, and each iteration
