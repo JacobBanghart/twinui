@@ -24,7 +24,7 @@ pub const ELEMENTS: &[(&str, &str, &str)] = &[
     ("DatePicker", "A day, a time of day, or both, by the bound field's type (SwiftUI's compact DatePicker; on Android a field that opens Material's DatePicker and TimePicker dialogs): `DatePicker(\"Birthday\", bind: birthday)`, `DatePicker(\"Remind me\", bind: remind_at, zone: local)`. A `twinui::Date` and a `twinui::Time` are in no time zone; a moment, an `i64` of ms since the Unix epoch, is shown in `zone:`.", "the title"),
     ("List", "A lazy list of rows over a Vec field; `|item, index|` names the row; an optional `header(spacing) { … }` scrolls with it.", "the Vec field"),
     ("Canvas", "A wgpu surface drawing a WGSL shader.", ""),
-    ("Image", "A picture from the crate's assets/.", ""),
+    ("Image", "A picture from the crate's assets/ (`asset:`), or from the web (`url:`, with a `placeholder:` while it loads and a `failure:` if it doesn't).", ""),
     ("Photo", "A picture from a file named by a String (a photo the user took).", "the String holding the path or file:// URI"),
     ("Icon", "An SF Symbols name (Android shows the mapped Material icon), names chosen by the state (`if open { \"chevron.up\" } else { \"chevron.down\" }`), or a String binding.", "the symbol's name"),
     ("Progress", "A bar filled to an f64 (0 to 1).", "an f64 field or method, or an expression"),

@@ -158,6 +158,16 @@ struct FeedScreen: View {
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("feed-http")
                     .layoutPriority(1)
+                Button {
+                    store.model.openPictures()
+                } label: {
+                    Text("Pictures")
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("feed-pictures")
+                    .layoutPriority(1)
             }
             Text(store.status)
                 .font(.caption)
