@@ -83,8 +83,12 @@ struct PostsScreen: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 12) {
-                Button("‹ Feed") {
+                Button {
                     store.model.back()
+                } label: {
+                    Text("‹ Feed")
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("posts-back")
@@ -96,14 +100,19 @@ struct PostsScreen: View {
                     .onSubmit { store.model.load() }
                     .accessibilityIdentifier("feed-url")
                 Toggle("Platform client", isOn: Binding(get: { store.platform }, set: { store.model.setPlatform(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
                 HStack(spacing: 8) {
                     Button("Load") {
                         store.model.load()
                     }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("feed-load")
-                    Button("Measure 1 MB") {
+                    Button {
                         store.model.measure()
+                    } label: {
+                        Text("Measure 1 MB")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("feed-measure")
@@ -115,6 +124,7 @@ struct PostsScreen: View {
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.posts.enumerated()), id: \.offset) { index, post in
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -127,7 +137,9 @@ struct PostsScreen: View {
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                    .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
             }
         }
             .listStyle(.plain)

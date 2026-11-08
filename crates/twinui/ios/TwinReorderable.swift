@@ -34,6 +34,9 @@ struct TwinReorderable<Item, Row: View>: View {
             ForEach(current.filter { $0 < items.count }, id: \.self) { index in
                 let lifted = index == dragging
                 row(index, items[index])
+                    // A lifted row's taps are off, so its Button (the row's `action:`) doesn't
+                    // fire where it's put down.
+                    .disabled(lifted)
                     .background(GeometryReader { geometry in
                         Color.clear
                             .onAppear { heights[index] = geometry.size.height }
@@ -43,7 +46,10 @@ struct TwinReorderable<Item, Row: View>: View {
                     .opacity(lifted ? 0.98 : 1)
                     .offset(y: lifted ? offset : 0)
                     .zIndex(lifted ? 1 : 0)
-                    .gesture(
+                    // Beside the row's own gestures, not under them: a `.gesture` loses to a
+                    // Button in the row (its `action:`), so a press on a tappable row never
+                    // lifted it; a high-priority one would take the row's taps.
+                    .simultaneousGesture(
                         // Global coordinates: the row moves in the layout at each swap, and a
                         // local translation would jump by the row's height.
                         LongPressGesture(minimumDuration: 0.5).sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))

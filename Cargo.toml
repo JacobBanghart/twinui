@@ -1,9 +1,6 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "examples/notes", "examples/biglist", "examples/feed", "examples/nijii-home", "examples/gallery"]
-# examples/nijii is its own workspace: it depends on the private nijii-rust checkout beside this
-# repo, which this workspace (and CI) builds without. docs/building-nijii.md.
-exclude = ["examples/nijii"]
 
 [workspace.package]
 edition = "2024"

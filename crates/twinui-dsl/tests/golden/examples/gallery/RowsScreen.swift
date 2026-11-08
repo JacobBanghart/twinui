@@ -78,26 +78,42 @@ struct RowsScreen: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: (store.exprPickedGt0 ? 8 : 12)) {
-                Button("‹ Back") {
+                Button {
                     store.model.back()
+                } label: {
+                    Text("‹ Back")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                 Text(store.exprPicked)
-                Button("Keyed rows") {
+                Button {
                     store.model.keyed()
+                } label: {
+                    Text("Keyed rows")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("rows-keyed")
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 8, trailing: 16))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.items.enumerated()), id: \.offset) { index, item in
                 HStack(spacing: 8) {
                     Text(item.value)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier(item.value)
-                    Button("Pick") {
+                    Button {
                         store.model.pick(index: UInt32(index))
+                    } label: {
+                        Text("Pick")
+                            .twinFont(Tokens.label)
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .layoutPriority(1)
@@ -108,8 +124,10 @@ struct RowsScreen: View {
                             .accessibilityIdentifier(item.exprFormatRowsEvenIndex)
                     }
                 }
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     .twinTappable(in: Rectangle()) { store.model.pick(index: UInt32(index)) }
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
             }
         }
             .listStyle(.plain)

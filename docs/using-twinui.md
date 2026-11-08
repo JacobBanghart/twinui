@@ -117,6 +117,7 @@ twinui doctor                          # the release, the CLI, the pins, the too
 twinui build android --abis x86_64     # an APK for the emulator (both ABIs without --abis)
 twinui run android                     # …installed and started on the device or emulator
 twinui generate ios                    # anywhere; twinui build ios needs a Mac
+twinui build ios --release             # the Release configuration, for the simulator
 twinui build android --release         # an R8-shrunk APK and an AAB, signed with
                                        # TWINUI_KEYSTORE, TWINUI_KEYSTORE_PASSWORD,
                                        # TWINUI_KEY_ALIAS, TWINUI_KEY_PASSWORD (debug key without)
@@ -166,6 +167,33 @@ expression), but then there's no getter to test it by.
 UI tests (Maestro, Espresso, XCUITest) find elements by their `id:`, which is the Android
 resource-id and the iOS accessibility identifier.
 
+### 5. Measure it (iOS)
+
+`--perf` adds XCTest's performance tests to the iOS project, a UI-test target in the app's
+scheme: cold launch until the first frame and until the app responds (`XCTApplicationLaunchMetric`,
+testLaunch and testLaunchResponsive), and a fast swipe and its deceleration on one screen
+(`XCTOSSignpostMetric.scrollingAndDecelerationMetric`: hitch time ratio, frame rate; testScroll).
+twinui.toml says which screen, by the `id:`s tapped from the root to reach it (none: the root
+screen):
+
+```toml
+[bench]
+scroll-through = ["home-contacts"]
+```
+
+```sh
+twinui build ios --release --perf      # the app and its tests, built for testing
+TEST_RUNNER_TWINUI_PERF_ITERATIONS=30 xcodebuild test-without-building \
+  -project target/twinui/myapp/ios/Myapp.xcodeproj -scheme Myapp -configuration Release \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -resultBundlePath perf.xcresult
+```
+
+Each iteration's numbers are in the result bundle (`xcrun xcresulttool get test-results metrics
+--path perf.xcresult`); Xcode's report navigator shows them too. The default is 10 iterations a
+test, after one XCTest doesn't count. A simulator records no scrolling (it signposts none:
+testScroll passes with no numbers), so scrolling needs a device; and on a simulator XCTest can drop
+launch iterations, or a whole run's, without saying so: count what's in the result bundle.
+
 ## The view language
 
 Elements (Column, Row, Card, List, Modal, TextField, …), their attributes, view expressions and
@@ -175,7 +203,7 @@ lifecycle hooks (`view(on_enter: load, every_second: tick) { … }`) are in the 
 
 A `theme.toml` beside `twinui.toml` holds design tokens (`[spacing]`, `[radius]`, `[colors]` with
 `dark`, `[text]`), what elements get by default (`[defaults.Text]`) and named looks (`[look.card]` is what every Card gets)
-(`[look.tile]`, used as `look: tile`). examples/nijii/theme.toml is a full one.
+(`[look.tile]`, used as `look: tile`). examples/gallery/theme.toml has every kind.
 
 What twinui doesn't have, you can write once per platform with `Native("Name", …)`: your own
 @Composable in `android/kotlin/` and SwiftUI View in `ios/` in the app crate, with the state

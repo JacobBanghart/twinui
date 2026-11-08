@@ -8,9 +8,10 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
-Everything since main (434bd08, the untagged 0.1.0): the port of nijii, the spikes and their
-decisions (docs/decisions.md). The next release is breaking (0.2.0): `scripts/semver-check
-main` finds 7 major changes in the capabilities' Rust API alone.
+Everything since main (434bd08, the untagged 0.1.0): the port of nijii (in its own repository
+now: Maintainers), the spikes and their decisions (docs/decisions.md). The next release is breaking (0.2.0): `scripts/semver-check
+434bd08` fails 10 major checks in the capabilities' Rust API alone (twinui-links 6,
+twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Breaking
 
@@ -103,14 +104,18 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   startup profile on a connected API 33+ emulator or phone (a cold start to the first screen) and
   keeps them in the app's `android/`; every build ships them, with profileinstaller, and R8 lays
   out the startup classes first. Without one an adb-installed release build runs interpreted
-  (`status=verify`). On the API 36 emulator it made no measurable difference to nijii's cold
-  start: that's dominated by Skia compiling shaders on software GL, which a phone caches. 146a8f1
+  (`status=verify`). On the API 36 emulator (Macrobenchmark, `none` vs `baselineProfile`) nijii's
+  cold start to Home took ~100 ms less (1,472 → 1,371 ms) and its main thread 35% less CPU
+  (306 → 200 ms). 146a8f1
 - **Benchmarks (Android):** the generated `baselineprofile` module has a Macrobenchmark
   `StartupBenchmark` (time to initial and full display, main-thread CPU; `none` and
   `baselineProfile`), and an app's own journeys from its `android/baselineprofile/`. The runtime
-  reports the app fully drawn once the first screen has entered. `scripts/bench-stats` prints
-  medians and bootstrap intervals from results as JSON lines, for any platform's runner. 696a368
+  reports the app fully drawn once the first screen has entered. 696a368
 
+- **iOS performance tests:** `twinui build ios --perf` (and `generate ios --perf`) adds XCTest's
+  cold launch and scrolling tests, a UI-test target in the app's scheme; twinui.toml's
+  `[bench] scroll-through` names the `id:`s tapped to reach the screen scrolled (docs/using-twinui.md,
+  "Measure it"). Without `--perf` the project is as before.
 - **Elements:** `Modal` (the app's own dialog: `shown:`, `on_dismiss`, `scrim`, `max_width`,
   `dismiss_outside`), `Flow` (wrapping chips), `Progress`, `Photo` (a file or URI, with
   twinui-photos), and `Native("Name", …)`: the app's own @Composable and SwiftUI View for what no
@@ -177,7 +182,7 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   launch, on the color its first screen fills, light and dark, until that screen is drawn
   (`androidx.core:core-splashscreen`). It comes from `assets/icon.png`, `icon-background` and
   theme.toml's `background`; there's nothing to set, and without an icon it's Android's default,
-  as in the launcher. examples/nijii gains an `assets/icon.png`, made from its logo.
+  as in the launcher. nijii gained an `assets/icon.png`, made from its logo.
 
 ### Changed
 
@@ -232,6 +237,13 @@ main` finds 7 major changes in the capabilities' Rust API alone.
   `Theme.Twin` and `Theme.Twin.Splash` (res/values/twin_splash.xml), and a light app's window is
   no longer Material's dark default under the first screen.
 
+- **iOS:** the app's first frame is the theme's `background` alone (the system's without one, as
+  the generated launch screen), and `TwinNavRoot` builds the NavigationStack and the first screen
+  on the next turn of the run loop. iOS starts its launch fade at an app's first frame, so the
+  screen is now built under the fade instead of before it: nijii's Home settles about 70 ms sooner
+  on the simulator. `on_first_frame` on iOS waits for the first screen's frame, as on Android.
+  No screen's generated code changes. 98831cf
+
 - **Android:** the app icon is `res/drawable-xxxhdpi/twin_icon_foreground.webp`, 768 px, the largest
   Android draws it, in place of the PNG `assets/icon.png` copied into `drawable-nodpi`. nijii's
   release APK is 288 KB smaller. iOS still takes the 1024 px source.
@@ -247,6 +259,22 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
   composes, as iOS's `onAppear` does, so the first frame after the splash has what it loaded:
   nijii's Home showed one frame without its name and info card (~0.1 s on the emulator). a880946
 
+- **CLI:** `twinui build ios --release` builds the Release configuration (for the simulator); it
+  built Debug, as `--release` reached only Android.
+- **iOS: WebP image assets show.** check.rs accepted `Image(asset: "logo.webp")` and the CLI put
+  the file in an image set, which Xcode's asset catalog drops with only a warning ("not a valid
+  extension"): the app built and the image was blank. A WebP now ships as a file of the bundle
+  (`Sources/Images/twin_asset_<stem>.webp`), and the SwiftUI is `Image(uiImage: UIImage(named:
+  "twin_asset_<stem>.webp") ?? UIImage())`; PNG and JPEG assets stay in the catalog. Android was
+  right already (a WebP drawable).
+- **Image assets:** an asset whose format changed (logo.png, now logo.webp) no longer fails the
+  next Android build with a duplicate resource: the CLI removes the `twin_asset_` drawables, image
+  sets and bundle files an earlier build left, the old file of a changed asset and the whole of a
+  removed one.
+- **iOS:** a component with children used in a Row beside something that fills, and what a use
+  puts in a slot in a Row, keep their natural width first, as they do written in place (a
+  component as a function of its own lost `.layoutPriority(1)`). No example's generated code
+  changes. 8634614
 - **iOS:** the generated project links (arm64 simulator only; a catalog of images without an icon),
   no screen shows a system navigation bar over its own header, and Rust's `log` lines and a panic's
   one line reach NSLog (only Android had a logger). docs/comparisons/nijii/ios.md has the rest.
@@ -287,16 +315,27 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Maintainers
 
-- `scripts/verify ios` builds every example for the simulator; `scripts/nijii-flows-ios` runs nijii's
-  flows on a Mac.
-- examples/nijii, the whole of nijii on its own core (14 of its Maestro flows pass), is its own
-  Cargo workspace, outside twinui's, so the repository and CI build without the private
-  nijii-rust (M3; docs/building-nijii.md, scripts/nijii-check).
+- `scripts/verify ios` builds every example for the simulator.
+- **nijii moved out.** nijii (Back to Safety), ported whole here as examples/nijii (14 of its
+  Maestro flows pass), is in its own private repository:
+  [JacobBanghart/BackToSafety-twinui](https://github.com/JacobBanghart/BackToSafety-twinui),
+  branch `twinui-app`, directory `twinui/`, pinned to f247720, where its flows pass and its
+  generated code matches what twinui's goldens held byte for byte. Why: twinui is the framework
+  only, for apps in their own repositories (the owner's decision). nijii depends on twinui from
+  git as any app does, and twinui's checks and CI no longer reach into a private app's checkout
+  (M3's own workspace, `../nijii-rust`, the checks that skipped without it, a catalog-less parse
+  for its goldens). With it went its goldens, scripts/nijii-check, nijii-flows, nijii-flows-ios,
+  flow-emulator and emulator-memory, scripts/verify's `nijii` stage, docs/building-nijii.md, and
+  scripts/ui-diff's comparison with the hand-written app (`ui-diff base <ref>` stays, on
+  examples/nijii-home). The tests that used nijii as their big input
+  (`split_screens_are_the_whole_screens_cut_up`, `component_functions_are_the_components_written_in_place`,
+  tests/lower.rs) read a test-only app instead, crates/twinui-dsl/tests/big-app, and the
+  splitting test also cuts every screen at 20, 10, 5 and 1 lines.
 - examples/gallery (every element, attribute and keyword, held to it by tests/coverage.rs),
   examples/feed and examples/biglist; goldens of every example's generated code.
 - `scripts/swift-check-linux` (parse all Swift, typecheck bindings and stores on Linux),
   `scripts/semver-check` (cargo-semver-checks on the runtime and capabilities),
-  `scripts/release`, `scripts/nijii-flows`, `scripts/flow-emulator`, `scripts/emulator-memory`.
+  `scripts/release`.
 - `scripts/editor-check`, the `editor` stage of scripts/verify and CI (D2): starts the toolchain's
   rust-analyzer on the gallery and holds its hover, go to definition and completion inside
   `view { }` to scripts/editor-probes.json, with a deadline, so a change in rust-analyzer or in

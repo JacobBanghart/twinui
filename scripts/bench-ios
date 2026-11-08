@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""XCTest's performance tests (`twinui build ios --perf`) for one or more builds, interleaved, on a
+simulator: each iteration's numbers from the result bundles, as JSON lines.
+
+  scripts/bench-ios --run <name> --device <udid> [--iterations 10] [--rounds 1]
+      [--tests launch,responsive,scroll] \\
+      <app>=<project.xcodeproj>,<scheme>,<build sha> …
+
+Each round runs each test once per app, with the apps in turn (ABBA order across rounds), so a
+slow minute on the Mac falls on both. A run is `xcodebuild test-without-building
+-configuration Release` of the scheme's PerfTests, the builds made beforehand with
+`build-for-testing` (twinui build ios --release --perf does). Into target/bench/<run>/:
+
+  results.jsonl   one line per iteration and metric (the shape scripts/bench-stats reads):
+                  {"platform":"ios","app":…,"variant":"release","metric":…,"iteration":N,
+                   "value":X,"build":…,"device":<simulator name>}
+                  metrics: startup_launch_ms (testLaunch), startup_responsive_ms
+                  (testLaunchResponsive), scroll_hitch_ratio_ms_per_s and scroll_fps (testScroll,
+                  a device only: a simulator signposts no scrolling)
+  xctest.jsonl    every metric XCTest reported, by its own name and unit (frame count, hitches, …)
+  runs.jsonl      each xcodebuild run: app, test, round, start, seconds, the Mac's load average,
+                  the simulators booted and the Android emulators running beside it
+  xcresult/       the result bundles
+
+Needs Xcode 16 or later (xcresulttool get test-results metrics).
+"""
+
+import argparse
+import datetime
+import json
+import os
+import subprocess
+import sys
+import time
+
+TESTS = {"launch": "testLaunch", "responsive": "testLaunchResponsive", "scroll": "testScroll"}
+
+# XCTest's metric (displayName, before the parenthesis) → ours, and the factor to its unit.
+OURS = {
+    ("launch", "Duration"): ("startup_launch_ms", 1000.0),
+    ("responsive", "Duration"): ("startup_responsive_ms", 1000.0),
+    ("scroll", "Hitch Time Ratio"): ("scroll_hitch_ratio_ms_per_s", 1.0),
+    ("scroll", "Frame Rate"): ("scroll_fps", 1.0),
+}
+
+
+def ours(test, name):
+    """Our name for XCTest's metric and the factor, or None."""
+    return OURS.get((test, name.split(" (")[0]))
+
+
+def neighbours():
+    """What else is running that could take the Mac's time: booted simulators, Android emulators."""
+    listing = json.loads(subprocess.run(["xcrun", "simctl", "list", "devices", "booted", "-j"], capture_output=True, text=True).stdout or "{}")
+    booted = [d["name"] for runtime in listing.get("devices", {}).values() for d in runtime]
+    ps = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True).stdout.splitlines()
+    emulators = sorted({word for line in ps if "qemu-system" in line for word in line.split() if word.startswith("@")} |
+                       {line.split("-avd", 1)[1].split()[0] for line in ps if "qemu-system" in line and "-avd" in line})
+    return booted, emulators
+
+
+def metrics(bundle):
+    out = subprocess.run(
+        ["xcrun", "xcresulttool", "get", "test-results", "metrics", "--path", bundle],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    return json.loads(out)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--device", required=True, help="the simulator's UDID")
+    parser.add_argument("--iterations", type=int, default=10)
+    parser.add_argument("--rounds", type=int, default=1)
+    parser.add_argument("--tests", default="launch,responsive,scroll")
+    parser.add_argument("apps", nargs="+", help="<app>=<project.xcodeproj>,<scheme>,<build sha>")
+    args = parser.parse_args()
+
+    apps = []
+    for spec in args.apps:
+        label, _, rest = spec.partition("=")
+        parts = rest.split(",")
+        if not label or len(parts) != 3:
+            sys.exit(f"bench-ios: {spec}: write <app>=<project.xcodeproj>,<scheme>,<build sha>")
+        apps.append((label, *parts))
+    tests = args.tests.split(",")
+    for test in tests:
+        if test not in TESTS:
+            sys.exit(f"bench-ios: no test {test} ({', '.join(TESTS)})")
+
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "target", "bench", args.run)
+    os.makedirs(os.path.join(root, "xcresult"), exist_ok=True)
+    device = json.loads(subprocess.run(["xcrun", "simctl", "list", "devices", "-j"], check=True, capture_output=True, text=True).stdout)
+    name = next(d["name"] for runtime in device["devices"].values() for d in runtime if d["udid"] == args.device)
+
+    # Iterations so far per (app, metric), so a later round's continue the numbering.
+    counts = {}
+    results = open(os.path.join(root, "results.jsonl"), "a")
+    xctest = open(os.path.join(root, "xctest.jsonl"), "a")
+    runs = open(os.path.join(root, "runs.jsonl"), "a")
+    for round_ in range(args.rounds):
+        for test in tests:
+            order = apps if round_ % 2 == 0 else list(reversed(apps))
+            for label, project, scheme, build in order:
+                bundle = os.path.join(root, "xcresult", f"{round_:02d}-{test}-{label}.xcresult")
+                if os.path.exists(bundle):
+                    sys.exit(f"bench-ios: {bundle} is there already; another --run name?")
+                command = [
+                    "xcodebuild", "test-without-building", "-project", project, "-scheme", scheme,
+                    "-configuration", "Release", "-destination", f"platform=iOS Simulator,id={args.device}",
+                    "-only-testing", f"{scheme}PerfTests/PerfTests/{TESTS[test]}", "-resultBundlePath", bundle,
+                ]
+                env = dict(os.environ, TEST_RUNNER_TWINUI_PERF_ITERATIONS=str(args.iterations))
+                load = os.getloadavg()[0]
+                booted, emulators = neighbours()
+                start = time.time()
+                print(f"bench-ios: round {round_ + 1}/{args.rounds} {test} {label}", file=sys.stderr, flush=True)
+                done = subprocess.run(command, env=env, capture_output=True, text=True)
+                seconds = time.time() - start
+                runs.write(json.dumps({
+                    "app": label, "test": test, "round": round_, "exit": done.returncode, "load": load,
+                    "booted": booted, "emulators": emulators,
+                    "start": datetime.datetime.fromtimestamp(start).isoformat(timespec="seconds"), "seconds": round(seconds, 1),
+                }) + "\n")
+                runs.flush()
+                if done.returncode != 0:
+                    with open(bundle + ".log", "w") as log:
+                        log.write(done.stdout + done.stderr)
+                    sys.exit(f"bench-ios: xcodebuild failed ({test}, {label}): {bundle}.log")
+                for case in metrics(bundle):
+                    for run in case.get("testRuns", []):
+                        for metric in run.get("metrics", []):
+                            display = metric["displayName"]
+                            values = metric.get("measurements", [])
+                            for i, value in enumerate(values):
+                                xctest.write(json.dumps({
+                                    "app": label, "test": test, "round": round_, "iteration": i,
+                                    "metric": display, "unit": metric.get("unitOfMeasurement"), "value": value,
+                                }) + "\n")
+                            mapped = ours(test, display)
+                            if not mapped:
+                                continue
+                            metric_name, factor = mapped
+                            for value in values:
+                                n = counts.get((label, metric_name), 0)
+                                counts[(label, metric_name)] = n + 1
+                                results.write(json.dumps({
+                                    "platform": "ios", "app": label, "variant": "release", "metric": metric_name,
+                                    "iteration": n, "value": round(value * factor, 3), "build": build, "device": name,
+                                }) + "\n")
+                results.flush()
+                xctest.flush()
+    print(f"bench-ios: {os.path.relpath(os.path.join(root, 'results.jsonl'))}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

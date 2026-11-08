@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Captures a twinui app the way nijii's maestro/capture.sh captures its own, so the two can be
-# compared: <out>/<mode>/<state>.png, .layout.json (test IDs in dp) and .xml.
+# Captures a twinui app on the emulator, so two captures can be compared (scripts/ui-diff-report):
+# <out>/<mode>/<state>.png, .layout.json (test IDs in dp) and .xml.
 #
 #   APP=<android id> scripts/ui-diff-capture <out-dir> [state ...]
 #
@@ -11,17 +11,16 @@
 # just launch. APP defaults to dev.twinui.nijiihome and STATES
 # to examples/nijii-home/ui-states. SUFFIX is appended to the file names (ui-diff: @<dataset>).
 #
-# Modes as nijii's: light, dark (system night mode), large-text (font scale 1.3); MODES limits
-# them. Needs a booted emulator (ANDROID_SERIAL, default emulator-5580) with the app installed
-# (twinui run android --app examples/nijii-home), and NIJII (default ~/github/nijii-app) for
-# its prepare-android.sh and extract_layout.py.
+# Modes: light, dark (system night mode), large-text (font scale 1.3); MODES limits them. Needs
+# a booted emulator (ANDROID_SERIAL, default emulator-5580) with the app installed (twinui run
+# android --app examples/nijii-home).
 set -euo pipefail
 out="$1"; shift
 states=("${@:-home}")
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
 ADB="$ANDROID_HOME/platform-tools/adb"
-NIJII="${NIJII:-$HOME/github/nijii-app}"
+here="$(cd "$(dirname "$0")" && pwd)"
 STATES="${STATES:-$(cd "$(dirname "$0")/.." && pwd)/${EXAMPLE:-examples/nijii-home}/ui-states}"
 
 find_id() { # the center of the node with this resource-id, if it's on screen
@@ -72,7 +71,7 @@ step() { # one line of a state file: "<test id>" taps it; "type <test id> <text>
       tap_id "$2" || return 1
       timeout 30 "$ADB" shell input text "$(printf '%s' "$3" | sed 's/ /%s/g')" || return 1
       sleep 1
-      # The keyboard down again (as nijii's hide-keyboard subflow), only if it's up: back would
+      # The keyboard down again, only if it's up: back would
       # otherwise leave the screen.
       if timeout 30 "$ADB" shell dumpsys input_method | grep -q 'mInputShown=true'; then
         timeout 30 "$ADB" shell input keyevent 4
@@ -128,7 +127,7 @@ capture_files() {
   timeout 90 "$ADB" pull /sdcard/ui.xml "$shot.xml" >/dev/null || return 1
   # The dialog, not the app: a capture of it mustn't reach the cache.
   if grep -q 'android:id/aerr_' "$shot.xml"; then dismiss_anr; return 1; fi
-  python3 -I "$NIJII/maestro/extract_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json" || return 1
+  python3 -I "$here/ui_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json" || return 1
   if [ -n "$reseed" ]; then
     timeout 90 "$ADB" shell am force-stop "$APP" || return 1
     $RESEED >/dev/null || return 1
@@ -138,7 +137,7 @@ capture_files() {
 
 for mode in ${MODES:-light dark large-text}; do
   set_mode "$mode"
-  "$NIJII/maestro/prepare-android.sh" >/dev/null
+  "$here/ui-prepare-android" >/dev/null
   mkdir -p "$out/$mode"
   for state in "${states[@]}"; do
     # A busy emulator occasionally drops a step (a dump, a launch): try a state twice.
