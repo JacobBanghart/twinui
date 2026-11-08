@@ -3,8 +3,6 @@ package dev.twinui.runtime
 import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.LocaleList
 import androidx.compose.runtime.mutableIntStateOf
 import uniffi.twinui.LanguagePlatform
@@ -21,7 +19,6 @@ import uniffi.twinui.translate
  */
 object TwinLanguage {
     val revision = mutableIntStateOf(0)
-    private val main = Handler(Looper.getMainLooper())
     private const val PREFS = "twinui.language"
 
     fun install(context: Context) {
@@ -35,7 +32,7 @@ object TwinLanguage {
         override fun setAppLanguage(language: String?): Boolean {
             if (Build.VERSION.SDK_INT >= 33) {
                 val locales = if (language == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(language)
-                main.post { context.getSystemService(LocaleManager::class.java).applicationLocales = locales }
+                TwinStart.post { context.getSystemService(LocaleManager::class.java).applicationLocales = locales }
                 return true
             }
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
@@ -45,7 +42,7 @@ object TwinLanguage {
         }
 
         override fun changed(revision: UInt) {
-            main.post { TwinLanguage.revision.intValue = revision.toInt() }
+            TwinStart.post { TwinLanguage.revision.intValue = revision.toInt() }
         }
     }
 }

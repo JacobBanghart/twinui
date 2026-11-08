@@ -143,7 +143,9 @@ enum TwinNotifications {
         func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                     withCompletionHandler completionHandler: @escaping () -> Void) {
             if let id = response.notification.request.content.userInfo[Self.idKey] as? NSNumber {
-                notificationOpened(id: id.uint32Value)
+                // After the app's start, which registers what a tap opens.
+                let id = id.uint32Value
+                MainActor.assumeIsolated { TwinStart.afterStart { notificationOpened(id: id) } }
             }
             completionHandler()
         }

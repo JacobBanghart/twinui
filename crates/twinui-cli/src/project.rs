@@ -85,6 +85,11 @@ pub struct AppConfig {
     /// and the capabilities and before any screen (to open a database, install a translator).
     #[serde(default)]
     pub start: Option<String>,
+    /// `start` on a thread of its own while the main thread prepares the first frame. Everything
+    /// that touches the app waits for it: the first screen, links, tapped notifications, activity
+    /// results, the capabilities' receivers, and what Rust posts to the main thread.
+    #[serde(default)]
+    pub start_in_background: bool,
     /// URL schemes the app opens (`myapp://…`); each link reaches `twinui::platform::on_link`.
     #[serde(default)]
     pub links: Vec<String>,
@@ -249,6 +254,9 @@ impl Project {
             .map_err(|e| format!("{}: {e} (an app needs a twinui.toml next to its Cargo.toml)", config_path.display()))?;
         let config: Config = toml::from_str(&config_text).map_err(|e| format!("{}: {e}", config_path.display()))?;
         check_id(&config.app.id)?;
+        if config.app.start_in_background && config.app.start.is_none() {
+            return Err(format!("{}: start-in-background = true, but there's no start to run", config_path.display()));
+        }
 
         let output = std::process::Command::new("cargo")
             .args(["metadata", "--format-version", "1", "--manifest-path"])
@@ -720,6 +728,17 @@ mod tests {
         assert!(branch.describe.starts_with("the default branch of https://github.com/o/twinui"), "{}", branch.describe);
         assert_eq!(dep(None, Some("/src/twinui/crates/twinui"), "*").wanted().describe, "the checkout at /src/twinui");
         assert_eq!(dep(None, None, "^0.2").wanted().describe, "version ^0.2");
+    }
+
+    /// `start-in-background` runs the app's start: without one it's a mistake, not a no-op.
+    #[test]
+    fn a_background_start_needs_a_start() {
+        let dir = std::env::temp_dir().join(format!("twinui-background-start-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("twinui.toml"), "[app]\nid = \"com.example.app\"\nname = \"App\"\nversion = \"1.0\"\nbuild = 1\nroot = \"Home\"\nstart-in-background = true\n").unwrap();
+        let error = Project::load(&dir).err().unwrap();
+        assert!(error.ends_with("start-in-background = true, but there's no start to run"), "{error}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

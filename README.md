@@ -217,7 +217,9 @@ What only the platform knows is in `twinui::platform`: the app's data directory,
 language, and whether the system is in dark mode (the runtime sets them at launch and when they
 change), and `format_date(epoch_ms, "yMdjms")`: a date as the phone writes it, from an ICU
 skeleton. twinui.toml's `start = "fn_name"` names a `#[uniffi::export] fn` the app calls once at
-launch, before any screen (to open a database, install a translator).
+launch, before any screen (to open a database, install a translator). With `start-in-background =
+true` it runs on a thread of its own while the first frame is prepared, and what touches the app
+(the first screen, a link, a tapped notification, what Rust posts to the main thread) waits for it.
 
 An app can have a `theme.toml` of design tokens: `[spacing]`, `[radius]`, a raw `[palette]`,
 `[colors]` roles that name it (light and dark, and `on` for the color of content on them),
