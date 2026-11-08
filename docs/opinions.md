@@ -32,6 +32,11 @@ it here first.
   platform's own TextField; `enabled:` without an `action:`, or around something that takes taps of
   its own, which iOS would stop and Android not; a Native's argument it can't pass. (`id:` on a
   `for` goes on each row, on both.)
+- **A moment says where it is.** A DatePicker of an `i64` (a moment, ms since the Unix epoch) is
+  an error without `zone: local` or `zone: utc`: the same moment is another day and time in each,
+  and the phone's zone changes as it travels. A `twinui::Date` or `twinui::Time` is in no zone,
+  so `zone:` on one is an error too. A Slider whose `step:` doesn't go evenly into its range is an
+  error, since Material spreads its ticks from end to end and iOS steps from `min:`.
 - **A literal Android would throw on is an error.** A negative `margin:`, `padding:` or size,
   `lines:` under 1, `opacity:` past 1, a number past 1,000,000, a Scroll in a Scroll or a List. A
   number Rust computes can't be checked here, so the generated Compose keeps it in range. A Modal
