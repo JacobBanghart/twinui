@@ -1,0 +1,45 @@
+# Once per app before benchmarking: onboarded (Margaret Smith) with 14 contacts, enough that the
+# list scrolls about three screens. Run with: maestro test -e APP_ID=<id> seed.yaml
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      NAME: Margaret Smith
+      CONTACT_NAME: Contact 1
+      CONTACT_PHONE: '5551234000'
+- tapOn:
+    id: home-contacts
+- repeat:
+    times: 13
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: contacts-add
+      - tapOn:
+          id: contacts-add
+      - tapOn:
+          id: contacts-form-name
+      - evalScript: ${output.n = (output.n || 1) + 1}
+      - inputText: Contact ${output.n}
+      - runFlow: subflows/hide-keyboard.yaml
+      # Android's hideKeyboard is back: with the keyboard already down it asks to discard.
+      - runFlow:
+          when:
+            visible: 'KEEP EDITING|Keep Editing|Keep editing'
+          commands:
+            - tapOn: 'KEEP EDITING|Keep Editing|Keep editing'
+      - tapOn:
+          id: contacts-form-phone
+      - inputText: '555123${4000 + output.n}'
+      - runFlow: subflows/hide-keyboard.yaml
+      # Android's hideKeyboard is back: with the keyboard already down it asks to discard.
+      - runFlow:
+          when:
+            visible: 'KEEP EDITING|Keep Editing|Keep editing'
+          commands:
+            - tapOn: 'KEEP EDITING|Keep Editing|Keep editing'
+      - tapOn:
+          id: contacts-save
+      - assertVisible:
+          id: contacts-item-0-name
