@@ -3,7 +3,7 @@
 # the open-source Swift compiler (swiftc on the PATH, else the swift:latest container):
 #
 #   1. parses every Swift file twinui writes or ships (generated screens, App.swift, the runtime's
-#      and capabilities' ios/ sources, UniFFI's bindings): syntax only;
+#      and capabilities' ios/ sources, UniFFI's bindings, the --perf tests): syntax only;
 #   2. typechecks each app's UniFFI bindings with their C headers (Foundation only), in Swift 5
 #      and Swift 6 language modes: this is where a C header clang rejects, or two crates' types
 #      sharing a name in the one app module, show up;
@@ -31,7 +31,7 @@ fi
 # only the repo): target/twinui/<app>/ios under the workspace's target directory.
 pairs=()
 for app in "${apps[@]}"; do
-  nice -n 10 mise exec -- cargo run -q -p twinui-cli -- generate ios --app "examples/$app" >/dev/null
+  nice -n 10 mise exec -- cargo run -q -p twinui-cli -- generate ios --perf --app "examples/$app" >/dev/null
   target=$(mise exec -- cargo metadata -q --no-deps --format-version 1 --manifest-path "examples/$app/Cargo.toml" \
     | python3 -Ic 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
   pairs+=("$app=$(realpath --relative-to="$root" "$target")/twinui/$app/ios")
@@ -44,7 +44,7 @@ set -u
 fail=0
 work=$(mktemp -d)
 echo "swiftc: $(swiftc --version 2>&1 | head -1)"
-srcs=(); for pair in "$@"; do srcs+=("${pair#*=}/Sources"); done
+srcs=(); for pair in "$@"; do srcs+=("${pair#*=}/Sources" "${pair#*=}/PerfTests"); done
 files=$(find "${srcs[@]}" crates/*/ios -name '*.swift' | sort)
 parsed=0
 for f in $files; do

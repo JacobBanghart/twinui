@@ -21,7 +21,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
-pub const USAGE: &str = "usage: twinui bench [--platform android|ios] [--app <dir> | --id [name=]<package-or-bundle>] [--compare [name=]<package-or-bundle>]\n                    [--flow <yaml>] [--iterations N] [--device <serial-or-udid>] [--compilation none|baseline] [--no-build] [--keep-traces] [--out <dir>]\n       twinui bench stats [--baseline <app>] <results.jsonl>...";
+pub const USAGE: &str = "usage: twinui bench [--platform android|ios] [--app <dir> | --id [name=]<package-or-bundle>] [--compare [name=]<package-or-bundle>]\n                    [--flow <yaml> | --scroll] [--iterations N] [--device <serial-or-udid>] [--compilation none|baseline] [--no-build] [--keep-traces] [--out <dir>]\n       twinui bench stats [--baseline <app>] <results.jsonl>...";
 
 /// One iteration's numbers: metric names and values.
 pub type Measured = Vec<(&'static str, f64)>;
@@ -57,6 +57,8 @@ struct Options {
     id: Option<Target>,
     compare: Option<Target>,
     flow: Option<PathBuf>,
+    /// The scroll journey from twinui.toml's `[bench] scroll-through`.
+    scroll: bool,
     iterations: u32,
     device: Option<String>,
     compilation: Compilation,
@@ -72,6 +74,7 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
         id: None,
         compare: None,
         flow: None,
+        scroll: false,
         iterations: 10,
         device: None,
         compilation: Compilation::None,
@@ -83,6 +86,7 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
         match flag.as_str() {
             "--no-build" => o.build = false,
             "--keep-traces" => o.keep_traces = true,
+            "--scroll" => o.scroll = true,
             _ => {
                 let value = args.next().ok_or_else(|| format!("{flag} needs a value\n{USAGE}"))?;
                 match flag.as_str() {
@@ -109,6 +113,9 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
     }
     if o.app.is_some() && o.id.is_some() {
         return Err("--app and --id both name the app: give one".into());
+    }
+    if o.scroll && (o.flow.is_some() || o.id.is_some()) {
+        return Err("--scroll is the app's own journey (twinui.toml's [bench] scroll-through): not with --flow or --id".into());
     }
     if o.compilation == Compilation::Baseline && o.platform == "ios" {
         return Err("--compilation is Android's".into());
@@ -148,12 +155,17 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         return Err(format!("both apps are named {}: name them (--compare name=id)", targets[0].name));
     }
 
-    let journey_text = match &o.flow {
-        Some(path) => std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?,
-        None => flow::COLD_LAUNCH.to_string(),
+    let journey_text = match (&o.flow, &project) {
+        (Some(path), _) => std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?,
+        (None, Some(project)) if o.scroll => flow::scroll_through(&crate::ios::Bench::load(&project.config.sections)?.scroll_through),
+        _ => flow::COLD_LAUNCH.to_string(),
     };
     let journey = flow::Journey::parse(&journey_text).map_err(|e| format!("{}: {e}", o.flow.as_ref().map_or("the cold launch".into(), |p| p.display().to_string())))?;
-    let journey_name = o.flow.as_ref().and_then(|p| p.file_stem()).map_or("cold-launch".into(), |s| s.to_string_lossy().into_owned());
+    let journey_name = match &o.flow {
+        Some(path) => path.file_stem().map_or("flow".into(), |s| s.to_string_lossy().into_owned()),
+        None if o.scroll => "scroll".into(),
+        None => "cold-launch".into(),
+    };
 
     let run_name = format!("{}-{}-{}", o.platform, journey_name, timestamp());
     let out = match &o.out {
@@ -174,7 +186,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
                 a.install(&apk)?;
             }
             Device::Ios(i) => {
-                crate::ios::build(project, true)?;
+                crate::ios::build(project, true, false)?;
                 i.install(project)?;
             }
         }
@@ -413,6 +425,8 @@ mod tests {
         assert!(parse(&["--app", "x", "--id", "y"]).unwrap_err().contains("give one"));
         assert!(parse(&["--platform", "ios", "--compilation", "baseline"]).unwrap_err().contains("Android's"));
         assert!(parse(&["--flow"]).unwrap_err().starts_with("--flow needs a value"));
+        assert!(parse(&["--scroll"]).unwrap().scroll);
+        assert!(parse(&["--scroll", "--flow", "x.yaml"]).unwrap_err().contains("not with --flow"));
     }
 
     #[test]
