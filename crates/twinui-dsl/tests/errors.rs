@@ -153,7 +153,7 @@ fn record_fields_are_simple() {
         struct Note { tags: Vec<String> }
         view { Text("x") }
     });
-    assert!(message.contains("a record's fields are String, Option<String>, bool, i32 or f64"), "{message}");
+    assert!(message.contains("a record's fields are String, Option<String>, bool, i32, u32, i64 or f64"), "{message}");
 }
 
 #[test]
