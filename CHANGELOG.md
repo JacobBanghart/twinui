@@ -100,6 +100,12 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **CLI:** `twinui bench`: an app's startup and scrolling, measured the same way on Android and
+  iOS from the OS's own numbers (Perfetto's launch events, main-thread CPU and FrameTimeline on
+  Android; the launch measurement and UIKit's update cycles on an iOS simulator), around Maestro
+  journeys, against another installed app, with each iteration in `target/bench/<run>/results.jsonl`
+  and a table of medians and bootstrap 95% CIs (docs/using-twinui.md, "Measuring startup and
+  scrolling").
 - **Elements:** `Modal` (the app's own dialog: `shown:`, `on_dismiss`, `scrim`, `max_width`,
   `dismiss_outside`), `Flow` (wrapping chips), `Progress`, `Photo` (a file or URI, with
   twinui-photos), and `Native("Name", …)`: the app's own @Composable and SwiftUI View for what no

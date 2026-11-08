@@ -105,21 +105,24 @@ impl Android {
         Ok(())
     }
 
-    /// The iteration starts cold: the app stopped, until its process is gone, its shader cache
+    /// The iteration starts cold: every app measured stopped, until its process is gone, and
+    /// this one's shader cache
     /// and the kernel's page cache dropped (as Macrobenchmark's cold start): the shader cache by
     /// profileinstaller when the app has it (result 14: dropped), else as root, where profileinstaller
     /// would (the app's code_cache).
-    pub fn begin(&mut self, target: &Target) -> Result<(), String> {
+    pub fn begin(&mut self, target: &Target, targets: &[Target]) -> Result<(), String> {
         let id = &target.id;
+        let ids = targets.iter().map(|t| t.id.as_str()).collect::<Vec<_>>().join(" ");
+        let others: String = targets.iter().filter(|t| t.id != *id).map(|t| format!("am force-stop {}; ", t.id)).collect();
         // The broadcast starts the app's process to deliver it, so the app is stopped after it.
         let out = self.shell(&format!(
             "am broadcast -a androidx.profileinstaller.action.BENCHMARK_OPERATION -e EXTRA_BENCHMARK_OPERATION DROP_SHADER_CACHE {id}/androidx.profileinstaller.ProfileInstallReceiver 2>/dev/null | grep -q 'result=14' \\
              || su 0 sh -c 'rm -rf /data/user/0/{id}/code_cache/*' >/dev/null 2>&1; \\
-             am force-stop {id}; i=0; while pidof {id} >/dev/null; do i=$((i+1)); [ $i -gt {POLLS} ] && {{ echo 'still running'; exit 3; }}; sleep 0.02; done; \\
+             {others}am force-stop {id}; i=0; while pidof {ids} >/dev/null; do i=$((i+1)); [ $i -gt {POLLS} ] && {{ echo 'still running'; exit 3; }}; sleep 0.02; done; \\
              su 0 sh -c 'echo 3 > /proc/sys/vm/drop_caches' >/dev/null 2>&1; true"
         ))?;
         if out.contains("still running") {
-            return Err(format!("{id} was still running 10 s after am force-stop"));
+            return Err(format!("{ids} still running 10 s after am force-stop"));
         }
         Ok(())
     }
