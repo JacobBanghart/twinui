@@ -127,6 +127,7 @@ struct PostsScreen: View {
                 .listRowBackground(Color.clear)
             ForEach(Array(store.posts.enumerated()), id: \.offset) { index, post in
                 HStack(spacing: 8) {
+                    TwinRemoteImage(url: post.avatar, size: 40, shape: Circle(), label: "Author", placeholder: .symbol("person.circle", nil))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(post.title)
                             .font(.headline)

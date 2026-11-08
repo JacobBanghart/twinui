@@ -2,7 +2,8 @@
 //! thread (the whole app freezes); on a thread of its own that updates the model when it's
 //! done; and with twinui::task, into a `Loadable` the view shows loading and failing from. A
 //! clock ticks every second and a field takes typing, so a frozen UI shows. Its HTTP button
-//! opens Posts (src/posts.rs, the networking spike): a real API through twinui-http.
+//! opens Posts (src/posts.rs, the networking spike): a real API through twinui-http. Its Pictures
+//! button opens Pictures (src/pictures.rs): Image(url:) from a server the tests start.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -11,6 +12,7 @@ use twinui::task::{Loadable, blocking};
 
 uniffi::setup_scaffolding!();
 
+pub mod pictures;
 pub mod posts;
 
 /// How long a load takes, in ms: past Android's 5 s input-dispatch ANR when it blocks the UI
@@ -113,6 +115,11 @@ twinui::screen! {
             twinui::navigation::push(posts::Posts::ROUTE);
         }
 
+        /// Pictures from a server of the tests' own (Image(url:)).
+        fn open_pictures(&mut self) {
+            twinui::navigation::push(pictures::Pictures::ROUTE);
+        }
+
         pub fn bump(&mut self) {
             self.count += 1;
         }
@@ -140,6 +147,7 @@ twinui::screen! {
                 Button("Race", action: race, id: "feed-race")
                 Text(count, id: "feed-count", fill: true)
                 Button("HTTP", action: open_posts, style: plain, id: "feed-http")
+                Button("Pictures", action: open_pictures, style: plain, id: "feed-pictures")
             }
             Text(status, style: caption, id: "feed-status")
             if items.loading {
