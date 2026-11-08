@@ -2,7 +2,7 @@
 //! checker says what was written; kotlin.rs and swift.rs print what's here, so they can't come
 //! to different answers.
 
-use crate::check::{ActionRef, Arg, Asset, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, ParamKind, Screen, Shape, ValueType, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
+use crate::check::{ActionRef, Arg, Binding, BoxAlign, ButtonStyle, Chosen, Color, Edges, Element, Modifiers, NativeArg, Num, PLATFORM_ACCENT, ParamKind, Picture, Screen, Shape, Stand, ValueType, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param};
 use crate::text::{comment, local, pascal};
 use syn::Ident;
 
@@ -388,7 +388,7 @@ pub enum Kind {
     Spacer,
     Gap { size: Num, axis: Axis },
     Divider { color: Option<Color>, thickness: Num, axis: Axis },
-    Image { asset: Asset, label: Option<TextSource>, size: Num, shape: Shape },
+    Image { source: Picture, label: Option<TextSource>, size: Num, shape: Shape },
     Photo { source: Binding, label: Option<TextSource>, size: Num, shape: Shape },
     /// A call to [`Lowered::functions`]' `function`: `args` beside its `params`, each of `slots`
     /// beside its slots. `modal`: its root is a Modal, so it's drawn as one is.
@@ -744,7 +744,15 @@ impl Reads {
                 color.iter().for_each(|c| self.chosen(c));
                 self.chosen(thickness);
             }
-            Kind::Image { label, size, .. } => {
+            Kind::Image { source, label, size, .. } => {
+                if let Picture::Url { url, placeholder, failure } = source {
+                    self.binding(url);
+                    for stand in placeholder.iter().chain(failure) {
+                        if let Stand::Icon { color: Some(color), .. } = stand {
+                            self.chosen(color);
+                        }
+                    }
+                }
                 label.iter().for_each(|l| self.words(l));
                 self.chosen(size);
             }
@@ -902,7 +910,7 @@ impl Lowering<'_> {
             Element::Spacer => Kind::Spacer,
             Element::Gap(size) => Kind::Gap { size: size.clone(), axis: parent.axis() },
             Element::Divider { color, thickness } => Kind::Divider { color: color.clone(), thickness: thickness.clone(), axis: parent.axis() },
-            Element::Image { asset, label, size, shape } => Kind::Image { asset: asset.clone(), label: label.clone(), size: size.clone(), shape: *shape },
+            Element::Image { source, label, size, shape } => Kind::Image { source: source.clone(), label: label.clone(), size: size.clone(), shape: *shape },
             Element::Photo { source, label, size, shape } => Kind::Photo { source: source.clone(), label: label.clone(), size: size.clone(), shape: *shape },
             Element::Use(used) => {
                 let key = format!("{}|{parent:?}", used.key);

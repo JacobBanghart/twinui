@@ -20,7 +20,7 @@ pub const ELEMENTS: &[(&str, &str, &str)] = &[
     ("Toggle", "A switch bound to a bool field.", "the title"),
     ("List", "A lazy list of rows over a Vec field; `|item, index|` names the row; an optional `header(spacing) { … }` scrolls with it.", "the Vec field"),
     ("Canvas", "A wgpu surface drawing a WGSL shader.", ""),
-    ("Image", "A picture from the crate's assets/.", ""),
+    ("Image", "A picture from the crate's assets/ (`asset:`), or from the web (`url:`, with a `placeholder:` while it loads and a `failure:` if it doesn't).", ""),
     ("Photo", "A picture from a file named by a String (a photo the user took).", "the String holding the path or file:// URI"),
     ("Icon", "An SF Symbols name (Android shows the mapped Material icon), names chosen by the state (`if open { \"chevron.up\" } else { \"chevron.down\" }`), or a String binding.", "the symbol's name"),
     ("Progress", "A bar filled to an f64 (0 to 1).", "an f64 field or method, or an expression"),

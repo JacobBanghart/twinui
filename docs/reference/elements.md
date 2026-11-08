@@ -542,11 +542,14 @@ A wgpu surface drawing a WGSL shader.
 
 ## Image
 
-A picture from the crate's assets/.
+A picture from the crate's assets/ (`asset:`), or from the web (`url:`, with a `placeholder:` while it loads and a `failure:` if it doesn't).
 
 | attribute | takes | |
 |---|---|---|
-| `asset` | "file.png" in assets/ | The picture. Required. |
+| `asset` | "file.png" in assets/ | The picture, from the crate. It or `url:` is required. |
+| `url` | a String field, method or row's field | The picture, from the web: an `https:` address. Loaded at the size it's shown, kept in memory and on disk, and not loaded again as rows scroll; a row that leaves cancels its load. A host twinui.toml pins (`[[http.pins]]`) is reached only through its pins. Anything but `https:` (an `http:` address, a redirect to one) is a failure. |
+| `placeholder` | "file.png" in assets/, or an Icon's symbol name | With `url:`: shown while it loads and while the String is empty; an icon at half the size, centered, in an Icon's color. A color is `background:`. Without it, nothing but the background. |
+| `failure` | "file.png" in assets/, or an Icon's symbol name | With `url:`: shown when it doesn't load (no connection, an HTTP error, not a picture, not `https:`). Default the placeholder. |
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
 | `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
 | `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Width and height. Default 48. |
