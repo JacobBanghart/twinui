@@ -117,6 +117,8 @@ import dev.twinui.runtime.TwinPhoto
 import dev.twinui.runtime.TwinReorderable
 import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
+import dev.twinui.runtime.TwinRemoteImage
+import dev.twinui.runtime.TwinStand
 import uniffi.gallery.KeyedModel
 import uniffi.gallery.KeyedObserver
 import uniffi.gallery.Entry
@@ -215,6 +217,13 @@ fun KeyedScreen(modifier: Modifier = Modifier, store: KeyedStore = KeyedStore.sh
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                TwinRemoteImage(
+                    url = entry.picture,
+                    contentDescription = null,
+                    size = 32.dp,
+                    placeholder = TwinStand.Icon(Icons.Filled.Person),
+                    modifier = Modifier.size(32.dp).clip(CircleShape),
+                )
                 Text(
                     text = entry.title,
                     style = MaterialTheme.typography.bodyLarge,
