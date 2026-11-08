@@ -14,8 +14,7 @@ final class PerfTests: XCTestCase {
         Int(ProcessInfo.processInfo.environment["TWINUI_PERF_ITERATIONS"] ?? "") ?? 10
     }
 
-    /// Cold launch until the app's first frame. (XCTest records nothing for two launch metrics in
-    /// one measure, or for an app whose Info.plist has UIRequiresFullScreen.)
+    /// Cold launch until the app's first frame. One launch metric a test, so each is its own run.
     @MainActor
     func testLaunch() {
         let options = XCTMeasureOptions()

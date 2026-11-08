@@ -171,9 +171,9 @@ TEST_RUNNER_TWINUI_PERF_ITERATIONS=30 xcodebuild test-without-building \
 
 Each iteration's numbers are in the result bundle (`xcrun xcresulttool get test-results metrics
 --path perf.xcresult`); Xcode's report navigator shows them too. The default is 10 iterations a
-test, after one XCTest doesn't count. A simulator records launches but not scrolling (it
-signposts none: testScroll passes with no numbers); scrolling needs a device. XCTest records no
-launch for an app whose Info.plist has `UIRequiresFullScreen`.
+test, after one XCTest doesn't count. A simulator records no scrolling (it signposts none:
+testScroll passes with no numbers), so scrolling needs a device; and on a simulator XCTest can drop
+launch iterations, or a whole run's, without saying so: count what's in the result bundle.
 
 ## The view language
 
