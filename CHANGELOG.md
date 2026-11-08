@@ -100,6 +100,24 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **Inputs:** Picker, Segmented, Slider and DatePicker, the platform's own controls bound to a
+  field as Toggle is, so an app needs no `Native` for them. `Picker("Size", bind: size, options:
+  ["Small", "Medium", t("sizes:large")])` (Material's exposed dropdown, a SwiftUI menu) and
+  `Segmented(bind: unit, options: units, label: "Units")` (SegmentedButton, a `.segmented`
+  Picker) bind a `u32` index into options written in the view or a `Vec<String>`;
+  `Slider(bind: volume, min: 0, max: 10, step: 1, label: "Volume")` binds an `f64`, read by
+  TalkBack and VoiceOver as the number Rust writes (or `value:`) rather than a percentage;
+  `DatePicker("Birthday", bind: birthday)` binds a `twinui::Date`, a `twinui::Time`, or an `i64`
+  moment (ms since the Unix epoch) with `zone: local` or `zone: utc` (Material's DatePicker and
+  TimePicker dialogs, SwiftUI's compact DatePicker). Each takes `enabled:`, `color:` (its accent)
+  and the size and margin parts of the box. The checker names what to write for a field of the
+  wrong type, a missing `label:`, `options:` or `zone:`, and a `step:` that doesn't divide the
+  range. examples/gallery's Inputs screen has every attribute, and its flows/inputs.yaml sets
+  each on both platforms.
+- **`twinui::Date` and `twinui::Time`:** a day and a time of day in no time zone, what a
+  DatePicker binds: `Date::new(1990, 7, 14)`, `Date::today()`, `Time::new(7, 30)`, ISO 8601 when
+  shown (`Text(birthday)`: "1990-07-14"). A state field may also be a `u32` or an `i64`, and a
+  record's field a `u32` or an `i64`; Rust writes them as text, as it does an `i32`.
 - **A start off the main thread:** `start-in-background = true` in `[app]` runs the app's `start` on
   a thread of its own while the main thread prepares the first frame (Android: the activity and
   its window; iOS: the background frame). The first screen waits for it, and so does everything
@@ -225,6 +243,12 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Generated code
 
+- **Inputs are the runtime's:** a Picker, Segmented, Slider or DatePicker is one call to a
+  function in the runtime's TwinInputs.kt and TwinInputs.swift, named in full in Kotlin so a screen
+  without one imports nothing new. A `twinui::Date` crosses to Kotlin and Swift as its days since
+  1970-01-01, a `twinui::Time` as its minutes since midnight (an `Int`, an `Int32`).
+- **examples/notes:** its focus length is a `Slider`; the `Native("FocusSlider")` and its Kotlin
+  and Swift are gone.
 - **Android icons are `TwinIcon`** (the runtime's), not Material's `Icon`: drawn the same, pixel
   for pixel, but every Icon of one vector at one size draws one immutable bitmap. Material's gives
   each Icon a mutable bitmap of its own, which the renderer re-pins every frame: nijii's 60
