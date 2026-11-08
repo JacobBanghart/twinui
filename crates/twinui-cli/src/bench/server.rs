@@ -28,18 +28,12 @@ pub fn parse(request_line: &str) -> Option<Hook> {
 }
 
 /// Answers hooks with `handle` until a request for `/done` (which the CLI sends itself when Maestro
-/// exits).
+/// exits). Whatever else connects (a dev tool's scan of new ports, which may speak TLS or say
+/// nothing) is answered or dropped, and the server goes on.
 pub fn serve(listener: &TcpListener, mut handle: impl FnMut(&Hook) -> Result<(), String>) -> Result<(), String> {
     for stream in listener.incoming() {
-        let mut stream = stream.map_err(|e| format!("hook server: {e}"))?;
-        let mut reader = BufReader::new(stream.try_clone().map_err(|e| e.to_string())?);
-        let mut request_line = String::new();
-        reader.read_line(&mut request_line).map_err(|e| format!("hook server: {e}"))?;
-        // The headers, up to the blank line; the body is empty.
-        let mut line = String::new();
-        while reader.read_line(&mut line).map_err(|e| e.to_string())? > 2 {
-            line.clear();
-        }
+        let Ok(mut stream) = stream else { continue };
+        let Some(request_line) = request(&stream) else { continue };
         if request_line.starts_with("GET /done") {
             respond(&mut stream, 200, "");
             return Ok(());
@@ -54,6 +48,20 @@ pub fn serve(listener: &TcpListener, mut handle: impl FnMut(&Hook) -> Result<(),
         }
     }
     Ok(())
+}
+
+/// A request's first line, its headers read past (the body is empty): none if it doesn't come
+/// within a few seconds or isn't text.
+fn request(stream: &TcpStream) -> Option<String> {
+    stream.set_read_timeout(Some(std::time::Duration::from_secs(5))).ok()?;
+    let mut reader = BufReader::new(stream);
+    let mut request_line = String::new();
+    reader.read_line(&mut request_line).ok()?;
+    let mut line = String::new();
+    while reader.read_line(&mut line).ok()? > 2 {
+        line.clear();
+    }
+    Some(request_line)
 }
 
 fn respond(stream: &mut TcpStream, status: u16, body: &str) {
@@ -94,7 +102,11 @@ mod tests {
                 s.read_to_string(&mut answer).unwrap();
                 answer
             };
-            let answers = (post("/begin?target=0&iteration=3"), post("/end?target=0&iteration=3"));
+            // Bytes that aren't text (a TLS hello), and a connection that says nothing: neither ends
+        // the server or holds up the hooks after it.
+        TcpStream::connect(("127.0.0.1", port)).unwrap().write_all(&[0x16, 0x03, 0x01, 0xff, 0xfe, b'\n']).unwrap();
+        let _silent = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let answers = (post("/begin?target=0&iteration=3"), post("/end?target=0&iteration=3"));
             stop(port);
             answers
         });
