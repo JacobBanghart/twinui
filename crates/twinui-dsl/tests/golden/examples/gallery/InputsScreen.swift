@@ -196,6 +196,7 @@ struct InputsScreen: View {
                     .frame(width: 280, height: 64)
                     .frame(minWidth: 200)
                     .opacity(0.9)
+                    .accessibilityIdentifier("inputs-tone")
                     .padding(.top, 4)
                 TwinSegmented(label: "Units", options: ["°C", "°F", translated("gallery:kelvin")], selection: Binding(get: { store.unit }, set: { store.model.setUnit(value: $0) }))
                     .accessibilityIdentifier("inputs-unit")
