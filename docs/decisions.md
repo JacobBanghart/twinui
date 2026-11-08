@@ -145,6 +145,10 @@ built, except:
 - **Not asked for, from the first iOS run:** no screen shows a system navigation bar: each draws its
   own header, on both platforms, and the edge swipe stays. A screen with no back button of its own
   has only that swipe on iOS.
+- **Beyond C4:** what the 40-line rule leaves too big for ART to compile (a long run of small
+  elements: the gallery's Scroll, past ART's real limit of 10,000 code units) is cut into runs
+  by an estimate of its dex size made from the tree, in Compose only (`lower::PART_BUDGET`;
+  docs/spikes/lifecycle-and-codegen.md, "Since").
 - **Not asked for:** the Rust client holds pins too (N1 said the platform client), and
   `[platform] dynamic_color` is an opt-in beyond D11e.
 - **Beyond the hand-written app:** nijii runs an ongoing foreground service with a search, which

@@ -201,6 +201,15 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 - **Big views are split** into composables and Views of their own (over 40 lines, a list's rows
   too: a row's piece takes the row's item and index), under the JVM's method-size and ART's compile
   limits (C4). 1f0d852, 3428c5a
+- **Long runs of small elements are cut too (Compose).** A list of elements that would weigh more
+  than 6,000 dex code units where it's written, by an estimate made from the view's tree
+  (`lower::PART_BUDGET`, `Node::weight`), after its 40-line pieces moved, is cut into runs of
+  consecutive elements, each a private composable of its own; in a component's function a run
+  takes the function's parameters and slots. ART compiles no method over 10,000 code units (it
+  skips it silently; from 16,383 it logs "Method exceeds compiler instruction limit"), JIT or ahead
+  of time, Baseline Profile or not: the gallery's screen, a Scroll of some 200 elements none of
+  them a piece, was 32,337 in a debug build and 15,888 in a release one, and always ran
+  interpreted. Now no method in any example is over 5,344 (debug). SwiftUI is unchanged. 496f509
 
 ### Generated code
 
@@ -224,6 +233,11 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   SwiftUI clips to `radius:` as Compose does, and `.padding(0)` is gone.
 - iOS: an `action:` is a plain Button around the element (`.twinTappable`, a new runtime file), so
   a press shows, as Android's ripple does (D9i). A List's `on_select:` row too.
+- **The gallery's Scroll is seven runs** (`GalleryPart13`–`GalleryPart19`, each named by its first
+  test ID): only the gallery's Kotlin changes. An app with long lists of small elements gets runs
+  where they're written: in nijii, Contacts, Places and Profile (a slot's content) are cut, though
+  none of its composables was past ART's limit (the biggest, 7,976 code units). Its Swift doesn't
+  change. 496f509
 - Every screen's Compose and SwiftUI changed with the hooks, splitting, splices and expressions
   above: diff `crates/twinui-dsl/tests/golden/examples/` between the tags for each example app.
 - Compose stores refresh on the main thread (4ca4e17); test IDs show as resource-ids inside
@@ -322,6 +336,9 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 ### Maintainers
 
 - `scripts/verify ios` builds every example for the simulator.
+- `twinui bench`'s hook server goes on past a connection that isn't a hook (T3's server scans new
+  ports, and its probe ended the server, so the bench hung on its first iteration); the gallery
+  has a `[bench]` scroll journey. 42f8c3d, 343e524
 - **nijii moved out.** nijii (Back to Safety), ported whole here as examples/nijii (14 of its
   Maestro flows pass), is in its own private repository:
   [JacobBanghart/BackToSafety-twinui](https://github.com/JacobBanghart/BackToSafety-twinui),
