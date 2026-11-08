@@ -1785,6 +1785,7 @@ name = "twinui-contacts"
 version = "0.1.0"
 dependencies = [
  "log",
+ "twinui",
  "uniffi",
 ]
 
@@ -1854,6 +1855,7 @@ name = "twinui-photos"
 version = "0.1.0"
 dependencies = [
  "log",
+ "twinui",
  "uniffi",
 ]
 

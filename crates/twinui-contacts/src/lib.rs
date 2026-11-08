@@ -1,6 +1,7 @@
 //! Pick a person from the address book with the platform's own picker: Android asks for the
 //! contacts permission first and shows its contact list; iOS shows CNContactPickerViewController
-//! (no permission: the picker runs outside the app). The answer comes back to a closure.
+//! (no permission: the picker runs outside the app). The answer comes back to a closure, on the UI
+//! thread and outside any action, never before `pick` returns, so it may update a screen.
 //!
 //! ```ignore
 //! twinui_contacts::pick(|pick| match pick {
@@ -60,7 +61,7 @@ pub fn pick(answer: impl FnOnce(Pick) + Send + 'static) {
 pub fn contacts_picked(pick: Pick) {
     let answer = ANSWER.lock().unwrap_or_else(PoisonError::into_inner).take();
     if let Some(answer) = answer {
-        answer(pick);
+        twinui::task::on_main(move || answer(pick));
     }
 }
 
@@ -75,12 +76,20 @@ mod tests {
         }
     }
 
+    /// The platform is global: one test at a time.
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    /// The fake answers at once, inside the call, as no device does: the answer still waits for
+    /// the action that asked to end, and comes on the UI thread (`settle` runs its queue here).
     #[test]
-    fn the_answer_reaches_the_closure() {
+    fn answers_wait_for_the_action_to_end() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         install_contacts_platform(Arc::new(Fake));
         let got = Arc::new(Mutex::new(None));
         let seen = got.clone();
-        pick(move |p| *seen.lock().unwrap() = Some(p));
-        assert_eq!(*got.lock().unwrap(), Some(Pick::Picked { name: "Rosa Diaz".into(), phone: "+15559876543".into() }));
+        pick(move |p| *seen.lock().unwrap() = Some((p, std::thread::current().id())));
+        assert_eq!(*got.lock().unwrap(), None, "the platform answered at once; the answer waits");
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), Some((Pick::Picked { name: "Rosa Diaz".into(), phone: "+15559876543".into() }, std::thread::current().id())));
     }
 }
