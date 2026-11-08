@@ -7,8 +7,8 @@ scroll physics and the design language come from the OS instead of being re-impl
 
 A prototype with one real app behind it. nijii (Back to Safety) is ported whole: about 4,400 lines
 of Rust against 11,285 of hand-written Kotlin and Swift on the same core, 0.33 MB larger on arm64,
-and all 14 of its Maestro flows pass unchanged on Android. On iOS it builds and runs, but nothing
-has tapped it yet ([Status](#status)). It's a consumer of twinui in its own repository; this one
+and all 14 of its Maestro flows pass unchanged on Android and on the iOS simulator
+([Status](#status)). It's a consumer of twinui in its own repository; this one
 is the framework. twinui has 20 elements and 7 capability crates. The app crate holds only Rust
 and a `twinui.toml`; the Android and iOS projects are generated.
 
@@ -88,7 +88,7 @@ What that costs:
 - Phones only: no desktop and no web.
 - No hot reload and no previews. A change is a rebuild.
 - 20 elements, and what the two platforms can't do alike is an error or a `Native`.
-- One real app, unproven under touch on iOS, and seven capability crates against years of packages.
+- One real app, not yet on a real iPhone, and seven capability crates against years of packages.
 
 ### twinui and WaterUI
 
@@ -292,6 +292,8 @@ examples/notes/
 twinui run android --app examples/notes      # build, install and start on a device/emulator
 twinui build android | generate android
 twinui build android --release               # R8-shrunk APK + AAB; signed with TWINUI_KEYSTORE…
+twinui run ios --app examples/notes          # build, boot a simulator, install, start, follow its output (a Mac)
+twinui build ios --archive                   # .xcarchive + signed .ipa for devices, from twinui.toml [ios]
 twinui generate ios                          # anywhere; twinui build ios needs a Mac
 twinui doctor                                # this CLI vs the app's twinui, pinned versions, tools
 twinui bench --compare kmp=com.example.kmp   # startup and scrolling by the OS's numbers, vs another app
@@ -425,8 +427,9 @@ and drag-to-reorder gesture tests. It was examples/nijii here until 2026-11-07; 
 own repository (above, [Layout](#layout)), on twinui f247720.
 docs/comparisons/nijii/report.md has the visual diff against the hand-written app, the
 release size and the line counts (about 4,400 lines of Rust against 11,285 of Kotlin and Swift).
-iOS: every example builds and runs on the simulator. nijii's taps and Maestro flows
-are still unproven there: docs/comparisons/nijii/ios.md says what is and why.
+iOS: every example builds and runs on the simulator (`twinui run ios`), and nijii's 14 Maestro
+flows pass there, with taps, VoiceOver's activate and the rest in docs/comparisons/nijii/ios.md.
+`twinui build ios --archive` makes a signed .ipa (docs/using-twinui.md, "iOS").
 
 Earlier (2026-10-31), with the Notes example:
 
@@ -447,9 +450,7 @@ the foreground-service reason comes from twinui.toml.
 
 Not yet:
 
-- **iOS taps aren't proven**: every example builds and runs on the simulator, but XCTest can't start
-  on the Mac until Xcode is as new as macOS, so nothing has tapped a generated screen
-  (docs/comparisons/nijii/ios.md).
-- `twinui run ios`; iOS archives and signing (Android release builds, signing and icons are in).
+- **A real iPhone**: the .ipa `twinui build ios --archive` signs hasn't been installed on one, and
+  `twinui run ios` runs on simulators only.
 - Images are bundled assets (`Image`) or files (`Photo`, a path or file:// URI), not URLs;
   navigation has no route parameters (the opening screen fills in the next).

@@ -117,14 +117,46 @@ twinui::screen! {
 twinui doctor                          # the release, the CLI, the pins, the tools
 twinui build android --abis x86_64     # an APK for the emulator (both ABIs without --abis)
 twinui run android                     # …installed and started on the device or emulator
+twinui run ios                         # on a Mac: built, on a simulator (booted if need be), started,
+                                       # and its output followed until Ctrl-C
 twinui generate ios                    # anywhere; twinui build ios needs a Mac
 twinui build ios --release             # the Release configuration, for the simulator
+twinui build ios --archive             # an .xcarchive and a signed .ipa for devices ([ios], below)
 twinui build android --release         # an R8-shrunk APK and an AAB, signed with
                                        # TWINUI_KEYSTORE, TWINUI_KEYSTORE_PASSWORD,
                                        # TWINUI_KEY_ALIAS, TWINUI_KEY_PASSWORD (debug key without)
 ```
 
 Each prints where its output is (`target/twinui/myapp/android/…/app-debug.apk`).
+
+**iOS.** `twinui run ios` runs on a simulator: `--device` takes its udid or name (`--device
+"iPhone 17 Pro"`); without it, the booted one, else the newest runtime's first iPhone, which it
+boots. It builds the Debug configuration (`--release`: Release), installs it, starts it and prints
+what the app writes: Rust's `log` lines and a panic's, NSLog, prints. Ctrl-C stops the app.
+
+For a phone, `twinui build ios --archive` builds the Release configuration for devices, archives it
+(`target/twinui/myapp/ios/archive/Myapp.xcarchive`) and exports a signed
+`…/archive/export/Myapp.ipa`, with `[app]`'s version and build (CFBundleShortVersionString and
+CFBundleVersion: raise `build` for every upload) and `assets/icon.png`. Signing is twinui.toml's:
+
+```toml
+[ios]
+team = "ABCDE12345"            # the Apple Developer team id (TWINUI_IOS_TEAM overrides it)
+export = "development"         # development (the team's devices), ad-hoc, app-store, enterprise
+# profile = "Myapp App Store"  # manual signing with this provisioning profile (its name or UUID)
+# provisioning-updates = false # automatic signing with only what's on this Mac
+```
+
+The team id is your certificates' OU (`twinui doctor` lists each identity's), not the code in
+parentheses after your name. Without `profile`, signing is automatic, as in Xcode: with Xcode signed
+in to the team's account (Xcode › Settings › Accounts), the first archive registers the app id and
+makes its profile, and a certificate if there's none. With `profile`, the archive and the .ipa are
+signed with that profile and the export's certificate (Apple Development for `development`, Apple
+Distribution otherwise). twinui writes the .ipa and never uploads it: Xcode's Organizer or
+Transporter takes it to App Store Connect and TestFlight. `twinui doctor` checks the team's
+identities in the keychain and the profile: its team, app id, kind, expiry, and the entitlements the
+capabilities ask for (twinui-notifications' time-sensitive notifications, which the app id must
+have turned on).
 
 **Baseline Profile.** `twinui profile android` cold-starts the release build on a connected API 33+
 emulator or a phone (`--serial` or ANDROID_SERIAL picks one), records what that start runs, and
