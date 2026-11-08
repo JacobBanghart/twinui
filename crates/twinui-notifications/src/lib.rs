@@ -113,6 +113,7 @@ pub trait NotificationsPlatform: Send + Sync {
 
 static PLATFORM: RwLock<Option<Arc<dyn NotificationsPlatform>>> = RwLock::new(None);
 static OPENED: Mutex<Opened> = Mutex::new(Opened { handle: None, waiting: Vec::new() });
+/// The answer of the prompt that's showing.
 static PERMISSION_ANSWER: Mutex<Option<Box<dyn FnOnce(bool) + Send>>> = Mutex::new(None);
 
 /// Called by the native adapter at startup, and by tests with a fake.
@@ -186,11 +187,21 @@ pub fn open_exact_alarm_settings() -> bool {
 }
 
 /// Asks the user to allow notifications (where the platform asks, and they haven't answered);
-/// `answer` gets whether they're allowed now, on the UI thread: once they answer, or before this
-/// returns when nothing was asked (already answered, no prompt on this version), so don't hold
-/// a lock it takes.
+/// `answer` gets whether they're allowed now, on the UI thread and outside any action, never
+/// before this returns: once they answer, or at once when nothing was asked (already answered,
+/// no prompt on this version). One prompt at a time: while one is showing, this asks nothing and
+/// answers whether they're allowed now ([`enabled`]); the prompt that's up keeps its answer.
 pub fn request_permission(answer: impl FnOnce(bool) + Send + 'static) {
-    *PERMISSION_ANSWER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(answer));
+    {
+        let mut waiting = PERMISSION_ANSWER.lock().unwrap_or_else(PoisonError::into_inner);
+        if waiting.is_some() {
+            drop(waiting);
+            log::warn!("twinui-notifications: the prompt is showing already; this request answers enabled()");
+            let now = enabled();
+            return twinui::task::on_main(move || answer(now));
+        }
+        *waiting = Some(Box::new(answer));
+    }
     match platform() {
         Some(p) => p.request_permission(),
         None => notifications_permission_answered(false),
@@ -202,7 +213,7 @@ pub fn request_permission(answer: impl FnOnce(bool) + Send + 'static) {
 pub fn notifications_permission_answered(granted: bool) {
     let answer = PERMISSION_ANSWER.lock().unwrap_or_else(PoisonError::into_inner).take();
     if let Some(answer) = answer {
-        answer(granted);
+        twinui::task::on_main(move || answer(granted));
     }
 }
 
@@ -255,6 +266,7 @@ mod tests {
 
     #[test]
     fn taps_come_on_the_ui_thread_and_wait_for_a_handler() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         static SEEN: Mutex<Vec<(u32, std::thread::ThreadId)>> = Mutex::new(Vec::new());
         // A cold start: the tap arrives before the app has said who hears of it.
         notification_opened(7);
@@ -269,5 +281,70 @@ mod tests {
         twinui::task::settle();
         let main = std::thread::current().id();
         assert_eq!(*SEEN.lock().unwrap(), [(7, main), (8, main)]);
+    }
+
+    /// The platform and the UI thread's queue are global: one test at a time.
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    /// Shows the prompt and leaves it up until the test answers; counts the prompts.
+    #[derive(Default)]
+    struct Prompt {
+        shown: Mutex<u32>,
+        enabled: Mutex<bool>,
+    }
+
+    impl NotificationsPlatform for Prompt {
+        fn enabled(&self) -> bool {
+            *self.enabled.lock().unwrap()
+        }
+        fn exact_alarms(&self) -> Option<bool> {
+            None
+        }
+        fn open_exact_alarm_settings(&self) -> bool {
+            false
+        }
+        fn request_permission(&self) {
+            *self.shown.lock().unwrap() += 1;
+        }
+        fn create_channel(&self, _: Channel) {}
+        fn schedule(&self, _: Alert) {}
+        fn cancel(&self, _: u32) {}
+        fn cancel_all(&self) {}
+        fn show_ongoing(&self, _: Ongoing) -> bool {
+            false
+        }
+        fn hide_ongoing(&self) {}
+    }
+
+    /// Two screens ask while the prompt is up: one prompt; the second hears whether they're
+    /// allowed now, the first what the user answers. Neither before its call returns.
+    #[test]
+    fn a_second_request_while_the_prompt_shows_asks_nothing() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let prompt = Arc::new(Prompt::default());
+        install_notifications_platform(prompt.clone());
+        let got = Arc::new(Mutex::new(Vec::new()));
+        let (first, second) = (got.clone(), got.clone());
+        request_permission(move |granted| first.lock().unwrap().push(("first", granted)));
+        request_permission(move |granted| second.lock().unwrap().push(("second", granted)));
+        assert_eq!(*prompt.shown.lock().unwrap(), 1, "one prompt");
+        assert!(got.lock().unwrap().is_empty(), "never before request_permission returns");
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), [("second", false)]);
+
+        *prompt.enabled.lock().unwrap() = true;
+        notifications_permission_answered(true);
+        assert_eq!(got.lock().unwrap().len(), 1, "on the UI thread's turn");
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), [("second", false), ("first", true)]);
+
+        // Answered: the next request reaches the platform (which answers at once, as Android
+        // does when there's nothing to ask).
+        let third = got.clone();
+        request_permission(move |granted| third.lock().unwrap().push(("third", granted)));
+        assert_eq!(*prompt.shown.lock().unwrap(), 2);
+        notifications_permission_answered(true);
+        twinui::task::settle();
+        assert_eq!(got.lock().unwrap().last(), Some(&("third", true)));
     }
 }

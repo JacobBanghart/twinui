@@ -43,6 +43,7 @@ pub enum TextResult {
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn LinksPlatform>>> = RwLock::new(None);
+/// The answer of the composer that's showing.
 static TEXT_ANSWER: Mutex<Option<Box<dyn FnOnce(TextResult) + Send>>> = Mutex::new(None);
 /// What's waiting to hear whether its link opened.
 static OPENING: Mutex<Option<HashMap<u64, Box<dyn FnOnce(bool) + Send>>>> = Mutex::new(None);
@@ -106,13 +107,22 @@ pub fn sms_to(numbers: &[&str], body: &str, answer: impl FnOnce(bool) + Send + '
 
 /// One text to several people, in the platform's composer: iOS's message sheet (a group
 /// text, and it says whether it was sent), Android's messages app. `answer` gets how it ended,
-/// on the UI thread and outside any action, never before this returns.
+/// on the UI thread and outside any action, never before this returns. One composer at a time:
+/// while one is showing (a double tap), this shows nothing and answers [`TextResult::Cancelled`];
+/// the composer that's up keeps its answer.
 pub fn compose_text(numbers: &[&str], body: &str, answer: impl FnOnce(TextResult) + Send + 'static) {
     let to: Vec<String> = numbers.iter().map(|n| phone(n).replace("%23", "#")).filter(|n| !n.is_empty()).collect();
     if to.is_empty() {
         return twinui::task::on_main(move || answer(TextResult::Failed));
     }
-    *TEXT_ANSWER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(answer));
+    {
+        let mut waiting = TEXT_ANSWER.lock().unwrap_or_else(PoisonError::into_inner);
+        if waiting.is_some() {
+            log::warn!("twinui-links: a composer is showing already; this text answers Cancelled");
+            return twinui::task::on_main(move || answer(TextResult::Cancelled));
+        }
+        *waiting = Some(Box::new(answer));
+    }
     let platform = PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone();
     match platform {
         Some(platform) => platform.compose_text(to, body.to_owned()),
@@ -162,6 +172,8 @@ mod tests {
         seen: Mutex<Vec<String>>,
         /// What the phone says about each link; nothing set: it opened.
         refuses: bool,
+        /// The composer stays up until the test answers, as with a person writing.
+        composing: bool,
     }
 
     impl LinksPlatform for Recorder {
@@ -173,7 +185,9 @@ mod tests {
 
         fn compose_text(&self, recipients: Vec<String>, body: String) {
             self.seen.lock().unwrap().push(format!("text {} {body}", recipients.join(",")));
-            links_text_finished(TextResult::Sent);
+            if !self.composing {
+                links_text_finished(TextResult::Sent);
+            }
         }
     }
 
@@ -240,5 +254,34 @@ mod tests {
         compose_text(&["", "-"], "x", move |r| *seen.lock().unwrap() = Some(r));
         twinui::task::settle();
         assert_eq!(*got.lock().unwrap(), Some(TextResult::Failed));
+    }
+
+    /// A double tap on "text everyone": one composer; the second answers Cancelled, and the
+    /// first gets how the composer ended.
+    #[test]
+    fn a_second_text_while_one_composes_is_cancelled() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let recorder = Arc::new(Recorder { composing: true, ..Recorder::default() });
+        install_links_platform(recorder.clone());
+        let got = Arc::new(Mutex::new(Vec::new()));
+        let (first, second) = (got.clone(), got.clone());
+        compose_text(&["5550100"], "first", move |r| first.lock().unwrap().push(("first", r)));
+        compose_text(&["5550100"], "second", move |r| second.lock().unwrap().push(("second", r)));
+        assert_eq!(*recorder.seen.lock().unwrap(), ["text 5550100 first"], "one composer");
+        assert!(got.lock().unwrap().is_empty(), "never before compose_text returns");
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), [("second", TextResult::Cancelled)]);
+
+        links_text_finished(TextResult::Sent);
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), [("second", TextResult::Cancelled), ("first", TextResult::Sent)]);
+
+        // Answered: the next text shows the composer again.
+        let third = got.clone();
+        compose_text(&["5550100"], "third", move |r| third.lock().unwrap().push(("third", r)));
+        links_text_finished(TextResult::Failed);
+        twinui::task::settle();
+        assert_eq!(recorder.seen.lock().unwrap().len(), 2);
+        assert_eq!(got.lock().unwrap().last(), Some(&("third", TextResult::Failed)));
     }
 }
