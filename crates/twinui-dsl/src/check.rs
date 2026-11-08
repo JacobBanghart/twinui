@@ -19,6 +19,14 @@ pub enum ValueType {
     Bool,
     Int,
     Double,
+    /// `u32`: a Picker's or a Segmented's chosen index.
+    UInt,
+    /// `i64`: a DatePicker's moment, in ms since the Unix epoch.
+    Long,
+    /// `twinui::Date`: a day, in no time zone; days since 1970-01-01 to Kotlin and Swift.
+    Date,
+    /// `twinui::Time`: a time of day, in no time zone; minutes since midnight to Kotlin and Swift.
+    Time,
     StringList,
     /// `Vec<R>` of the screen's record `R` (an index into [`Screen::records`]).
     RecordList(usize),
@@ -27,7 +35,12 @@ pub enum ValueType {
 impl ValueType {
     /// Text and a canvas's value can show it.
     pub fn is_shown(self) -> bool {
-        matches!(self, ValueType::String | ValueType::OptString | ValueType::Int | ValueType::Double)
+        matches!(self, ValueType::String | ValueType::OptString) || self.is_formatted()
+    }
+
+    /// Rust writes it as text where a view shows it (decision D10c): a number, a day, a time.
+    pub fn is_formatted(self) -> bool {
+        matches!(self, ValueType::Int | ValueType::Double | ValueType::UInt | ValueType::Long | ValueType::Date | ValueType::Time)
     }
 
     /// A `Vec` the view lists; the stores get its changes as splices (twinui::list).
@@ -42,6 +55,10 @@ impl ValueType {
             ValueType::Bool => "bool",
             ValueType::Int => "i32",
             ValueType::Double => "f64",
+            ValueType::UInt => "u32",
+            ValueType::Long => "i64",
+            ValueType::Date => "twinui::Date",
+            ValueType::Time => "twinui::Time",
             ValueType::StringList => "Vec<String>",
             ValueType::RecordList(_) => "a Vec of records",
         }
@@ -512,6 +529,8 @@ pub enum Element {
     TextField { field: Ident, placeholder: TextSource, on_submit: Option<ActionRef>, look: Option<FieldLook> },
     Button { title: TextSource, action: ActionRef, style: ButtonStyle, label: Option<TextSource> },
     Toggle { title: TextSource, field: Ident },
+    /// A Picker, Segmented, Slider or DatePicker.
+    Input(Box<Input>),
     /// A vertically scrolling column; its padding is around the content, inside the scroll.
     /// `scrolled`: a bool field, true while the content is scrolled past its top (by more than
     /// 10 points; Android: pixels).
@@ -677,6 +696,57 @@ pub struct FieldLook {
     pub lines: Num,
 }
 
+/// A platform control that edits a field of the state, as a Toggle does: Picker, Segmented,
+/// Slider, DatePicker.
+#[derive(Clone, Debug)]
+pub struct Input {
+    pub control: Control,
+    /// The field it shows and sets, by its exported name.
+    pub field: Ident,
+    /// What it's read as: a Picker's and a DatePicker's title, which they show; a Segmented's
+    /// and a Slider's `label:`, which only screen readers read.
+    pub label: TextSource,
+    /// `enabled:`: a bool's getter. It can be changed only while that's true.
+    pub enabled: Option<Ident>,
+    /// `color:`: its accent (Material's primary, iOS's tint); the theme's `primary` without it.
+    pub color: Option<Color>,
+}
+
+#[derive(Clone, Debug)]
+pub enum Control {
+    /// One of the options, from a menu (Material's exposed dropdown, SwiftUI's `.menu`
+    /// Picker); the field is a u32, the index of the one chosen.
+    Picker(Options),
+    /// One of the options, from a row of segments (Material's SegmentedButton, SwiftUI's
+    /// `.segmented` Picker); the field is a u32 index.
+    Segmented(Options),
+    /// An f64 from `min` to `max`, in `step`s from `min` or to any value. `value`: what screen
+    /// readers read as its value (by default the number, as Rust writes it).
+    Slider { min: Num, max: Num, step: Option<Num>, value: TextSource },
+    /// A day, a time of day or a moment, by the field's type.
+    DatePicker(Pick),
+}
+
+#[derive(Clone, Debug)]
+pub enum Options {
+    /// Written in the view: `options: ["Small", t("sizes:large")]`.
+    Listed(Vec<TextSource>),
+    /// A `Vec<String>` field or `&self` method's getter.
+    Bound(Ident),
+}
+
+/// What a DatePicker picks: what its field's type is.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Pick {
+    /// `twinui::Date`: a day, in no time zone.
+    Date,
+    /// `twinui::Time`: a time of day, to the minute, in no time zone.
+    Time,
+    /// `i64`: ms since the Unix epoch, shown and picked as a day and a time in the phone's
+    /// time zone (`zone: local`) or UTC (`zone: utc`).
+    Moment { utc: bool },
+}
+
 /// Where a Box places its children.
 #[derive(Clone, Copy, Debug)]
 pub enum BoxAlign {
@@ -833,6 +903,14 @@ impl Element {
                 }
             }
             Element::Toggle { title, .. } => source(title),
+            Element::Input(input) => {
+                source(&mut input.label);
+                match &mut input.control {
+                    Control::Picker(Options::Listed(options)) | Control::Segmented(Options::Listed(options)) => options.iter_mut().for_each(|o| source(o)),
+                    Control::Slider { value, .. } => source(value),
+                    Control::Picker(Options::Bound(_)) | Control::Segmented(Options::Bound(_)) | Control::DatePicker(_) => {}
+                }
+            }
             Element::TextField { placeholder, .. } => source(placeholder),
             Element::Native { args, .. } => {
                 for (_, arg) in args {
@@ -880,6 +958,7 @@ impl Element {
             | Element::TextField { .. }
             | Element::Button { .. }
             | Element::Toggle { .. }
+            | Element::Input(_)
             | Element::Canvas { .. }
             | Element::Native { .. }
             | Element::Spacer
@@ -1021,7 +1100,7 @@ pub const ICONS: &[(&str, &str)] = &[
 /// The elements a view is built from.
 pub const ELEMENTS: &[&str] = &[
     "Column", "Row", "Box", "Flow", "Scroll", "Card", "Modal", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image",
-    "Photo", "Icon", "Progress", "Spacer", "Divider", "Native",
+    "Photo", "Icon", "Progress", "Spacer", "Divider", "Native", "Picker", "Segmented", "Slider", "DatePicker",
 ];
 
 /// Names the generated code already has: the model's own in Rust (`new`, `observe`, `update`,
@@ -1616,8 +1695,8 @@ impl<'a> Checker<'a> {
                         let name = field.ident.clone().expect("named field");
                         self.not_internal(&name);
                         match value_type(&field.ty, &names) {
-                            Some(ty) if ty.is_shown() || ty == ValueType::Bool => fields.push((name, ty)),
-                            _ => self.error(field.ty_span(), "a record's fields are String, Option<String>, bool, i32 or f64"),
+                            Some(ty) if (ty.is_shown() || ty == ValueType::Bool) && !matches!(ty, ValueType::Date | ValueType::Time) => fields.push((name, ty)),
+                            _ => self.error(field.ty_span(), "a record's fields are String, Option<String>, bool, i32, u32, i64 or f64"),
                         }
                     }
                 }
@@ -1812,6 +1891,93 @@ impl<'a> Checker<'a> {
             None => {
                 self.error(holder.span(), format!("{element} binds a field of the screen's struct, or of a record it holds (`form.name`); `{holder}` is neither"));
                 None
+            }
+        }
+    }
+
+    /// An input's `bind:`: a field of the state, or of a record it holds (`form.size`), of one of
+    /// `types`. Its exported name, its type, and the path an expression reads it by.
+    fn bind_input(&mut self, a: &mut Read, node: &Node, element: &str, types: &[ValueType], what: &str) -> (Ident, Option<ValueType>, Option<proc_macro2::TokenStream>) {
+        let wrong = |ty: Option<ValueType>| ty.map_or("a type views can't bind", ValueType::rust_name);
+        match a.own("bind") {
+            Some(Value::Ident(field)) => match self.field(&field) {
+                Some(Some(ty)) if types.contains(&ty) => {
+                    self.used_fields.push((field.clone(), ty, true));
+                    let path = if self.loadables.contains(&field) { quote::quote!(#field.value) } else { quote::quote!(#field) };
+                    (field, Some(ty), Some(path))
+                }
+                Some(ty) => {
+                    self.error(field.span(), format!("{element} binds {what}, but `{field}` is {}", wrong(ty)));
+                    (field, None, None)
+                }
+                None => {
+                    let candidates: Vec<String> = types.iter().flat_map(|ty| self.names_of_type(*ty)).collect();
+                    self.error(field.span(), format!("no field `{field}` on the screen's struct{}", hint(&candidates)));
+                    (field, None, None)
+                }
+            },
+            Some(Value::Path(holder, field)) => match self.held_path(&holder, &field) {
+                Some(Some((name, ty))) if types.contains(&ty) => {
+                    self.used_fields.push((name.clone(), ty, true));
+                    (name, Some(ty), Some(quote::quote!(#holder.#field)))
+                }
+                Some(Some((_, ty))) => {
+                    self.error(field.span(), format!("{element} binds {what}, but `{holder}.{field}` is {}", ty.rust_name()));
+                    (node.kind.clone(), None, None)
+                }
+                Some(None) => (node.kind.clone(), None, None),
+                None => {
+                    self.error(holder.span(), format!("{element} binds a field of the screen's struct, or of a record it holds (`form.name`); `{holder}` is neither"));
+                    (node.kind.clone(), None, None)
+                }
+            },
+            Some(other) => {
+                self.error(other.span(), format!("`bind:` takes {what}"));
+                (node.kind.clone(), None, None)
+            }
+            None => {
+                self.error(node.kind.span(), format!("{element} needs `bind: field`, {what}"));
+                (node.kind.clone(), None, None)
+            }
+        }
+    }
+
+    /// A Picker's or a Segmented's `options:`: words listed in the view, or a `Vec<String>` field
+    /// or method.
+    fn options(&mut self, a: &mut Read, node: &Node, element: &str) -> Options {
+        let usage = "`options: [\"…\", t(\"ns:key\"), …]`, or a Vec<String> field or method";
+        match a.own("options") {
+            Some(Value::Expr(expr)) if matches!(*expr, syn::Expr::Array(_)) => {
+                let syn::Expr::Array(array) = *expr else { unreachable!() };
+                let mut listed = Vec::new();
+                for option in array.elems {
+                    let span = syn::spanned::Spanned::span(&option);
+                    match syn::parse2::<Value>(quote::ToTokens::to_token_stream(&option)) {
+                        Ok(Value::Str(lit)) => listed.push(TextSource::Literal(lit.value())),
+                        Ok(Value::Translated(key, args)) => listed.extend(self.translated(&key, &args, "an option")),
+                        _ => self.error(span, "an option is words: \"…\" or t(\"ns:key\")"),
+                    }
+                }
+                if listed.is_empty() {
+                    self.error(node.kind.span(), format!("{element} needs at least one option"));
+                }
+                Options::Listed(listed)
+            }
+            Some(Value::Ident(name)) => {
+                match (self.field(&name), self.method(&name)) {
+                    (Some(Some(ValueType::StringList)), _) => self.used_fields.push((name.clone(), ValueType::StringList, false)),
+                    (_, Some(MethodKind::Getter(ValueType::StringList))) => self.used_getters.push(name.clone()),
+                    _ => self.error(name.span(), format!("`options:` takes {usage}; `{name}` isn't a Vec<String>")),
+                }
+                Options::Bound(name)
+            }
+            Some(other) => {
+                self.error(other.span(), format!("`options:` takes {usage}"));
+                Options::Listed(Vec::new())
+            }
+            None => {
+                self.error(node.kind.span(), format!("{element} needs {usage}: what it chooses between"));
+                Options::Listed(Vec::new())
             }
         }
     }
@@ -2332,13 +2498,13 @@ impl<'a> Checker<'a> {
             Value::Path(item, field) => {
                 return match self.held_path(item, field) {
                     // Decision D10c: Rust writes the number, as it does an expression's.
-                    Some(Some((_, ValueType::Int | ValueType::Double))) => self.number_text(quote::quote!(#item.#field)),
+                    Some(Some((_, ty))) if ty.is_formatted() => self.number_text(quote::quote!(#item.#field)),
                     Some(Some((name, ty))) if ty.is_shown() => {
                         self.used_fields.push((name.clone(), ty, false));
                         Some(Binding::Field(name, ty))
                     }
                     Some(Some((_, ty))) => {
-                        self.error(field.span(), format!("`{item}.{field}` is {}; Text shows a String, Option<String>, i32 or f64", ty.rust_name()));
+                        self.error(field.span(), format!("`{item}.{field}` is {}; Text shows a String, Option<String>, a number, a twinui::Date or a twinui::Time", ty.rust_name()));
                         None
                     }
                     Some(None) => None,
@@ -2364,7 +2530,7 @@ impl<'a> Checker<'a> {
         }
         if let Some(ty) = self.field(name) {
             return match ty {
-                Some(ValueType::Int | ValueType::Double) => {
+                Some(ty) if ty.is_formatted() => {
                     let path = if self.loadables.contains(name) { quote::quote!(#name.value) } else { quote::quote!(#name) };
                     self.number_text(path)
                 }
@@ -2374,13 +2540,13 @@ impl<'a> Checker<'a> {
                 }
                 _ => {
                     let actual = ty.map_or("a type views can't bind", ValueType::rust_name);
-                    self.error(name.span(), format!("`{name}` is {actual}; Text shows a String, Option<String>, i32 or f64"));
+                    self.error(name.span(), format!("`{name}` is {actual}; Text shows a String, Option<String>, a number, a twinui::Date or a twinui::Time"));
                     None
                 }
             };
         }
         match self.method(name) {
-            Some(MethodKind::Getter(ValueType::Int | ValueType::Double)) => self.number_text(quote::quote!(self.#name())),
+            Some(MethodKind::Getter(ty)) if ty.is_formatted() => self.number_text(quote::quote!(self.#name())),
             Some(MethodKind::Getter(ty)) if ty.is_shown() => {
                 self.used_getters.push(name.clone());
                 Some(Binding::Getter(name.clone(), ty))
@@ -2481,10 +2647,10 @@ impl<'a> Checker<'a> {
         let record = &self.records[record];
         self.refs.push(ViewRef::RecordField(record.name.clone(), field.clone()));
         match record.fields.iter().find(|(f, _)| f == field) {
-            Some((_, ValueType::Int | ValueType::Double)) => self.number_text(quote::quote!(#item.#field)),
+            Some((_, ty)) if ty.is_formatted() => self.number_text(quote::quote!(#item.#field)),
             Some((_, ty)) if ty.is_shown() => Some(Binding::ItemField(item.clone(), field.clone(), *ty)),
             Some(_) => {
-                self.error(field.span(), format!("`{item}.{field}` is a bool; Text shows a String, Option<String>, i32 or f64"));
+                self.error(field.span(), format!("`{item}.{field}` is a bool; Text shows a String, Option<String>, a number, a twinui::Date or a twinui::Time"));
                 None
             }
             None => {
@@ -3093,6 +3259,86 @@ impl<'a> Checker<'a> {
                 };
                 self.no_children(node);
                 Element::Toggle { title, field }
+            }
+            "Picker" | "Segmented" => {
+                let picker = kind == "Picker";
+                let title = if picker { args.positional_words(self, "the picker's title") } else { None };
+                let mut a = args.read(self);
+                let label = if picker { None } else { a.words("label") };
+                let enabled = a.condition("enabled");
+                let color = a.color("color");
+                style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, true);
+                let what = "a u32 field: the index of the option chosen";
+                let (field, _, _) = self.bind_input(&mut a, node, &kind, &[ValueType::UInt], what);
+                let options = self.options(&mut a, node, &kind);
+                if !picker && label.is_none() {
+                    self.error(node.kind.span(), "Segmented needs `label: \"…\"`: it shows no title, so it's what TalkBack and VoiceOver read before the chosen segment");
+                }
+                let label = title.or(label).unwrap_or(TextSource::Literal(String::new()));
+                self.no_children(node);
+                let control = if picker { Control::Picker(options) } else { Control::Segmented(options) };
+                Element::Input(Box::new(Input { control, field, label, enabled, color }))
+            }
+            "Slider" => {
+                let mut a = args.read(self);
+                let label = a.words("label");
+                let value = a.words("value");
+                let enabled = a.condition("enabled");
+                let color = a.color("color");
+                style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, true);
+                let (field, _, path) = self.bind_input(&mut a, node, "Slider", &[ValueType::Double], "an f64 field");
+                if label.is_none() {
+                    self.error(node.kind.span(), "Slider needs `label: \"…\"`: it shows no title, so it's what TalkBack and VoiceOver read before its value");
+                }
+                let min = a.number("min").unwrap_or(Chosen::Fixed(0.0));
+                let max = a.number("max").unwrap_or(Chosen::Fixed(1.0));
+                let step = a.number("step");
+                if let (Some(low), Some(high)) = (min.fixed(), max.fixed()) {
+                    if low >= high {
+                        self.error(node.kind.span(), format!("a Slider's `min:` ({low}) is less than its `max:` ({high})"));
+                    } else if let Some(step) = step.as_ref().and_then(Chosen::fixed) {
+                        let steps = (high - low) / step;
+                        if *step <= 0.0 || *step > high - low {
+                            self.error(node.kind.span(), format!("a Slider's `step:` is more than 0 and at most `max:` less `min:` ({})", high - low));
+                        } else if (steps - steps.round()).abs() > 1e-9 {
+                            // Material spreads its ticks evenly from end to end; iOS steps from `min:`.
+                            self.error(node.kind.span(), format!("a Slider's `step:` ({step}) goes evenly into `max:` less `min:` ({}), or Android and iOS stop at different values", high - low));
+                        }
+                    }
+                }
+                // What's read as its value: the number as a Text of it shows it (decision D10c).
+                let value = value.or_else(|| path.and_then(|path| self.number_text(path)).map(TextSource::Bound)).unwrap_or(TextSource::Literal(String::new()));
+                self.no_children(node);
+                let control = Control::Slider { min, max, step, value };
+                Element::Input(Box::new(Input { control, field, label: label.unwrap_or(TextSource::Literal(String::new())), enabled, color }))
+            }
+            "DatePicker" => {
+                let title = args.positional_words(self, "the picker's title").unwrap_or(TextSource::Literal(String::new()));
+                let mut a = args.read(self);
+                let enabled = a.condition("enabled");
+                let color = a.color("color");
+                style = self.modifiers(&mut a);
+                self.fills(node, &args, &mut a, &mut style, true);
+                let what = "a twinui::Date (a day), a twinui::Time (a time of day) or an i64 (a moment: ms since the Unix epoch)";
+                let (field, ty, _) = self.bind_input(&mut a, node, "DatePicker", &[ValueType::Date, ValueType::Time, ValueType::Long], what);
+                let zone = a.keyword("zone");
+                let pick = match (ty, zone.as_deref()) {
+                    (Some(ValueType::Long), None) => {
+                        self.error(node.kind.span(), "a DatePicker of a moment (an i64) needs `zone: local` (the phone's time zone, as it changes) or `zone: utc`: the same moment is another day and time in each");
+                        Pick::Moment { utc: false }
+                    }
+                    (Some(ValueType::Long), zone) => Pick::Moment { utc: zone == Some("utc") },
+                    (Some(ty @ (ValueType::Date | ValueType::Time)), Some(_)) => {
+                        self.error(node.kind.span(), format!("`zone:` is a moment's (an i64): a {} is in no time zone, so take `zone:` off", ty.rust_name()));
+                        if ty == ValueType::Date { Pick::Date } else { Pick::Time }
+                    }
+                    (Some(ValueType::Time), None) => Pick::Time,
+                    _ => Pick::Date,
+                };
+                self.no_children(node);
+                Element::Input(Box::new(Input { control: Control::DatePicker(pick), field, label: title, enabled, color }))
             }
             "List" => {
                 if self.scrolls > 0 {
@@ -4395,7 +4641,7 @@ fn in_range(checker: &mut Checker, name: &str, n: f64, span: Span) -> Option<f64
         format!("`{name}:` is 0 to 1")
     } else if name == "lines" && n < 1.0 {
         format!("`{name}:` is at least 1")
-    } else if n < 0.0 && name != "gap" && name != "tracking" {
+    } else if n < 0.0 && !["gap", "tracking", "min", "max"].contains(&name) {
         format!("`{name}:` can't be negative")
     } else {
         return Some(n);
@@ -4494,7 +4740,7 @@ fn has_control(element: &Element) -> bool {
     element.visit(&mut |e| {
         found |= match e {
             Element::Styled { style, .. } => style.action.is_some(),
-            Element::Button { .. } | Element::Toggle { .. } | Element::TextField { .. } | Element::Native { .. } => true,
+            Element::Button { .. } | Element::Toggle { .. } | Element::Input(_) | Element::TextField { .. } | Element::Native { .. } => true,
             Element::List { on_select, .. } => on_select.is_some(),
             _ => false,
         }
@@ -4653,6 +4899,10 @@ pub(crate) fn value_type(ty: &Type, records: &[Ident]) -> Option<ValueType> {
         "bool" => Some(ValueType::Bool),
         "i32" => Some(ValueType::Int),
         "f64" => Some(ValueType::Double),
+        "u32" => Some(ValueType::UInt),
+        "i64" => Some(ValueType::Long),
+        "Date" => Some(ValueType::Date),
+        "Time" => Some(ValueType::Time),
         "Vec" => {
             let syn::PathArguments::AngleBracketed(args) = &segment.arguments else { return None };
             match args.args.first()? {
