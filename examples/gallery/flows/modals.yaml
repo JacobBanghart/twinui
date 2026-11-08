@@ -1,0 +1,35 @@
+# One Modal at a time, and its Close closes it: with the toggle off the gallery's modal, with it
+# on the one under the `if` (two at once put the second over the first's Close).
+appId: dev.twinui.gallery
+---
+- launchApp:
+    clearState: true
+- scrollUntilVisible:
+    element:
+      id: gallery-button
+- tapOn:
+    id: gallery-button
+- assertVisible:
+    id: gallery-modal-text
+- assertNotVisible: "Shown under an if"
+- assertNotVisible: "Shown under its else"
+- tapOn: "Close"
+- assertNotVisible:
+    id: gallery-modal-text
+- scrollUntilVisible:
+    element:
+      id: gallery-toggle
+    direction: UP
+- tapOn:
+    id: gallery-toggle
+- scrollUntilVisible:
+    element:
+      id: gallery-button
+- tapOn:
+    id: gallery-button
+- assertVisible: "Shown under an if"
+- assertNotVisible:
+    id: gallery-modal-text
+- tapOn:
+    id: gallery-modal-in-if-close
+- assertNotVisible: "Shown under an if"

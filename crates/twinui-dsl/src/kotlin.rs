@@ -595,9 +595,11 @@ fn padding(edges: &Edges) -> String {
 }
 
 /// The box model, outside its padding, as a modifier chain (Compose's first modifier is the
-/// outermost, so outside in): margin, size, test ID, opacity, shadow, clip, background, border,
+/// outermost, so outside in): margin, size, test ID, shadow, opacity, clip, background, border,
 /// and the tap, which takes the whole box. The ID is inside the margin, so a test's bounds are the
-/// box's. The one place the shared attributes turn into Compose (decision D9a).
+/// box's. The shadow is outside the opacity: below 1, `alpha` draws offscreen in a layer the size
+/// of the box, which cut off the shadow under it. The one place the shared attributes turn into
+/// Compose (decision D9a).
 fn around(style: &Style) -> String {
     let mut out = padding(&style.margin);
     let shape = style.radius.as_ref().map(|radius| format!("RoundedCornerShape({})", dp(radius)));
@@ -619,6 +621,12 @@ fn around(style: &Style) -> String {
     if let Some(id) = &style.id {
         out.push_str(&format!(".testTag({})", words(id)));
     }
+    if let Some(shadow) = &style.shadow {
+        match &shape {
+            Some(shape) => out.push_str(&format!(".shadow({}, {shape})", dp(shadow))),
+            None => out.push_str(&format!(".shadow({})", dp(shadow))),
+        }
+    }
     if let Some(enabled) = &style.enabled {
         out.push_str(&format!(".alpha(if ({}) 1f else 0.5f)", state(enabled)));
     }
@@ -627,12 +635,6 @@ fn around(style: &Style) -> String {
     }
     if let Some(opacity) = &style.opacity {
         out.push_str(&format!(".alpha({})", float(opacity)));
-    }
-    if let Some(shadow) = &style.shadow {
-        match &shape {
-            Some(shape) => out.push_str(&format!(".shadow({}, {shape})", dp(shadow))),
-            None => out.push_str(&format!(".shadow({})", dp(shadow))),
-        }
     }
     if let Some(shape) = &shape {
         out.push_str(&format!(".clip({shape})"));
@@ -981,7 +983,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     code.line(format!("keyboardOptions = KeyboardOptions({}),", keyboard.join(", ")));
                 }
                 if let Some(submit) = on_submit {
-                    code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
+                    code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {}; defaultKeyboardAction(ImeAction.Done) }}),", action(submit)));
                 }
                 code.line(format!("modifier = {modifier},"));
                 // The placeholder shows inside the field until something's typed.
@@ -1005,7 +1007,8 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.line("singleLine = true,");
                 if let Some(submit) = on_submit {
                     code.line("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),");
-                    code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {} }}),", action(submit)));
+                    // And then what Done does by default, as iOS's submit: the keyboard goes.
+                    code.line(format!("keyboardActions = KeyboardActions(onDone = {{ {}; defaultKeyboardAction(ImeAction.Done) }}),", action(submit)));
                 }
                 code.line(format!("modifier = {}{},", base(node), around(style)));
             });

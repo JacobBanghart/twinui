@@ -68,8 +68,10 @@ final class GalleryStore {
     private(set) var exprNotOn: Bool
     private(set) var exprTicks: String
     private(set) var exprSelfProgressPlus1: Double
+    private(set) var exprOpenAndNotOn: Bool
     private(set) var exprStrictAndOn: Bool
     private(set) var exprStrictAndNotOpen: Bool
+    private(set) var exprOpenAndStrict: Bool
 
     init(model: GalleryModel = GalleryModel.shared()) {
         self.model = model
@@ -122,8 +124,10 @@ final class GalleryStore {
         exprNotOn = model.exprNotOn()
         exprTicks = model.exprTicks()
         exprSelfProgressPlus1 = model.exprSelfProgressPlus1()
+        exprOpenAndNotOn = model.exprOpenAndNotOn()
         exprStrictAndOn = model.exprStrictAndOn()
         exprStrictAndNotOpen = model.exprStrictAndNotOpen()
+        exprOpenAndStrict = model.exprOpenAndStrict()
         applyTiles()
         applyWords()
         applyLoaded()
@@ -278,12 +282,18 @@ final class GalleryStore {
             case "expr_self_progress_plus_1":
                 let exprSelfProgressPlus1 = model.exprSelfProgressPlus1()
                 if exprSelfProgressPlus1 != self.exprSelfProgressPlus1 { self.exprSelfProgressPlus1 = exprSelfProgressPlus1 }
+            case "expr_open_and_not_on":
+                let exprOpenAndNotOn = model.exprOpenAndNotOn()
+                if exprOpenAndNotOn != self.exprOpenAndNotOn { self.exprOpenAndNotOn = exprOpenAndNotOn }
             case "expr_strict_and_on":
                 let exprStrictAndOn = model.exprStrictAndOn()
                 if exprStrictAndOn != self.exprStrictAndOn { self.exprStrictAndOn = exprStrictAndOn }
             case "expr_strict_and_not_open":
                 let exprStrictAndNotOpen = model.exprStrictAndNotOpen()
                 if exprStrictAndNotOpen != self.exprStrictAndNotOpen { self.exprStrictAndNotOpen = exprStrictAndNotOpen }
+            case "expr_open_and_strict":
+                let exprOpenAndStrict = model.exprOpenAndStrict()
+                if exprOpenAndStrict != self.exprOpenAndStrict { self.exprOpenAndStrict = exprOpenAndStrict }
             default:
                 break
             }
@@ -1397,7 +1407,7 @@ struct GalleryScreen: View {
                         .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                 }
-                if store.open {
+                if store.exprOpenAndNotOn {
                     ZStack {
                         Tokens.scrim.ignoresSafeArea().onTapGesture {  }
                         VStack(spacing: 0) {
@@ -1461,6 +1471,14 @@ struct GalleryScreen: View {
                             Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
                             VStack(spacing: 0) {
                                 Text("Shown under an if")
+                                Button {
+                                    store.model.dismiss()
+                                } label: {
+                                    Text("Close")
+                                        .twinFont(Tokens.label)
+                                }
+                                    .buttonStyle(.borderedProminent)
+                                    .accessibilityIdentifier("gallery-modal-in-if-close")
                             }
                                 .accessibilityElement(children: .contain)
                                 .accessibilityIdentifier("gallery-modal-in-if")
@@ -1485,7 +1503,7 @@ struct GalleryScreen: View {
                         }
                     }
                 } else {
-                    if store.open {
+                    if store.exprOpenAndStrict {
                         ZStack {
                             Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
                             VStack(spacing: 0) {

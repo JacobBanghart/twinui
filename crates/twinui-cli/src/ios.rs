@@ -77,7 +77,8 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
     let catalog = out.join("Sources/Assets.xcassets");
     let assets: Vec<_> = project.screens.iter().flat_map(|s| s.assets()).map(|a| (a.file, a.resource)).collect();
     let sets = image_assets(&assets, &project.dir.join("assets"), &catalog, &out.join("Sources/Images"))?;
-    if has_icon || sets > 0 {
+    let launch_color = launch_color(project, &catalog)?;
+    if has_icon || sets > 0 || launch_color {
         write(&catalog.join("Contents.json"), "{\n  \"info\" : {\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }\n}\n")?;
     }
     // XcodeGen sets AppIcon either way, which a catalog of images alone fails on.
@@ -117,6 +118,10 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
     // adapter reads back for the Rust client), and the languages it has (the catalog's shipped
     // ones).
     let mut info_keys = String::new();
+    // The launch screen: the theme's `background`, which is the first frame's (App.swift), as
+    // Android's splash; or the system's, which a generated one is.
+    let (launch_keys, launch_setting) = launch_screen(launch_color);
+    info_keys.push_str(&launch_keys);
     if !project.config.app.links.is_empty() {
         let schemes: String = project.config.app.links.iter().map(|s| format!("                <string>{}</string>\n", xml(s))).collect();
         info_keys.push_str(&format!(
@@ -170,7 +175,7 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
         "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n{development_language}  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n{packages_section}\
          targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}{scheme}    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
-         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n{icon_setting}{entitlements_setting}{info_settings}{info_plist_setting}        \
+         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n{launch_setting}{icon_setting}{entitlements_setting}{info_settings}{info_plist_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n        \
@@ -532,6 +537,46 @@ fn image_assets(assets: &[(String, String)], from: &Path, catalog: &Path, loose:
     Ok(sets.len())
 }
 
+/// The launch screen's color set in the asset catalog.
+const LAUNCH_COLOR: &str = "TwinLaunchBackground";
+
+/// The theme's `background`, light and dark, as the color set the launch screen names, in the
+/// same sRGB values as `Tokens.background`; false (and no set) for a theme without one.
+fn launch_color(project: &Project, catalog: &Path) -> Result<bool, String> {
+    let set = catalog.join(format!("{LAUNCH_COLOR}.colorset"));
+    let Some((light, dark)) = project.theme.colors.get("background") else {
+        let _ = std::fs::remove_dir_all(&set);
+        return Ok(false);
+    };
+    let color = |argb: u32, appearance: &str| {
+        let channel = |shift: u32| format!("\"0x{:02X}\"", (argb >> shift) & 0xFF);
+        format!(
+            "    {{\n{appearance}      \"color\" : {{\n        \"color-space\" : \"srgb\",\n        \"components\" : {{\n          \"alpha\" : \"{:.3}\",\n          \
+             \"blue\" : {},\n          \"green\" : {},\n          \"red\" : {}\n        }}\n      }},\n      \"idiom\" : \"universal\"\n    }}",
+            f64::from((argb >> 24) & 0xFF) / 255.0,
+            channel(0),
+            channel(8),
+            channel(16),
+        )
+    };
+    let dark_appearance = "      \"appearances\" : [\n        {\n          \"appearance\" : \"luminosity\",\n          \"value\" : \"dark\"\n        }\n      ],\n";
+    write(&set.join("Contents.json"), format!(
+        "{{\n  \"colors\" : [\n{},\n{}\n  ],\n  \"info\" : {{\n    \"author\" : \"twinui\",\n    \"version\" : 1\n  }}\n}}\n",
+        color(*light, ""),
+        color(*dark, dark_appearance),
+    ))?;
+    Ok(true)
+}
+
+/// The launch screen: the color set's when there is one (keys for the partial Info.plist), else
+/// the one Xcode generates (a build setting).
+fn launch_screen(launch_color: bool) -> (String, &'static str) {
+    match launch_color {
+        true => (format!("    <key>UILaunchScreen</key>\n    <dict>\n        <key>UIColorName</key>\n        <string>{LAUNCH_COLOR}</string>\n    </dict>\n"), ""),
+        false => (String::new(), "        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n"),
+    }
+}
+
 /// `notes` → `Notes`: the Xcode target and scheme.
 pub(crate) fn product_name(package: &str) -> String {
     package
@@ -553,7 +598,7 @@ fn utf8(path: &Path) -> Result<Utf8PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{app_swift, header_keywords, image_assets, perf_tests, perf_tests_swift, xcodebuild_args, Bench};
+    use super::{app_swift, header_keywords, image_assets, launch_color, launch_screen, perf_tests, perf_tests_swift, xcodebuild_args, Bench};
     use crate::project::Project;
     use crate::util::write;
 
@@ -619,6 +664,31 @@ mod tests {
 
         // feed's theme has no `background`.
         assert!(app_swift(&Project::load(&examples.join("feed")).unwrap()).contains("            Color(uiColor: .systemBackground)\n"));
+    }
+
+    /// The launch screen is the theme's `background`, light and dark, in the values Tokens has,
+    /// so it's the first frame's color; a theme without one keeps the system's, and a color set
+    /// an earlier build left goes.
+    #[test]
+    fn the_launch_screen_is_the_themes_background() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let dir = std::env::temp_dir().join(format!("twinui-ios-launch-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let catalog = dir.join("Assets.xcassets");
+        assert!(launch_color(&Project::load(&examples.join("nijii-home")).unwrap(), &catalog).unwrap());
+        let set = std::fs::read_to_string(catalog.join("TwinLaunchBackground.colorset/Contents.json")).unwrap();
+        let components = |r: &str, g: &str, b: &str| format!("\"alpha\" : \"1.000\",\n          \"blue\" : \"{b}\",\n          \"green\" : \"{g}\",\n          \"red\" : \"{r}\"\n");
+        let (light, dark) = (set.find(&components("0xFF", "0xFF", "0xFF")).expect(&set), set.find(&components("0x0A", "0x0A", "0x0A")).expect(&set));
+        let appearance = set.find("\"appearance\" : \"luminosity\",\n          \"value\" : \"dark\"").expect(&set);
+        assert!(light < appearance && appearance < dark, "{set}");
+        assert!(set.contains("\"color-space\" : \"srgb\""), "{set}");
+        assert_eq!(launch_screen(true), ("    <key>UILaunchScreen</key>\n    <dict>\n        <key>UIColorName</key>\n        <string>TwinLaunchBackground</string>\n    </dict>\n".to_string(), ""));
+
+        // feed's theme has no `background`: the system's launch screen, as its first frame.
+        assert!(!launch_color(&Project::load(&examples.join("feed")).unwrap(), &catalog).unwrap());
+        assert!(!catalog.join("TwinLaunchBackground.colorset").exists());
+        assert_eq!(launch_screen(false), (String::new(), "        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// `twinui build ios --release` builds the Release configuration, not Debug.

@@ -698,3 +698,40 @@ fn a_raw_identifier_goes_everywhere_a_name_does() {
     });
     assert!(kotlin.contains("store.typeIsA") && kotlin.contains("store.model.setTypeToB()"), "{kotlin}");
 }
+
+/// A shadow on a box with an opacity, dimmed or disabled: the shadow is outside the `alpha`,
+/// whose layer is the box's size and cut off what the shadow drew below it (gallery's boxed
+/// field: a flat bottom edge on Android).
+#[test]
+fn a_shadow_is_outside_the_opacity() {
+    let kotlin = kotlin(quote! {
+        pub struct S { name: String, on: bool }
+        impl S { fn tap(&mut self) {} }
+        view {
+            Column {
+                TextField(name, placeholder: "Boxed", shadow: 1, opacity: 0.9, radius: 12, height: 40, id: "boxed")
+                Card(shadow: 2, dimmed: on, action: tap) { Text("Dimmed") }
+            }
+        }
+    });
+    assert!(kotlin.contains(".testTag(\"boxed\").shadow(1.dp, RoundedCornerShape(12.dp)).alpha(0.9f).clip("), "{kotlin}");
+    assert!(kotlin.contains(".shadow(2.dp, RoundedCornerShape(") && !kotlin.contains(".alpha(if (store.on) 0.5f else 1f).shadow("), "{kotlin}");
+}
+
+/// Submitting a field puts the keyboard away on Android too, as iOS's onSubmit does: an
+/// `onDone` of its own replaces Compose's default, which hides it, so it's called after the action.
+#[test]
+fn submitting_a_field_puts_the_keyboard_away() {
+    let kotlin = kotlin(quote! {
+        pub struct S { draft: String }
+        impl S { fn add(&mut self) {} }
+        view {
+            Column {
+                TextField(draft, placeholder: "Plain", on_submit: add)
+                TextField(draft, placeholder: "Styled", on_submit: add, height: 40)
+            }
+        }
+    });
+    let done = "keyboardActions = KeyboardActions(onDone = { store.model.add(); defaultKeyboardAction(ImeAction.Done) }),";
+    assert_eq!(kotlin.matches(done).count(), 2, "{kotlin}");
+}

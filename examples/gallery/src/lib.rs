@@ -426,7 +426,8 @@ twinui::screen! {
             Plain() { Text("Takes the fill it's under") }
             Column(background: accent) { Plain() { Text("So does this") } }
 
-            Modal(shown: open, on_dismiss: dismiss, scrim: scrim, max_width: 340, margin: lg,
+            // One Modal at a time, each with its Close: a Modal shown over another takes its taps.
+            Modal(shown: open && !on, on_dismiss: dismiss, scrim: scrim, max_width: 340, margin: lg,
                   dismiss_outside: false, id: "gallery-modal") {
                 Text("A modal that keeps taps outside", id: "gallery-modal-text")
                 Button("Close", action: dismiss)
@@ -442,10 +443,11 @@ twinui::screen! {
             if on {
                 Modal(shown: open, id: "gallery-modal-in-if") {
                     Text("Shown under an if")
+                    Button("Close", action: dismiss, id: "gallery-modal-in-if-close")
                     Modal(shown: strict) { Text("In a modal") }
                 }
             } else {
-                Modal(shown: open) { Text("Shown under its else") }
+                Modal(shown: open && strict) { Text("Shown under its else") }
             }
         }
     }
