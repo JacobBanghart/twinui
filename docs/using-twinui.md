@@ -124,6 +124,13 @@ twinui build android --release         # an R8-shrunk APK and an AAB, signed wit
 
 Each prints where its output is (`target/twinui/myapp/android/…/app-debug.apk`).
 
+**Baseline Profile.** `twinui profile android` cold-starts the release build on a connected API 33+
+emulator or a phone (`--serial` or ANDROID_SERIAL picks one), records what that start runs, and
+writes `android/baseline-prof.txt` and `android/startup-prof.txt` in the app crate. Commit them:
+every build after that ships them, ART compiles that code ahead of time on install (profileinstaller
+does it on a sideload too), and R8 puts the startup classes first. Without them a release build's
+first launches run Compose interpreted. Record them again when the first screen changes much.
+
 ### 4. Test the model in Rust
 
 A screen's state is plain Rust behind a generated `CounterModel`: its actions, and a getter for

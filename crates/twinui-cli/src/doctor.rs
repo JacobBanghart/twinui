@@ -55,7 +55,7 @@ pub fn run(app: &Path) -> Result<(), String> {
         .unwrap_or_default();
     println!("generated projects are pinned to (an upgrade of twinui moves these, not the app):");
     println!(
-        "  Android: AGP {}, Gradle {gradle}, Kotlin {}, Compose BOM {}, activity-compose {}, lifecycle {}, core-ktx {}, core-splashscreen {}, JNA {}; compileSdk {}, targetSdk {}",
+        "  Android: AGP {}, Gradle {gradle}, Kotlin {}, Compose BOM {}, activity-compose {}, lifecycle {}, core-ktx {}, core-splashscreen {}, JNA {}, profileinstaller {}, Baseline Profile plugin and Macrobenchmark {}; compileSdk {}, targetSdk {}",
         crate::android::AGP,
         crate::android::KOTLIN,
         crate::android::COMPOSE_BOM,
@@ -64,6 +64,8 @@ pub fn run(app: &Path) -> Result<(), String> {
         crate::android::CORE_KTX,
         crate::android::CORE_SPLASHSCREEN,
         crate::android::JNA,
+        crate::android::PROFILEINSTALLER,
+        crate::android::BENCHMARK,
         crate::android::COMPILE_SDK,
         crate::android::TARGET_SDK,
     );
