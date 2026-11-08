@@ -16,3 +16,7 @@ links = ["twinui-gallery"]
 catalog = "i18n/locales"
 source = "en"
 shipped = ["en"]
+
+# `twinui bench --scroll`: from launch, flings through the gallery's own Scroll.
+[bench]
+scroll-through = []
