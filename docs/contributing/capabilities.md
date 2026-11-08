@@ -292,6 +292,21 @@ The specs in [capabilities/](capabilities/) follow these, so the crates read ali
   (`twinui::task::on_main`). So it may call `…Model::shared().update(…)`. An answer is never
   dropped silently: no platform installed, a second request while the first's system UI is up, an
   adapter that loses the request: each answers with an error.
+- **One system UI at a time.** A request that shows system UI (a picker, a composer, a permission
+  prompt) and keeps one answer slot has at most one in flight. A second call while it's up (a
+  double tap, two screens asking) shows nothing and is answered at once, still through `on_main`,
+  with `Err(Busy)`; the one that's up keeps its answer. Never the other way round: the person is
+  answering the UI that's showing, which belongs to the first call. The crates that predate
+  `<Name>Error` answer the second call with what "nothing happened" is in their types:
+  `Pick::Cancelled` (twinui-contacts), `Photo::Cancelled` (twinui-photos),
+  `TextResult::Cancelled` (twinui-links' `compose_text`), and whether notifications are allowed
+  now (twinui-notifications' `request_permission`, which is what it answers when nothing was
+  asked). Their tests, `a_second_…`, are the ones to copy.
+
+  So the adapter must answer every request it was given, exactly once, however the UI ends: a
+  sheet swiped away (`presentationControllerDidDismiss` on iOS), a `present` that UIKit refused, an
+  activity that wouldn't start. One lost answer leaves the slot taken, and every later call is
+  answered busy until the process ends.
 - **An error** is a `uniffi::Enum` named `<Name>Error` with `impl Display` (as `HttpError`). These
   variant names mean the same in every crate; add the capability's own beside them:
   - `Denied`: the user (or a policy, parental controls, MDM) refused the permission.
@@ -594,16 +609,12 @@ A capability is finished when all of these hold. Copy the list into the PR.
 
 Don't copy these. Each is a candidate for a small fix of its own.
 
-- **twinui-contacts and twinui-photos** run the app's closure on whatever thread the adapter
-  answers on (the main thread on a device), not through `on_main`. With no platform installed
-  they run it before `pick` returns, inside the action that asked. docs/spikes/async.md lists
-  "route capability answers through `on_main`" as a follow-up; twinui-links did it, these two
-  didn't.
-- **One answer slot** (`ANSWER` in contacts and photos, `TEXT_ANSWER` in links,
-  `PERMISSION_ANSWER` in notifications): a second call replaces the first closure, which is
-  dropped without an answer. New crates answer the second call `Err(Busy)`, or key answers by id.
-- **`twinui_notifications::request_permission`** answers before returning when nothing was asked
-  (its doc says so), unlike links' "never before this returns".
+- **No `<Name>Error`.** twinui-contacts, twinui-photos and twinui-links' `compose_text` answer
+  with an enum of outcomes (`Pick`, `Photo`, `TextResult`) that has no `Busy`, so a second call
+  while one is showing answers `Cancelled` (see "One system UI at a time"); twinui-notifications'
+  `request_permission` answers a `bool`. A `Busy` variant would break every app's `match` on
+  them (Breaking, docs/versioning.md), so the fix that stopped dropping the first answer used what
+  the types already had.
 - **iOS adapters do use the runtime.** docs/versioning.md says "no adapter uses a runtime type"
   on iOS, but TwinNotifications.swift calls `TwinStart.afterStart` and TwinPostHog.swift calls
   `TwinStart.post`. Treat `TwinStart.afterStart` and `TwinStart.post` as promised on iOS too, as
