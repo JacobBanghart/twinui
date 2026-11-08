@@ -14,6 +14,7 @@ final class PicturesStore {
     private(set) var ready: String
     private(set) var slow: String
     private(set) var missing: String
+    private(set) var insecure: String
     private(set) var rows: [Picture] = []
     private var rowsVersion: UInt64 = 0
 
@@ -24,6 +25,7 @@ final class PicturesStore {
         ready = model.ready()
         slow = model.slow()
         missing = model.missing()
+        insecure = model.insecure()
         applyRows()
         model.observe(observer: PicturesObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -46,6 +48,9 @@ final class PicturesStore {
             case "missing":
                 let missing = model.missing()
                 if missing != self.missing { self.missing = missing }
+            case "insecure":
+                let insecure = model.insecure()
+                if insecure != self.insecure { self.insecure = insecure }
             case "rows":
                 applyRows()
             default:
@@ -119,12 +124,14 @@ struct PicturesScreen: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("pictures-status")
                 HStack(spacing: 12) {
-                    TwinRemoteImage(url: store.ready, size: 96, shape: Rectangle(), label: "Ready", placeholder: .asset("twin_asset_placeholder"), failure: .symbol("exclamationmark.triangle.fill", nil))
+                    TwinRemoteImage(url: store.ready, size: 72, shape: Rectangle(), label: "Ready", placeholder: .asset("twin_asset_placeholder"), failure: .symbol("exclamationmark.triangle.fill", nil))
                         .accessibilityIdentifier("pictures-ready")
-                    TwinRemoteImage(url: store.slow, size: 96, shape: Rectangle(), label: "Slow", placeholder: .asset("twin_asset_placeholder"), failure: .symbol("exclamationmark.triangle.fill", nil))
+                    TwinRemoteImage(url: store.slow, size: 72, shape: Rectangle(), label: "Slow", placeholder: .asset("twin_asset_placeholder"), failure: .symbol("exclamationmark.triangle.fill", nil))
                         .accessibilityIdentifier("pictures-slow")
-                    TwinRemoteImage(url: store.missing, size: 96, shape: Rectangle(), label: "Missing", placeholder: .asset("twin_asset_placeholder"), failure: .symbol("exclamationmark.triangle.fill", nil))
+                    TwinRemoteImage(url: store.missing, size: 72, shape: Rectangle(), label: "Missing", placeholder: .asset("twin_asset_placeholder"), failure: .symbol("exclamationmark.triangle.fill", nil))
                         .accessibilityIdentifier("pictures-missing")
+                    TwinRemoteImage(url: store.insecure, size: 72, shape: Rectangle(), label: "Not https", placeholder: .asset("twin_asset_placeholder"), failure: .symbol("exclamationmark.triangle.fill", nil))
+                        .accessibilityIdentifier("pictures-insecure")
                 }
             }
                 .listRowSeparator(.hidden)
