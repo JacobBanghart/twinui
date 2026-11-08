@@ -113,6 +113,17 @@ rendering and even on one core, 0 of 52 launches went dark (first frames 0.4–1
 Home a frame later, which costs every phone a frame of time to Home with data to avoid a limit
 only a software-rendering emulator reaches. That's the owner's call.
 
+## Verification
+
+nijii pinned to 606c7a9 with `start-in-background = true` (on twinui-app 08c8e79):
+`BUILD=1 scripts/check` ok, its 28 golden files byte for byte; its 14 Maestro flows 14/14 on the
+debug build (devbox, slot 5580), and 14/14 again on the release build, R8-shrunk and marked
+debuggable for the flows' clock seam, since the debug build doesn't run R8.
+`CARGO_INCREMENTAL=0 scripts/verify rust editor swift android`: ok (348 tests, editor 31 of 31,
+142 Swift files parsed, every example's bindings and stores typechecked in Swift 5 and 6, every
+example built for Android). nijii's iOS Release build with the background start builds on the Mac
+(Xcode 27.2).
+
 ## Notes for the next run
 
 - The CLI's generated project keeps the old package's sources when an app's `id` changes (two
