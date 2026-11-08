@@ -125,7 +125,7 @@ object TwinRuntime {
         })
     }
 
-    private fun refresh(config: Configuration) {
+    private fun refresh(config: Configuration) = TwinStart.afterStart {
         platformChanged(locale(config), dark(config), offset())
     }
 
@@ -149,8 +149,8 @@ object TwinRuntime {
     private fun dark(config: Configuration) =
         config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    /** The generated activity forwards onNewIntent here. */
-    fun deliver(intent: Intent) {
+    /** The generated activity forwards onNewIntent here. After the app's start, which links and taps go to. */
+    fun deliver(intent: Intent) = TwinStart.afterStart {
         // A link the app was opened with (twinui.toml `links`) goes to twinui::platform::on_link.
         if (intent.action == Intent.ACTION_VIEW) intent.data?.let { uniffi.twinui.platformOpened(it.toString()) }
         intentListeners.forEach { it(intent) }

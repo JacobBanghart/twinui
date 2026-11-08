@@ -275,8 +275,14 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
         .map(|install| format!("        {install}(this)\n"))
         .collect();
     // The app's own start (twinui.toml `start`), last: the runtime's facts are in by then.
+    // With `start-in-background`, on a thread of its own (dev.twinui.runtime.TwinStart).
     let start = app.start.as_ref().map_or(String::new(), |f| {
-        format!("        uniffi.{}.{}()\n", project.lib, twinui_dsl::text::camel(f))
+        let call = format!("uniffi.{}.{}()", project.lib, twinui_dsl::text::camel(f));
+        if app.start_in_background {
+            format!("        dev.twinui.runtime.TwinStart.begin {{ {call} }}\n")
+        } else {
+            format!("        {call}\n")
+        }
     });
     let installs = installs + &start;
     // A dependency's bindings load the library its own uniffi.toml names (an app's own core's,
@@ -319,6 +325,19 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
         id = app.id,
         root = kotlin_str(&app.root),
     ))?;
+    // The stack starts with the app's start done: in onCreate, or with a background start just
+    // before the first screen composes (the window's first layout), while the start runs.
+    let root = kotlin_str(&app.root);
+    let (navigation, attached) = if app.start.is_some() && app.start_in_background {
+        (String::new(), format!(
+            "    // The app's start runs off the main thread (twinui.toml `start-in-background`): the first\n    \
+             // screen waits for it here, when the window is first laid out, just before it composes.\n    \
+             override fun onAttachedToWindow() {{\n        super.onAttachedToWindow()\n        dev.twinui.runtime.TwinStart.await()\n        \
+             TwinNavigation.start({root})\n    }}\n\n"
+        ))
+    } else {
+        (format!("        TwinNavigation.start({root})\n"), String::new())
+    };
     let activity = source.join("MainActivity.kt");
     write(&activity, format!(
         "{HEADER}package {id}\n\nimport android.content.Intent\nimport android.os.Bundle\nimport androidx.activity.ComponentActivity\n\
@@ -327,11 +346,10 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
          import androidx.compose.ui.semantics.semantics\nimport androidx.compose.ui.semantics.testTagsAsResourceId\n\
          import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen\n\
          import dev.twinui.runtime.TwinNavigation\nimport dev.twinui.runtime.TwinRuntime\nimport dev.twinui.runtime.TwinTheme\n\n\
-         // Edge to edge: the top and sides here; each screen clears the navigation bar itself (scrolling\n// content runs on under it).\n// Test tags (screen! `id:`) as resource ids, so uiautomator and Maestro find them.\n@OptIn(ExperimentalComposeUiApi::class)\nclass MainActivity : ComponentActivity() {{\n    override fun onCreate(savedInstanceState: Bundle?) {{\n        installSplashScreen()\n        enableEdgeToEdge()\n        super.onCreate(savedInstanceState)\n        \
-         TwinNavigation.start({root})\n        setContent {{\n            TwinTheme(dynamicColor = Tokens.DYNAMIC_COLOR, scheme = {{ Tokens.colorScheme(it) }}, typography = {{ Tokens.typography(it) }}) {{\n                Surface(Modifier.fillMaxSize().semantics {{ testTagsAsResourceId = true }}, color = MaterialTheme.colorScheme.background) {{\n                    TwinNavHost(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)))\n                }}\n            }}\n        }}\n    }}\n\n    \
+         // Edge to edge: the top and sides here; each screen clears the navigation bar itself (scrolling\n// content runs on under it).\n// Test tags (screen! `id:`) as resource ids, so uiautomator and Maestro find them.\n@OptIn(ExperimentalComposeUiApi::class)\nclass MainActivity : ComponentActivity() {{\n    override fun onCreate(savedInstanceState: Bundle?) {{\n        installSplashScreen()\n        enableEdgeToEdge()\n        super.onCreate(savedInstanceState)\n{navigation}        \
+         setContent {{\n            TwinTheme(dynamicColor = Tokens.DYNAMIC_COLOR, scheme = {{ Tokens.colorScheme(it) }}, typography = {{ Tokens.typography(it) }}) {{\n                Surface(Modifier.fillMaxSize().semantics {{ testTagsAsResourceId = true }}, color = MaterialTheme.colorScheme.background) {{\n                    TwinNavHost(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)))\n                }}\n            }}\n        }}\n    }}\n\n{attached}    \
          override fun onNewIntent(intent: Intent) {{\n        super.onNewIntent(intent)\n        setIntent(intent)\n        TwinRuntime.deliver(intent)\n    }}\n}}\n",
         id = app.id,
-        root = kotlin_str(&app.root),
     ))?;
     generated.extend([application, activity, host]);
     // Screens that were removed since the last build.
@@ -722,9 +740,15 @@ mod tests {
 
     /// The Android app module an example generates, read back file by file.
     fn generated(example: &str) -> impl Fn(&str) -> String {
+        generated_as(example, example, |_| {})
+    }
+
+    /// The same, for the example changed by `edit`, in a directory of its own (`name`).
+    fn generated_as(example: &str, name: &str, edit: impl FnOnce(&mut Project)) -> impl Fn(&str) -> String {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let project = Project::load(&root.join("examples").join(example)).unwrap();
-        let dir = module_dir(example);
+        let mut project = Project::load(&root.join("examples").join(example)).unwrap();
+        edit(&mut project);
+        let dir = module_dir(name);
         let _ = std::fs::remove_dir_all(&dir);
         // An older twinui's icon, in a module generated again.
         write(&dir.join("src/main/res/drawable-nodpi/twin_icon_foreground.png"), "stale").unwrap();
@@ -844,6 +868,26 @@ mod tests {
             assert!(rules.lines().any(|l| l == rule), "{rule} in {rules}");
         }
         assert!(!rules.contains("uniffi"), "{rules}");
+    }
+
+    /// The app's start runs on the main thread before any activity, and the stack starts in
+    /// onCreate; with `start-in-background`, it runs on its own thread and the activity waits for
+    /// it as its window is first laid out, before its screen composes.
+    #[test]
+    fn the_start_runs_first_or_in_the_background() {
+        let read = generated("notes");
+        let application = read("src/main/kotlin/dev/twinui/notes/TwinApplication.kt");
+        assert!(application.contains("TwinNotifications.install(this)\n        uniffi.notes.start()\n    }"), "{application}");
+        let activity = read("src/main/kotlin/dev/twinui/notes/MainActivity.kt");
+        assert!(activity.contains("super.onCreate(savedInstanceState)\n        TwinNavigation.start(\"Notes\")\n        setContent {"), "{activity}");
+        assert!(!activity.contains("TwinStart") && !activity.contains("onAttachedToWindow"), "{activity}");
+
+        let read = generated_as("notes", "notes-background", |p| p.config.app.start_in_background = true);
+        let application = read("src/main/kotlin/dev/twinui/notes/TwinApplication.kt");
+        assert!(application.contains("TwinNotifications.install(this)\n        dev.twinui.runtime.TwinStart.begin { uniffi.notes.start() }\n    }"), "{application}");
+        let activity = read("src/main/kotlin/dev/twinui/notes/MainActivity.kt");
+        assert!(activity.contains("super.onCreate(savedInstanceState)\n        setContent {"), "{activity}");
+        assert!(activity.contains("override fun onAttachedToWindow() {\n        super.onAttachedToWindow()\n        dev.twinui.runtime.TwinStart.await()\n        TwinNavigation.start(\"Notes\")\n    }"), "{activity}");
     }
 
     #[test]
