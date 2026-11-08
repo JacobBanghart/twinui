@@ -449,33 +449,37 @@ fn inline_pieces(source: &str, call: impl Fn(&str) -> Option<String>, piece: imp
     out
 }
 
-/// A screen in Compose and SwiftUI, a piece of it moved out from `lines` lines.
+/// A screen in Compose and SwiftUI, a piece of it moved out from `lines` lines, and no runs cut.
 fn split_from(screen: &twinui_dsl::Screen, lines: usize) -> (String, String) {
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let mut lowered = twinui_dsl::lower::lower(screen);
     lowered.split_at = lines;
+    lowered.budget = usize::MAX;
     (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered))
 }
 
-/// Splitting a screen into pieces changes only where its code is: with every piece put back,
-/// it's the screen emitted whole, so the same UI and the same test IDs (Maestro's flows find
+/// Splitting a screen into pieces and runs changes only where its code is: with every piece put
+/// back, it's the screen emitted whole, so the same UI and the same test IDs (Maestro's flows find
 /// them). And no piece, nor what's left of the screen, is big. Every screen is cut where twinui
 /// cuts it and at smaller sizes too, down to every element that may move, so each kind of
-/// element, row and branch is a piece somewhere.
+/// element, row and branch is a piece somewhere; and into runs alone, down to runs of one
+/// element, in components' functions too.
 #[test]
 fn split_screens_are_the_whole_screens_cut_up() {
+    use twinui_dsl::lower::{ART_LIMIT, PART_BUDGET, SPLIT_LINES};
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
-    // Where it's cut; then, for each, the pieces and (Compose's, SwiftUI's) pieces out of rows.
-    let cut_at = [twinui_dsl::lower::SPLIT_LINES, 20, 10, 5, 1];
-    let mut cuts = [(0, (0, 0)); 5];
+    // Where it's cut (lines, weight); then, for each, the pieces and (Compose's, SwiftUI's) pieces
+    // out of rows.
+    let cut_at = [(SPLIT_LINES, PART_BUDGET), (20, PART_BUDGET), (10, PART_BUDGET), (5, PART_BUDGET), (1, PART_BUDGET), (usize::MAX, 500), (usize::MAX, 1)];
+    let mut cuts = [(0, (0, 0)); 7];
     let screens = every_screen();
     for (screen, cut) in screens.iter().flat_map(|screen| (0..cut_at.len()).map(move |cut| (screen, cut))) {
-        let (split_at, (pieces, row_pieces)) = (cut_at[cut], &mut cuts[cut]);
+        let ((split_at, budget), (pieces, row_pieces)) = (cut_at[cut], &mut cuts[cut]);
         let name = screen.name.to_string();
         let mut lowered = twinui_dsl::lower::lower(screen);
-        lowered.split_at = usize::MAX;
+        (lowered.split_at, lowered.budget) = (usize::MAX, usize::MAX);
         let (whole_kt, whole_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
-        lowered.split_at = split_at;
+        (lowered.split_at, lowered.budget) = (split_at, budget);
         let (split_kt, split_swift) = (twinui_dsl::kotlin::print(&lowered, &options), twinui_dsl::swift::print(&lowered));
         let swift_with_parts = split_swift.clone();
 
@@ -499,7 +503,7 @@ fn split_screens_are_the_whole_screens_cut_up() {
             std::fs::write("/tmp/split-inlined.kt", &inlined_kt).unwrap();
             std::fs::write("/tmp/split-whole.kt", &whole_kt).unwrap();
         }
-        assert!(inlined_kt == whole_kt, "{name}, cut from {split_at} lines: Compose");
+        assert!(inlined_kt == whole_kt, "{name}, cut from {split_at} lines and {budget} code units: Compose");
         let swift_call = |line: &str| called(line, "store: store").map(|(name, _)| name);
         // (A component with children is a View of its own too, but not a piece: it stays.)
         let swift_piece = |line: &str| line.strip_prefix("private struct ")?.strip_suffix(": View {").filter(|n| n.starts_with(&part)).map(str::to_string);
@@ -521,7 +525,7 @@ fn split_screens_are_the_whole_screens_cut_up() {
             std::fs::write("/tmp/split-whole.swift", &whole_swift).unwrap();
             std::fs::write("/tmp/split-split.swift", &split_swift).unwrap();
         }
-        assert!(inlined == whole_swift, "{name}, cut from {split_at} lines: SwiftUI");
+        assert!(inlined == whole_swift, "{name}, cut from {split_at} lines and {budget} code units: SwiftUI");
 
         // What moved out of a row, on each platform (their lines differ, so their cuts do too).
         let row_calls = |code: &str, store: &str| code.lines().filter_map(|l| called(l, store)).filter(|(_, rest)| !rest.is_empty()).count();
@@ -529,10 +533,17 @@ fn split_screens_are_the_whole_screens_cut_up() {
         row_pieces.1 += row_calls(&swift_with_parts, "store: store");
 
         *pieces += split_kt.lines().filter_map(kt_piece).count();
-        // Where twinui cuts, what's left of the screen's own composable is small too. Not the
-        // gallery's or Notes': what's cut is a big element, and each holds a long run of small
-        // ones (the gallery's Scroll some 200, Notes' List header some 20), none a piece.
-        if split_at == twinui_dsl::lower::SPLIT_LINES && name != "Gallery" && name != "Notes" {
+        // Where twinui cuts, no composable weighs more than the budget and an element's own
+        // weight, and what's left of the screen's own composable is small too, the gallery's long
+        // run of small elements (its Scroll holds some 200) cut into runs. Not Notes': its List
+        // header holds some 20 small ones, which Compose compiles into a lambda of its own
+        // (4,938 code units), under the budget.
+        if (split_at, budget) == cut_at[0] {
+            for (function, weight) in twinui_dsl::kotlin::print_weighed(&lowered, &options).1 {
+                assert!(weight <= PART_BUDGET + 1_000 && weight < ART_LIMIT, "{name}: {function} weighs {weight}");
+            }
+        }
+        if (split_at, budget) == cut_at[0] && name != "Notes" {
             let screen_fn = split_kt.split(&format!("fun {name}Screen(")).nth(1).unwrap().split("\n}\n").next().unwrap();
             assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
         }
@@ -540,7 +551,9 @@ fn split_screens_are_the_whole_screens_cut_up() {
     // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Trip's big rows
     // (a stop is over 200 lines) into pieces that take its locals.
     let (pieces, rows) = cuts[0];
-    assert!(pieces >= 40 && rows.0 >= 6 && rows.1 >= 6, "cut from {} lines: {pieces} pieces, {rows:?} out of rows", cut_at[0]);
+    assert!(pieces >= 40 && rows.0 >= 6 && rows.1 >= 6, "cut from {:?}: {pieces} pieces, {rows:?} out of rows", cut_at[0]);
+    // Cut into runs alone, down to runs of one element.
+    assert!(cuts[5].0 >= 100 && cuts[6].0 >= 1000, "cut into runs: {} at 500 code units, {} at 1", cuts[5].0, cuts[6].0);
     // At a line, every element that may move is a piece, in every screen.
     let (pieces, rows) = cuts[4];
     assert!(pieces >= 1000 && rows.0 >= 130 && rows.1 >= 130, "cut from 1 line: {pieces} pieces, {rows:?} out of rows");
@@ -1467,4 +1480,59 @@ fn a_toggle_is_its_whole_row_on_ios() {
     assert!(kotlin.contains(".toggleable(value = store.on, role = Role.Switch"), "{kotlin}");
     let runtime = include_str!("../../twinui/ios/TwinToggle.swift");
     assert!(runtime.contains(".onTapGesture { configuration.isOn.toggle() }") && runtime.contains(".allowsHitTesting(false)"), "{runtime}");
+}
+
+/// A long list of small elements, too long for one composable even with no piece big enough to
+/// move, is cut into runs; in a component's function, a run takes the function's parameters and
+/// slots. On a screen, the run comments name its first test ID. SwiftUI has no such limit, and
+/// isn't cut.
+#[test]
+fn a_long_run_is_cut_into_composables_under_the_budget() {
+    let lines: Vec<proc_macro2::TokenStream> = (0..120).map(|i| {
+        let words = format!("line {i}");
+        quote::quote! { Text(#words, weight: bold) }
+    }).collect();
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { name: String }
+            impl S { fn go(&mut self) {} }
+            component Long(heading, tap) {
+                Column {
+                    Text(heading)
+                    #(#lines)*
+                    Button("Go", action: tap)
+                    children
+                }
+            }
+            view {
+                Column {
+                    Text("first", id: "s-first")
+                    #(#lines)*
+                    Long(heading: name, tap: go) { Text("inside") }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let lowered = twinui_dsl::lower::lower(&screen);
+    let (kotlin, weights) = twinui_dsl::kotlin::print_weighed(&lowered, &options);
+    // The screen's Column and the component's are each cut, and every composable is small.
+    for (name, weight) in &weights {
+        assert!(*weight <= twinui_dsl::lower::PART_BUDGET, "{name} weighs {weight}\n{kotlin}");
+    }
+    let screen_fn = kotlin.split("fun SScreen(").nth(1).unwrap().split("\n}\n").next().unwrap();
+    let runs: Vec<&str> = screen_fn.lines().map(str::trim).filter(|l| l.starts_with("SPart") && l.ends_with("(store)")).collect();
+    assert!(runs.len() >= 2, "{kotlin}");
+    let first = runs[0].strip_suffix("(store)").unwrap();
+    assert!(kotlin.contains(&format!("/** SScreen's piece with `s-first`. */\n@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)\n@Composable\nprivate fun ColumnScope.{first}(store: SStore) {{")), "{kotlin}");
+    let function = kotlin.split("private fun ColumnScope.SLong(").nth(1).unwrap().split("\n}\n").next().unwrap();
+    let call = "(store, heading, tap, content)";
+    assert!(function.matches(call).count() >= 2, "{kotlin}");
+    assert!(kotlin.contains("(store: SStore, heading: String, tap: () -> Unit, content: @Composable ColumnScope.() -> Unit) {"), "{kotlin}");
+    // What's in the component's function, as a slot is, goes in a run too.
+    assert!(kotlin.split("(store: SStore, heading: String, tap: () -> Unit, content: @Composable ColumnScope.() -> Unit) {").skip(1).any(|run| run.split("\n}\n").next().unwrap().contains("content()")), "{kotlin}");
+    // SwiftUI's Views aren't cut into runs.
+    assert!(!twinui_dsl::swift::print(&lowered).contains("SPart"));
 }

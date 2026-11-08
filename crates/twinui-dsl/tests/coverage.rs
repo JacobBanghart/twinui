@@ -299,3 +299,14 @@ fn the_gallery_uses_components_with_children() {
     assert!(missing.is_empty(), "examples/gallery doesn't use these: {missing:?}");
 }
 
+
+/// The gallery's Scroll is a long run of small elements, none a 40-line piece, so Compose cuts it
+/// into runs by weight (`lower::PART_BUDGET`): the gallery's build compiles them.
+#[test]
+fn the_gallery_is_cut_into_runs() {
+    let goldens = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/examples/gallery");
+    let kotlin = std::fs::read_to_string(goldens.join("GalleryScreen.kt")).unwrap();
+    let screen = kotlin.split("fun GalleryScreen(").nth(1).unwrap().split("\n}\n").next().unwrap();
+    let runs = screen.lines().filter(|l| l.trim().starts_with("GalleryPart") && l.trim().ends_with("(store)")).count();
+    assert!(runs >= 3, "examples/gallery's Scroll isn't cut into runs any more: make it longer than lower::PART_BUDGET");
+}
