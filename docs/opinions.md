@@ -112,6 +112,13 @@ it here first.
   `http:` to a pinned host is an error, and a request that starts on `https:` never follows a
   redirect to `http:`. Cleartext a capability needs comes with the feature that needs it, not with
   the capability.
+- **A screen says what opens it.** A screen that needs to know what to show takes route
+  parameters (`#[param]` fields), and opening it without them doesn't compile: it has no `ROUTE`,
+  and its route struct is checked like any struct literal. The parameters are what the platform
+  saves of the navigation, so a screen that loads from them comes back by itself after the OS ends
+  the app. Tabs are a screen's whole view (`Tabs { Tab(…) }`), not twinui.toml: their titles are
+  words a view checks (`t()`), their badges the state's values, and their screens names rustc
+  resolves, so a misspelled tab is a compile error in the editor, not a CLI error later.
 - **twinui.toml says what it means.** A key `[http]` doesn't have is an error, as is an `id` that
   isn't an app id: a misspelled `[[http.pin]]` is an app that thinks it's pinned and isn't.
 - **A type name is exported once.** Two crates exporting the same type name is an error,
