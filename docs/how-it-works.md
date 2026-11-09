@@ -160,8 +160,8 @@ component Section(heading, open) {
     }
 }
 
-Section(heading: t("profile:medical"), open: expanded == "medical") {
-    ProfileField(…)    // the screen's own fields, actions and rows
+Section(heading: t("account:privacy"), open: expanded == "privacy") {
+    AccountField(…)    // the screen's own fields, actions and rows
 }
 ```
 
@@ -214,10 +214,10 @@ meaning on both platforms (the runtime's TwinLifecycle.kt and TwinLifecycle.swif
 
 They come in order and in pairs (enter, start, resume … pause, stop, exit); rotation calls none.
 Load what a screen shows in `on_enter`; use `on_start`/`on_stop` for what must stop while it
-isn't seen (a countdown's in-app alerts).
+isn't seen (a timer's ticks).
 
 Navigation is a stack in Rust (`twinui::navigation`). A screen's `#[param]` fields make a typed
-route (`push(ContactRoute { id: 42 })`, checked by rustc, given to the model before `on_enter`),
+route (`push(NoteRoute { id: 42 })`, checked by rustc, given to the model before `on_enter`),
 and a view can be a tab bar, each tab a stack of its own:
 
 ```rust
@@ -247,8 +247,8 @@ margin, size, shadow, the fill and border on one `radius`, padding, content. A C
 the `card` look, which goes on anything, so a tappable pill is the Text, not a wrapper around it:
 
 ```rust
-Text(place.risk, style: small, color: error, radius: radius_sm, background: risk_wash, padding_x: sm,
-     margin_bottom: xs, action: open(index), id: place.tag)
+Text(item.status, style: small, color: error, radius: radius_sm, background: status_wash, padding_x: sm,
+     margin_bottom: xs, action: open(index), id: item.tag)
 Row(look: card, gap: sm, action: open_settings) {
     Icon("gearshape", size: 18, decorative: true)
     Text(t("home:settings"), fill: true)        // nothing fills unless it says

@@ -258,7 +258,7 @@ Tokens are the app's to keep: the reference page shows `twinui_secure::set_strin
   only) and which tokens arrived (`id: auth-status`).
 - **Without accounts**: an OIDC test server the emulator reaches over https. One choice is a public
   demo IdP with a public PKCE client (Duende's demo server has one; check that it accepts a
-  custom-scheme redirect). The other is Keycloak in a container on the devbox behind https:
+  custom-scheme redirect). The other is Keycloak in a container on a dev machine behind https:
   twinui's network rules refuse cleartext (N5), so plain http won't do. The flow signs in through
   the web form (Maestro can type into Chrome's and Safari's pages through accessibility), asserts
   the status, then Refresh.

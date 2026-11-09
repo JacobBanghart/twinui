@@ -116,8 +116,8 @@ per ABI.
 
 ### Latency, and the cost of the UniFFI copy (Android emulator)
 
-An Android 16 x86_64 emulator on the devbox (KVM, so the CPU runs at near-native speed; not a
-phone), release build, the devbox's network to jsonplaceholder (Cloudflare). Each figure is the
+An Android 16 x86_64 emulator on a dev machine (KVM, so the CPU runs at near-native speed; not a
+phone), release build, that machine's network to jsonplaceholder (Cloudflare). Each figure is the
 spread over several runs of Measure (5 fetches each).
 
 | 1,039,898-byte JSON body | first request, fresh process | later requests, median |

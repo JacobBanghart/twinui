@@ -287,7 +287,7 @@ List(rows, key: id) |row, index| { … }      // new, optional: a String or i32 
 
 ### Migration
 
-- **A production app port**: none. Its lists (contacts, places, categories, steps, info rows) are a handful of
+- **A production app port**: none. Its lists (people, places, categories, tasks, info rows) are a handful of
   rows, so it gains nothing measurable, and nothing it does depends on the list being re-read
   whole. Its reorderable lists still get a new `List` per change (TwinReorderable resets its
   order on a new list). Flows should be rerun before merging.

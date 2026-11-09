@@ -21,25 +21,25 @@ byte-identical to before.
 **The editor.** rust-analyzer 0.3.3105 (standalone, in ~/.cache; the toolchain's own
 proc-macro server) on the whole workspace, probing one of the app's screens over LSP
 (`docs/spikes/dsl-ergonomics/lsp_probe.py`). The
-macro *does* expand in the editor (hovering `EmergencyModel` in the screen's test works), but:
+macro *does* expand in the editor (hovering `TimerModel` in the screen's test works), but:
 
 | In the view | Before | After (7ad2010) |
 |---|---|---|
-| `Card(action: ask_to_leave` hover / go to | nothing / nothing | `fn ask_to_leave(&mut self)` + its doc / line 277 |
+| `Card(action: ask_to_stop` hover / go to | nothing / nothing | `fn ask_to_stop(&mut self)` + its doc / line 277 |
 | `Text(timer_label` (a getter) | nothing | `fn timer_label(&self) -> String` / line 315 |
-| `if show_wearing` (a field) | nothing | `show_wearing: bool` / line 35 |
+| `if show_note` (a field) | nothing | `show_note: bool` / line 35 |
 | `toggle(index)` (indexed action) | nothing | `fn toggle(&mut self, index: u32)` |
-| `step.title` (a row record's field) | nothing | `pub title: String` / line 53 |
+| `task.title` (a row record's field) | nothing | `pub title: String` / line 53 |
 | `Card` (element) | nothing | its docs and attribute list (`twinui::view::Card`) |
 | `radius:` (attribute) | nothing | "Corner radius. Default 12; `round` (9999) for a circle or pill. Takes a number or a spacing/radius token." |
 | `radius_xl` (theme token) | nothing | "16 points (theme.toml [radius])." |
 | `ModalButton` (the screen's component) | nothing | go to its `component` line |
-| rename `show_wearing` from the view | "No references found" | edits the struct, both impl uses **and the view** |
-| find references of field `show_wearing` | 3 (struct, impl ×2) | 4 (+ the view) |
-| find references of `fn ask_to_leave` | 1 (itself) | 3 (+ `view(on_back:)`, the back Card) |
+| rename `show_note` from the view | "No references found" | edits the struct, both impl uses **and the view** |
+| find references of field `show_note` | 3 (struct, impl ×2) | 4 (+ the view) |
+| find references of `fn ask_to_stop` | 1 (itself) | 3 (+ `view(on_back:)`, the back Card) |
 | completion typing `Text(timer_\|` | nothing | the screen's fields and methods |
 | completion typing `Card(rad\|` | nothing | Card's 24 attributes |
-| completion typing `style: countd\|` / `color: on_prim\|` | nothing | theme.toml's text styles / colors |
+| completion typing `style: digi\|` / `color: on_prim\|` | nothing | theme.toml's text styles / colors |
 | diagnostics on a clean file | none | none (no false positives from the new expansion) |
 
 The "before" rename row is a real hazard: renaming a field or method in the editor updated the
@@ -53,7 +53,7 @@ A second hole: on any view error the macro emitted only `compile_error!`, so the
 the screen's Rust either. Now the struct, records and impl are still emitted for the editor.
 
 **Errors.** The DSL's errors are good and the editor shows them at the right span (the probe's
-typo produced `` `if` takes a bool field or `fn show_waering(&self) -> bool` `` at 457:19). What
+typo produced `` `if` takes a bool field or `fn show_ntoe(&self) -> bool` `` at 457:19). What
 was missing: an unknown attribute said only `Card has no argument `paddin``; an unknown element
 listed the elements but didn't guess; a missing bool didn't name the bool fields.
 
@@ -74,7 +74,7 @@ Other learnability gaps found, not addressed:
 - **An editor-only expansion** (`rust::view_refs`, under `#[cfg(rust_analyzer)]`, so the compiler
   never sees it and builds are unchanged): a use of every name the view writes, spanned where it's
   written. Fields as `&state.field`, methods as `Screen::method`, row fields as
-  `|row: &Step| &row.title`, elements and attributes as `::twinui::view::Card::radius`, tokens as
+  `|row: &Task| &row.title`, elements and attributes as `::twinui::view::Card::radius`, tokens as
   consts carrying their values as docs, local components as `fn` items at their declaration.
   - Names that don't resolve are used the same way (`&state.tim`, `Card::rad`). rust-analyzer
     completes inside a macro by expanding it again with a placeholder at the cursor and comparing
@@ -164,7 +164,7 @@ What the table hides:
 - **The same word means different things.**
   - `align`: across on Column, Scroll and Card (`center` centres horizontally); on Row, `top` was
     across but `center` was *along* the row (children at natural width, centred horizontally,
-    while rows already centre vertically). That cost the app a bug: Profile's date-of-birth row
+    while rows already centre vertically). That cost the app a bug: Account's date row
     had `align: center` meaning "line up with the label", which centred the field (982179e).
     On Stack it's two-dimensional; on Text it's text alignment.
   - `size`: a fixed square (Card), points (Icon), width and height (Image, Photo), a gap (Spacer).
@@ -179,7 +179,7 @@ What the table hides:
   `progress_color` (once), `border_style: dashed` (twice), `min_width` (once), `opacity` (once).
   `enabled`/`dimmed` exist on Card, but a Button can't be disabled.
 - **Values can't be conditional,** so branches are duplicated to change one color: about a dozen
-  `if/else` pairs in the app's views have the same elements on both sides (the emergency timer
+  `if/else` pairs in the app's views have the same elements on both sides (the timer
   card, 9 lines twice; Places' cards; Icons by state; the Chip and Switch components), ≈40
   lines.
 
@@ -199,7 +199,7 @@ What the table hides:
 5. **Typed values:** lengths vs plain numbers, one flag reader for every bool, `label` taking a
    binding everywhere.
 6. **Conditional values:** `background: if expired { error } else { primary_700 }` (a getter the
-   macro writes, as `role == "family"` already is).
+   macro writes, as `role == "admin"` already is).
 
 ### What's prototyped
 
@@ -218,32 +218,32 @@ What the table hides:
   the 210 attributes that said exactly that. Chosen so no element needed an attribute *added*;
   `Card spacing = 0` (87 removed, 41 forced), `Text color = "text"` (82 removed; the 7 emoji Texts
   would change color in the generated code, invisibly) were left out for that reason.
-- **The emergency screen by looks** (9a5affd): 11 looks (`tap`, `dialog`, `dialog_card`,
+- **The timer screen by looks** (9a5affd): 11 looks (`tap`, `dialog`, `dialog_card`,
   `dialog_title`, `dialog_message`, `dialog_button`, `timer`, `big_action`, `tile`, `badge`,
   `panel`). A dialog before and after:
 
 ```rust
 // before
-Modal(shown: modal_leave, on_dismiss: dismiss, scrim: overlay, max_width: 340, padding: xl,
+Modal(shown: modal_stop, on_dismiss: dismiss, scrim: overlay, max_width: 340, padding: xl,
       dismiss_outside: false) {
     Card(radius: radius_xl, background: card, border: card, padding: xl, spacing: md, align: center) {
-        Text(t("emergency:modal.leave.title"), style: title, color: text, align: center)
-        Text(t("emergency:modal.leave.message"), style: modal_text, color: text_secondary, align: center)
+        Text(t("timer:modal.stop.title"), style: title, color: text, align: center)
+        Text(t("timer:modal.stop.message"), style: modal_text, color: text_secondary, align: center)
         Row(spacing: md) {
-            Card(action: dismiss, id: "emergency-modal-leave-stay", radius: radius_md, background: clear,
+            Card(action: dismiss, id: "timer-modal-stop-keep", radius: radius_md, background: clear,
                  border: border, padding_x: lg, padding_y: md, spacing: 0, align: center) {
 // after
-Modal(shown: modal_leave, on_dismiss: dismiss, look: dialog) {
+Modal(shown: modal_stop, on_dismiss: dismiss, look: dialog) {
     Card(look: dialog_card) {
-        Text(t("emergency:modal.leave.title"), look: dialog_title)
-        Text(t("emergency:modal.leave.message"), look: dialog_message)
+        Text(t("timer:modal.stop.title"), look: dialog_title)
+        Text(t("timer:modal.stop.message"), look: dialog_message)
         Row(spacing: md) {
-            Card(action: dismiss, id: "emergency-modal-leave-stay", look: dialog_button, background: clear) {
+            Card(action: dismiss, id: "timer-modal-stop-keep", look: dialog_button, background: clear) {
 ```
 
 | | before | defaults | + looks |
 |---|---|---|---|
-| emergency.rs view: lines | 242 | 240 | 225 |
+| timer.rs view: lines | 242 | 240 | 225 |
 | its attributes | 446 | 417 | 323 |
 | its Cards' attributes (28 Cards) | 200 | 175 | 109 |
 | its characters | 16,150 | 15,587 | 13,842 |
@@ -308,13 +308,13 @@ By category, what a better language could do:
   already does this). 7 are fillers in empty Cards (a childless `Box`). Reachable: ≈70 of 147.
 - **Getters that exist for the view (≈230 lines of short ones).** 20 test one field
   (`self.editing.is_some()`), 10 are one translation, 52 other one-liners. Letting the view hold
-  small Rust expressions (`if !contacts.is_empty()`, `Text(if editing.is_some() { t("common:update") }
+  small Rust expressions (`if !people.is_empty()`, `Text(if editing.is_some() { t("common:update") }
   else { t("common:add") })`), which the macro turns into getters as it already does for
-  `role == "family"`, would absorb most. The editor expansion above is what makes this safe to
+  `role == "admin"`, would absorb most. The editor expansion above is what makes this safe to
   write: the expression would be ordinary Rust to rust-analyzer. Open question for the owner, since
   it moves logic into the view.
 - **Translations (101 lines).** Mostly words with variables or chosen in Rust (counts, names).
-  `t("common:nContacts", count: contacts.len())` in the view would take the one-translation getters
+  `t("common:nPeople", count: people.len())` in the view would take the one-translation getters
   (30 lines); the rest stay.
 - **Duplicated branches (≈40 lines)**: conditional values (pain 2, option 6).
 - **Store copying (64) and field declarations (170).** Copying the core crate's rows (with their
@@ -347,7 +347,7 @@ part); `t()` arguments ≈2 days.
    (`[look.Card.dialog]`), or keep it simple?
 4. **Row `align: center`** is an error for now; once apps have moved, should it become a legal
    no-op (center across is the default)?
-5. **Expressions in the view** (`if !contacts.is_empty()`): wanted, or should views stay
+5. **Expressions in the view** (`if !people.is_empty()`): wanted, or should views stay
    names-only and logic stay in the impl?
 6. **Card's future:** split it into a modifier set plus `Box` (and keep Card as a look), or keep
    adding attributes to Card?

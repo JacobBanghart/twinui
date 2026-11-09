@@ -1,7 +1,7 @@
 # Spike: Rust expressions in the view
 
 Branch `spike-expr` (from `spike-dsl`), 2026-11-03. The question: what does it cost in checking
-to let a view say `if !contacts.is_empty()` or `Text(name.len())` instead of naming a getter?
+to let a view say `if !people.is_empty()` or `Text(name.len())` instead of naming a getter?
 Evidence is in `docs/spikes/view-expressions/`.
 
 **Answer.** Compile each expression into a hidden method of the state, with its return type set
@@ -27,7 +27,7 @@ for −81 lines.
 |---|---|
 | Chosen | (a): hidden Rust methods, typed by the element (`bool` for `if`, String for Text). Built. |
 | Checker can no longer say | what type an expression is, or whether it can panic. It still says which names exist. |
-| Errors | Names: the checker's (`no field `dominant_hnd` on Emergency; did you mean `dominant_hand`?`). Types: rustc's, at the expression (E0308, E0599, and E0277 with twinui's wording). |
+| Errors | Names: the checker's (`no field `alarm_sond` on Timer; did you mean `alarm_sound`?`). Types: rustc's, at the expression (E0308, E0599, and E0277 with twinui's wording). |
 | Change tracking | Unchanged mechanism (values compared after each action). Cost: each expression runs twice per action; a 1,000-row screen with 5 row expressions goes from 0.52 to 0.98 ms per action. |
 | Rows | A row expression is a `Vec` of its value per row, read at the row's index. |
 | Semantics | One semantics (Rust's) on both platforms; (b) would have three (`"José".len()` is 5 / 4 / 4). |
@@ -38,28 +38,28 @@ for −81 lines.
 ## 1. The app's getters by the expression they'd need
 
 The app's screens have 104 `fn x(&self) -> T` methods. Seven are helpers no view reads
-(`viewed`, `input`, `direction`, `edits`, …). The other 97, classified by the most demanding
+(`viewed`, `input`, `sound_name`, `edits`, …). The other 97, classified by the most demanding
 thing the expression would need (`getters.py` and `classify.py`, one row each):
 
 | Needs | Getters | Example | Moved in the prototype |
 |---|---|---|---|
 | `is_empty` / `len` on fields, with `!`, `&&`, `\|\|` | 16 | `!self.photo.is_empty() && !self.saving` | 15 |
 | Negation of another getter | 2 | `!self.complete()` | 2 |
-| Comparison (with a const, a literal, or `iter().any`) | 7 | `self.modal == FOUND` | 6 |
+| Comparison (with a const, a literal, or `iter().any`) | 7 | `self.modal == DONE` | 6 |
 | Option on a field (`is_some`, `unwrap_or_default`) | 7 | `self.editing.is_some()` | 4 |
-| Option through a nested record (closures) | 7 | `self.profile.as_ref().is_some_and(\|p\| p.dob…)` | 0 |
-| A method call on the model | 16 | `self.direction().is_some()`, `self.viewed().map(…)` | 4 |
+| Option through a nested record (closures) | 7 | `self.account.as_ref().is_some_and(\|a\| a.joined…)` | 0 |
+| A method call on the model | 16 | `self.sound_name().is_some()`, `self.viewed().map(…)` | 4 |
 | `format!` | 1 | `format!("{}/{}", done, total)` | 1 |
 | Arithmetic | 2 | progress `checked as f64 / len as f64` | 0 |
 | Translation (`tr`/`trv`, often with an `if`) | 29 | `tr("common", if editing { "update" } else { "add" })` | 0 |
-| An app or library function, or a constant | 10 | `timer::format_countdown(…)`, `"App name".into()` | 0 |
+| An app or library function, or a constant | 10 | `timer::format_left(…)`, `"App name".into()` | 0 |
 | **Total** | **97** | | **32** |
 
 The 32 moved are all the one-line ones: `is_empty`, `is_some`, comparisons, a single
-method call, and one `format!`. About 12 more could move: `Text(self.direction())`,
-`self.catch_up_text("title")`, the constants, and `button_label`. Two getters didn't need an
-expression at all, because the old view could already say them: `profile.no_photo` is
-`if !has_photo`, and `last_seen_text` could bind the `Option<String>` field directly.
+method call, and one `format!`. About 12 more could move: `Text(self.sound_name())`,
+`self.missed_text("title")`, the constants, and `button_label`. Two getters didn't need an
+expression at all, because the old view could already say them: `account.no_photo` is
+`if !has_photo`, and `joined_text` could bind the `Option<String>` field directly.
 
 The rest should stay getters:
 
@@ -74,10 +74,10 @@ computes for the view. There are 21 of them across 6 records:
 
 | Kind | Fields | Moved |
 |---|---|---|
-| Test IDs from the index or a field (`format!("contacts-item-{index}-call")`) | 11: Step.tag, Place.tag/name_tag/edit_tag/maps_tag, ContactItem.name_id/call_id/edit_id, Category.tag, MobilityOption.tag, ContactRow.tag | 8 |
-| A test of the row's own fields (`!place.address.is_empty()`) | 3: Step.has_hint, Place.has_address, Step.urgent_open (unused) | 2 |
-| A test of a value the record no longer has (the risk key, the category key) | 4: Place.high/medium/low, Category.water | 0: needs a `key` field on the record first |
-| Row and model state (`form.category == key`, `!places.is_empty() && !step.checked`) | 3: Category.chosen, MobilityOption.chosen, Step.show_places | 0: the prototype supports these; the records lack the key |
+| Test IDs from the index or a field (`format!("people-item-{index}-call")`) | 11: Task.tag, Place.tag/name_tag/edit_tag/maps_tag, PersonItem.name_id/call_id/edit_id, Category.tag, ModeOption.tag, PersonRow.tag | 8 |
+| A test of the row's own fields (`!place.address.is_empty()`) | 3: Task.has_hint, Place.has_address, Task.flagged_open (unused) | 2 |
+| A test of a value the record no longer has (the level key, the category key) | 4: Place.high/medium/low, Category.outdoor | 0: needs a `key` field on the record first |
+| Row and model state (`form.category == key`, `!places.is_empty() && !task.checked`) | 3: Category.chosen, ModeOption.chosen, Task.show_places | 0: the prototype supports these; the records lack the key |
 
 ## 2. The strategies
 
@@ -96,15 +96,15 @@ computes for the view. There are 21 of them across 6 records:
 | Cost | each expression runs twice per action, in Rust | free in Rust; inputs must be exported fields | a redesign: fields become `Signal<T>`, writes go through it |
 | Rows | a `Vec` per expression, read at the index | natural: the row is already native | as (a) |
 | Semantics | Rust's, on both platforms | three: Rust's in the impl, Kotlin's, Swift's | Rust's |
-| Can express | any Rust; the app: all 97 syntactically, ~44 worth it | the app: ≈26 of 97. No model methods, closures, app functions, or consts defined outside the macro (`FOUND`) | as (a) |
+| Can express | any Rust; the app: all 97 syntactically, ~44 worth it | the app: ≈26 of 97. No model methods, closures, app functions, or consts defined outside the macro (`DONE`) | as (a) |
 | Editor | free: the expression is real Rust in the expansion | a shadow expansion per construct; completion isn't Rust's | as (a) |
 | Reference | one section: "any Rust expression; the element sets the type" | a grammar, a method list and a semantics table | as (a) |
 | New runtime failure | a Rust panic in the snapshot or the store's read | a Kotlin exception, or a Swift trap (overflow, index) | as (a) |
 
 (b) loses for the app on coverage alone. `editing.is_some()` is out of reach because
-`Option<ContactEntity>` is a core-crate type the native side never sees. `modal == FOUND` is out
-because `FOUND` is a const the macro can't read, and `self.direction()` because it's a method.
-(b) would have to export inputs just to test them; `contacts: Vec<ContactItem>` crosses the
+`Option<PersonEntity>` is a core-crate type the native side never sees. `modal == DONE` is out
+because `DONE` is a const the macro can't read, and `self.sound_name()` because it's a method.
+(b) would have to export inputs just to test them; `people: Vec<PersonItem>` crosses the
 boundary whole for an `is_empty`. Where (b) is better is rows, which are native already. A
 hybrid that translates only `!`, `&&` and field tests of row items would avoid (a)'s per-row
 lists. It would also bring back two semantics, so I'd hold it until the row cost matters.
@@ -124,7 +124,7 @@ The view decides the type, so the checker never needs to infer one:
 The checker resolves the expression's free names with a syn visitor that tracks closure
 parameters, `let`, `match` arms and `format!` captures:
 
-- State fields are bound by name. Copy fields come by value (`seconds_left <= 0` works),
+- State fields are bound by name. Copy fields come by value (`remaining <= 0` works),
   others by reference.
 - Row items and indexes make it a row expression.
 - `self.method()` and `UPPER_CASE` consts pass through to rustc.
@@ -152,12 +152,12 @@ come from the checker, the rest from rustc. All of them point at the view line:
 
 | Mistake (written in the view) | Error, at |
 |---|---|
-| unknown field `if dominant_hnd.is_some()` | `no field `dominant_hnd` on Emergency; did you mean `dominant_hand`? (available: active, ended, …); anything else an expression names needs its path (`crate::dominant_hnd`)`, emergency.rs:430:20 under `dominant_hnd` |
-| a getter named bare `if expired && seconds_left > 0` | `` `expired` is a method of Emergency: call it as `self.expired()` ``, 458:24 |
-| wrong type in `if contacts.len()` | E0308 `mismatched types: expected `bool`, found `usize``, contacts.rs:353:24 under `contacts.len()`; a second label says "expected `bool` because of return type" (the hidden method's) |
-| wrong type in a row `if contact.name.len()` | the same E0308, 385:52 |
+| unknown field `if alarm_sond.is_some()` | `no field `alarm_sond` on Timer; did you mean `alarm_sound`? (available: active, ended, …); anything else an expression names needs its path (`crate::alarm_sond`)`, timer.rs:430:20 under `alarm_sond` |
+| a getter named bare `if expired && remaining > 0` | `` `expired` is a method of Timer: call it as `self.expired()` ``, 458:24 |
+| wrong type in `if people.len()` | E0308 `mismatched types: expected `bool`, found `usize``, people.rs:353:24 under `people.len()`; a second label says "expected `bool` because of return type" (the hidden method's) |
+| wrong type in a row `if person.name.len()` | the same E0308, 385:52 |
 | a Text of a bool `Text(editing.is_some())` | E0277 `a view can't show `bool` as text`, label "Text shows a String, &str, char, number, or an Option of one", note "make words of it…", 369:30 under the expression; plus rustc's list of implementing types and "required by a bound in `twinui::__private::view_text`" pointing into crates/twinui |
-| an unknown method `editing.is_sme()` | E0599 `no method named `is_sme` found for reference `&Option<ContactEntity>``, help: `is_some`, 345:32 |
+| an unknown method `editing.is_sme()` | E0599 `no method named `is_sme` found for reference `&Option<PersonEntity>``, help: `is_some`, 345:32 |
 | a method that panics `Text(&name[..name.len().min(1)])` | nothing: it compiles (see below) |
 
 The rough edges:
@@ -165,15 +165,15 @@ The rough edges:
 - The "because of return type" label refers to a method the author never wrote.
 - E0277 drags in twinui's internals.
 - A checker error hides the whole screen's impl from the compiler, which yields 7 spurious
-  "unused import" warnings in emergency.rs. That isn't new (any checker error does it), but
+  "unused import" warnings in timer.rs. That isn't new (any checker error does it), but
   expressions make mixed error rounds more common.
 
 ### Change tracking
 
 Today, `write()` snapshots every field and getter the view reads before and after each action.
 It then tells the stores the names whose values differ. Expressions are getters, so they join
-the snapshot unchanged. The tracking is correct even through `self.direction()`, which reads
-`dominant_hand` and the translator: the tracking compares values and never analyses code.
+the snapshot unchanged. The tracking is correct even through `self.sound_name()`, which reads
+`alarm_sound` and the translator: the tracking compares values and never analyses code.
 
 | Approach | What's re-sent when field X changes | Cost | Verdict |
 |---|---|---|---|
@@ -204,7 +204,7 @@ become per-field dirty tracking (a change the snapshot wants anyway).
 ### Row-scoped expressions
 
 An expression that reads the row's item or index becomes
-`fn expr_…(&self) -> Vec<T> { self.steps.iter().enumerate().map(|(index, step)| -> T { … }).collect() }`.
+`fn expr_…(&self) -> Vec<T> { self.tasks.iter().enumerate().map(|(index, task)| -> T { … }).collect() }`.
 The native row reads `store.exprStepHintIsEmpty.getOrElse(index) { false }` in Kotlin, or
 `(list.indices.contains(index) ? list[index] : false)` in Swift. A `for` without an index gets
 `twinRow`. Model fields can be mixed in (they're bound outside the closure).
@@ -216,7 +216,7 @@ The tradeoffs:
 - TwinReorderable passes the item's index into `items` (not its position on screen), so the
   values stay right during a drag. I checked this in the source; it isn't tested on a device.
 - An expression may read one list's rows. Nested `for` over two lists is an error for now.
-- The alternative is a generated view record (`StepView` = Step's fields + the computed
+- The alternative is a generated view record (`TaskView` = Task's fields + the computed
   ones). It's atomic and index-free, but it renames the record on the native side and is more
   emitter work. It's worth doing if row expressions become common.
 
@@ -253,16 +253,16 @@ An expression is real Rust inside the expansion, so rust-analyzer analyses it li
 
 | In a view expression | Result |
 |---|---|
-| hover `modal` in `shown: modal == FOUND` | `let modal: &String`, the field `modal: String`; go to definition: the struct field (line 45) |
-| hover `FOUND` | `const FOUND: &str = "found"` and its doc; go to definition line 21 |
-| hover / go to `self.direction()` | `fn direction(&self) -> Option<String>`, line 345 |
+| hover `modal` in `shown: modal == DONE` | `let modal: &String`, the field `modal: String`; go to definition: the struct field (line 45) |
+| hover `DONE` | `const DONE: &str = "done"` and its doc; go to definition line 21 |
+| hover / go to `self.sound_name()` | `fn sound_name(&self) -> Option<String>`, line 345 |
 | hover `.is_some()`, `.count()` | std's docs with the types filled in (`T = String`) |
-| hover `step` in a row expression | `step: &Step`; go to definition: the `for step` binding |
-| hover `step.id`, closure `s.checked` | the record field |
+| hover `task` in a row expression | `task: &Task`; go to definition: the `for task` binding |
+| hover `task.id`, closure `s.checked` | the record field |
 | references of the field `modal` | 19, including all 5 view expressions |
 | rename `modal` → `dialog` from the view | edits the struct, 14 impl uses and the 5 view expressions |
-| completion `self.direction().is_s\|` | Option's methods |
-| completion `format!("{}", sec\|` (an unknown name, so the screen doesn't check) | the screen's fields (`seconds_left`, …), then module items |
+| completion `self.sound_name().is_s\|` | Option's methods |
+| completion `format!("{}", rem\|` (an unknown name, so the screen doesn't check) | the screen's fields (`remaining`, …), then module items |
 | diagnostics with typos | the checker's error at 482:43; rust-analyzer's own `expected bool, found usize` at 516 |
 
 How completion was made to work (72ee69e): each expression is also emitted in the editor-only
@@ -314,7 +314,7 @@ Mitigations:
 
 | Piece | Where |
 |---|---|
-| Parse: anything that isn't the view's own form becomes `Value::Expr(syn::Expr)`. `role == "x"` stays the view's comparison; `modal == FOUND` is an expression. An `if`'s outer `!` stays the view's, so `x` and `!x` share one method. | ast.rs `value_or_expr`, `if_expression` |
+| Parse: anything that isn't the view's own form becomes `Value::Expr(syn::Expr)`. `role == "x"` stays the view's comparison; `modal == DONE` is an expression. An `if`'s outer `!` stays the view's, so `x` and `!x` share one method. | ast.rs `value_or_expr`, `if_expression` |
 | Resolve names, generate the method (`expr_<words>`, deduplicated), the row `Vec` form, and the editor twin | check.rs `expression`, `editor_expr`; expr.rs (free names, `as_text`, `slug`) |
 | `ViewText` / `view_text` with the diagnostic wording | crates/twinui/src/lib.rs `__private` |
 | Rust: `impl State { expr_… }` beside the user's impl; the getters join the snapshot | rust.rs |
@@ -338,15 +338,15 @@ row fields computable from their own record and index. Test IDs are the same str
 
 ```rust
 // before                                         // after
-fn modal_catch_up(&self) -> bool {                Modal(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, …)
-    self.modal == CATCH_UP_WARNING
-        || self.modal == CATCH_UP_EXPIRED }
-Modal(shown: modal_catch_up, …)
+fn modal_missed(&self) -> bool {                  Modal(shown: modal == MISSED_WARNING || modal == MISSED_EXPIRED, …)
+    self.modal == MISSED_WARNING
+        || self.modal == MISSED_EXPIRED }
+Modal(shown: modal_missed, …)
 
 has_hint: s.hint.is_some(),   // in the row builder
-if step.has_hint {                                if !step.hint.is_empty() {
-edit_id: format!("contacts-item-{index}-edit"),
-CircleAction(…, tag: contact.edit_id)             CircleAction(…, tag: format!("contacts-item-{index}-edit"))
+if task.has_hint {                                if !task.hint.is_empty() {
+edit_id: format!("people-item-{index}-edit"),
+CircleAction(…, tag: person.edit_id)              CircleAction(…, tag: format!("people-item-{index}-edit"))
 ```
 
 **Proof.**
