@@ -15,4 +15,4 @@ icon-background = "#2E1F55"
 
 [notifications]
 # Android shows this to reviewers for the ongoing notification's foreground service.
-ongoing-reason = "Focus timer: while a focus session the user started runs, the service shows its countdown on the lock screen and notifies them when it ends. It runs only until the session ends or the user stops it."
+ongoing-reason = "Notes keeps the minutes left in a focus block in one notification, so they show outside the app. The user starts a block with the slider on the Notes screen; the notification goes away when the block is over or they end it early."
