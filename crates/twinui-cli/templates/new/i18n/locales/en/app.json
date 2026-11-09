@@ -1,0 +1,12 @@
+{
+  "home": {
+    "title": "Places",
+    "count_one": "{{count}} place to go",
+    "count_other": "{{count}} places to go",
+    "visited": "Visited"
+  },
+  "detail": {
+    "back": "Back",
+    "visited": "I've been here"
+  }
+}

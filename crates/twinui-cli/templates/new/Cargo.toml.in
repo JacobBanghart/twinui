@@ -1,0 +1,18 @@
+[package]
+name = "__PACKAGE__"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+# lib: the model tests (tests/); cdylib: Android's library; staticlib: iOS's.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+__TWINUI__
+# twinui's UniFFI, exactly: one library, one set of bindings (`twinui doctor` fails on two).
+uniffi = "=__UNIFFI__"
+
+# The app is a workspace of its own: its Cargo.lock, and its target/, where twinui generates the
+# Android and iOS projects (target/twinui/__PACKAGE__/).
+[workspace]
