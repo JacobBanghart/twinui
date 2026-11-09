@@ -1171,7 +1171,13 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 code.line("verticalAlignment = Alignment.CenterVertically,");
             });
             code.block(")", "", |code| {
-                code.line(format!("Text({}, modifier = Modifier.weight(1f))", words(title)));
+                // A weighted label makes the Row as wide as it's offered: at its natural width the
+                // switch sits after the words, as on iOS, and leaves a row's siblings their room.
+                if node.fill == Fill::Natural {
+                    code.line(format!("Text({})", words(title)));
+                } else {
+                    code.line(format!("Text({}, modifier = Modifier.weight(1f))", words(title)));
+                }
                 code.line(format!("Switch(checked = {value}, onCheckedChange = null)"));
             });
         }

@@ -1826,7 +1826,7 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
             modifier = Modifier.toggleable(value = store.on, role = Role.Switch, onValueChange = { store.model.setOn(it) }),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Natural", modifier = Modifier.weight(1f))
+            Text("Natural")
             Switch(checked = store.on, onCheckedChange = null)
         }
         Box(Modifier.width(40.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
