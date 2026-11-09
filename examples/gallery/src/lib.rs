@@ -333,18 +333,25 @@ twinui::screen! {
             Modal(shown: strict && count > 3, max_width: self.progress() * 400.0, margin_x: 4) { Text("A narrow modal") }
 
             Caption(words: "What fills, and what's in a fixed box")
+            // Rows a phone has room for: what keeps its natural width leaves the fills a share.
             Row {
                 Text("Natural")
                 Text("Takes what's free", fill: true)
                 Column(fill: true) { Text("A share too") }
                 Box(fill: true, align: top_end) { Text("A share") }
+            }
+            Row {
                 Icon("star.fill", decorative: true, fill: true)
                 Image(asset: "swatch.png", decorative: true, size: 24, fill: true)
                 Photo(photo, decorative: true, size: 24, fill: true)
                 Button("Share", action: show, style: plain, fill: true)
+            }
+            Row {
                 TextField(name, placeholder: "Natural width", fill: false)
-                Toggle("Natural", bind: on, fill: false)
                 Canvas(shader: "shaders/flat.wgsl", uniforms: uniforms, label: "Natural", fill: false, width: 40)
+            }
+            Row {
+                Toggle("Natural", bind: on, fill: false)
                 Progress(ratio, fill: false, width: 40)
             }
             Row(justify: center, fill: false) { Text("Centered in what it holds") }

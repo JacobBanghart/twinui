@@ -1051,7 +1051,68 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
-                GalleryPart1(store: store)
+                HStack(spacing: 8) {
+                    Text("Natural")
+                        .layoutPriority(1)
+                    Text("Takes what's free")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("A share too")
+                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ZStack(alignment: .topTrailing) {
+                        Text("A share")
+                    }
+                        .frame(maxWidth: .infinity, alignment: .topTrailing)
+                }
+                HStack(spacing: 8) {
+                    Image(systemName: "star.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .accessibilityHidden(true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image("twin_asset_swatch")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 24, height: 24)
+                        .clipped()
+                        .accessibilityHidden(true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    TwinPhoto(path: store.photo, size: 24, shape: Rectangle(), label: nil)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        store.model.show()
+                    } label: {
+                        Text("Share")
+                            .twinFont(Tokens.label)
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
+                    }
+                        .buttonStyle(.borderless)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack(spacing: 8) {
+                    TextField("Natural width", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(minWidth: 280)
+                        .fixedSize(horizontal: true, vertical: false)
+                    TwinCanvas(target: store.canvas3, gate: store.canvas3Gate)
+                        .accessibilityElement()
+                        .accessibilityLabel("Natural")
+                        .accessibilityAddTraits(.updatesFrequently)
+                        .frame(width: 40, height: 200)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+                HStack(spacing: 8) {
+                    Toggle("Natural", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
+                        .toggleStyle(TwinToggleStyle())
+                        .fixedSize(horizontal: true, vertical: false)
+                    RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
+                        .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.primary).frame(width: g.size.width * min(max(store.ratio, 0), 1)) } }
+                        .frame(width: 40, height: 6)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
+                }
                 HStack(spacing: 8) {
                     Text("Centered in what it holds")
                 }
@@ -1273,7 +1334,7 @@ struct GalleryScreen: View {
                 if store.hasTiles {
                     TwinReorderable(items: store.tiles, onMove: { from, to in store.model.moved(from: UInt32(from), to: UInt32(to)) }) { index, tile in
                         VStack(alignment: .leading, spacing: 0) {
-                            GalleryPart5(store: store, tile: tile, index: index)
+                            GalleryPart4(store: store, tile: tile, index: index)
                         }
                     }
                 }
@@ -1552,70 +1613,6 @@ struct GalleryScreen: View {
     }
 }
 
-/// GalleryScreen's piece.
-private struct GalleryPart1: View {
-    var store: GalleryStore
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text("Natural")
-                .layoutPriority(1)
-            Text("Takes what's free")
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("A share too")
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ZStack(alignment: .topTrailing) {
-                Text("A share")
-            }
-                .frame(maxWidth: .infinity, alignment: .topTrailing)
-            Image(systemName: "star.fill")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 20, height: 20)
-                .accessibilityHidden(true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Image("twin_asset_swatch")
-                .resizable()
-                .scaledToFill()
-                .frame(width: 24, height: 24)
-                .clipped()
-                .accessibilityHidden(true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            TwinPhoto(path: store.photo, size: 24, shape: Rectangle(), label: nil)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                store.model.show()
-            } label: {
-                Text("Share")
-                    .twinFont(Tokens.label)
-                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                    .frame(minWidth: 58, minHeight: 40)
-            }
-                .buttonStyle(.borderless)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            TextField("Natural width", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }))
-                .textFieldStyle(.roundedBorder)
-                .frame(minWidth: 280)
-                .fixedSize(horizontal: true, vertical: false)
-            Toggle("Natural", isOn: Binding(get: { store.on }, set: { store.model.setOn(value: $0) }))
-                .toggleStyle(TwinToggleStyle())
-                .fixedSize(horizontal: true, vertical: false)
-            TwinCanvas(target: store.canvas3, gate: store.canvas3Gate)
-                .accessibilityElement()
-                .accessibilityLabel("Natural")
-                .accessibilityAddTraits(.updatesFrequently)
-                .frame(width: 40, height: 200)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-            RoundedRectangle(cornerRadius: 3).fill(Color(.systemFill))
-                .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.primary).frame(width: g.size.width * min(max(store.ratio, 0), 1)) } }
-                .frame(width: 40, height: 6)
-                .clipShape(RoundedRectangle(cornerRadius: 3))
-        }
-    }
-}
-
 /// The `Panel` component, as GalleryScreen uses it.
 private struct GalleryPanel<AsideContent: View, Content: View>: View {
     var store: GalleryStore
@@ -1785,7 +1782,7 @@ private struct GalleryPanel3<Content: View>: View {
 }
 
 /// GalleryScreen's piece.
-private struct GalleryPart5: View {
+private struct GalleryPart4: View {
     var store: GalleryStore
     var tile: GalleryTilesRow
     var index: Int
