@@ -168,7 +168,11 @@ Section(heading: t("profile:medical"), open: expanded == "medical") {
 A use of a component with children becomes a function of its own, a `@Composable` with content
 lambdas and a SwiftUI View generic over its content. Components every screen in a crate can use
 go in `twinui::components! { … }` in its `src/components.rs`, a module of the crate
-(`mod components;`).
+(`mod components;`). `screen!` reads that file to check a use, and a proc macro can't point into
+a file it read, so `components!` also defines a hidden `macro_rules!` holding its own tokens: a
+screen with errors expands once more through it (`__screen_with_components!`), and a mistake in a
+component is reported at its line in src/components.rs, with a note naming the screen that uses
+it. A screen without errors expands as before.
 
 Words for people can be `t("ns:key")` instead of a literal (Text, Button titles and labels,
 TextField placeholders, Toggle titles, Icon and Image labels), from the catalog twinui.toml's
