@@ -653,7 +653,7 @@ A picture from the crate's assets/ (`asset:`), or from the web (`url:`, with a `
 | `failure` | "file.png" in assets/, or an Icon's symbol name | With `url:`: shown when it doesn't load (no connection, an HTTP error, not a picture, not `https:`). Default the placeholder. |
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
 | `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
-| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Width and height. Default 48. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The picture's width and height, whatever its box: centered in a `frame:`, at the start of a `width:` or of what it fills. Default 48. |
 | `shape` | square \| rounded \| circle | Its clip. Default square. |
 | `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
 | `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
@@ -695,7 +695,7 @@ First, unnamed: the String holding the path or file:// URI.
 |---|---|---|
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
 | `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
-| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Width and height. Default 48. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The picture's width and height, whatever its box: centered in a `frame:`, at the start of a `width:` or of what it fills. Default 48. |
 | `shape` | square \| rounded \| circle | Its clip. Default square. |
 | `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
 | `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
@@ -737,7 +737,7 @@ First, unnamed: the symbol's name.
 |---|---|---|
 | `decorative` | true or false | Hidden from screen readers (instead of a `label:`). |
 | `label` | words: "…" or t("ns:key", name: value…) | What screen readers read. |
-| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Its size in points. Default 20. |
+| `size` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The symbol's size in points, whatever its box: centered in a `frame:`, at the start of a `width:` or of what it fills. Default 20. |
 | `color` | a color role, or `if … { a } else { b }` | Its color. Without it, as a Text's: the fill's `on`, the theme's `text`, or the platform's. |
 | `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
 | `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |

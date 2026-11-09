@@ -8,7 +8,7 @@ mod common;
 use std::path::Path;
 
 use quote::quote;
-use twinui_dsl::lower::{Fill, Function, Ink, Kind, Lowered, Node, Overlay, Parent, RowType, lower};
+use twinui_dsl::lower::{Fill, Function, Ink, Kind, Lowered, Node, Overlay, Parent, Place, RowType, lower};
 
 fn golden(app: &str, file: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/examples").join(app).join(file);
@@ -296,6 +296,57 @@ fn the_root_fills_by_the_same_rule_as_anything_else() {
     assert_eq!(lower(&column).root.fill, Fill::All, "the screen's root column is the screen");
     let column = screen(quote! { struct S { a: String } view { Column(fill: false) { Text("x") } } });
     assert_eq!(lower(&column).root.fill, Fill::Natural, "unless it says otherwise");
+}
+
+/// An Icon or a picture is drawn at its `size:`; `fill:`, like `width:`, is the box around it,
+/// and what's drawn sits at the start of it, as a Text's words do. Compose stretched a picture to
+/// the box and centered a symbol in it; SwiftUI drew both at their size at the start.
+#[test]
+fn what_fills_draws_a_symbol_or_a_picture_at_its_size_at_the_start() {
+    let checked = screen(quote! {
+        struct S { photo: String }
+        view {
+            Column {
+                Row {
+                    Icon("star.fill", decorative: true, fill: true)
+                    Photo(photo, decorative: true, size: 24, fill: true)
+                }
+                Icon("star.fill", decorative: true, fill: true)
+                Icon("star.fill", decorative: true, width: 60)
+                Icon("star.fill", decorative: true, frame: 44)
+                Icon("star.fill", decorative: true)
+            }
+        }
+    });
+    let lowered = lower(&checked);
+    let Kind::Column { children, .. } = &lowered.root.kind else { panic!("a Column") };
+    let Kind::Row { children: row, .. } = &children[0].kind else { panic!("a Row") };
+    let at: Vec<_> = row.iter().chain(&children[1..]).map(|node| (node.fill, node.sized_at())).collect();
+    assert_eq!(at, vec![
+        (Fill::Share, Some(Place::TopStart)),
+        (Fill::Share, Some(Place::TopStart)),
+        (Fill::Width, Some(Place::TopStart)),
+        (Fill::Natural, Some(Place::TopStart)),
+        (Fill::Natural, Some(Place::Center)),
+        (Fill::Natural, None),
+    ]);
+
+    let kotlin = kotlin(&lowered);
+    for line in [
+        "modifier = Modifier.weight(1f).wrapContentSize(Alignment.TopStart).size(20.dp),",
+        "modifier = Modifier.weight(1f).wrapContentSize(Alignment.TopStart).size(24.dp).clipToBounds(),",
+        "modifier = Modifier.fillMaxWidth().wrapContentSize(Alignment.TopStart).size(20.dp),",
+        "modifier = Modifier.width(60.dp).wrapContentSize(Alignment.TopStart).size(20.dp),",
+        "modifier = Modifier.size(44.dp).wrapContentSize().size(20.dp),",
+        "modifier = Modifier.size(20.dp),",
+    ] {
+        assert!(kotlin.contains(line), "{line}\n{kotlin}");
+    }
+    let swift = twinui_dsl::swift::print(&lowered);
+    assert_eq!(swift.matches(".frame(maxWidth: .infinity, alignment: .topLeading)").count(), 3, "{swift}");
+    assert_eq!(swift.matches("maxWidth").count(), 4, "the root Column's too: {swift}");
+    assert!(swift.contains(".frame(width: 60, alignment: .topLeading)"), "{swift}");
+    assert!(swift.contains(".frame(width: 44, height: 44)"), "{swift}");
 }
 
 /// A row's locals are read from the tree, not out of the emitted text: a word in a literal isn't

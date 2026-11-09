@@ -23,7 +23,9 @@ it here first.
 - **What fills says so.** Nothing fills because of where it sits: an element keeps its natural
   size unless it says `fill: true`, which is the width of a Column and a share of a Row. What has
   no size of its own takes the space it's given, and what's centered along its own width takes
-  the width it's centered in; `fill: false` turns either off. `fill: true` beside a fixed `width:`
+  the width it's centered in; `fill: false` turns either off. An Icon's or a picture's `size:` is
+  what's drawn, and what fills is the box around it, the symbol or picture at its start as a
+  Text's words are (centered only in a `frame:`). `fill: true` beside a fixed `width:`
   and `fill:` on a Flow's child are errors, in an `if` or a `for` in the Flow too, whether the view
   says it or a look or default does; twinui's own `card` look is the one exception, since asking
   for a Card doesn't say `fill:`. The old `rigid` is an error that says all this. (D9d)
