@@ -486,25 +486,39 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "line.3.horizontal" -> Icons.Filled.Menu
     "airplane" -> Icons.Filled.Flight
     "bookmark.fill" -> Icons.Filled.Bookmark
+    "briefcase.fill" -> Icons.Filled.Work
+    "bubble.left.fill" -> Icons.Filled.ChatBubble
+    "building.columns.fill" -> Icons.Filled.AccountBalance
     "camera.fill" -> Icons.Filled.CameraAlt
     "clock.fill" -> Icons.Filled.Schedule
     "cloud.fill" -> Icons.Filled.Cloud
+    "cross.fill" -> Icons.Filled.LocalHospital
     "cup.and.saucer.fill" -> Icons.Filled.LocalCafe
+    "doc.on.clipboard.fill" -> Icons.Filled.ContentPaste
+    "drop.fill" -> Icons.Filled.WaterDrop
+    "eye.fill" -> Icons.Filled.Visibility
+    "figure.walk" -> Icons.AutoMirrored.Filled.DirectionsWalk
     "flag.fill" -> Icons.Filled.Flag
     "folder.fill" -> Icons.Filled.Folder
+    "fork.knife" -> Icons.Filled.Restaurant
     "gift.fill" -> Icons.Filled.CardGiftcard
     "globe" -> Icons.Filled.Language
     "link" -> Icons.Filled.Link
+    "mappin.and.ellipse" -> Icons.Filled.PinDrop
     "moon.fill" -> Icons.Filled.DarkMode
     "music.note" -> Icons.Filled.MusicNote
     "note.text" -> Icons.AutoMirrored.Filled.Notes
     "paintbrush.fill" -> Icons.Filled.Brush
     "person.2.fill" -> Icons.Filled.People
+    "phone.connection.fill" -> Icons.Filled.PhoneInTalk
     "photo" -> Icons.Filled.Image
     "printer.fill" -> Icons.Filled.Print
+    "questionmark.circle" -> Icons.AutoMirrored.Filled.HelpOutline
+    "square.and.arrow.down" -> Icons.Filled.Download
     "sun.max.fill" -> Icons.Filled.WbSunny
     "tag.fill" -> Icons.Filled.LocalOffer
     "ticket.fill" -> Icons.Filled.ConfirmationNumber
+    "wrench.fill" -> Icons.Filled.Build
     else -> Icons.Filled.Info
 }
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
