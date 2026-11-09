@@ -454,7 +454,7 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 - **iOS:** the generated project links (arm64 simulator only; a catalog of images without an icon),
   no screen shows a system navigation bar over its own header, and Rust's `log` lines and a panic's
   one line reach NSLog (only Android had a logger).
-- `t()` with a row's argument compiles: it read `t_a_b.step`, and Gradle failed.
+- `t()` with a row's argument compiles: it read `t_a_b.label`, and Gradle failed.
 - iOS Modals keep their context: the `if`s around them, their `id:`, one draw of a Modal in a Modal.
 - A slot's children take the fill around the slot, and uses on different fills get functions of
   their own, where they took the first's colors. A fill with an `on` works in a theme without `text`.
@@ -544,4 +544,4 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
   each decide (fill, parents, row scope, a piece's parameters, defaults) decided once, and
   tests/lower.rs asserts on it. README.md, "The pipeline". 710cb5f
 - docs: decisions.md, opinions.md, versioning.md, releasing.md, using-twinui.md, upgrading.md,
-  and the spike reports in docs/spikes/.
+  and the networking, lists and async spike reports in docs/spikes/.

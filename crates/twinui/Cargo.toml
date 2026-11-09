@@ -16,7 +16,7 @@ tokio = ["dep:tokio"]
 [dependencies]
 twinui-macros.workspace = true
 log = "0.4"
-# CLDR plural rules for every language (+43 KB, docs/spikes/translations.md).
+# CLDR plural rules for every language (+43 KB).
 intl_pluralrules = "7"
 unic-langid = "0.9"
 # Navigation is shared with the native hosts (TwinNavHost, TwinNavRoot).

@@ -2229,7 +2229,7 @@ impl<'a> Checker<'a> {
         let mut row: Option<usize> = None;
         for name in crate::expr::free_names(expr, &known) {
             let written = name.to_string();
-            // `self.method()`, consts and enum variants (`FOUND`, `None`), `_`.
+            // `self.method()`, consts and enum variants (`SAVED`, `None`), `_`.
             if written == "self" || written.starts_with(|c: char| c.is_uppercase() || c == '_') {
                 continue;
             }

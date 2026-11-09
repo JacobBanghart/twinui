@@ -1,5 +1,0 @@
-[
- {"name": "completion after a dot: `self.sound_name().is_s|`", "needle": "if self.sound_name().is_s {", "word": "is_s", "offset": 4, "ask": ["completion"]},
- {"name": "completion of a field in an expression: `Text(format!(\"{}\", rem|`", "needle": "format!(\"{}\", rem)", "word": "rem)", "offset": 3, "ask": ["completion"]},
- {"name": "hover in a mistyped row expression: `if task.hint.len()`", "needle": "if task.hint.len() {", "word": "len", "offset": 1, "ask": ["hover"]}
-]
