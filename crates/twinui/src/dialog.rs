@@ -4,7 +4,7 @@
 //!
 //! ```ignore
 //! twinui::dialog::confirm(title, message, cancel, "Delete", true, || {
-//!     ContactsModel::shared().update(|contacts| contacts.delete_editing());
+//!     NotesModel::shared().update(|notes| notes.delete_open());
 //! });
 //! ```
 
