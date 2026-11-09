@@ -14,11 +14,12 @@ which is locked over SSH; it needs a Terminal on the Mac (step 10).
 ## 1. Install the tools
 
 **Access.** twinui's repository is private for now. Ask its owner for read access to
-`JacobBanghart/twinui`, and make sure git can reach it (`gh auth login && gh auth setup-git`, or an
-SSH key). Cargo fetches it with the git CLI, so git's credentials are what count.
+`JacobBanghart/twinui`, and make sure git can reach it over HTTPS: `gh auth login && gh auth
+setup-git`, or, with an SSH key, `git config --global url."git@github.com:".insteadOf
+"https://github.com/"`. Cargo fetches it with the git CLI, so git's credentials are what count.
 
-**Rust and the twinui CLI.** Install Rust with [rustup](https://rustup.rs). Then install the CLI at the commit you're told to use. There are no release tags
-yet, so it's a commit for now:
+**Rust and the twinui CLI.** Install Rust with [rustup](https://rustup.rs). Then install the CLI at
+the commit you're told to use. There are no release tags yet, so it's a commit for now:
 
 ```sh
 CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --locked \
