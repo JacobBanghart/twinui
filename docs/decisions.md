@@ -1,8 +1,8 @@
 # Decisions from the 2026-11-03 spikes
 
 One row per decision the spikes left for the owner. Status: **decided**, **direction** (decided in
-principle, a question remains), **researching**, or **open** (not yet discussed). The spike write-ups
-are on the local `spike-*` branches, in `docs/spikes/`.
+principle, a question remains), **researching**, or **open** (not yet discussed). The networking, lists and
+async write-ups are in `docs/spikes/`; the others were research on the ported app and stay with it.
 
 ## View language (spike-dsl)
 
@@ -16,11 +16,11 @@ are on the local `spike-*` branches, in `docs/spikes/`.
 | D6 | `components.rs` becomes a real module | decided | Yes, required: a loose file is an error. |
 | D7 | README's element table becomes a link to the generated reference | decided | Yes. |
 | D8 | Write down twinui's opinions | decided | `docs/opinions.md`: each rule twinui enforces on purpose, and why. |
-| D9 | Card vs shared modifiers + `Box` | decided | Card is twinui's own (a Column plus modifiers); only Button keeps the native look. Recommended: every element takes the same attributes in one fixed box model, Card becomes a look. Sub-questions D9a–j. `docs/spikes/modifiers-and-box.md` (spike-dsl). |
-| D10 | Rust expressions in views (`Text(name.len())`) | decided | Wanted. Prototyped on spike-expr: each expression becomes a hidden method, so rustc checks it. Sub-questions D10a–f. `docs/spikes/view-expressions.md` (spike-expr). |
-| D11 | Attribute creep: Android's doing or ours? What theming should mean | decided | Ours: hand-written Compose and SwiftUI carry the same styling per element; twinui's extra comes from copied branches and components without children. Sub-questions D11a–i. `docs/spikes/theming.md` (spike-dsl). |
+| D9 | Card vs shared modifiers + `Box` | decided | Card is twinui's own (a Column plus modifiers); only Button keeps the native look. Recommended: every element takes the same attributes in one fixed box model, Card becomes a look. Sub-questions D9a–j. (spike-dsl). |
+| D10 | Rust expressions in views (`Text(name.len())`) | decided | Wanted. Prototyped on spike-expr: each expression becomes a hidden method, so rustc checks it. Sub-questions D10a–f. (spike-expr). |
+| D11 | Attribute creep: Android's doing or ours? What theming should mean | decided | Ours: hand-written Compose and SwiftUI carry the same styling per element; twinui's extra comes from copied branches and components without children. Sub-questions D11a–i. (spike-dsl). |
 | D12 | Fewer brackets and Spacers | decided | Chaining vs shared attributes makes no difference; flattening wrappers does. Folded into D9. |
-| D13 | Translations | decided | Needs a fix. Recommended: keep i18next JSON, Rust formats with arguments, checked at compile time, CLI writes the OS locale files. Sub-questions D13a–h. `docs/spikes/translations.md` (spike-i18n). |
+| D13 | Translations | decided | Needs a fix. Recommended: keep i18next JSON, Rust formats with arguments, checked at compile time, CLI writes the OS locale files. Sub-questions D13a–h. (spike-i18n). |
 
 ### Sub-questions (recommendation in brackets; all accepted 2026-11-03)
 
@@ -147,8 +147,7 @@ built, except:
   has only that swipe on iOS.
 - **Beyond C4:** what the 40-line rule leaves too big for ART to compile (a long run of small
   elements: the gallery's Scroll, past ART's real limit of 10,000 code units) is cut into runs
-  by an estimate of its dex size made from the tree, in Compose only (`lower::PART_BUDGET`;
-  docs/spikes/lifecycle-and-codegen.md, "Since").
+  by an estimate of its dex size made from the tree, in Compose only (`lower::PART_BUDGET`).
 - **Inputs (2026-11-08):** Picker, Segmented, Slider and DatePicker. A day and a time of day are
   twinui's own `twinui::Date` and `twinui::Time` (days since 1970-01-01, minutes since midnight
   underneath), not a date crate's: they cross to Kotlin and Swift as one number each, the
@@ -159,7 +158,7 @@ built, except:
   be translated words.
 - **Not asked for:** the Rust client holds pins too (N1 said the platform client), and
   `[platform] dynamic_color` is an opt-in beyond D11e.
-- **Alerts on time:** from Android 14 exact alarms are off until the user allows them, so an app
+- **Exact alarms:** from Android 14 exact alarms are off until the user allows them, so an app
   that must alert on time with the phone locked keeps an ongoing foreground service up
   (twinui-notifications' ongoing notification) while it waits. twinui can send the user to allow
   exact alarms (`open_exact_alarm_settings`), and an alert already set turns exact when they do.

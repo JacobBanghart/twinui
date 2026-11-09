@@ -585,7 +585,7 @@ mod tests {
             ("&name[..name.len().min(1)]", "&name[..name.len().min(1)]"),
             ("a && !b.c()", "a && !b.c()"),
             ("a - b * -c", "a - b * -c"),
-            ("modal == FOUND || x.is_some()", "modal == FOUND || x.is_some()"),
+            ("modal == SAVED || x.is_some()", "modal == SAVED || x.is_some()"),
             ("vec![1, 2]", "vec![1, 2]"),
         ];
         for (source, expected) in cases {

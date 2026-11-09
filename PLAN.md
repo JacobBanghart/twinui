@@ -199,11 +199,9 @@ are history, summarised here for what twinui gained.
     only when a screen uses one.
   - The harness: `scripts/ui-diff base <ref> [states]` (README "Visual diffs"), the reference
     cached per commit; states by tapping test IDs (`<example>/ui-states`), scrolling to an ID
-    below the fold; datasets from empty to unreasonable (`<example>/datasets`, seeded by
-    scripts/ui-diff-seed: a one-letter name; typical; 120-char names, 60 rows, 2,000-char notes,
-    90-char unbroken words; emoji and ZWJ sequences, RTL, CJK, combining marks, full-width,
-    zero-width, newlines, HTML/SQL-looking text, padded spaces), which found a rule and a
-    tracking only the data showed. Seeding creates the app's dirs as the app and labels files
+    below the fold; datasets from empty to extreme (`<example>/datasets`, seeded by
+    scripts/ui-diff-seed: long and unbroken text, many rows, and hard Unicode), which found a rule
+    and a tracking only the data showed. Seeding creates the app's dirs as the app and labels files
     with the app's own SELinux context (restorecon picked stale categories after a reinstall).
     A state is retried once; a dead emulator is booted again and the run resumes.
   - Results: within 1.1 dp in light, then within 1.9 dp on every dataset; neither app broke on

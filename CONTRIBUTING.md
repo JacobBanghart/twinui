@@ -21,7 +21,7 @@ Read these first: [docs/how-it-works.md](docs/how-it-works.md) ("How it works" a
 | `crates/twinui-<name>` | The seven capabilities: links, notifications, contacts, photos, haptics, http, posthog. |
 | `examples/*` | Apps on twinui, taken by path. The gallery uses every element, attribute and keyword, and is what `scripts/ui-diff` compares. The others cover one area each (docs/how-it-works.md, "Layout"). |
 | `scripts/` | `verify` (the checks), `release`, `semver-check`, `swift-check-linux`, `editor-check`, `ui-diff` and its helpers, `bench-*`. Each script's header says what it does. |
-| `docs/` | The guides. `reference/elements.md` is generated. `spikes/` holds the design write-ups behind decisions.md, and `comparisons/` the measured comparisons between commits. |
+| `docs/` | The guides. `reference/elements.md` is generated. `spikes/` holds the networking, lists and async write-ups, and `comparisons/` the measured comparisons between commits. |
 
 Apps on twinui live in their own repositories, each pinning a twinui commit.
 

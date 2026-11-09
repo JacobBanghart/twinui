@@ -591,7 +591,7 @@ fn named_captures(written: &proc_macro2::TokenStream, args: &[(String, Value)], 
 
 /// A value where the view's own forms end (at `,` or the end of the arguments, or the `{` of
 /// an `if`); anything longer is parsed as a Rust expression. `role == "editor"` stays the
-/// view's comparison; `modal == FOUND` (not a string literal) is an expression.
+/// view's comparison; `modal == SAVED` (not a string literal) is an expression.
 fn value_or_expr(input: ParseStream) -> syn::Result<Value> {
     use syn::parse::discouraged::Speculative;
     let fork = input.fork();
@@ -641,7 +641,7 @@ fn if_expression(input: ParseStream) -> syn::Result<Option<syn::Expr>> {
     Ok(Some(unparen(syn::Expr::parse_without_eager_brace(input)?)))
 }
 
-/// `role == "editor"` is the view's comparison; `modal == FOUND` is Rust's.
+/// `role == "editor"` is the view's comparison; `modal == SAVED` is Rust's.
 fn is_views_own(value: &Value) -> bool {
     match value {
         Value::Equals(_, compared) => matches!(**compared, Value::Str(_)),

@@ -13,7 +13,7 @@ expansion, or in what `rust::view_refs` writes, fails here.
 Fails on any wrong answer, on a diagnostic in the clean file, and on a server that dies or never
 gets there: everything has a deadline (TWINUI_EDITOR_TIMEOUT, seconds, default 600), and the server
 and its proc-macro process are killed at the end whatever happened. RA picks another server (for
-this script's own failure test). From docs/spikes/dsl-ergonomics/lsp_probe.py.
+this script's own failure test).
 """
 import json, os, queue, signal, subprocess, sys, tempfile, threading, time
 
