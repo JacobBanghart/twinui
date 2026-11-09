@@ -276,7 +276,7 @@ twinui build android --release               # R8-shrunk APK + AAB; signed with 
 twinui run ios --app examples/notes          # build, boot a simulator, install, start, follow its output (a Mac)
 twinui build ios --archive                   # .xcarchive + signed .ipa for devices, from twinui.toml [ios]
 twinui generate ios                          # anywhere; twinui build ios needs a Mac
-twinui doctor                                # this CLI vs the app's twinui, pinned versions, tools
+twinui doctor [--platform ios]               # this CLI vs the app's twinui, pinned versions, tools per platform
 twinui bench --compare kmp=com.example.kmp   # startup and scrolling by the OS's numbers, vs another app
 ```
 

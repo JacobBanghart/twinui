@@ -119,7 +119,8 @@ twinui::screen! {
 ### 3. Check, generate, build, run
 
 ```sh
-twinui doctor                          # the release, the CLI, the pins, the tools
+twinui doctor                          # the release, the CLI, the pins, the tools per platform
+twinui doctor --platform ios           # …just iOS's (a Mac set up for iOS alone)
 twinui build android --abis x86_64     # an APK for the emulator (both ABIs without --abis)
 twinui run android                     # …installed and started on the device or emulator
 twinui run ios                         # on a Mac: built, on a simulator (booted if need be), started,

@@ -384,6 +384,11 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **`twinui doctor` per platform.** On a Mac set up only for iOS it failed on the Android checks
+  and exited non-zero. It now lists the tools under a heading per platform and counts a problem
+  only for the platforms in scope: `--platform android|ios` if given, else each that builds on
+  the machine (Android anywhere, iOS on a Mac). The app's own checks count either way, and a
+  failure on one platform names the command that checks the other alone.
 - **docs/reference/elements.md says what the checker takes.** It listed `display`, `label` and
   `small` as styles a view names without the app's own, and `round` as a built-in radius; the
   checker takes `title`, `headline`, `body` and `caption` alone (the others once theme.toml's
