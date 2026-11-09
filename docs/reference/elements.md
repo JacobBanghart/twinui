@@ -26,17 +26,17 @@ The color roles twinui knows. Its elements read them where the view says nothing
 | `error` | Errors; a destructive Button. | error |
 | `on_error` | Content on `error` (unless `error` names its own `on`). | onError |
 
-The type roles: `style: title` and the rest name the app's style of that name, the platform's without one; they become Material's typography.
+The type roles: `style: title` and the rest name the app's style of that name, from theme.toml's `[text]`, and they become Material's typography. Without the app's style, `title`, `headline`, `body` and `caption` are the platform's; `display`, `label` and `small` are an error until theme.toml's `[text]` has them. A view names any other style the app's `[text]` has the same way.
 
-| style | for | Material |
-|---|---|---|
-| `display` | Big numbers and splash titles. | displayLarge, displayMedium, displaySmall |
-| `title` | A screen's title; a dialog's. | headlineLarge, headlineMedium, headlineSmall |
-| `headline` | A section's heading. | titleLarge, titleMedium, titleSmall |
-| `body` | Text's default; a dialog's message, a field's text. | bodyLarge, bodyMedium |
-| `label` | A control's label (Material's buttons). | labelLarge, labelMedium |
-| `caption` | Secondary text, smaller. | bodySmall |
-| `small` | The smallest text. | labelSmall |
+| style | for | Material | without the app's style |
+|---|---|---|---|
+| `display` | Big numbers and splash titles. | displayLarge, displayMedium, displaySmall | an error: add it to theme.toml's `[text]` |
+| `title` | A screen's title; a dialog's. | headlineLarge, headlineMedium, headlineSmall | SwiftUI's `.title`, bold, Material's headlineMedium |
+| `headline` | A section's heading. | titleLarge, titleMedium, titleSmall | SwiftUI's `.headline`, Material's titleMedium |
+| `body` | Text's default; a dialog's message, a field's text. | bodyLarge, bodyMedium | SwiftUI's `.body`, Material's bodyLarge |
+| `label` | A control's label (Material's buttons). | labelLarge, labelMedium | an error: add it to theme.toml's `[text]` |
+| `caption` | Secondary text, smaller. | bodySmall | SwiftUI's `.caption`, Material's bodySmall |
+| `small` | The smallest text. | labelSmall | an error: add it to theme.toml's `[text]` |
 
 ## Expressions
 
@@ -106,12 +106,12 @@ Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 | `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
 | `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
 | `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
-| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with a radius of half the side or more). |
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -146,12 +146,12 @@ Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 | `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
 | `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
 | `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
-| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with a radius of half the side or more). |
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. With `justify: center` it does unless it says `fill: false`. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -184,12 +184,12 @@ Children layered on each other, each at its natural size (SwiftUI `ZStack`, Comp
 | `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
 | `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
 | `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
-| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with a radius of half the side or more). |
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -225,7 +225,7 @@ Children in rows that wrap (chips), each at its natural size.
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -263,7 +263,7 @@ A vertically scrolling column.
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -295,12 +295,12 @@ A vertically scrolling column.
 | `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
 | `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
 | `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
-| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with a radius of half the side or more). |
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -362,12 +362,12 @@ First, unnamed: the text.
 | `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
 | `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
 | `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
-| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with a radius of half the side or more). |
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. With `align: center` it does unless it says `fill: false`. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -596,7 +596,7 @@ First, unnamed: the Vec field.
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -663,12 +663,12 @@ A picture from the crate's assets/ (`asset:`), or from the web (`url:`, with a `
 | `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
 | `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
 | `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
-| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with a radius of half the side or more). |
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -705,12 +705,12 @@ First, unnamed: the String holding the path or file:// URI.
 | `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
 | `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
 | `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
-| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with a radius of half the side or more). |
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |
@@ -747,12 +747,12 @@ First, unnamed: the symbol's name.
 | `margin_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside before it (the left, in left-to-right text). |
 | `margin_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside after it. |
 | `width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed width. |
-| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with `radius: round`). |
+| `frame` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed square, its content centered (a circle with a radius of half the side or more). |
 | `height` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | A fixed height. |
 | `min_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | At least this wide. |
 | `fill` | true or false | Takes the space it's given: as wide as a Column or a Box, a share of what's free in a Row. Everything else keeps its natural size. A fixed `width:` or `frame:` is its size instead. |
 | `shadow` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Elevation in points. |
-| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12. |
+| `radius` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12. |
 | `background` | a color role, or `if … { a } else { b }` | A color behind it and its padding; Text and Icons in it that name no color get its `on` role. With the `card` look: the theme's `surface` without it (the platform's surface without one), and no edge with it unless it names a `border` or `border_width`. |
 | `border` | a color role, or `if … { a } else { b }` | Edge color, drawn inside its box. The `card` look's is the theme's `border` (the platform's outline) on a Card that names no fill, and none on one that does. |
 | `border_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Edge width in points. Default 1 where there's an edge; giving it gives one. |

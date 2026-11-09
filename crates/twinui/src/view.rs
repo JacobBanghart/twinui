@@ -66,7 +66,7 @@ impl Column {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const width: Attribute = Attribute;
-    /// A fixed square, its content centered (a circle with `radius: round`).
+    /// A fixed square, its content centered (a circle with a radius of half the side or more).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const frame: Attribute = Attribute;
@@ -86,7 +86,7 @@ impl Column {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -210,7 +210,7 @@ impl Row {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const width: Attribute = Attribute;
-    /// A fixed square, its content centered (a circle with `radius: round`).
+    /// A fixed square, its content centered (a circle with a radius of half the side or more).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const frame: Attribute = Attribute;
@@ -230,7 +230,7 @@ impl Row {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -346,7 +346,7 @@ impl Box {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const width: Attribute = Attribute;
-    /// A fixed square, its content centered (a circle with `radius: round`).
+    /// A fixed square, its content centered (a circle with a radius of half the side or more).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const frame: Attribute = Attribute;
@@ -366,7 +366,7 @@ impl Box {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -494,7 +494,7 @@ impl Flow {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -630,7 +630,7 @@ impl Scroll {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -742,7 +742,7 @@ impl Card {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const width: Attribute = Attribute;
-    /// A fixed square, its content centered (a circle with `radius: round`).
+    /// A fixed square, its content centered (a circle with a radius of half the side or more).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const frame: Attribute = Attribute;
@@ -762,7 +762,7 @@ impl Card {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -972,7 +972,7 @@ impl Text {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const width: Attribute = Attribute;
-    /// A fixed square, its content centered (a circle with `radius: round`).
+    /// A fixed square, its content centered (a circle with a radius of half the side or more).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const frame: Attribute = Attribute;
@@ -992,7 +992,7 @@ impl Text {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -1744,7 +1744,7 @@ impl List {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -1976,7 +1976,7 @@ impl Image {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const width: Attribute = Attribute;
-    /// A fixed square, its content centered (a circle with `radius: round`).
+    /// A fixed square, its content centered (a circle with a radius of half the side or more).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const frame: Attribute = Attribute;
@@ -1996,7 +1996,7 @@ impl Image {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -2122,7 +2122,7 @@ impl Photo {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const width: Attribute = Attribute;
-    /// A fixed square, its content centered (a circle with `radius: round`).
+    /// A fixed square, its content centered (a circle with a radius of half the side or more).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const frame: Attribute = Attribute;
@@ -2142,7 +2142,7 @@ impl Photo {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;
@@ -2268,7 +2268,7 @@ impl Icon {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const width: Attribute = Attribute;
-    /// A fixed square, its content centered (a circle with `radius: round`).
+    /// A fixed square, its content centered (a circle with a radius of half the side or more).
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const frame: Attribute = Attribute;
@@ -2288,7 +2288,7 @@ impl Icon {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const shadow: Attribute = Attribute;
-    /// Corner radius, of the fill, the border, the clip and the tap together; `round` (9999) for a circle or pill. The `card` look's is 12.
+    /// Corner radius, of the fill, the border, the clip and the tap together; one of half the height or more is a circle or pill (`twinui new`'s theme.toml has `[radius] round = 9999` for it: `radius: round`). The `card` look's is 12.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const radius: Attribute = Attribute;

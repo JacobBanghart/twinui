@@ -190,7 +190,9 @@ error). twinui knows a core set of roles (`background`, `surface`, `text`, `text
 `border`, `primary`, `on_primary`, `error`, `on_error`) and type styles (`display`, `title`,
 `headline`, `body`, `label`, `caption`, `small`): its elements read them where a view says
 nothing, and they become Material's color scheme and typography and iOS's tint, so the native
-controls wear the app's colors. Text styles follow the user's text size on both platforms (to
+controls wear the app's colors. A view names `title`, `headline`, `body` or `caption` with or
+without the app's own style of that name; `display`, `label` and `small` once theme.toml's
+`[text]` has them. Text styles follow the user's text size on both platforms (to
 `max_scale` if a style sets one). Names are checked at compile time, and the CLI generates
 `Tokens` for Compose and SwiftUI. The roles and sections are in
 [reference/elements.md](reference/elements.md#the-theme).
@@ -248,7 +250,7 @@ Row(look: card, gap: sm, action: open_settings) {
     Text(t("home:settings"), fill: true)        // nothing fills unless it says
     Icon("chevron.right", size: 16, decorative: true)
 }
-Box(frame: 8, radius: round, background: success)    // a dot
+Box(frame: 8, radius: round, background: success)    // a dot (`round`: a [radius] token, 9999)
 ```
 
 Canvas shaders get a prelude (`crates/twinui-dsl/src/prelude.wgsl`) with

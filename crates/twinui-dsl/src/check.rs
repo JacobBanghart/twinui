@@ -3332,9 +3332,10 @@ impl<'a> Checker<'a> {
                         "caption" => TextStyle::Caption,
                         other => {
                             self.refs.push(ViewRef::Token(TokenKind::Text, name.clone()));
-                            let mut styles: Vec<String> = ["title", "headline", "body", "caption"].map(String::from).to_vec();
+                            let platform: Vec<&str> = crate::theme::PLATFORM_TEXT_STYLES.iter().map(|(style, _, _)| *style).collect();
+                            let mut styles: Vec<String> = platform.iter().map(|s| s.to_string()).collect();
                             styles.extend(self.theme.text.keys().cloned());
-                            self.error(name.span(), format!("no text style `{other}` (title, headline, body, caption, or theme.toml [text]: {})", styles[4..].join(", ")));
+                            self.error(name.span(), format!("no text style `{other}` ({}, or theme.toml [text]: {})", platform.join(", "), styles[platform.len()..].join(", ")));
                             TextStyle::Body
                         }
                     },
