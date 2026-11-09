@@ -26,8 +26,8 @@ kind="${1:?usage: ui-diff base <ref> [state ...]}"; shift
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
 ADB="$ANDROID_HOME/platform-tools/adb"
-# The dev box's Pixel 7 AVD, named for the app it was made for.
-AVD="${AVD:-nijii-pixel7}"
+# The dev box's Pixel 7 AVD (pixel_7, API 36 google_apis, x86_64).
+AVD="${AVD:-twinui-pixel7}"
 EXAMPLE="${EXAMPLE:-examples/gallery}"
 example="$root/$EXAMPLE"
 APPID="$(sed -n 's/^id = "\(.*\)"/\1/p' "$example/twinui.toml" | head -1)"

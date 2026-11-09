@@ -1245,7 +1245,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         Kind::Gap { size, axis } => {
             match axis {
                 // Nothing across, as Compose's Spacer: Color.clear alone takes all it's offered
-                // (a Row's gap stretched nijii-home's Settings header to 365 pt).
+                // (a Row's gap stretched a settings screen's header to 365 pt).
                 Axis::Horizontal => code.line(format!("Color.clear.frame(width: {}, height: 0)", number(size))),
                 Axis::Vertical => code.line(format!("Color.clear.frame(width: 0, height: {})", number(size))),
             }

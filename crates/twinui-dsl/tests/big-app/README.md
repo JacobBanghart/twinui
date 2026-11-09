@@ -11,8 +11,8 @@ have enough to cut:
   slots and an optional one, in rows and in each other's slots);
 - `tests/lower.rs`: what holds for every lowered tree.
 
-It has the shapes nijii (Back to Safety) gave those tests while it lived in examples/, without
-its code: nijii is its own repository now (CHANGELOG.md, Maintainers).
+It has the shapes a production app's screens gave those tests, without that app's code: apps
+on twinui live in their own repositories (CHANGELOG.md, Maintainers).
 
 `twinui.toml` and `theme.toml` are read as an app's; `src/components.rs` is its shared
 components, a module of `src/lib.rs` as in an app.

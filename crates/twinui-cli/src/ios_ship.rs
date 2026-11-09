@@ -762,30 +762,30 @@ mod tests {
     #[test]
     fn a_profile_and_its_problems() {
         let development = Profile::parse(&profile(
-            "iOS Team Provisioning Profile: com.backtosafety.app",
-            "com.backtosafety.app",
+            "iOS Team Provisioning Profile: com.example.app",
+            "com.example.app",
             "\t<key>ProvisionedDevices</key>\n\t<array>\n\t\t<string>00008110</string>\n\t</array>\n",
             "\t\t<key>get-task-allow</key>\n\t\t<true/>\n",
         ))
         .unwrap();
         assert_eq!(
             (development.name.as_str(), development.team.as_str(), development.app_id.as_str(), development.expires.as_str(), development.kind),
-            ("iOS Team Provisioning Profile: com.backtosafety.app", "5YA2HVNWZ5", "5YA2HVNWZ5.com.backtosafety.app", "2027-04-26T19:51:17Z", Export::Development)
+            ("iOS Team Provisioning Profile: com.example.app", "5YA2HVNWZ5", "5YA2HVNWZ5.com.example.app", "2027-04-26T19:51:17Z", Export::Development)
         );
         assert_eq!(development.uuid, "cd76a510-d7e5-4f41-baae-d3bcd99c7f03");
         assert_eq!(Profile::parse(&profile("D", "a.b", "\t<key>ProvisionedDevices</key>\n\t<array/>\n", "\t\t<key>get-task-allow</key>\n\t\t<false/>\n")).unwrap().kind, Export::AdHoc);
         assert_eq!(Profile::parse(&profile("D", "a.b", "\t<key>ProvisionsAllDevices</key>\n\t<true/>\n", "")).unwrap().kind, Export::Enterprise);
-        let store = Profile::parse(&profile("BackToSafety Distribution", "com.backtosafety.app", "", "\t\t<key>get-task-allow</key>\n\t\t<false/>\n")).unwrap();
+        let store = Profile::parse(&profile("Example Distribution", "com.example.app", "", "\t\t<key>get-task-allow</key>\n\t\t<false/>\n")).unwrap();
         assert_eq!(store.kind, Export::AppStore);
 
         let now = "2026-11-08T00:00:00Z";
-        assert!(store.problems("5YA2HVNWZ5", "com.backtosafety.app", Export::AppStore, now, &[]).is_empty());
+        assert!(store.problems("5YA2HVNWZ5", "com.example.app", Export::AppStore, now, &[]).is_empty());
         let time_sensitive = "com.apple.developer.usernotifications.time-sensitive".to_string();
         assert_eq!(
             store.problems("ABCDE12345", "dev.twinui.notes", Export::Development, "2028-01-01T00:00:00Z", &[&time_sensitive]),
             [
                 "it's team 5YA2HVNWZ5's, not ABCDE12345's",
-                "it's for 5YA2HVNWZ5.com.backtosafety.app, not dev.twinui.notes",
+                "it's for 5YA2HVNWZ5.com.example.app, not dev.twinui.notes",
                 "it's a profile for app-store, and export is development",
                 "it expired 2027-04-26T19:51:17Z",
                 "it lacks com.apple.developer.usernotifications.time-sensitive (turn the capability on for the app id at developer.apple.com, then download the profile again)",
