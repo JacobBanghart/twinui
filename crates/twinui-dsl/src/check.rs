@@ -1098,25 +1098,39 @@ impl Screen {
 pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("airplane", "Filled.Flight"),
     ("bookmark.fill", "Filled.Bookmark"),
+    ("briefcase.fill", "Filled.Work"),
+    ("bubble.left.fill", "Filled.ChatBubble"),
+    ("building.columns.fill", "Filled.AccountBalance"),
     ("camera.fill", "Filled.CameraAlt"),
     ("clock.fill", "Filled.Schedule"),
     ("cloud.fill", "Filled.Cloud"),
+    ("cross.fill", "Filled.LocalHospital"),
     ("cup.and.saucer.fill", "Filled.LocalCafe"),
+    ("doc.on.clipboard.fill", "Filled.ContentPaste"),
+    ("drop.fill", "Filled.WaterDrop"),
+    ("eye.fill", "Filled.Visibility"),
+    ("figure.walk", "AutoMirrored.Filled.DirectionsWalk"),
     ("flag.fill", "Filled.Flag"),
     ("folder.fill", "Filled.Folder"),
+    ("fork.knife", "Filled.Restaurant"),
     ("gift.fill", "Filled.CardGiftcard"),
     ("globe", "Filled.Language"),
     ("link", "Filled.Link"),
+    ("mappin.and.ellipse", "Filled.PinDrop"),
     ("moon.fill", "Filled.DarkMode"),
     ("music.note", "Filled.MusicNote"),
     ("note.text", "AutoMirrored.Filled.Notes"),
     ("paintbrush.fill", "Filled.Brush"),
     ("person.2.fill", "Filled.People"),
+    ("phone.connection.fill", "Filled.PhoneInTalk"),
     ("photo", "Filled.Image"),
     ("printer.fill", "Filled.Print"),
+    ("questionmark.circle", "AutoMirrored.Filled.HelpOutline"),
+    ("square.and.arrow.down", "Filled.Download"),
     ("sun.max.fill", "Filled.WbSunny"),
     ("tag.fill", "Filled.LocalOffer"),
     ("ticket.fill", "Filled.ConfirmationNumber"),
+    ("wrench.fill", "Filled.Build"),
 ];
 
 pub const ICONS: &[(&str, &str)] = &[
@@ -2376,7 +2390,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Decision D10d: each list whose rows the view reads expressions of is shown as one
-    /// generated record per row (`TripStopsRow`: the item's fields, or a String item as
+    /// generated record per row (`BoardTasksRow`: the item's fields, or a String item as
     /// `value`, then each expression's value), built by a method of the state; the stores get
     /// those instead of the items, so a row's values arrive together, with no index to read
     /// them at. Its fields replace the list's type in `fields`; the method's tokens are
