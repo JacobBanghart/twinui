@@ -19,7 +19,7 @@ the camera, sets the pins, and hears which one was selected.
 | SDK | iOS: SwiftUI `Map` (iOS 17 API, matching twinui's target), in the OS. Android: `com.google.maps.android:maps-compose` over `play-services-maps` | MapLibre Native (Android, iOS); Compose and SwiftUI wrappers are community projects |
 | Key and account | iOS none. Android: a Google Maps Platform API key, restricted to the app's package and signing certificates (Cloud project with billing enabled; the mobile SDKs' map loads have been free, so check current pricing) | a tile provider: a hosted style (MapTiler, Stadia, OpenFreeMap…) or your own tiles |
 | Without Google Play services | no map on Android | works |
-| Fits twinui | yes: the platform's own, as its widgets are (README, "How it differs") | a look of its own, as Flutter takes |
+| Fits twinui | yes: the platform's own, as its widgets are (docs/how-it-works.md, "How it differs") | a look of its own, as Flutter takes |
 | Size | iOS nothing; Android Play services' maps module | MapLibre Native on both, several MB each |
 
 **Recommendation: MapKit and Google Maps (maps-compose).** It's what a hand-written app would use

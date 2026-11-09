@@ -112,8 +112,8 @@ pub trait LocationPlatform: Send + Sync {
 ```
 
 A screen keeps its `LocationUpdates` in a field, starts it in `on_start` and drops it in
-`on_stop`, so updates follow what's seen, as the lifecycle table in README.md intends. Rust ends
-the stream at a `Denied` or `ServicesOff` and tells the handler.
+`on_stop`, so updates follow what's seen, as the lifecycle table in docs/how-it-works.md
+intends. Rust ends the stream at a `Denied` or `ServicesOff` and tells the handler.
 
 `open_settings` is general (any permission's page), and twinui-location doesn't own it. Either it
 moves to the runtime (`twinui::platform::open_app_settings()`) when a second capability needs it,
@@ -196,8 +196,8 @@ Phase 2 adds:
   on both.
 - Process death: watches die with it; a screen that wants updates starts them again in `on_start`.
   A `current` in flight is lost (the screen asks again).
-- The permission prompt pauses the screen (`on_pause` / `on_resume`), as the README's lifecycle
-  table says.
+- The permission prompt pauses the screen (`on_pause` / `on_resume`), as docs/how-it-works.md's
+  lifecycle table says.
 
 ## What differs between platforms, and how the API shows it
 
