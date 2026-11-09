@@ -5,8 +5,8 @@
 //! ```ignore
 //! twinui_posthog::setup(Config { key: option_env!("POSTHOG_KEY").unwrap_or("").into(), ..Config::default() });
 //! twinui_posthog::identify(&device_id);
-//! twinui_posthog::capture("contact_saved", &json!({ "role": "family" }));
-//! twinui_posthog::screen("/contacts", &json!({}));
+//! twinui_posthog::capture("note_saved", &json!({ "folder": "inbox" }));
+//! twinui_posthog::screen("/notes", &json!({}));
 //! ```
 
 use serde_json::{Map, Value};
@@ -131,14 +131,14 @@ mod tests {
         capture("still_off", &Map::new());
         setup(Config { key: "phc_test".into(), ..Config::default() });
         let mut properties = Map::new();
-        properties.insert("role".into(), Value::from("family"));
+        properties.insert("folder".into(), Value::from("inbox"));
         properties.insert("gone".into(), Value::Null);
-        capture("contact_saved", &properties);
-        screen("/contacts", &Map::new());
+        capture("note_saved", &properties);
+        screen("/notes", &Map::new());
         identify("device-1");
         assert_eq!(
             *recorder.0.lock().unwrap(),
-            ["setup phc_test", "capture contact_saved {\"role\":\"family\"}", "screen /contacts {}", "identify device-1"]
+            ["setup phc_test", "capture note_saved {\"folder\":\"inbox\"}", "screen /notes {}", "identify device-1"]
         );
     }
 }

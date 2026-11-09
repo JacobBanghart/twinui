@@ -72,11 +72,11 @@ fn a_picked_contact_shows() {
     model.pick_contact();
     assert_eq!(*phone.contact_pickers.lock().unwrap(), 1);
     // The adapter answers from wherever the picker told it.
-    std::thread::spawn(|| twinui_contacts::contacts_picked(Pick::Picked { name: "Rosa Diaz".into(), phone: "+15559876543".into() }))
+    std::thread::spawn(|| twinui_contacts::contacts_picked(Pick::Picked { name: "Ada Lovelace".into(), phone: "+15550100100".into() }))
         .join()
         .unwrap();
     twinui::task::settle();
-    assert_eq!(model.contact_answers(), "Rosa Diaz, +15559876543");
+    assert_eq!(model.contact_answers(), "Ada Lovelace, +15550100100");
 }
 
 /// The "Pick twice" button: one picker, the second pick answered Cancelled at once, the person
@@ -90,9 +90,9 @@ fn two_picks_show_one_picker() {
     assert_eq!(*phone.contact_pickers.lock().unwrap(), 1);
     twinui::task::settle();
     assert_eq!(model.contact_answers(), "Cancelled");
-    twinui_contacts::contacts_picked(Pick::Picked { name: "Rosa Diaz".into(), phone: "+15559876543".into() });
+    twinui_contacts::contacts_picked(Pick::Picked { name: "Ada Lovelace".into(), phone: "+15550100100".into() });
     twinui::task::settle();
-    assert_eq!(model.contact_answers(), "Cancelled · Rosa Diaz, +15559876543");
+    assert_eq!(model.contact_answers(), "Cancelled · Ada Lovelace, +15550100100");
 }
 
 #[test]

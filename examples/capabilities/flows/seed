@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# The address-book contact contacts.yaml picks: Rosa Diaz, +1 555 987 6543. Once per fresh
+# The address-book contact contacts.yaml picks: Ada Lovelace, +1 555 010 0100. Once per fresh
 # emulator or simulator; it looks for her first. The photo flow adds its own photo (addMedia).
 #
-#   examples/capabilities/flows/seed android emulator-5580     (from the repo: mise's adb, maestro)
+#   examples/capabilities/flows/seed android emulator-5554     (from the repo: mise's adb, maestro)
 #   examples/capabilities/flows/seed ios <simulator UDID>      (on a Mac)
 #
 # Android: through the Contacts app's own insert screen, saved by subflows/save-contact.yaml. A
@@ -14,21 +14,21 @@ platform="${1:?android or ios}" device="${2:?the emulator serial or simulator UD
 case "$platform" in
   android)
     adb=(adb -s "$device")
-    if ! "${adb[@]}" shell content query --uri content://com.android.contacts/data --projection data1 | grep -q "Rosa Diaz"; then
+    if ! "${adb[@]}" shell content query --uri content://com.android.contacts/data --projection data1 | grep -q "Ada Lovelace"; then
       "${adb[@]}" shell am start -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact \
-        -e name "Rosa\ Diaz" -e phone "+15559876543" >/dev/null
+        -e name "Ada\ Lovelace" -e phone "+15550100100" >/dev/null
       mise exec maestro@cli-2.11.0 -- maestro --device "$device" test --no-ansi "$here/subflows/save-contact.yaml" >/dev/null
       "${adb[@]}" shell input keyevent KEYCODE_HOME
     fi
     ;;
   ios)
-    vcf="$(mktemp -t rosa).vcf"
+    vcf="$(mktemp -t ada).vcf"
     trap 'rm -f "$vcf"' EXIT
-    printf 'BEGIN:VCARD\nVERSION:3.0\nN:Diaz;Rosa;;;\nFN:Rosa Diaz\nTEL;TYPE=CELL:+1 555 987 6543\nEND:VCARD\n' >"$vcf"
-    # addmedia adds another Rosa each time: once is enough.
+    printf 'BEGIN:VCARD\nVERSION:3.0\nN:Lovelace;Ada;;;\nFN:Ada Lovelace\nTEL;TYPE=CELL:+1 555 010 0100\nEND:VCARD\n' >"$vcf"
+    # addmedia adds another Ada each time: once is enough.
     contacts="$(xcrun simctl getenv "$device" HOME 2>/dev/null)/Library/AddressBook"
-    grep -rqs "Rosa" "$contacts" || xcrun simctl addmedia "$device" "$vcf"
+    grep -rqs "Lovelace" "$contacts" || xcrun simctl addmedia "$device" "$vcf"
     ;;
   *) echo "seed: android or ios, not $platform" >&2; exit 2 ;;
 esac
-echo "seed: Rosa Diaz is in the address book"
+echo "seed: Ada Lovelace is in the address book"

@@ -7,36 +7,38 @@
 //! sm = 8
 //! lg = 16
 //! [radius]
-//! card = 12
+//! card = 10
 //!
 //! # The raw values, the brand. theme.toml names them; a view doesn't (it names roles).
 //! [palette]
 //! white = "#FFFFFF"
-//! purple = { 300 = "#B8A6DA", 900 = "#3F2875" }
+//! indigo = { 300 = "#9AA5E8", 900 = "#262C6E" }
+//! teal = { 500 = "#1F9E8F" }
 //!
-//! # Roles: what each color is for. A role is a palette name ("purple.900"), one at an alpha
-//! # ("white@75%"), or "#RRGGBB", once or { light, dark }; `on` names the role for content on it.
+//! # Roles: what each color is for. A role is a palette name ("indigo.900"), one at an alpha
+//! # ("white@40%"), or "#RRGGBB", once or { light, dark }; `on` names the role for content on it.
 //! # twinui's own defaults read the core roles (COLOR_ROLES), and they become Material's color
 //! # scheme and iOS's tint. The app adds its own.
 //! [colors]
-//! primary = { light = "purple.900", dark = "purple.300", on = "on_primary" }
+//! primary = { light = "indigo.900", dark = "indigo.300", on = "on_primary" }
 //! on_primary = "white"
+//! accent = { light = "teal.500", on = "on_primary" }
 //!
 //! # Type styles; the core names (TEXT_ROLES) become Material's typography.
 //! [text]
-//! caption = { size = 13, line = 18, weight = "medium" }
-//! countdown = { size = 60, line = 72, weight = "bold", max_scale = 1.3 }
+//! caption = { size = 12, line = 16, weight = "medium" }
+//! highlight = { size = 40, line = 48, weight = "bold", max_scale = 1.5 }
 //!
 //! # What an element gets when the view doesn't say (any element):
 //! [defaults.Text]
 //! color = "text"
 //!
-//! # A named look, given with `look: dialog_card` (what the view writes wins). Looks and defaults
+//! # A named look, given with `look: callout` (what the view writes wins). Looks and defaults
 //! # may name the palette as well as roles:
-//! [look.dialog_card]
-//! radius = "radius_xl"
-//! padding = "xl"
-//! background = "purple.300@20%"
+//! [look.callout]
+//! radius = "card"
+//! padding = "lg"
+//! background = "indigo.300@20%"
 //!
 //! # The wallpaper's colors (Android 12+) for what the theme doesn't set: off once it sets colors.
 //! [platform]
@@ -96,7 +98,7 @@ pub const PLATFORM_TEXT_STYLES: &[(&str, &str, &str)] = &[
 pub struct Theme {
     pub spacing: BTreeMap<String, f64>,
     pub radius: BTreeMap<String, f64>,
-    /// `[palette]`: the raw values, by the name theme.toml gives them (`white`, `purple.700`),
+    /// `[palette]`: the raw values, by the name theme.toml gives them (`white`, `indigo.700`),
     /// as 0xAARRGGBB. Views can't name them.
     pub palette: BTreeMap<String, u32>,
     /// The colors views name: `[colors]`'s roles, and (in [`Self::private`]) the palette colors
@@ -104,7 +106,7 @@ pub struct Theme {
     pub colors: BTreeMap<String, (u32, u32)>,
     /// A role's content color: its `on = "role"`.
     pub on: BTreeMap<String, String>,
-    /// Colors made for a look's or a default's palette name (`palette_purple_300_a20`): theme.toml's
+    /// Colors made for a look's or a default's palette name (`palette_indigo_300_a20`): theme.toml's
     /// to use, not a view's.
     pub private: BTreeSet<String>,
     pub text: BTreeMap<String, TextToken>,
@@ -158,7 +160,7 @@ impl Theme {
                     value.as_str().and_then(parse_color).ok_or_else(|| format!("{file}: palette {name} is \"#RRGGBB\" or \"#AARRGGBB\""))
                 };
                 match value {
-                    // A family: purple = { 50 = "#…", 900 = "#…" }, named "purple.900".
+                    // A family: indigo = { 50 = "#…", 900 = "#…" }, named "indigo.900".
                     toml::Value::Table(shades) => {
                         for (shade, value) in shades {
                             palette.insert(format!("{key}.{shade}"), hex(&format!("{key}.{shade}"), value)?);
@@ -190,7 +192,7 @@ impl Theme {
                     "colors" => {
                         let resolve = |written: &str| {
                             resolve_in(&palette, written).ok_or_else(|| {
-                                format!("{file}: colors.{key}: \"{written}\" is \"#RRGGBB\", \"#AARRGGBB\" or a [palette] name (\"white\", \"purple.700\"), with an alpha if wanted (\"white@75%\"){}", palette_hint(&palette))
+                                format!("{file}: colors.{key}: \"{written}\" is \"#RRGGBB\", \"#AARRGGBB\" or a [palette] name (\"white\", \"indigo.700\"), with an alpha if wanted (\"white@40%\"){}", palette_hint(&palette))
                             })
                         };
                         let (light, dark) = match value {
@@ -211,7 +213,7 @@ impl Theme {
                                 }
                                 (light, dark)
                             }
-                            _ => return Err(format!("{file}: colors.{key} is a color (\"#RRGGBB\", \"white\", \"purple.700\") or {{ light, dark, on }}")),
+                            _ => return Err(format!("{file}: colors.{key} is a color (\"#RRGGBB\", \"white\", \"indigo.700\") or {{ light, dark, on }}")),
                         };
                         if palette.contains_key(key) {
                             return Err(format!("{file}: `{key}` is both a [palette] color and a role in [colors]: name the role for what it's for"));
@@ -270,7 +272,7 @@ impl Theme {
                                 _ => false,
                             };
                             if !ok || attribute == "id" || attribute == "look" {
-                                return Err(format!("{file}: [{section}.{key}] {attribute} = {value}: an attribute (not id or look) and a theme name (\"surface\", \"purple.700\"), a number or true/false"));
+                                return Err(format!("{file}: [{section}.{key}] {attribute} = {value}: an attribute (not id or look) and a theme name (\"surface\", \"indigo.700\"), a number or true/false"));
                             }
                             attributes.insert(attribute.clone(), value.clone());
                         }
@@ -301,7 +303,7 @@ impl Theme {
                 }
                 let palette = &theme.palette;
                 let Some(argb) = resolve_in(palette, name).filter(|_| !name.starts_with('#')) else {
-                    return Err(format!("{file}: [{section}] {attribute} = \"{name}\": not a [palette] color (\"white\", \"purple.700\", \"white@75%\"){}", palette_hint(palette)));
+                    return Err(format!("{file}: [{section}] {attribute} = \"{name}\": not a [palette] color (\"white\", \"indigo.700\", \"white@40%\"){}", palette_hint(palette)));
                 };
                 let token = private_name(name);
                 private.push((token.clone(), argb));
@@ -354,7 +356,7 @@ impl Theme {
         (matches!(fill, "background" | "surface") && self.colors.contains_key("text")).then(|| "text".to_string())
     }
 
-    /// The palette entry a view wrote by mistake (`white`, or `purple_700` for `purple.700`).
+    /// The palette entry a view wrote by mistake (`white`, or `indigo_700` for `indigo.700`).
     pub fn palette_name(&self, written: &str) -> Option<String> {
         if self.palette.contains_key(written) {
             return Some(written.to_string());
@@ -383,7 +385,7 @@ fn resolve_in(palette: &BTreeMap<String, u32>, written: &str) -> Option<u32> {
     };
     let argb = if name.starts_with('#') { parse_color(name)? } else { *palette.get(name)? };
     Some(match alpha {
-        // Of the color's own alpha: "white@75%" is 0xBF on white's 0xFF.
+        // Of the color's own alpha: "white@40%" is 0x66 on white's 0xFF.
         Some(percent) => {
             let a = ((argb >> 24) as f64 * percent / 100.0).round() as u32;
             (a << 24) | (argb & 0x00FF_FFFF)
@@ -392,7 +394,7 @@ fn resolve_in(palette: &BTreeMap<String, u32>, written: &str) -> Option<u32> {
     })
 }
 
-/// The color a look's `"purple.300@20%"` becomes: `palette_purple_300_a20`.
+/// The color a look's `"indigo.300@20%"` becomes: `palette_indigo_300_a20`.
 fn private_name(written: &str) -> String {
     let mut name = String::from("palette_");
     for c in written.chars() {

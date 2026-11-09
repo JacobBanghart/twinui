@@ -84,7 +84,7 @@ mod tests {
     struct Fake;
     impl ContactsPlatform for Fake {
         fn pick(&self) {
-            contacts_picked(Pick::Picked { name: "Rosa Diaz".into(), phone: "+15559876543".into() });
+            contacts_picked(Pick::Picked { name: "Ada Lovelace".into(), phone: "+15550100100".into() });
         }
     }
 
@@ -102,7 +102,7 @@ mod tests {
         pick(move |p| *seen.lock().unwrap() = Some((p, std::thread::current().id())));
         assert_eq!(*got.lock().unwrap(), None, "the platform answered at once; the answer waits");
         twinui::task::settle();
-        assert_eq!(*got.lock().unwrap(), Some((Pick::Picked { name: "Rosa Diaz".into(), phone: "+15559876543".into() }, std::thread::current().id())));
+        assert_eq!(*got.lock().unwrap(), Some((Pick::Picked { name: "Ada Lovelace".into(), phone: "+15550100100".into() }, std::thread::current().id())));
     }
 
     /// Shows the picker and leaves it up, as a person choosing does: the test answers.
@@ -130,10 +130,10 @@ mod tests {
         twinui::task::settle();
         assert_eq!(*got.lock().unwrap(), [("second", Pick::Cancelled)]);
 
-        let rosa = Pick::Picked { name: "Rosa Diaz".into(), phone: "+15559876543".into() };
-        contacts_picked(rosa.clone());
+        let ada = Pick::Picked { name: "Ada Lovelace".into(), phone: "+15550100100".into() };
+        contacts_picked(ada.clone());
         twinui::task::settle();
-        assert_eq!(*got.lock().unwrap(), [("second", Pick::Cancelled), ("first", rosa)]);
+        assert_eq!(*got.lock().unwrap(), [("second", Pick::Cancelled), ("first", ada)]);
 
         // Answered: the next pick shows the picker again.
         let third = got.clone();
