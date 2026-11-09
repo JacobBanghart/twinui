@@ -640,7 +640,7 @@ pub fn editor(partial: &Partial) -> TokenStream {
     }
 }
 
-/// A getter's value from `state`: its method, or the view's comparison (`role == "family"`).
+/// A getter's value from `state`: its method, or the view's comparison (`role == "editor"`).
 fn read_getter(getter: &Getter) -> TokenStream {
     match &getter.equals {
         Some((path, value)) => quote!(state.#(#path).* == #value),
