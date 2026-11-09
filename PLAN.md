@@ -16,7 +16,7 @@ are history, summarised here for what twinui gained.
 - If the only unticked items need the Mac and it isn't reachable, reply in one line (usage,
   Mac unreachable) and stop: nothing else to do.
 - Before starting an item, check whether the Mac is reachable
-  (`ssh -o ConnectTimeout=5 -o BatchMode=yes user@mac.local true`). If it is, do item 0 first.
+  (`ssh -o ConnectTimeout=5 -o BatchMode=yes <mac> true`). If it is, do item 0 first.
 - One item at a time: build, test (`mise exec -- cargo test --workspace`), verify on the emulator
   where the item says so, update README.md's Status, tick the item here, commit (local only;
   never push).
@@ -36,7 +36,7 @@ are history, summarised here for what twinui gained.
   canvas, VoiceOver labels, reminder, links. Add `twinui run ios` (simctl boot, install,
   launch). Fix what the first compile finds in the generated Swift and the adapters.
   *Done when* Notes runs in the iOS simulator through `twinui run ios`, with a screenshot.
-  Notes: the Mac is `user@mac.local`, a laptop that sleeps (see the Mac memories for the
+  Notes: the Mac is a laptop that sleeps (see the Mac memories for the
   remote workflow: rsync the repo, `zsh -lic` for mise).
 
 - [x] **1. Scrolling: Scroll container, and List headers.**
