@@ -27,9 +27,11 @@ final class TwinPhotos: NSObject, PhotosPlatform, UIImagePickerControllerDelegat
             while let presented = top?.presentedViewController { top = presented }
             guard let top else { return photosPicked(photo: .failed) }
             picker.presentationController?.delegate = self
+            // UIKit refuses to present from a controller that's going away or off screen, with only a
+            // log line and no delegate call. (presentedViewController isn't set at once for a picker
+            // that runs out of process, so it can't tell afterwards.)
+            guard !top.isBeingDismissed, top.viewIfLoaded?.window != nil else { return photosPicked(photo: .failed) }
             top.present(picker, animated: true)
-            // UIKit refuses a presentation over one that's going away, with only a log line.
-            if top.presentedViewController !== picker { photosPicked(photo: .failed) }
         }
     }
 
