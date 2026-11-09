@@ -85,7 +85,7 @@ The repository is private for now, so you need read access to install the CLI an
 
 Measured on a production app port, twinui vs the Kotlin Multiplatform original: about 4,400 lines
 of Rust where the hand-written Kotlin and Swift UIs were 11,285, on the same core, and an arm64
-build 0.33 MB larger. All 14 of its Maestro flows pass unchanged on Android and on the iOS
+build 0.33 MB larger. Its own Maestro flows pass unchanged on Android and on the iOS
 simulator.
 
 ## What's not there yet

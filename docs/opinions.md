@@ -57,7 +57,7 @@ it here first.
   duplicated. A component with children is generated as a function, as a hand-written
   Compose or SwiftUI app would write it. (D9j)
 - **Views name roles, not raw colors.** theme.toml's `[palette]` holds the brand's raw values;
-  its `[colors]` roles say what each is for (`surface`, `text_secondary`, `timer`), and a view
+  its `[colors]` roles say what each is for (`surface`, `text_secondary`, `accent`), and a view
   names only roles or looks. A palette name in a view is an error that names the roles of that
   color, or says to add one, so re-theming an app is editing theme.toml, not its views. Looks and
   defaults, which live in theme.toml, may name the palette. (D11g)

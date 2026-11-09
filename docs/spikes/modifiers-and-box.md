@@ -149,8 +149,8 @@ space outside, `frame:` for a fixed box. Only the syntax and the order semantics
 ### A. Chained modifiers (the pipeline)
 
 ```rust
-Text(place.risk, style: small, weight: semibold, color: error).padding(x: sm, y: xxs).rigid()
-    .background(risk_high_wash, radius: radius_sm).border(risk_high_border, radius: radius_sm)
+Text(place.level, style: small, weight: semibold, color: error).padding(x: sm, y: xxs).rigid()
+    .background(level_high_wash, radius: radius_sm).border(level_high_border, radius: radius_sm)
 ```
 
 - **Grammar:** `Kind(args) (.name(args)?)* |bindings|? { children }?`. The chain goes before the
@@ -192,8 +192,8 @@ Text(place.risk, style: small, weight: semibold, color: error).padding(x: sm, y:
 ### B. Attributes, shared by every element, one box model (normalized)
 
 ```rust
-Text(place.risk, style: small, weight: semibold, color: error, rigid: true, radius: radius_sm,
-     background: risk_high_wash, border: risk_high_border, padding_x: sm, padding_y: xxs)
+Text(place.level, style: small, weight: semibold, color: error, rigid: true, radius: radius_sm,
+     background: level_high_wash, border: level_high_border, padding_x: sm, padding_y: xxs)
 ```
 
 - **Grammar:** today's, unchanged (`ast.rs` Node). The B snippets parse with the current grammar.
@@ -215,8 +215,8 @@ Text(place.risk, style: small, weight: semibold, color: error, rigid: true, radi
 ### C. A modifier block (normalized, separated)
 
 ```rust
-Text(place.risk, style: small, weight: semibold, color: error) [rigid, radius: radius_sm,
-    background: risk_high_wash, border: risk_high_border, padding_x: sm, padding_y: xxs]
+Text(place.level, style: small, weight: semibold, color: error) [rigid, radius: radius_sm,
+    background: level_high_wash, border: level_high_border, padding_x: sm, padding_y: xxs]
 ```
 
 - **Grammar:** `Kind(args) [item, …] |bindings|? { children }?`; an item is `name: value` or a bare
@@ -240,7 +240,7 @@ The snippets, from the spike branch (after defaults and looks):
 1. **A busy button card:** a place in a list: a tappable Card holding a Row (category tile,
    name, edit button), a Row of four badge Cards, a tappable address, and the `Spacer(size: md)`
    after it.
-2. **A form with Spacers:** a contact form: headline, fields, the phone field written out, the
+2. **A form with Spacers:** a person form: headline, fields, the phone field written out, the
    role chips, a notify row, the trailing Spacer.
 3. **A modal:** a place's detail dialog.
 
@@ -254,7 +254,7 @@ apart from one `look: card`, which is today's `[defaults.Card]` renamed. Counted
 | | closing-brace lines | 15 | 8 | 8 | 8 |
 | | Spacers | 1 | 0 | 0 | 0 |
 | | characters | 1,680 | 1,501 | 1,461 | 1,446 |
-| 2. contact form | lines | 53 | 44 | 44 | 44 |
+| 2. person form | lines | 53 | 44 | 44 | 44 |
 | | closing-brace lines | 7 | 6 | 6 | 6 |
 | | Spacers | 7 | 0 | 0 | 0 |
 | | characters | 2,611 | 2,626 | 2,600 | 2,600 |
@@ -340,7 +340,7 @@ the owner prefers the app's rhythm Spacers to stay visible as Spacers, subtract 
 Spacers.
 
 For comparison, conditional values (the spike's option 6) would remove more lines from snippet 1
-than any syntax. The three risk badges are the same Text in three `if`s that differ only in
+than any syntax. The three level badges are the same Text in three `if`s that differ only in
 colors: 12 lines in B, which would be 2.
 
 ## 5. Recommendation

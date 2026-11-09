@@ -1,43 +1,28 @@
 # twinui plan
 
-The state of record for closing the gaps in README.md's Status. Work top to bottom; tick an item
-only when its "done when" holds and is committed. The scheduled auto-resume job reads this file.
+twinui's roadmap and its history: closing the gaps in README.md's Status. Work top to bottom;
+tick an item only when its "done when" holds and is committed.
 
 The production app ported in items 10–21 moved to its own repository on 2026-11-07: those items
 are history, summarised here for what twinui gained.
 
-## Rules for every run (including unattended ones)
+## How an item gets done
 
-- The scheduled auto-resume job is retired (2026-11-02): the app port is done (PR #1). Don't
-  re-enable it; interactive sessions no longer toggle it.
-- Start with `claude-usage`; if it exits 2 (5-hour ≥ 90% or 7-day ≥ 85%), stop.
-- If `git status` shows uncommitted changes, a run was cut off (usage limit): read the diff,
-  finish or discard it, and only then go on.
-- If the only unticked items need the Mac and it isn't reachable, reply in one line (usage,
-  Mac unreachable) and stop: nothing else to do.
-- Before starting an item, check whether the Mac is reachable
-  (`ssh -o ConnectTimeout=5 -o BatchMode=yes <mac> true`). If it is, do item 0 first.
-- One item at a time: build, test (`mise exec -- cargo test --workspace`), verify on the emulator
-  where the item says so, update README.md's Status, tick the item here, commit (local only;
-  never push).
+- One item at a time: build, test (`cargo test --workspace`), verify on an emulator or simulator
+  where the item says so, update README.md's Status, tick the item here, and commit.
 - Goldens change only when the change is intended: `TWINUI_BLESS=1`, and say why in the commit.
-- Devbox load: one emulator at most (`-gpu guest`, port 5580, low priority), and check
-  MemAvailable before booting it. Always stop it at the end of the run
-  (`adb -s emulator-5580 emu kill`). See the memory file devbox-parallel-load-budget.
 - A real product decision (one with several reasonable answers that changes the app author's
   experience) goes under "Questions for the owner" below, not into code. Then move on to the
   next item.
-- Record what you learn in the item's notes, so the next run doesn't redo it.
+- Record what you learn in the item's notes, so the next person doesn't redo it.
 
 ## Items
 
-- [ ] **0. iOS builds and runs** (needs the Mac).
-  `twinui build ios` on the Mac builds Notes for the simulator, and the app runs: screen,
+- [ ] **0. iOS builds and runs** (needs a Mac).
+  `twinui build ios` on a Mac builds Notes for the simulator, and the app runs: screen,
   canvas, VoiceOver labels, reminder, links. Add `twinui run ios` (simctl boot, install,
   launch). Fix what the first compile finds in the generated Swift and the adapters.
   *Done when* Notes runs in the iOS simulator through `twinui run ios`, with a screenshot.
-  Notes: the Mac is a laptop that sleeps (see the Mac memories for the
-  remote workflow: rsync the repo, `zsh -lic` for mise).
 
 - [x] **1. Scrolling: Scroll container, and List headers.**
   `Scroll { … }` (ScrollView / Column.verticalScroll) for screens without a list. For screens
@@ -120,10 +105,10 @@ are history, summarised here for what twinui gained.
   PredictiveBackHandler). No route parameters: the opening screen fills in the next one's
   state.
 
-- [x] **7. Release builds, signing, icons.** (Android; iOS archives wait for the Mac, item 0)
+- [x] **7. Release builds, signing, icons.** (Android; iOS archives wait for a Mac, item 0)
   `twinui build android --release`: R8 with the keep rules JNA and UniFFI need, signing from
   environment variables named in twinui.toml, an AAB too. An app icon from `assets/icon.png`:
-  Android adaptive icon and iOS AppIcon set. The same for iOS archives, when the Mac is there.
+  Android adaptive icon and iOS AppIcon set. The same for iOS archives, when a Mac is there.
   *Done when* a release APK of Notes installs and runs on the emulator, and its size is
   recorded in README.
   Done 2026-10-31 (Android): `--release` builds an R8-shrunk APK and an AAB; keep rules for JNA,
@@ -139,7 +124,7 @@ are history, summarised here for what twinui gained.
   `Image(source: …)`: a bundled asset (from the crate's `assets/`), a file path, or a URL, with
   the content mode and an accessibility label required (or `decorative`).
   *Done when* Notes shows its icon in the header with a label, on Android.
-  Progress 2026-10-31 (run cut short at 89% usage): committed the DSL and CLI part:
+  Progress 2026-10-31: committed the DSL and CLI part:
   `Image(asset: "file.png", label: … | decorative: true, size, shape: square|rounded|circle)`,
   assets checked at compile time (exists, png/jpg/webp), bundled by the CLI as drawable
   `twin_asset_<stem>` / image set of the same name; Notes' header shows its icon. Tests and
@@ -191,27 +176,27 @@ are history, summarised here for what twinui gained.
   the call site; components may use components (not themselves); `id:` wraps the expansion.
   Screen-local only: sharing components across screens needs the macro to see other files
   (later, if wanted).
-  Part 5, done 2026-11-01: the app's Home as a real screen! with its design tokens and stand-in
-  data, rendered on the emulator with every Maestro test ID. Building it found a bug, fixed: a
-  method used twice (a component in both branches of an `if`) was reported as a name collision.
-  Added Card `rigid: true` (natural size in a Row). Gaps then: a per-second tick, a partial-width
-  sweep fill, a background behind Text (an emoji circle), a photo and its badge, navigation
-  targets, and no screen background token.
+  Part 5, done 2026-11-01: a production app's Home as a real screen! with its design tokens
+  and stand-in data, rendered on the emulator with every test ID its flows use. Building it
+  found a bug, fixed: a method used twice (a component in both branches of an `if`) was reported
+  as a name collision. Added Card `rigid: true` (natural size in a Row). Gaps then: a per-second
+  tick, a partial fill, a background behind Text, an image with a badge, navigation targets, and
+  no screen background token.
 
-- [x] **11–15. A real app's screens, generated vs hand-written.**
-  The Home, Settings and Contacts of a production app (Kotlin Multiplatform, with a hand-written
-  Compose UI) as twinui screens, compared with the hand-written app on the same data, in light,
-  dark and large text, on a phone, a small phone, a tablet and a foldable. The screens and the
-  reports are in that app's repository now; what twinui gained and learned stays here.
+- [x] **11–15. Generated screens against hand-written ones.**
+  Three screens of a production app (Kotlin Multiplatform, with a hand-written Compose UI) as
+  twinui screens, compared with the hand-written app on the same data, in light, dark and large
+  text, on a phone, a small phone, a tablet and a foldable. The screens and the reports are in
+  that app's repository now; what twinui gained and learned stays here.
   - Generator bugs found and fixed: theme text styles shadowed by built-ins of the same name;
     rigid Cards' contents filling the row; a component parameter sharing a theme token's name
     silently replaced `style: title` (now an error); edge to edge (scroll content runs on under
     the navigation bar).
   - Added for it: Card padding_x/padding_y and `border_width:`, Text `tracking:` (and in theme
     text styles), `Stack(align:)` (now Box), `Divider`, Row/Text `align: center`, theme text
-    `font_padding` (TextView's includeFontPadding, which natural-height RN-style text uses),
-    `id:` bound to a String (per-row IDs), `if item.field` on a row record's bool, Material's
-    extended icons only when a screen uses one.
+    `font_padding` (TextView's includeFontPadding, which natural-height text uses), `id:` bound
+    to a String (per-row IDs), `if item.field` on a row record's bool, Material's extended icons
+    only when a screen uses one.
   - The harness: `scripts/ui-diff base <ref> [states]` (README "Visual diffs"), the reference
     cached per commit; states by tapping test IDs (`<example>/ui-states`), scrolling to an ID
     below the fold; datasets from empty to unreasonable (`<example>/datasets`, seeded by
@@ -221,68 +206,64 @@ are history, summarised here for what twinui gained.
     tracking only the data showed. Seeding creates the app's dirs as the app and labels files
     with the app's own SELinux context (restorecon picked stale categories after a reinstall).
     A state is retried once; a dead emulator is booted again and the run resumes.
-  - Results: Home within 1.1 dp light, then within 1.9 dp on every dataset; Settings within
-    1.2 dp; neither app broke on any data. Pixels light 3.2% / dark 2.6% / large text 10.9%:
-    large text differs because the hand-written app copies RN's per-value non-linear line
-    heights, while Compose keeps them proportional (em gives the same as sp). Accepted: twinui
-    keeps Android's 48 dp minimum touch target; an emoji's fallback font makes its line taller in
-    Compose (~4 dp).
+  - Results: within 1.1 dp in light, then within 1.9 dp on every dataset; neither app broke on
+    any data. Pixels light 3.2% / dark 2.6% / large text 10.9%: large text differs because the
+    hand-written app copies another framework's per-value non-linear line heights, while
+    Compose keeps them proportional (em gives the same as sp). Accepted: twinui keeps Android's
+    48 dp minimum touch target; an emoji's fallback font makes its line taller in Compose
+    (~4 dp).
   - Device sizes: AVDs twinui-small (small_phone, 720×1280, RAM 2 GB), twinui-tablet
     (pixel_tablet), twinui-fold (pixel_fold, open), all API 36 google_apis, and a Pixel 7;
     light/dark within ~1–2 dp everywhere (1 dp at 2× density). Tablet and fold need
     GPU=swiftshader_indirect; they still drop out now and then, which ui-diff rides out.
   - Build size per ABI: twinui's 3-screen example ~2.0 MB (Rust 0.76, JNA 0.18 native + 0.10
-    dex, bindings 0.09 dex), the hand-written app ~4.8 MB (mostly SQLite and images).
-    Sheddable: opt-level "s" + fat LTO + 1 codegen unit cuts the Rust library 18% (an app's
-    workspace choice); JNA only with a JNI backend for UniFFI.
-  - A scheduled run killed the emulator under an interactive session: interactive sessions
-    disable the scheduled task while they work and re-enable it at the end.
+    dex, bindings 0.09 dex), the hand-written app ~4.8 MB. Sheddable: opt-level "s" + fat LTO
+    + 1 codegen unit cuts the Rust library 18% (an app's workspace choice); JNA only with a JNI
+    backend for UniFFI.
 
 - [x] **16–21. A production app ported whole.**
-  The owner's goal (2026-11-01): port all of a production app (a Rust core with 6.2k lines of
-  hand-written Kotlin and 5.3k of Swift on it) to twinui, with the same test IDs, on its core as
-  a path dependency, no Kotlin or Swift in the app crate, and run its own Maestro flows against
-  it unchanged. Done 2026-11-02; the app has been in its own repository since 2026-11-07. What
-  twinui gained, in the order the screens needed it:
+  The goal (2026-11-01): port all of a production app (a Rust core under hand-written Kotlin and
+  Swift UIs) to twinui, with the same test IDs, on its core as a path dependency, no Kotlin or
+  Swift in the app crate, and its own Maestro flows run against it unchanged. Done 2026-11-02;
+  the app has been in its own repository since 2026-11-07. What twinui gained, in the order the
+  port needed it:
   - Foundation: `twinui::platform` (data_dir, locale, language, dark_mode; set at startup and on
     configuration changes), shared components in `src/components.rs` (`twinui::components!`),
     translations in views (`t("ns:key")` through `twinui::i18n::translate`), twinui.toml
     `start` (an app start hook).
-  - Onboarding: first-run routing (`twinui::navigation::reset`), `_` datasets that run only when
-    DATASETS names them, a TextField drawn the app's way (`style`, `color`, `placeholder_color`,
-    `background`, `border`, `radius`, `height`, `padding_x`, `capitalize`), TextField
-    `keyboard`, `on_change` (reformat as typed; Compose then keeps its own selection so the
-    cursor follows Rust's text), `lines`, Card `enabled:`, `dimmed:`, `width`/`height`, Scroll
-    `padding_x`/`padding_y`, Text `italic`, Divider `thickness`; state files can type. Bugs
-    found: a field called `name` broke the Kotlin store (fixed with `this.`); state files read
-    on fd 3 (adb shell swallowed the rest of the file).
-  - Contacts: `twinui::dialog`, `for item, index in items`, `Flow`, Stack `fill`, Card
+  - First-run steps: first-run routing (`twinui::navigation::reset`), `_` datasets that run only
+    when DATASETS names them, a TextField drawn the app's way (`style`, `color`,
+    `placeholder_color`, `background`, `border`, `radius`, `height`, `padding_x`, `capitalize`),
+    TextField `keyboard`, `on_change` (reformat as typed; Compose then keeps its own selection so
+    the cursor follows Rust's text), `lines`, Card `enabled:`, `dimmed:`, `width`/`height`,
+    Scroll `padding_x`/`padding_y`, Text `italic`, Divider `thickness`; state files can type.
+    Bugs found: a field called `name` broke the Kotlin store (fixed with `this.`); state files
+    read on fd 3 (adb shell swallowed the rest of the file).
+  - Lists and dialogs: `twinui::dialog`, `for item, index in items`, `Flow`, Stack `fill`, Card
     `min_width`, twinui-contacts. Gap then: drag to reorder.
-  - A timed screen: `view(on_leave:, every_second:, on_back:)`, `Modal(shown:, on_dismiss:)`,
+  - Timers: `view(on_leave:, every_second:, on_back:)`, `Modal(shown:, on_dismiss:)`,
     `Progress`, `twinui_links::sms_to`, incoming links (`links = [...]`,
-    `twinui::platform::on_link`, used for a debug-only clock test seam),
+    `twinui::platform::on_link`, used for a debug-only test seam),
     `twinui::platform::{utc_offset_minutes, debuggable}` (the Rust library is always built
     optimized, so a test seam keys on the app being debuggable), test IDs inside Modal dialogs.
-    Found by the flows: alerts while away must be scheduled at real now + (fire_at − the core's
-    now) when the core's clock is frozen.
-  - The other screens (profile, places, settings): `twinui::clipboard::copy`, more extended icons,
-    twinui-photos and the `Photo` element, capabilities' Info.plist usage strings
-    (`ios-info`); a scroll at the bottom of the screen takes imePadding outside and the
-    navigation bar inside, so a focused field isn't left under the keyboard; a screen whose root
-    ends in an `if` with scrolls (or a Modal last) counts as ending in a scroll (Compose reports
-    bounds unclipped by the scroll, so Maestro's taps missed); Icons bound to data; an app
-    library holding its core's code loads it through the bindings
-    (`uniffi.component.<name>.libraryOverride`), so cargo-ndk's copy of the dependency's cdylib
-    no longer ships (−2.3 MB per ABI).
+    A notification scheduled from a frozen test clock must fire at real now + (fire_at − the
+    frozen now).
+  - The rest: `twinui::clipboard::copy`, more extended icons, twinui-photos and the `Photo`
+    element, capabilities' Info.plist usage strings (`ios-info`); a scroll at the bottom of the
+    screen takes imePadding outside and the navigation bar inside, so a focused field isn't
+    left under the keyboard; a screen whose root ends in an `if` with scrolls (or a Modal last)
+    counts as ending in a scroll (Compose reports bounds unclipped by the scroll, so Maestro's
+    taps missed); Icons bound to data; an app library holding its core's code loads it through
+    the bindings (`uniffi.component.<name>.libraryOverride`), so cargo-ndk's copy of the
+    dependency's cdylib no longer ships (−2.3 MB per ABI).
   - Emulators: TCMALLOC_AGGRESSIVE_DECOMMIT, or host lavapipe rendering reaches 12 GB within
     minutes; a fresh emulator per flow.
   - Result, measured on a production app port (twinui vs the Kotlin Multiplatform original):
-    all 14 of its Maestro flows pass unchanged; ui-diff, 90 pairs (6 screens × 4 datasets × 3
-    modes, and onboarding's 6 on a first launch): 1.3–13.9% pixels in light and dark, up to 25%
-    in large text (line heights grow more with the font scale in twinui). 4,123 lines of Rust
-    against 11,285 of Kotlin and Swift; the arm64 download 5.21 MB against 5.48 MB with the
-    same release profile (6.64 MB with the workspace's thin LTO). Analytics was a documented gap
-    then. A fresh-eyes review found 10 issues; the real ones were fixed (db6df6a).
+    its Maestro flows pass unchanged; ui-diff against the original in light, dark and large
+    text: 1.3–13.9% pixels in light and dark, up to 25% in large text (line heights grow more
+    with the font scale in twinui). 4,123 lines of Rust against 11,285 of Kotlin and Swift; the
+    arm64 download 5.21 MB against 5.48 MB with the same release profile (6.64 MB with the
+    workspace's thin LTO). Analytics was a documented gap then.
 
 ## Questions for the owner
 

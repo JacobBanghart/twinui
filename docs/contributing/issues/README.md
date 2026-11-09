@@ -37,7 +37,7 @@ flows and docs: S is a few days, M a week or two, L several weeks.
 **Filing one.** The title is the first line, without the `# `. Paste the rest as the body. Then:
 
 - Replace the relative links with links to the default branch. They resolve there only once these
-  docs are on it: `main` is at 434bd08 today, and the specs are on the branch behind PR #1.
+  docs are on it.
 - Replace a draft's file names in "Blocked by" with the issue numbers, once those are filed.
 
 ```sh

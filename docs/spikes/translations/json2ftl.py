@@ -41,7 +41,7 @@ def pattern(text):
             line = '{""}'  # a blank line inside a value would end it
         if line[:1] == " ":
             line = '{" "}' + line[1:]
-        # Fluent drops a line's trailing blanks ("Wearing: {{wearing}}. " is glued to the SMS's
+        # Fluent drops a line's trailing blanks ("Note: {{note}}. " is glued to a message's
         # next sentence): keep them as a literal.
         stripped = line.rstrip(" ")
         if stripped != line:

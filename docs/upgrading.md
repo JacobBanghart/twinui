@@ -28,12 +28,12 @@ stops when they differ: another version, or another checkout for a path dependen
 - theme.toml's `[field]` is now `[defaults.TextField]`, with the same attributes; the old name is
   an error that says so.
 - Raw colors go in `[palette]`, and `[colors]` roles name them (`primary = { light =
-  "purple.900", dark = "purple.300" }`, `on_primary = "white"`, `"white@75%"`). Hex roles still
+  "indigo.700", dark = "indigo.300" }`, `on_primary = "white"`, `"white@50%"`). Hex roles still
   work; a view that names a palette entry is an error.
 - A role named like one of twinui's core roles (`surface`, `text`, `border`, `primary`…) now
   means that: a Card with no `background:` is `surface` edged in `border`, a Text with no
   `color:` is `text`, Material's components take `primary`. Rename an app role that means
-  something else (a real app's light gray `surface` became `surface_variant`). The same for type
+  something else (a light gray `surface` that isn't the cards' fill becomes `surface_variant`). The same for type
   styles: an app's `label` becomes Material's button text.
 - A Card that sets `background:` has no border unless it sets `border:` or `border_width:`;
   drop a `border:` that repeated the fill, and add `border: border` where a filled card relied
