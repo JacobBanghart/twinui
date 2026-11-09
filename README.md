@@ -98,8 +98,6 @@ Android and on the iOS simulator
   signs hasn't been installed on a phone, and `twinui run ios` targets simulators.
 - **iOS's edge swipe back** is unproven: XCTest's synthesized drags don't start it on the
   simulator, so no flow covers it. Each screen's own back button works on both platforms.
-- **The theme's `background` on iOS** colors only the launch screen and the first frame. Behind
-  each screen it's still the system's white or black, where Android uses the theme's color.
 - **No hot reload and no previews:** a change means a rebuild. Phones only: no desktop or web.
 - **No releases yet.** Nothing is tagged or on crates.io: apps pin a commit (docs/versioning.md).
 

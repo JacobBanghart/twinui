@@ -25,6 +25,8 @@ muted = { light = "ink.600", dark = "ink.400" }
 scrim = { light = "black@40%", dark = "black@60%" }
 # A core role: Material's primary and iOS's tint.
 primary = { light = "violet.800", dark = "violet.300" }
+# A core role: behind every screen (Android's Surface, iOS's behind each screen of the stacks).
+background = { light = "#FBF7EE", dark = "#15121D" }
 
 [text]
 label = { size = 12, line = 16, weight = "semibold", tracking = 0.8, max_scale = 1.5 }

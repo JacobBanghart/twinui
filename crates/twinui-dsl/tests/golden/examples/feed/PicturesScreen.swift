@@ -150,5 +150,6 @@ struct PicturesScreen: View {
             }
         }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
     }
 }

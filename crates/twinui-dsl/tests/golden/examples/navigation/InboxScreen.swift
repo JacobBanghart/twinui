@@ -105,6 +105,7 @@ struct InboxScreen: View {
             }
         }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("inbox-list")
             .twinLifecycle(

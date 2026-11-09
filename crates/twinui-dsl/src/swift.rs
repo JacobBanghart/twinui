@@ -1124,7 +1124,12 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     });
                 });
             });
-            code.indent(|code| code.line(".listStyle(.plain)"));
+            code.indent(|code| {
+                code.line(".listStyle(.plain)");
+                // Transparent, as a LazyColumn: what's behind it shows (the screen's background,
+                // a Card's fill), not the system's background a plain List paints.
+                code.line(".scrollContentBackground(.hidden)");
+            });
             dress(code, &style.without_padding(), Frame { container: true, ..Frame::default() });
         }
         Kind::Native { name, args } => {

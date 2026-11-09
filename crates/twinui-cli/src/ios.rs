@@ -259,7 +259,18 @@ fn app_swift(project: &Project) -> String {
     };
     // The first frame's color: the theme's `background` (as Android's window), or the system's,
     // which is the generated launch screen's.
-    let background = if project.theme.colors.contains_key("background") { "Tokens.background" } else { "Color(uiColor: .systemBackground)" };
+    let themed = project.theme.colors.contains_key("background");
+    let background = if themed { "Tokens.background" } else { "Color(uiColor: .systemBackground)" };
+    // Every screen on the theme's `background`, safe areas included, as Android's Surface under
+    // its NavHost: on the stack's root and each pushed screen, a tab screen and each tab's. The
+    // full frame centers what's smaller, as the hosting controller did. Without one, the
+    // controllers' own systemBackground, which is the same color.
+    let behind = if themed {
+        "\n            // The theme's `background` behind the screen, safe areas included (Android's Surface).\n            \
+         .frame(maxWidth: .infinity, maxHeight: .infinity)\n            .background(Tokens.background.ignoresSafeArea())"
+    } else {
+        ""
+    };
     format!(
         "{SWIFT_HEADER}\nimport SwiftUI\n\n@main\nstruct TwinApp: App {{\n    init() {{\n        TwinPlatform.start(backup: {backup})\n        TwinDialogs.install()\n{installs}    }}\n\n    \
          var body: some Scene {{\n        WindowGroup {{\n            TwinNavRoot()\n                .tint(Tokens.Platform.tint)\n                .onOpenURL {{ {open} }}\n        }}\n    }}\n}}\n\n\
@@ -282,7 +293,7 @@ fn app_swift(project: &Project) -> String {
          .navigationDestination(for: String.self) {{ TwinRoute(key: $0).toolbar(.hidden, for: .navigationBar) }}\n                    \
          .toolbar(.hidden, for: .navigationBar)\n            }}\n        }}\n    }}\n}}\n\n\
          /// The screen of a navigation entry (`Contact#7`), told which entry it is.\nstruct TwinRoute: View {{\n    let key: String\n\n    \
-         var body: some View {{\n        screen.environment(\\.twinEntry, key)\n    }}\n\n    \
+         var body: some View {{\n        screen\n            .environment(\\.twinEntry, key){behind}\n    }}\n\n    \
          @ViewBuilder\n    private var screen: some View {{\n        \
          switch TwinNavigation.screen(key) {{\n{routes}        default:\n            Text(\"No screen named \\(key)\")\n        }}\n    }}\n}}\n",
         root = app.root,
@@ -746,6 +757,51 @@ mod tests {
 
         // feed's theme has no `background`.
         assert!(app_swift(&Project::load(&examples.join("feed")).unwrap()).contains("            Color(uiColor: .systemBackground)\n"));
+    }
+
+    /// Every screen sits on the theme's `background`, safe areas included, as Android's do on its
+    /// Surface: TwinRoute shows the stack's root, each pushed screen, a tab screen and each tab's
+    /// screens, so the background goes there once. A theme without one leaves the system's.
+    #[test]
+    fn every_screen_is_on_the_themes_background() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let gallery = app_swift(&Project::load(&examples.join("gallery")).unwrap());
+        let route = &gallery[gallery.find("struct TwinRoute: View").expect(&gallery)..];
+        let body = &route[..route.find("@ViewBuilder").unwrap()];
+        assert!(
+            body.contains("        screen\n            .environment(\\.twinEntry, key)\n            // The theme's `background` behind the screen, safe areas included (Android's Surface).\n            .frame(maxWidth: .infinity, maxHeight: .infinity)\n            .background(Tokens.background.ignoresSafeArea())\n    }"),
+            "{body}"
+        );
+        // The stacks and the tabs (TwinTabs, through the tab screen's closure) show screens only
+        // through TwinRoute.
+        assert!(gallery.contains("TwinRoute(key: navigation.state.stack.first ?? \"Gallery\")"), "{gallery}");
+        assert!(gallery.contains(".navigationDestination(for: String.self) { TwinRoute(key: $0)"), "{gallery}");
+        assert!(gallery.contains("            TwinRoute(key: top)\n"), "{gallery}");
+
+        let feed = app_swift(&Project::load(&examples.join("feed")).unwrap());
+        assert!(!feed.contains("Tokens.background") && feed.contains("        screen\n            .environment(\\.twinEntry, key)\n    }"), "{feed}");
+    }
+
+    /// Each example's App.swift, held to tests/golden/<example>/App.swift: the root, the stack,
+    /// the routes, the background. `TWINUI_BLESS=1` rewrites them; read the diff first.
+    #[test]
+    fn app_swift_is_golden() {
+        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut differ = Vec::new();
+        for entry in std::fs::read_dir(here.join("../../examples")).unwrap().flatten() {
+            if !entry.path().join("twinui.toml").is_file() {
+                continue;
+            }
+            let generated = app_swift(&Project::load(&entry.path()).unwrap());
+            let golden = here.join("tests/golden").join(entry.file_name()).join("App.swift");
+            if std::env::var_os("TWINUI_BLESS").is_some() {
+                std::fs::create_dir_all(golden.parent().unwrap()).unwrap();
+                std::fs::write(&golden, &generated).unwrap();
+            } else if std::fs::read_to_string(&golden).ok().as_deref() != Some(generated.as_str()) {
+                differ.push(golden.display().to_string());
+            }
+        }
+        assert!(differ.is_empty(), "App.swift differs from (TWINUI_BLESS=1 to accept, after reading the diff):\n{}", differ.join("\n"));
     }
 
     /// The launch screen is the theme's `background`, light and dark, in the values Tokens has,
