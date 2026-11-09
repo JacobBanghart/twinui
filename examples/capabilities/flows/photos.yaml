@@ -28,9 +28,11 @@ appId: dev.twinui.capabilities
       - extendedWaitUntil:
           visible: 'Photo, .*'
           timeout: 15000
+      # From the sheet's header: lower, the swipe scrolls the grid.
       - swipe:
-          start: 50%, 12%
-          end: 50%, 95%
+          start: 50%, 9%
+          end: 50%, 98%
+          duration: 600
 - assertVisible:
     id: caps-photo-status
     text: Cancelled

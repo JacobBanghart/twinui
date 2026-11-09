@@ -40,9 +40,11 @@ enum TwinLinks {
                 composer.body = body
                 composer.messageComposeDelegate = Composer.shared
                 composer.presentationController?.delegate = Composer.shared
+                // UIKit refuses to present from a controller that's going away or off screen, with only a
+                // log line and no delegate call. (presentedViewController isn't set at once for a sheet
+                // that runs out of process, so it can't tell afterwards.)
+                guard !top.isBeingDismissed, top.viewIfLoaded?.window != nil else { return linksTextFinished(result: .failed) }
                 top.present(composer, animated: true)
-                // UIKit refuses a presentation over one that's going away, with only a log line.
-                if top.presentedViewController !== composer { linksTextFinished(result: .failed) }
             }
         }
     }
