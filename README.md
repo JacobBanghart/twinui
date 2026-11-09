@@ -6,8 +6,8 @@ and **Jetpack Compose on Android**. A screen's state, its actions and its layout
 source from it, and that source is what runs. The widgets are the platform's own, so text input,
 accessibility, scroll physics and the look come from the OS. Your app crate holds only Rust (plus a
 `twinui.toml` and optional theme and translation files), and the `twinui` CLI generates, builds and
-runs the Android and iOS projects. twinui is a prototype with one real app behind it: nijii (Back
-to Safety), ported whole.
+runs the Android and iOS projects. twinui is a prototype with one real app behind it: a production
+app ported whole from Kotlin Multiplatform.
 
 ```rust
 twinui::screen! {
@@ -83,10 +83,10 @@ The repository is private for now, so you need read access to install the CLI an
   fake platforms. Every element takes an `id:` that Maestro, Espresso and XCUITest find, and
   `twinui bench` measures startup and scrolling on both platforms.
 
-nijii is about 4,400 lines of Rust where its hand-written Kotlin and Swift UIs were 11,285, on the
-same core, and its arm64 build is 0.33 MB larger. All 14 of its Maestro flows pass unchanged on
-Android and on the iOS simulator
-([docs/comparisons/nijii/report.md](docs/comparisons/nijii/report.md)).
+Measured on a production app port, twinui vs the Kotlin Multiplatform original: about 4,400 lines
+of Rust where the hand-written Kotlin and Swift UIs were 11,285, on the same core, and an arm64
+build 0.33 MB larger. All 14 of its Maestro flows pass unchanged on Android and on the iOS
+simulator.
 
 ## What's not there yet
 
@@ -127,6 +127,4 @@ The full comparison, WaterUI included, and how a screen becomes Compose and Swif
 | [CONTRIBUTING.md](CONTRIBUTING.md) | working on twinui: building, the checks, adding an element |
 | [docs/contributing/](docs/contributing/README.md) | adding a capability, and a spec for each missing one |
 
-nijii (Back to Safety) on twinui is in its own private repository,
-[JacobBanghart/BackToSafety-twinui](https://github.com/JacobBanghart/BackToSafety-twinui) (branch
-`twinui-app`, directory `twinui/`). It pins twinui by commit, d3941a8 as of 2026-11-08.
+Apps on twinui live in their own repositories and pin twinui by commit.

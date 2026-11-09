@@ -28,9 +28,9 @@ As of 2026-11, and the others move:
 | **Electron** (desktop) | Web UI, JS | Bundled Chromium | Chromium, Node.js, your bundle |
 
 - **Kotlin Multiplatform** is the closest in shape: a shared core under native UI. It stops at the
-  logic, so every screen is still written twice, which is what twinui generates. nijii's
-  hand-written Compose and SwiftUI over a shared core are 11,285 lines; on that core, its twinui app
-  is about 4,400.
+  logic, so every screen is still written twice, which is what twinui generates. Measured on a production app port:
+  the Kotlin Multiplatform original's hand-written Compose and SwiftUI over a shared core are
+  11,285 lines; on that core, its twinui app is about 4,400.
 - **Compose Multiplatform** shares the UI too, but on iOS it draws its components on a canvas. A
   twinui screen is SwiftUI there.
 - **React Native** shows native widgets as well, through a tree that JS builds and diffs while the
@@ -369,16 +369,18 @@ emulator in light, dark and large-text modes, and writes before | after | change
 report to `target/ui-diff/<name>/` (OUT= to put it in docs). It prints only the summary table.
 
 ```sh
-scripts/ui-diff base main      # examples/nijii-home at main vs the working tree: a PR's visual diff
-scripts/ui-diff base main settings contacts-list   # …in those states too
+scripts/ui-diff base main      # examples/gallery at main vs the working tree: a PR's visual diff
+scripts/ui-diff base main rows inputs   # …in those states too
 ```
 
-The reference side is captured once per commit (cached in ~/.cache/twinui-ui-diff). The
-emulator is booted if none is running and stopped afterwards; if it goes away mid-run it's
-booted again and the run resumes. Options: `AVD=` (the device; twinui-small, twinui-tablet and
-twinui-fold are set up), `MODES=`, `DATASETS=` (examples/nijii-home/datasets: empty, typical,
-extreme, special, put into the app by scripts/ui-diff-seed), `GPU=swiftshader_indirect` (the
-tablet and fold), `OUT=`. States beyond Home are test IDs to tap (examples/nijii-home/ui-states).
+The reference side is captured once per commit (cached in ~/.cache/twinui-ui-diff). The emulator is
+booted if none is running and stopped afterwards; if it goes away mid-run it's booted again and the
+run resumes. Options: `AVD=` (the device: twinui-pixel7 by default; twinui-small, twinui-tablet and
+twinui-fold are set up too), `EXAMPLE=` (another example, examples/gallery by default), `MODES=`,
+`DATASETS=` (for an example with a datasets/ directory: each is put into the app by
+scripts/ui-diff-seed, as files/dataset.json, which the app reads at launch),
+`GPU=swiftshader_indirect` (the tablet and fold), `OUT=`. States beyond the root screen are test
+IDs to tap (the example's ui-states/; the gallery's are inputs, rows, keyed and tabs).
 
 ## Layout
 
@@ -390,15 +392,11 @@ tablet and fold), `OUT=`. States beyond Home are test IDs to tap (examples/nijii
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
 | `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics`, `crates/twinui-http` | capabilities |
 | `examples/notes` | notes, a reminder and a call: a GPU canvas, notifications and links, with Maestro flows |
-| `examples/gallery` | every element, attribute and keyword once (tests/coverage.rs holds it to the checker): building it compiles every construct the emitters write |
-| `examples/nijii-home` | nijii's Home, Settings and Contacts on stand-in data: a small app with no outside dependency, which `scripts/ui-diff` compares across commits |
+| `examples/gallery` | every element, attribute and keyword once (tests/coverage.rs holds it to the checker): building it compiles every construct the emitters write; what `scripts/ui-diff` compares across commits |
 | `examples/biglist` | a benchmark: a List of 100 to 10,000 records as it changes (docs/spikes/lists.md) |
 | `examples/feed` | the async and networking spikes: slow work off the UI thread, and posts from a public JSON API |
 | `examples/navigation` | tabs with a stack each, typed route parameters, links and restored navigation, with Maestro flows |
 | `examples/capabilities` | the address book, photos, haptics and analytics, one button each: the capabilities no other example installs, so verify compiles their adapters; flows/ drives the real ones |
 | `crates/twinui-dsl/tests/big-app` | a test-only app the size and shape of a real one, never built: what the splitting and component-function tests cut up |
 
-nijii (Back to Safety) on twinui is in its own private repository:
-[JacobBanghart/BackToSafety-twinui](https://github.com/JacobBanghart/BackToSafety-twinui), branch
-`twinui-app`, directory `twinui/`. Its README's "The twinui app" says how it builds, runs its 14
-flows and moves to a new twinui commit.
+Apps on twinui live in their own repositories, each pinning a twinui commit.

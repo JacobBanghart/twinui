@@ -37,10 +37,9 @@ is breaking: docs/versioning.md's table, and `scripts/semver-check` for the Rust
    against the last tag); then commits `Release v0.2.0` and tags it, with the changelog
    section as the tag's message.
 3. What the script can't run, before pushing:
-   - nijii, the real app on twinui, moved to the release's commit in its own repository, with its
-     checks and its 14 Maestro flows run there (its README, "Bumping twinui"), when the release
-     changes what an app sees;
-   - `scripts/ui-diff base <last tag>` for examples/nijii-home's states, when the release changes
+   - the real apps on twinui moved to the release's commit in their own repositories, with their
+     checks and flows run there, when the release changes what an app sees;
+   - `scripts/ui-diff base <last tag>` for examples/gallery's states, when the release changes
      visuals;
    - `scripts/verify ios` on a Mac (every example built for the simulator), which needs an Xcode as
      new as macOS. There's no Mac runner for twinui, so CI doesn't do it.

@@ -24,7 +24,7 @@ are on the local `spike-*` branches, in `docs/spikes/`.
 
 ### Sub-questions (recommendation in brackets; all accepted 2026-11-03)
 
-D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ is the source of truth, read-only here, so D13g waits.
+D11c: pixel parity stays the goal for the ported app (default). D13b: the app's own catalog is the source of truth, read-only here, so D13g waits.
 
 **D9, modifiers and Box**
 - D9a Normalize modifier order into one box model (margin, size, background, border, clip, padding) [yes]
@@ -33,7 +33,7 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 - D9d Fill: keep the implicit rule (containers fill, first Text in a Row fills) or explicit `fill` [explicit]
 - D9e Rename Stack to Box [yes]
 - D9f Card: a look plus an alias, or removed [look plus alias]
-- D9g nijii's 69 irregular Spacers become margins [yes]
+- D9g The ported app's 69 irregular Spacers become margins [yes]
 - D9h `frame:` for a fixed box, `size:` only for Icon, Image, Spacer [yes]
 - D9i A pressed state for tappables on iOS [yes]
 - D9j Components take children next [yes]
@@ -49,7 +49,7 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 **D11, theming**
 - D11a Fix iOS text styles ignoring Dynamic Type and line height [yes, a bug]
 - D11b Look: identical on both, native on each, or brand surfaces with native controls [brand surfaces, native controls]
-- D11c Pixel parity with the RN app stays a goal for nijii [owner]
+- D11c Pixel parity with the hand-written app stays a goal for the ported app [owner]
 - D11d A fixed core set of color and type roles, apps may add [yes]
 - D11e Wallpaper (dynamic) color off when the theme sets colors [yes]
 - D11f A filled Card has no border by default [yes]
@@ -59,11 +59,11 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 
 **D13, translations**
 - D13a i18next JSON v4 or Fluent [JSON]
-- D13b nijii's catalog source of truth (nijii-app's has drifted) [owner]
+- D13b The ported app's catalog source of truth (the original's has drifted) [owner]
 - D13c Ship only `en` in release until Spanish is reviewed, as the reference apps do [yes]
 - D13d In-app language picker uses the OS per-app language [yes]
 - D13e `t()` arguments may be expressions [yes, with D10]
-- D13f `emergencyNumber` as a default argument in code [yes]
+- D13f `supportNumber` as a default argument in code [yes]
 - D13g Add `_zero` plural forms to the shared catalog [yes, if D13b allows]
 - D13h iOS permission prompts and app name move into the catalog [yes]
 
@@ -111,7 +111,7 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 |---|---|---|---|
 | M1 | Is twinui meant for teams that don't maintain it? | decided | Yes: twinui serves separate consumers. Releases, semver, changelog, CI. |
 | M2 | Mac for CI: hosted runners (~$50–60/month) or a Mac mini (~$500 once) | decided | The owner's Mac, when available. Android first until it's at 100%, then iOS. |
-| M3 | Move examples/nijii out of the workspace | decided | Yes: nijii leaves the workspace. Then out of the repository (2026-11-07): nijii is in its own (JacobBanghart/BackToSafety-twinui, branch `twinui-app`, `twinui/`), on twinui from git, and twinui is the framework only (M1). |
+| M3 | Move the ported app out of the workspace | decided | Yes: it leaves the workspace. Then out of the repository (2026-11-07): it is in its own, on twinui from git, and twinui is the framework only (M1). |
 | M4 | Report UniFFI's keyword-in-C-header bug | decided | Skip; keep the workaround and the generate-time check. |
 | M5 | A declarative attribute table in the checker | decided | Yes, with the shared modifiers (D9). |
 | M6 | twinui.toml overrides for targetSdk, extra Gradle deps | decided | Not now. |
@@ -121,14 +121,14 @@ D11c: pixel parity stays the goal for nijii (default). D13b: nijii-rust's i18n/ 
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
-| X1 | Land editor support, lifecycle and splitting as a second PR after #1 | decided | Fold into PR #1 (push to nijii-port). |
+| X1 | Land editor support, lifecycle and splitting as a second PR after #1 | decided | Fold into PR #1. |
 
 ## What's built
 
-As of 2026-11-06, on the `nijii-port` branch, proven on Android. On iOS every example builds and
-runs on the simulator, and what can be proven without a tap has been; taps and nijii's flows can't
-run yet (M2, docs/comparisons/nijii/ios.md). nijii, which proved them, has been in its own
-repository since 2026-11-07 (M3); what's below about it is about that app. The decisions above are
+As of 2026-11-06, proven on Android. On iOS every example builds and runs on the simulator, and
+what can be proven without a tap has been; taps and the ported app's flows couldn't run then (M2).
+That app, a production app ported from Kotlin Multiplatform, proved them; it has been in its own
+repository since 2026-11-07 (M3), and what's below about it is about that app. The decisions above are
 built, except:
 
 - **D9 differs:** elements take the attributes in the table for what they have, not all of them.
@@ -136,11 +136,11 @@ built, except:
   `frame:` is on eight elements. `docs/reference/elements.md` lists each.
 - **D9d differs:** `Row(justify: center)` and `Text(align: center)` still fill unless they say
   `fill: false`, and what has no size of its own takes the space. Nothing else fills by itself.
-- **D12 differs:** seven of nijii's centered buttons stay `Row(justify: center) { Text }` rather than
+- **D12 differs:** seven of the ported app's centered buttons stay `Row(justify: center) { Text }` rather than
   a flattened leaf. `Text(align: center)` rounds differently, 1 px off, and pixel parity (D11c)
   outranked flatter code.
 - **D13g, D13h:** `_zero` plurals and translated iOS permission prompts wait for keys in
-  nijii's catalog, which nijii-rust keeps (D13b). The app's name is in the catalog.
+  the ported app's catalog, which that app keeps (D13b). The app's name is in the catalog.
 - **L2, L3, C3, M6, M7:** later or not now, as decided.
 - **Not asked for, from the first iOS run:** no screen shows a system navigation bar: each draws its
   own header, on both platforms, and the edge swipe stays. A screen with no back button of its own
@@ -159,10 +159,9 @@ built, except:
   be translated words.
 - **Not asked for:** the Rust client holds pins too (N1 said the platform client), and
   `[platform] dynamic_color` is an opt-in beyond D11e.
-- **Beyond the hand-written app:** nijii runs an ongoing foreground service with a search, which
+- **Beyond the hand-written app:** the ported app runs an ongoing foreground service with a search, which
   the hand-written app doesn't. From Android 14 exact alarms are off until the user allows them,
   so it's what keeps alerts on time with the phone locked. twinui can send the user to allow them
-  (`open_exact_alarm_settings`), and an alert already set turns exact when they do. nijii asks in
-  Settings and once on Home (how to check it on a release build: docs/building-nijii.md as of
-  f247720, "Exact alarms"); the owner made a one-off
-  exception to D13b to add those words to nijii-rust's catalog.
+  (`open_exact_alarm_settings`), and an alert already set turns exact when they do. The app asks in
+  Settings and once on Home; the owner made a one-off exception to D13b to add those words to its
+  catalog.

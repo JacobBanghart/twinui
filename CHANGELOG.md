@@ -8,8 +8,8 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
-Everything since main (434bd08, the untagged 0.1.0): the port of nijii (in its own repository
-now: Maintainers), the spikes and their decisions (docs/decisions.md). The next release is breaking (0.2.0): `scripts/semver-check
+Everything since main (434bd08, the untagged 0.1.0): the port of a production app from Kotlin
+Multiplatform (in its own repository now), the spikes and their decisions (docs/decisions.md). The next release is breaking (0.2.0): `scripts/semver-check
 434bd08` fails 10 major checks in the capabilities' Rust API alone (twinui-links 6,
 twinui-notifications 4); the runtime crate `twinui` passes.
 
@@ -171,16 +171,16 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   its window; iOS: the background frame). The first screen waits for it, and so does everything
   else that touches the app, in the order it came: links, tapped notifications, activity results,
   configuration changes, the notification receivers and service, and what Rust and the adapters
-  post to the main thread. PostHog's setup stays on the main thread. With it and the R8 change, nijii's
-  TTFD on Android is −23 ms against KMP and its main-thread CPU level with it
-  (docs/comparisons/nijii/startup.md).
+  post to the main thread. PostHog's setup stays on the main thread. With it and the R8 change,
+  measured on a production app port (twinui vs the Kotlin Multiplatform original), TTFD on
+  Android is −23 ms against KMP and its main-thread CPU level with it.
 - **Baseline Profiles (Android):** `twinui profile android` records the app's Baseline Profile and
   startup profile on a connected API 33+ emulator or phone (a cold start to the first screen) and
   keeps them in the app's `android/`; every build ships them, with profileinstaller, and R8 lays
   out the startup classes first. Without one an adb-installed release build runs interpreted
-  (`status=verify`). On the API 36 emulator (Macrobenchmark, `none` vs `baselineProfile`) nijii's
-  cold start to Home took ~100 ms less (1,472 → 1,371 ms) and its main thread 35% less CPU
-  (306 → 200 ms). 146a8f1
+  (`status=verify`). On the API 36 emulator (Macrobenchmark, `none` vs `baselineProfile`) a
+  production app's cold start to its first screen took ~100 ms less (1,472 → 1,371 ms) and its
+  main thread 35% less CPU (306 → 200 ms). 146a8f1
 - **Benchmarks (Android):** the generated `baselineprofile` module has a Macrobenchmark
   `StartupBenchmark` (time to initial and full display, main-thread CPU; `none` and
   `baselineProfile`), and an app's own journeys from its `android/baselineprofile/`. The runtime
@@ -216,7 +216,7 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 - **View expressions:** a single Rust expression wherever a view reads a bool, words or a number
   (`if !contacts.is_empty()`, `Text(format!("{}/{}", done, total))`, `Progress(done as f64 / 900.0)`),
   compiled into a method of the state so rustc checks it (D10). A row's expressions reach the
-  native side in one generated record per row (`EmergencyStepsRow`, D10d). ba89c7b, d69afa9
+  native side in one generated record per row (`TripStopsRow`, D10d). ba89c7b, d69afa9
 - **Values chosen by the state:** colors, numbers, keywords and Icon symbols take `if … { a } else
   { b }` (`background: if expired { error } else { timer }`), so the element stays one element and a
   field keeps its focus. 5eef116
@@ -262,7 +262,7 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   launch, on the color its first screen fills, light and dark, until that screen is drawn
   (`androidx.core:core-splashscreen`). It comes from `assets/icon.png`, `icon-background` and
   theme.toml's `background`; there's nothing to set, and without an icon it's Android's default,
-  as in the launcher. nijii gained an `assets/icon.png`, made from its logo.
+  as in the launcher.
 
 ### Changed
 
@@ -282,7 +282,8 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 - **Android release builds:** R8 shrinks the UniFFI bindings like any code, keeping only what JNA
   reaches by reflection and the native methods' names. JNA registers every native method of a
   component on the main thread when the app first uses it, and the ones nothing called were most:
-  nijii registers 489 at launch instead of 1,525 (its TTFD against KMP −20 ms, from −11). f006bc9
+  a production app port registers 489 at launch instead of 1,525 (its TTFD against the Kotlin
+  Multiplatform original −20 ms, from −11). f006bc9
 - **twinui-notifications:** alarms are exact where the phone allows it, which adds
   `SCHEDULE_EXACT_ALARM` to the app's manifest, and on the elapsed-time clock, so changing the
   phone's time doesn't move them. A `time_sensitive` alert is `CATEGORY_ALARM`, which Do Not Disturb
@@ -316,18 +317,18 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 - **The hosts show navigation entries:** `TwinNavHost` (Android) and `TwinNavRoot` (iOS) show
   each screen through a generated `TwinRoute(key)`, which tells it its entry (`Contact#7`); the
   lifecycle goes by entry, so two visits to one screen are two. Android's back calls
-  `navigationSystemBack`. Screens' own generated code doesn't change (nijii's goldens are byte
-  for byte the same); a tab screen's is a call to the runtime's `TwinTabs`.
+  `navigationSystemBack`. Screens' own generated code doesn't change (the ported app's goldens are
+  byte for byte the same); a tab screen's is a call to the runtime's `TwinTabs`.
 
 - **Android icons are `TwinIcon`** (the runtime's), not Material's `Icon`: drawn the same, pixel
   for pixel, but every Icon of one vector at one size draws one immutable bitmap. Material's gives
-  each Icon a mutable bitmap of its own, which the renderer re-pins every frame: nijii's 60
+  each Icon a mutable bitmap of its own, which the renderer re-pins every frame: a production app's list of 60
   contacts held 160 of them while scrolling. On the emulator the scroll's p99 frame went from
   93–129 ms to 36–44; its median didn't move. 9899b15
 - **Android projects** get a `baselineprofile` module, the `androidx.baselineprofile` plugin and
   profileinstaller on the app. 146a8f1
 
-- **The first iOS builds (2026-11-06):** in SwiftUI only, nijii's Kotlin is unchanged. An Icon's
+- **The first iOS builds (2026-11-06):** in SwiftUI only, the ported app's Kotlin is unchanged. An Icon's
   `size:` is the box the symbol fits, not a font size. A container with an `id:` is an accessibility
   container, so it keeps its children's IDs. `enabled:` on an element with an `action:` disables the
   tap's Button. A multi-line field's placeholder wraps. A Modal centers on the screen, holds
@@ -341,7 +342,7 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   a press shows, as Android's ripple does (D9i). A List's `on_select:` row too.
 - **The gallery's Scroll is seven runs** (`GalleryPart13`–`GalleryPart19`, each named by its first
   test ID): only the gallery's Kotlin changes. An app with long lists of small elements gets runs
-  where they're written: in nijii, Contacts, Places and Profile (a slot's content) are cut, though
+  where they're written: in the ported app, three screens' slot content is cut, though
   none of its composables was past ART's limit (the biggest, 7,976 code units). Its Swift doesn't
   change. 496f509
 - Every screen's Compose and SwiftUI changed with the hooks, splitting, splices and expressions
@@ -352,8 +353,8 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 - The model's private `read`, `write` and `lock` are `__twinui_…`: nothing an app calls.
 - iOS: a TextField or Toggle that doesn't fill gets `.fixedSize(horizontal: true, vertical: false)`,
   and the overlay writes the `if`s around a Modal. Compose: a Rust-computed `margin:` or `padding:`
-  is `coerceAtLeast(0.0)`, and computed `lines:` `coerceAtLeast(1)` (`max(…, 1)` on iOS). nijii's
-  generated code doesn't change.
+  is `coerceAtLeast(0.0)`, and computed `lines:` `coerceAtLeast(1)` (`max(…, 1)` on iOS). The ported
+  app's generated code doesn't change.
 - A screen's root reads `fill:` by the normal rule in the generated code (D9d), but a running Android
   app doesn't show it: the host gives the root the whole screen, so a root Row or Column laid out the
   same with no `fill:`, with `fill: true` and with `fill: false`, and a root Flow the same, before and
@@ -366,13 +367,13 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 - **iOS:** the app's first frame is the theme's `background` alone (the system's without one, as
   the generated launch screen), and `TwinNavRoot` builds the NavigationStack and the first screen
   on the next turn of the run loop. iOS starts its launch fade at an app's first frame, so the
-  screen is now built under the fade instead of before it: nijii's Home settles about 70 ms sooner
-  on the simulator. `on_first_frame` on iOS waits for the first screen's frame, as on Android.
-  No screen's generated code changes. 98831cf
+  screen is now built under the fade instead of before it: a production app's first screen
+  settles about 70 ms sooner on the simulator. `on_first_frame` on iOS waits for the first
+  screen's frame, as on Android. No screen's generated code changes. 98831cf
 
 - **Android:** the app icon is `res/drawable-xxxhdpi/twin_icon_foreground.webp`, 768 px, the largest
-  Android draws it, in place of the PNG `assets/icon.png` copied into `drawable-nodpi`. nijii's
-  release APK is 288 KB smaller. iOS still takes the 1024 px source.
+  Android draws it, in place of the PNG `assets/icon.png` copied into `drawable-nodpi`. A production
+  app's release APK is 288 KB smaller. iOS still takes the 1024 px source.
 
 ### Platforms
 
@@ -431,7 +432,8 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
   feed's device build).
 - **Android: no empty first screen.** The process's first screen runs `on_enter` as it first
   composes, as iOS's `onAppear` does, so the first frame after the splash has what it loaded:
-  nijii's Home showed one frame without its name and info card (~0.1 s on the emulator). a880946
+  a production app's first screen showed one frame without what it loaded (~0.1 s on the
+  emulator). a880946
 
 - **CLI:** `twinui build ios --release` builds the Release configuration (for the simulator); it
   built Debug, as `--release` reached only Android.
@@ -451,7 +453,7 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
   changes. 8634614
 - **iOS:** the generated project links (arm64 simulator only; a catalog of images without an icon),
   no screen shows a system navigation bar over its own header, and Rust's `log` lines and a panic's
-  one line reach NSLog (only Android had a logger). docs/comparisons/nijii/ios.md has the rest.
+  one line reach NSLog (only Android had a logger).
 - `t()` with a row's argument compiles: it read `t_a_b.step`, and Gradle failed.
 - iOS Modals keep their context: the `if`s around them, their `id:`, one draw of a Modal in a Modal.
 - A slot's children take the fill around the slot, and uses on different fills get functions of
@@ -509,18 +511,17 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 - `twinui bench`'s hook server goes on past a connection that isn't a hook (T3's server scans new
   ports, and its probe ended the server, so the bench hung on its first iteration); the gallery
   has a `[bench]` scroll journey. 42f8c3d, 343e524
-- **nijii moved out.** nijii (Back to Safety), ported whole here as examples/nijii (14 of its
-  Maestro flows pass), is in its own private repository:
-  [JacobBanghart/BackToSafety-twinui](https://github.com/JacobBanghart/BackToSafety-twinui),
-  branch `twinui-app`, directory `twinui/`, pinned to f247720, where its flows pass and its
-  generated code matches what twinui's goldens held byte for byte. Why: twinui is the framework
-  only, for apps in their own repositories (the owner's decision). nijii depends on twinui from
-  git as any app does, and twinui's checks and CI no longer reach into a private app's checkout
-  (M3's own workspace, `../nijii-rust`, the checks that skipped without it, a catalog-less parse
-  for its goldens). With it went its goldens, scripts/nijii-check, nijii-flows, nijii-flows-ios,
-  flow-emulator and emulator-memory, scripts/verify's `nijii` stage, docs/building-nijii.md, and
-  scripts/ui-diff's comparison with the hand-written app (`ui-diff base <ref>` stays, on
-  examples/nijii-home). The tests that used nijii as their big input
+- **The ported app moved out.** The production app ported whole here from Kotlin Multiplatform
+  (14 of its Maestro flows pass) is in its own private repository, pinned to f247720, where its
+  flows pass and its generated code matches what twinui's goldens held byte for byte. Why: twinui
+  is the framework only, for apps in their own repositories (the owner's decision). The app
+  depends on twinui from git as any app does, and twinui's checks and CI no longer reach into a
+  private app's checkout (M3's own workspace, the checks that skipped without it, a catalog-less
+  parse for its goldens). With it went its goldens, its check and flow scripts, the emulator
+  memory scripts, scripts/verify's stage for it, its build doc, and scripts/ui-diff's comparison
+  with the hand-written app (`ui-diff base <ref>` stays, on examples/gallery). Its Home, Settings
+  and Contacts, kept for a while as an example, went too, with the comparisons and reports about
+  it. The tests that used the app as their big input
   (`split_screens_are_the_whole_screens_cut_up`, `component_functions_are_the_components_written_in_place`,
   tests/lower.rs) read a test-only app instead, crates/twinui-dsl/tests/big-app, and the
   splitting test also cuts every screen at 20, 10, 5 and 1 lines.

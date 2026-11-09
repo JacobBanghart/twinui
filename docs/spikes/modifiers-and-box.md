@@ -7,17 +7,18 @@ Branch `spike-dsl`, 2026-11-03. Follows `dsl-ergonomics.md` (pain 2, option 4). 
 - "I wonder if we could use more functional patterns like pipelining to reduce bracketing,
   spacers etc."
 
-Nothing in twinui or nijii was changed. The evidence is three nijii snippets rewritten in three
-candidate syntaxes, a throwaway syn parser that parses all of them, and a tree-walking estimate
-over nijii's views (all in `docs/spikes/modifiers-and-box/`).
+Nothing in twinui or in the production app being ported (from Kotlin Multiplatform) was
+changed. The evidence is three of that app's view snippets rewritten in three candidate syntaxes,
+a throwaway syn parser that parses all of them, and a tree-walking estimate over the app's views
+(the tools are in `docs/spikes/modifiers-and-box/`; the snippets, being the app's code, aren't).
 
 | Question | Answer |
 |---|---|
-| Mirroring or abstracting? | Both, at different levels. The layout primitives, Text, Icon, TextField, Button and Toggle each map to one native construct. Everything nijii's look depends on is twinui's own: Card, Modal, Flow on iOS, the sizing rule (containers fill across, the first Text in a Row fills), and one fixed modifier order written in each platform's reading direction. It has to be: nijii draws its own look on both platforms, so it uses 0 native Buttons and 148 Cards. |
+| Mirroring or abstracting? | Both, at different levels. The layout primitives, Text, Icon, TextField, Button and Toggle each map to one native construct. Everything the app's look depends on is twinui's own: Card, Modal, Flow on iOS, the sizing rule (containers fill across, the first Text in a Row fills), and one fixed modifier order written in each platform's reading direction. It has to be: the app draws its own look on both platforms, so it uses 0 native Buttons and 148 Cards. |
 | Do the platforms agree on the primitives? | On the set, yes: stacks with a gap, a layered box, padding, background, border, clip, size, opacity, tap, test ID. On order they disagree in a way that matters. A modifier chain reads outside-in in Compose and inside-out in SwiftUI, so the same chain means opposite things. They also differ on shadow, flow layout, press feedback, minimum touch size, and Card (Material has one; SwiftUI has none). |
 | Is Card vs Box the only lever? | No. The lever is a shared modifier set on every element. Card mixes three levels (a Column, a set of modifiers, a look) and should become a look. "Box" already exists as Stack: Compose calls that element `Box`. |
 | Does pipelining reduce brackets and Spacers? | The syntax doesn't; the semantics do. A chain, attributes and a modifier block all remove the same lines (140 → 109/110/109 in the snippets), the same closing braces (36 → 24/25/24) and all 8 Spacers. They do it by flattening the wrappers. The chain costs the most: order has to be specified and reversed for one platform, looks become ordered lists, and corner radius is repeated on each layer. |
-| Effect on nijii | Estimated −295 to −415 of 1,829 view lines, −105 of 496 closing-brace lines, −150 of 153 Spacers, about 105 fewer nested layout nodes in the generated code. |
+| Effect on the app | Estimated −295 to −415 of 1,829 view lines, −105 of 496 closing-brace lines, −150 of 153 Spacers, about 105 fewer nested layout nodes in the generated code. |
 | Recommendation | **B: attributes, as today, shared by every element and normalized to one box model** (margin, then size, background, border and clip, then padding, then content). Add `gap:`, `margin_*`, `frame:` and an explicit `fill`. Card becomes a look (keep `Card` as an alias), Stack becomes `Box` and may be childless. About 1.5 weeks, verified with ui-diff. |
 
 ## 1. What the platforms offer, and what twinui does with them
@@ -66,7 +67,7 @@ done so since Card existed. Column and Scroll's `background` + `padding` follow 
 (`kotlin.rs:521-526`, `swift.rs:395-403`).
 
 Why not Material's Card or Surface? A clickable `Surface` or `Card(onClick)` reserves Material's
-48 dp minimum interactive size. That would change nijii's 40-point edit buttons and 44-point
+48 dp minimum interactive size. That would change the app's 40-point edit buttons and 44-point
 circle actions. It also brings tonal elevation, Material content colors and a ripple, none of
 which iOS has. The emitted Column is the only way to draw the same card on both platforms.
 
@@ -77,7 +78,7 @@ which iOS has. The emitted Column is the only way to draw the same card on both 
 | Column / Row / Stack / Scroll / List | Column / Row / Box / verticalScroll Column / LazyColumn | VStack / HStack / ZStack / ScrollView / List | mirrors |
 | `spacing:` | `Arrangement.spacedBy` | `spacing:` | mirrors (twinui always writes the number; SwiftUI's own default is adaptive) |
 | Text, Icon, Image, Toggle, Divider | Text, Icon, Image, Switch, HorizontalDivider | Text, Image(systemName:), Image, Toggle, Rectangle | mirrors |
-| Button | Material `Button` / `TextButton` (`kotlin.rs:787`) | `Button` + `.borderedProminent` / `.borderless` (`swift.rs:589`) | mirrors, and looks native: nijii uses it **0** times, notes 9 |
+| Button | Material `Button` / `TextButton` (`kotlin.rs:787`) | `Button` + `.borderedProminent` / `.borderless` (`swift.rs:589`) | mirrors, and looks native: the app uses it **0** times, notes 9 |
 | Card | Column + modifier chain | VStack + modifiers | **invented** (Material's Card has the same shape, a Column with chrome, but isn't used) |
 | Modal | `Dialog` with its own scrim and window settings | an overlay `ZStack` in the screen | invented |
 | Flow | `FlowRow` | `TwinFlow` (runtime) | mirrors Compose, invented on iOS |
@@ -88,7 +89,7 @@ which iOS has. The emitted Column is the only way to draw the same card on both 
 | action | `clickable(role = Button)` (ripple, merged semantics) | `.onTapGesture` + `.accessibilityElement(.combine)` + `.isButton` (no pressed state) | invented, and not equal: Android shows press feedback and iOS doesn't |
 | defaults, looks (theme.toml) | | | invented, inlined at check time (`check.rs:2003-2059`) |
 
-So the answer to "are we trying to abstract?" is yes. An app with its own look (nijii) can only
+So the answer to "are we trying to abstract?" is yes. An app with its own look (the production app) can only
 be expressed one level above the native components, as primitives plus modifiers. An app that
 wants the platform's look (notes) can use the mirrored controls. Card made sense as a first
 step, but it is a bundle of the shared modifier set fixed to one element.
@@ -112,7 +113,7 @@ step, but it is a bundle of the shared modifier set fixed to one element.
 
 | Level | Compose | SwiftUI | twinui today | Missing |
 |---|---|---|---|---|
-| 1. Layout primitives | Column, Row, Box, FlowRow, LazyColumn, Spacer | VStack, HStack, ZStack, List, Spacer | Column, Row, Stack, Flow, Scroll, List, Spacer, Modal | a childless shape (today `Card { Spacer(size: 0) }`, 6 in nijii) |
+| 1. Layout primitives | Column, Row, Box, FlowRow, LazyColumn, Spacer | VStack, HStack, ZStack, List, Spacer | Column, Row, Stack, Flow, Scroll, List, Spacer, Modal | a childless shape (today `Card { Spacer(size: 0) }`, 6 in the app) |
 | 2. Modifiers | `Modifier` chain on everything | view modifiers on everything | **no level of its own.** Only `id:` (Tagged, `check.rs:1346`/`1994`, threaded into each element's own chain at `kotlin.rs:383-387`) and `look:` apply to every element; Card's 24 attributes are the rest, on one element. Column/Scroll have `background`+`padding` | the shared set |
 | 3. Looks / styles | `Modifier` extension functions, `…Defaults`, MaterialTheme | `ViewModifier`, `ButtonStyle` and friends, environment | theme.toml tokens, `[defaults.Element]`, `[look.name]`: unordered bags, merged into the node before checking (`check.rs:2003-2059`) | composable looks; looks named in the generated code (as `ViewModifier` / `Modifier.x()`) |
 | 4. Native controls | Material Button, Switch, TextField, Card | Button, Toggle, TextField | Button, Toggle, TextField (drawn the app's way when it has a look) | — |
@@ -120,8 +121,8 @@ step, but it is a bundle of the shared modifier set fixed to one element.
 | 6. Screens | composable + ViewModel | View + ObservableObject | `screen!` (state, impl, view) | — |
 
 Card sits across levels 1, 2 and 3 at once: a Column (1), with background, border, radius,
-padding, size, shadow, opacity, action and label (2), and `[defaults.Card]` making nijii's chrome
-the default (3). That is why it reached 24 attributes and why 77 of nijii's 148 Cards are
+padding, size, shadow, opacity, action and label (2), and `[defaults.Card]` making the app's chrome
+the default (3). That is why it reached 24 attributes and why 77 of the app's 148 Cards are
 buttons. Nothing else can carry an action or a fill.
 
 Card vs Box is not the lever. Each level should do its own job:
@@ -200,7 +201,7 @@ Text(place.risk, style: small, weight: semibold, color: error, rigid: true, radi
   border box, which is also the tap target), then shadow, clip, background and border with
   `radius`, then padding, then content. This is what `kotlin.rs:444-494` and `swift.rs:320-382`
   already do for Card, extracted and applied to every element. Margin is the only thing order
-  would add for nijii, and it gets its own word.
+  would add for the app, and it gets its own word.
 - Looks and defaults stay bags, so the shipped `with_theme` keeps working unchanged.
 - **rust-analyzer:** nothing new. Shared names are refs like any attribute
   (`ViewRef::Attribute`, `rust.rs:370`); `vocabulary()` lists them per element, so completion on
@@ -232,21 +233,20 @@ Rejected without a rewrite: wrapper elements (`Padding(lg) { Background(card) { 
 Flutter), which add the nesting we want to remove; a `|>` operator, which is the same as A in
 non-Rust tokens and collides with `|bindings|`.
 
-## 4. Three nijii snippets, rewritten
+## 4. Three of the app's snippets, rewritten
 
 The snippets, from the spike branch (after defaults and looks):
 
-1. **A busy button card:** a Place in Destinations' list (`destinations.rs:467-512`): a tappable
-   Card holding a Row (category tile, name, edit button), a Row of four badge Cards, a tappable
-   address, and the `Spacer(size: md)` after it.
-2. **A form with Spacers:** the Contacts form (`contacts.rs:308-360`): headline, fields, the phone
-   field written out, the role chips, the notify row, the trailing Spacer.
-3. **A modal:** Destinations' detail dialog (`destinations.rs:525-565`).
+1. **A busy button card:** a place in a list: a tappable Card holding a Row (category tile,
+   name, edit button), a Row of four badge Cards, a tappable address, and the `Spacer(size: md)`
+   after it.
+2. **A form with Spacers:** a contact form: headline, fields, the phone field written out, the
+   role chips, a notify row, the trailing Spacer.
+3. **A modal:** a place's detail dialog.
 
 Each rewrite keeps the generated UI's meaning (same colors, borders, radii, paddings, test IDs),
 keeps line widths within today's widest line of the snippet (±2 columns), and adds no new looks,
-apart from one `look: card`, which is today's `[defaults.Card]` renamed. Files:
-`modifiers-and-box/snippets/*.{today,a,b,c}`, counted by `count.py`:
+apart from one `look: card`, which is today's `[defaults.Card]` renamed. Counted by `count.py`:
 
 | snippet | | today | A chain | B attributes | C block |
 |---|---|---|---|---|---|
@@ -310,7 +310,7 @@ Icon(imageVector = Icons.Filled.Edit, …, modifier = Modifier.size(40.dp).testT
 //        .contentShape(RoundedRectangle(cornerRadius: 8)).onTapGesture { … }…
 ```
 
-### Across nijii
+### Across the app
 
 `estimate.py` parses every view and component into a tree and counts what the shared set
 absorbs. It counts only unambiguous merges and doesn't count shorter attribute lists:
@@ -324,7 +324,7 @@ absorbs. It counts only unambiguous merges and doesn't count shorter attribute l
 | `Card { Spacer(size: 0) }`, a childless Box/Stack | 6 | 0 | | 6 |
 | Spacer first or last among its siblings → padding / margin | 58 | 58 | | 58 |
 | Spacer between siblings, in 15 uniform containers → `gap:` | 17 | 17 | | 17 |
-| Spacer between siblings, nijii's rhythm → `margin_*` on a neighbour | 69 | 69 | | 69 |
+| Spacer between siblings, the app's rhythm → `margin_*` on a neighbour | 69 | 69 | | 69 |
 | `Column { Spacer X }` wrappers that exist for a margin | 4 | 8 | 4 | |
 | **total** | | **295** of 1,829 (−16%) | **105** of 496 (−21%) | **150** of 153 |
 
@@ -336,7 +336,7 @@ Calibration: run on the three snippets (wrapped in a `components!`), the estimat
 lines, 11 brace lines and 8 Spacers. The hand rewrite removed 31, 11 and 8. Brace and Spacer
 counts match exactly. Lines are under because the estimate doesn't count heads that get shorter.
 App-wide, that puts the line saving at **≈295 to ≈415** (−16% to −23% of the view language). If
-the owner prefers nijii's rhythm Spacers to stay visible as Spacers, subtract 69 lines and 69
+the owner prefers the app's rhythm Spacers to stay visible as Spacers, subtract 69 lines and 69
 Spacers.
 
 For comparison, conditional values (the spike's option 6) would remove more lines from snippet 1
@@ -348,7 +348,7 @@ colors: 12 lines in B, which would be 2.
 **B: attributes, shared by every element, one normalized box model.** It is what the emitters
 already do for Card, so the generated code keeps its shape. Looks and defaults stay bags. The
 editor part needs nothing new. It gets the same line, brace and Spacer savings as the chain.
-The chain's only gain for nijii, margins, gets its own word. Add C's bracket block later only if
+The chain's only gain for the app, margins, gets its own word. Add C's bracket block later only if
 modifiers on component uses can't be done with B's names (see the questions).
 
 The shared set, on every element and on component uses (applied to the component's root):
@@ -385,9 +385,9 @@ clear` / `border: clear` stop emitting invisible draws. Layout changes to verify
 **Migration cost.** Checker: a `Common` reader used by every element arm, replacing Card's
 24-attribute block and Column/Scroll's `look()`, about 150 lines. The emitters: the extracted
 chain and a `fill` rule, about 200 lines each. The editor and reference come free from
-`vocabulary()`. nijii: a tree rewrite driven by `estimate.py`'s patterns (merges, Spacers to
+`vocabulary()`. The app: a tree rewrite driven by `estimate.py`'s patterns (merges, Spacers to
 margins, `spacing` to `gap`), then a hand review of the 29 fills. Verify with `scripts/ui-diff`
-over all nijii states; byte-identity is gone. Estimate: about 1.5 weeks, in line with the
+over all the app's states; byte-identity is gone. Estimate: about 1.5 weeks, in line with the
 previous spike's 1–2. `spacing` can stay as an alias, so the change is additive until the
 rewrite lands.
 
@@ -395,7 +395,7 @@ rewrite lands.
 
 1. **Normalize or keep order?** Recommended: normalize (one box model, `margin_*` for the
    outside). Do you want ordered layering anywhere (a fill inside a border inside a second
-   fill)? nijii has no such case.
+   fill)? The app has no such case.
 2. **Chain sugar at all?** Should `.padding(…)` exist as another spelling of the same normalized
    attributes, for people coming from SwiftUI? It's cheap to parse, but it adds a second
    spelling and the dangling-dot recovery.
@@ -407,7 +407,7 @@ rewrite lands.
 5. **Stack → Box?** Rename to Compose's word, and allow childless; or keep Stack?
 6. **Card:** a look plus an alias (recommended), or remove the element and write `Column(look:
    card)`?
-7. **Rhythm Spacers:** turn nijii's 69 non-uniform between-Spacers into `margin_*` on a
+7. **Rhythm Spacers:** turn the app's 69 non-uniform between-Spacers into `margin_*` on a
    neighbour, or leave them as Spacers (visible rhythm, 69 more lines)?
 8. **`size` vs `frame`:** OK to use `frame` for the fixed box, leaving `size` to Icon, Image and
    Spacer?
@@ -418,11 +418,10 @@ rewrite lands.
 
 ## Files
 
-- `docs/spikes/modifiers-and-box/snippets/`: the three snippets today and in A, B, C.
-- `docs/spikes/modifiers-and-box/count.py`: their lines, brace lines, Spacers, characters, widths
-  (`python3 -I count.py snippets`).
+- `docs/spikes/modifiers-and-box/count.py`: the snippets' lines, brace lines, Spacers,
+  characters, widths (`python3 -I count.py <snippets dir>`, files `<name>.{today,a,b,c}`).
 - `docs/spikes/modifiers-and-box/estimate.py`: the app-wide pattern count
-  (`python3 -I estimate.py ../../../examples/nijii/src`).
+  (`python3 -I estimate.py <app>/src`).
 - `docs/spikes/modifiers-and-box/parse/`: the throwaway syn parser (its own workspace):
-  `CARGO_TARGET_DIR=/tmp/modparse cargo run --offline -- ../snippets/*` parses every snippet,
+  `CARGO_TARGET_DIR=/tmp/modparse cargo run --offline -- <snippets>/*` parses every snippet,
   and `-- --probe` shows half-typed input.

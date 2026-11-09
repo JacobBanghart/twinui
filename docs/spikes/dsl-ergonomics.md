@@ -1,8 +1,8 @@
 # Spike: the view language's ergonomics
 
-Branch `spike-dsl`, 2026-11-03. Three pains from porting nijii, each checked against the code
-and the app, with what was prototyped. Everything prototyped keeps nijii's generated Kotlin and
-Swift **byte-identical** (`twinui generate android|ios --app examples/nijii`, diffed before and
+Branch `spike-dsl`, 2026-11-03. Three pains from porting a production app from Kotlin Multiplatform, each
+checked against the code and the app, with what was prototyped. Everything prototyped keeps the
+app's generated Kotlin and Swift **byte-identical** (`twinui generate android|ios`, diffed before and
 after each commit), so the UI and all 356 test IDs are unchanged; the Android app builds
 (`twinui build android --abis x86_64`); `cargo test --workspace` passes; the Notes golden was not
 reblessed (nothing it covers changed). iOS can't be compiled here (no Mac); its generated Swift is
@@ -11,7 +11,7 @@ byte-identical to before.
 | | Pain | Verdict | Prototyped |
 |---|---|---|---|
 | 1 | A second language inside a macro | True and worse than it looked: rust-analyzer saw **nothing** inside `view { }`, and a rename in the editor silently skipped the view. Errors were good but didn't list options; the reference was check.rs. | Hover, go to definition, references, rename and completion inside the view; errors that list what's valid and guess the typo; a reference generated from the checker (7ad2010) |
-| 2 | Attribute creep | True. 102 attributes on 19 elements, Card 24. But the bigger cost is that defaults are the platform's, so nijii writes everything out: all 148 Cards spell background, border and radius. | Per-element defaults and named looks in theme.toml; Row `align` made consistent (2879e91, 9ea151a, 9a5affd) |
+| 2 | Attribute creep | True. 102 attributes on 19 elements, Card 24. But the bigger cost is that defaults are the platform's, so the app writes everything out: all 148 Cards spell background, border and radius. | Per-element defaults and named looks in theme.toml; Row `align` made consistent (2879e91, 9ea151a, 9a5affd) |
 | 3 | Plumbing that didn't compress | Partly. Spacers, short view getters and duplicated branches can shrink; store copying and translations mostly can't; cross-screen updates are rare. | Measured only |
 
 ## 1. A second language inside a macro
@@ -19,8 +19,8 @@ byte-identical to before.
 ### Evidence
 
 **The editor.** rust-analyzer 0.3.3105 (standalone, in ~/.cache; the toolchain's own
-proc-macro server) on the whole workspace, probing `examples/nijii/src/emergency.rs` over LSP
-(`docs/spikes/dsl-ergonomics/lsp_probe.py`, results in `ra-before.json` / `ra-after.json`). The
+proc-macro server) on the whole workspace, probing one of the app's screens over LSP
+(`docs/spikes/dsl-ergonomics/lsp_probe.py`). The
 macro *does* expand in the editor (hovering `EmergencyModel` in the screen's test works), but:
 
 | In the view | Before | After (7ad2010) |
@@ -114,7 +114,7 @@ Limits found:
 Keep the language and ship the prototype: the editor experience goes from "plain text" to
 roughly what Rust gives, for little code. Then: put components.rs in the module tree (`mod
 components;`, with `components!` emitting the same editor items), and check translation keys at
-compile time against the app's locale files (nijii's build.rs already reads them). Make the
+compile time against the app's locale files (the app's build.rs already reads them). Make the
 generated reference the documentation, and cut the README's table down to a pointer.
 
 **Cost:** done (7ad2010, ≈300 lines plus the generated files). **Migration:** none.
@@ -124,7 +124,7 @@ generated reference the documentation, and cut the README's table down to a poin
 ### Evidence
 
 Every element's attributes as the checker takes them (`twinui_dsl::vocabulary()`), with uses in
-nijii / nijii-home / notes before this spike (counted from the source; component uses aren't
+the app, its Home example and notes before this spike (counted from the source; component uses aren't
 expanded):
 
 | element (uses) | attributes (uses) | unused anywhere |
@@ -152,7 +152,7 @@ expanded):
 What the table hides:
 
 - **Defaults are the platform's, so the app writes its own every time.** Background, border and
-  radius on all 148 nijii Cards; a style on all 218 Texts and a color on 211; `spacing: 0` on 42 of
+  radius on all 148 of the app's Cards; a style on all 218 Texts and a color on 211; `spacing: 0` on 42 of
   74 Columns, 87 of 148 Cards. `radius: radius_lg` (56 Cards) is the built-in default, written
   out anyway because nothing says what the default is.
 - **Card is the escape hatch.** Of 148: 77 are buttons (`action:`), 20 are invisible tap targets
@@ -164,7 +164,7 @@ What the table hides:
 - **The same word means different things.**
   - `align`: across on Column, Scroll and Card (`center` centres horizontally); on Row, `top` was
     across but `center` was *along* the row (children at natural width, centred horizontally,
-    while rows already centre vertically). That cost nijii a bug: Profile's date-of-birth row
+    while rows already centre vertically). That cost the app a bug: Profile's date-of-birth row
     had `align: center` meaning "line up with the label", which centred the field (982179e).
     On Stack it's two-dimensional; on Text it's text alignment.
   - `size`: a fixed square (Card), points (Icon), width and height (Image, Photo), a gap (Spacer).
@@ -175,11 +175,11 @@ What the table hides:
   - `label`: words or a binding (Card), words (Button, Icon, Image, Photo), a literal (Canvas).
   - Value kinds are loose: `opacity`, `lines` and `tracking` take length tokens.
 - **Gaps that turned into attributes:** `scrim`, `max_width`, `padding`, `dismiss_outside` were
-  added to Modal for nijii's dialogs and are written identically on all four uses; `progress` +
+  added to Modal for the app's dialogs and are written identically on all four uses; `progress` +
   `progress_color` (once), `border_style: dashed` (twice), `min_width` (once), `opacity` (once).
   `enabled`/`dimmed` exist on Card, but a Button can't be disabled.
 - **Values can't be conditional,** so branches are duplicated to change one color: about a dozen
-  `if/else` pairs in nijii's views have the same elements on both sides (the emergency timer
+  `if/else` pairs in the app's views have the same elements on both sides (the emergency timer
   card, 9 lines twice; Places' cards; Icons by state; the Chip and Switch components), ≈40
   lines.
 
@@ -212,8 +212,8 @@ What the table hides:
   attributes.
 - **Row:** `align: top|center` is across; `justify: center` is the old `align: center`. A Row
   written `align: center` is an error naming `justify`, so nothing changes meaning silently. 23
-  rows in nijii and nijii-home moved over (`sed`).
-- **nijii's defaults** (9ea151a): `[defaults.Card] background = "card", border = "border", radius =
+  rows in the app and its Home example moved over (`sed`).
+- **The app's defaults** (9ea151a): `[defaults.Card] background = "card", border = "border", radius =
   "radius_lg"`, `[defaults.Column] spacing = 0`, `[defaults.Text] style = "body"`. A script removed
   the 210 attributes that said exactly that. Chosen so no element needed an attribute *added*;
   `Card spacing = 0` (87 removed, 41 forced), `Text color = "text"` (82 removed; the 7 emoji Texts
@@ -247,9 +247,9 @@ Modal(shown: modal_leave, on_dismiss: dismiss, look: dialog) {
 | its attributes | 446 | 417 | 323 |
 | its Cards' attributes (28 Cards) | 200 | 175 | 109 |
 | its characters | 16,150 | 15,587 | 13,842 |
-| nijii's views: attributes (all files) | 2,927 | | 2,623 (−10%) |
-| nijii's Cards: attributes | 1,045 | | 847 (−19%) |
-| nijii src lines / theme.toml lines | 4,456 / 143 | | 4,432 / 228 |
+| the app's views: attributes (all files) | 2,927 | | 2,623 (−10%) |
+| the app's Cards: attributes | 1,045 | | 847 (−19%) |
+| the app's src lines / theme.toml lines | 4,456 / 143 | | 4,432 / 228 |
 
 The honest count: lines barely move (−24 in src) and theme.toml grew by 85, so the app's total
 is up ~60 lines. What changes is what a line says: a dialog reads as "a dialog" rather than as
@@ -267,14 +267,14 @@ typed values (5, small) and conditional values (6). Make `[field]` an alias for
 `[defaults.TextField]`.
 
 **Cost:** defaults/looks/Row done (≈150 lines in the checker and theme). Modifiers: an estimated
-1–2 weeks (both emitters, Card re-expressed, visual diff of all nijii states). **Migration:**
+1–2 weeks (both emitters, Card re-expressed, visual diff of all the app's states). **Migration:**
 defaults and looks are additive; the Row change is breaking but loud, mechanical (23 rows).
 
 ## 3. Plumbing that didn't compress
 
 ### Evidence
 
-nijii's `src` by line kind (heuristic, `docs/spikes/dsl-ergonomics/loc.py`, before this spike):
+The app's `src` by line kind (heuristic, `docs/spikes/dsl-ergonomics/loc.py`, before this spike):
 
 | kind | lines |
 |---|---|
@@ -290,7 +290,7 @@ nijii's `src` by line kind (heuristic, `docs/spikes/dsl-ergonomics/loc.py`, befo
 | actions longer than a line (the behaviour) | ≈1,056 |
 | `&self` getters for the view: 109 short ones (≈230 lines) and 23 longer (165) | ≈395 |
 | state and record field declarations | 170 |
-| copying between forms and nijii-core's store rows | 64 |
+| copying between forms and the core crate's store rows | 64 |
 | comments and docs | 174 |
 | translation lookups `tr(…)` / `trv(…)` in Rust | 101 |
 | analytics calls | 66 |
@@ -304,7 +304,7 @@ By category, what a better language could do:
 - **Spacers (147).** Where they sit among their siblings: 18 first and 28 last (they're padding:
   a `padding_top`/`padding_bottom` modifier takes them), 77 between siblings in 40 containers, of
   which only 14 containers (16 Spacers) are uniform and could be `spacing:`; the other 61 are
-  nijii's rhythm (label xs field md next) and would stay, ideally inside components (FormField
+  the app's rhythm (label xs field md next) and would stay, ideally inside components (FormField
   already does this). 7 are fillers in empty Cards (a childless `Box`). Reachable: ≈70 of 147.
 - **Getters that exist for the view (≈230 lines of short ones).** 20 test one field
   (`self.editing.is_some()`), 10 are one translation, 52 other one-liners. Letting the view hold
@@ -317,12 +317,12 @@ By category, what a better language could do:
   `t("common:nContacts", count: contacts.len())` in the view would take the one-translation getters
   (30 lines); the rest stay.
 - **Duplicated branches (≈40 lines)**: conditional values (pain 2, option 6).
-- **Store copying (64) and field declarations (170).** Copying nijii-core's rows (with their
-  `Option`s) into form records and back. twinui can't know nijii-core's types; `From` impls
+- **Store copying (64) and field declarations (170).** Copying the core crate's rows (with their
+  `Option`s) into form records and back. twinui can't know the core's types; `From` impls
   in the app would tidy it but not shrink it. Leave.
 - **Cross-screen updates (11 lines).** Not a pain in practice: all 10 outside a test are a
   screen updating *itself* from a callback (a dialog's button, a picker's or date's result),
-  which is the async spike's lane. State crosses screens through nijii-core's store, each screen
+  which is the async spike's lane. State crosses screens through the core crate's store, each screen
   re-reading it in `on_appear`.
 - **Closing braces (496)** are the cost of nesting; nothing to do short of a different syntax.
 
@@ -330,8 +330,8 @@ By category, what a better language could do:
 
 Padding modifiers and a childless `Box` (with pain 2's modifier set) for the Spacers; view
 expressions for the getters if the owner wants logic in views; translation arguments in `t()`.
-Together ≈300 lines of nijii's 4,400, about the size of what the original estimate hoped the
-bindings would take. The rest is nijii's behaviour, which is where it should be.
+Together ≈300 lines of the app's 4,400, about the size of what the original estimate hoped the
+bindings would take. The rest is the app's behaviour, which is where it should be.
 
 **Cost:** comes with the modifier set; view expressions ≈1 week (checker, three emitters, editor
 part); `t()` arguments ≈2 days.
@@ -341,7 +341,7 @@ part); `t()` arguments ≈2 days.
 1. **rust-analyzer only?** The editor part targets rust-analyzer (its `cfg`, its completion
    mechanics). Fine to ship, and to run the probe script in CI so an RA change is noticed?
 2. **How much should theme.toml decide?** With defaults, `Card(padding: 13)` no longer shows its
-   background, border or radius in the view. Acceptable for nijii, and should more defaults
+   background, border or radius in the view. Acceptable for the app, and should more defaults
    follow (Card spacing 0, Text color)?
 3. **`look:` takes one look.** Composable looks (`look: [tile, warning]`) or looks per element
    (`[look.Card.dialog]`), or keep it simple?
@@ -362,5 +362,5 @@ part); `t()` arguments ≈2 days.
   (the macro's entry). `src/reference.rs`: the words. `src/theme.rs`: `[defaults]`, `[look]`.
 - Generated: `crates/twinui/src/view.rs`, `docs/reference/elements.md`.
 - Tests: `crates/twinui-dsl/tests/editor.rs`, `reference.rs`, new cases in `errors.rs`.
-- Evidence: `docs/spikes/dsl-ergonomics/` (the LSP probe and its results before and after, the
-  attribute inventory and line classifier).
+- Evidence: `docs/spikes/dsl-ergonomics/` (the LSP probe, the attribute inventory and line
+  classifier).

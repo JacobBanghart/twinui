@@ -3,7 +3,7 @@ uniffi::setup_scaffolding!();
 
 pub mod fields {
     use twinui::screen;
-    // The row's values computed in Rust when the rows are built (nijii today).
+    // The row's values computed in Rust when the rows are built (the app today).
     screen! {
         pub struct Precomputed { places: Vec<Place>, taps: i32 }
         pub struct Place { pub name: String, pub address: String, pub has_address: bool,

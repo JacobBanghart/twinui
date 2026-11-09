@@ -20,7 +20,7 @@ def tags(b):
     if re.search(r' [-+*/] |as f64',b): t.append('arith')
     if re.search(r'self\.[a-z_]+\(\)',b): t.append('model-method')
     if re.search(r'\bif\b|match ',b): t.append('branch')
-    if re.search(r'(readout|emergency|nijii_core|parse_other_label|twinui::platform|std::env|env!|SCHEMA)',b): t.append('app-fn')
+    if re.search(r'(readout|emergency|[a-z]+_core|parse_other_label|twinui::platform|std::env|env!|SCHEMA)',b): t.append('app-fn')
     if re.search(r'\.iter\(\)',b): t.append('iterate')
     return t
 rows=[]

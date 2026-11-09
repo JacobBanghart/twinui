@@ -18,7 +18,7 @@ pub extern "C" fn spike_base(n: i64) -> *mut c_char {
 
 #[cfg(feature = "json")]
 pub mod json {
-    //! nijii-core's i18n.rs, condensed: nested keys, English fallback, `{{var}}`, _one/_other.
+    //! The app core's i18n.rs, condensed: nested keys, English fallback, `{{var}}`, _one/_other.
     use serde_json::{Map, Value};
     use std::collections::HashMap;
     use std::sync::OnceLock;

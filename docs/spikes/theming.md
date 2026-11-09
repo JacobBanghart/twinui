@@ -6,20 +6,21 @@ Branch `spike-dsl`, 2026-11-03. Decision D11 in `docs/decisions.md`. The owner's
 > have done things? I think theming is a good idea here but honestly I feel like we need a more
 > in depth understanding of what that is, what it means.
 
-Short answers:
+Short answers, from a production app ported to twinui (it was a React Native app, then Kotlin
+Multiplatform, then hand-written Compose and SwiftUI on a Rust core):
 
 1. **It's ours, not Android's.** The same screens written by hand in Compose and in SwiftUI, and
    the original React Native app, write about as many styling values *per element* as twinui does
    (2.5 to 4.1 on every version measured). None of them takes its look from the platform: the
    hand-written Compose app uses no Material component but `Text`, and the SwiftUI app strips the
-   system's button look off all 50 of its buttons. nijii's look is its own, the RN app's, and every
+   system's button look off all 50 of its buttons. The app's look is its own, the RN app's, and every
    port was held to the RN app's pixels. What makes twinui's *totals* higher (359 styling values on
    Emergency against 245 in Compose and 225 in SwiftUI; 238 on Profile against 100 and 136) is two
    gaps in the language, not in the platform: a value can't depend on state, so branches get
    duplicated, and a component can't take children, so repeated chrome gets written out. Those
    two account for the whole gap. On top of that, twinui's fallbacks are the platform's colors
    (Material You's wallpaper colors on Android, system grays on iOS) rather than the app's, so "say
-   nothing" never means "nijii's card", and nijii says everything.
+   nothing" never means "the app's card", and the app says everything.
 2. **Theming is several layers**, and twinui has the bottom one (tokens, with dark mode) plus,
    with this spike, component defaults and named looks. It lacks semantic roles, content colors
    ("text on a primary fill is white"), subtree overrides, a link between the app's theme and the
@@ -33,7 +34,7 @@ Short answers:
 
 Counts in this note are regex counts over the source (method in the appendix); treat them as
 ±10%. Nothing in the repo was changed except this file. The two reference apps were only read
-(the RN app from nijii-app's history, `git archive 2f4dc9d^`, the commit before it was removed).
+(the RN app from the app's history, the commit before it was removed).
 
 ## 1. Android's doing, or ours?
 
@@ -43,9 +44,9 @@ Counts in this note are regex counts over the source (method in the appendix); t
 |---|---|---|---|---|
 | twinui, before this spike (7ad2010) | 114 | 359 | 3.1 | on the element |
 | twinui, with defaults and looks (HEAD) | 114 | 210 + 30 `look:` | 2.1 | element, theme.toml |
-| Compose, by hand (nijii-rust `EmergencyScreen.kt`) | 70 | 245 | 3.5 | modifier chains, local helpers |
-| SwiftUI, by hand (nijii-rust `EmergencyView.swift`) | 72 | 225 | 3.1 | modifiers, local helpers |
-| React Native (nijii-app `app/emergency.tsx`) | 74 | 305 (146 at the element, 159 in 60 StyleSheet entries) | 4.1 | StyleSheet + inline colors |
+| Compose, by hand (`EmergencyScreen.kt`) | 70 | 245 | 3.5 | modifier chains, local helpers |
+| SwiftUI, by hand (`EmergencyView.swift`) | 72 | 225 | 3.1 | modifiers, local helpers |
+| React Native (`app/emergency.tsx`) | 74 | 305 (146 at the element, 159 in 60 StyleSheet entries) | 4.1 | StyleSheet + inline colors |
 
 | Profile screen | elements | styling values | per element | component / helper uses |
 |---|---|---|---|---|
@@ -113,10 +114,10 @@ there.
 
 ### Why nobody, in any version, got the look from the platform
 
-Android *does* offer the thing nijii is missing. A bare Material 3 `Card { }` gets its shape,
+Android *does* offer the thing the app is missing. A bare Material 3 `Card { }` gets its shape,
 color and elevation from `MaterialTheme` through `CardDefaults`, and a `Button(onClick) { Text(…) }`
 gets its color, shape, padding, minimum height and text style from `ButtonDefaults` and the type
-scale. An app that adopts Material writes very little. nijii didn't, at any point:
+scale. An app that adopts Material writes very little. This one didn't, at any point:
 
 - **The RN app had a design system, and its screens bypassed it.** Tokens: `constants/Colors.ts`,
   `Spacing.ts`, `Typography.ts`. Components: `AppCard`, `PrimaryButton`, `SecondaryButton`,
@@ -129,8 +130,8 @@ scale. An app that adopts Material writes very little. nijii didn't, at any poin
   use a local `renderInput` (`profile.tsx:431`) with nearly the same styles.
 - **RN has no platform theme at all.** A `View` has no background or border, and `Text` is black
   in dark mode unless told (which is why `ThemedText` existed). In RN, writing everything is
-  the only option. That's where nijii's habit comes from.
-- **The native ports reproduced RN to the pixel.** nijii-rust is held to RN's goldens
+  the only option. That's where the app's habit comes from.
+- **The native ports reproduced RN to the pixel.** The hand-written apps are held to RN's goldens
   (`spec/goldens/`, `maestro/fidelity.py`), so it draws RN's look by hand: `Modifier.rnBorder`
   (a border that takes space, like RN's), `Float.udp` (Yoga's pixel rounding),
   `rnTextStyle` (RN's text metrics) in `ui/RnModifiers.kt` and `ui/AppTheme.kt`. Its whole use of
@@ -142,8 +143,8 @@ scale. An app that adopts Material writes very little. nijii didn't, at any poin
   removes the system's look, applied 50 times.
 - **twinui's port was held to the same pixels**, so it couldn't lean on Material either.
 
-So the creep is the product of three choices: nijii's custom look (born in RN, where there's no
-alternative), pixel parity with RN in every port, and nijii's habit of styling at the element even
+So the creep is the product of three choices: the app's custom look (born in RN, where there's no
+alternative), pixel parity with RN in every port, and the app's habit of styling at the element even
 when a wrapper exists. Android and iOS would have let a Material- or HIG-looking app write far
 less. What twinui adds on top is the duplication above, and fallbacks that point at the platform's
 theme rather than the app's:
@@ -154,14 +155,14 @@ theme rather than the app's:
 | border | `MaterialTheme.colorScheme.outlineVariant` | `Color(.separator)` |
 
 and `TwinTheme` (`TwinRuntime.kt:156-185`) builds that Material color scheme from the wallpaper
-on Android 12+ (`dynamicDarkColorScheme(context)`, line 171). An unstyled nijii Card would be
+on Android 12+ (`dynamicDarkColorScheme(context)`, line 171). An unstyled Card of the app's would be
 tinted by the user's wallpaper on a Pixel and plain gray on an iPhone. theme.toml's colors never
-reach `MaterialTheme`, so nijii can't say "my surface is white, my primary is purple" once;
+reach `MaterialTheme`, so the app can't say "my surface is white, my primary is purple" once;
 it has to say it on every element.
 
 ### What theme.toml has become
 
-The tokens show the same habit. nijii's theme.toml has 63 colors and 29 text styles. 32 of the
+The tokens show the same habit. The app's theme.toml has 63 colors and 29 text styles. 32 of the
 colors are used once (`tips_bg`, `tips_border`, `tips_title`, `tips_text`, `silver_*`, `risk_*`,
 `direction_*`…), and 14 of the text styles are used once (`countdown`, `welcome_title`,
 `badge`, …). Raw palette entries (`primary_50`, `primary_600`, `primary_700`) sit next to
@@ -191,7 +192,7 @@ strong at one and absent at another.
 
 | Layer | Compose (Material 3) | SwiftUI |
 |---|---|---|
-| 1 Raw tokens | None built in; Kotlin constants (nijii-rust's generated `DesignTokens`) | Asset-catalog colors (with appearances), constants |
+| 1 Raw tokens | None built in; Kotlin constants (the hand-written app's generated `DesignTokens`) | Asset-catalog colors (with appearances), constants |
 | 2 Roles | `ColorScheme`: ~36 roles (`primary`, `onPrimary`, `surface`, `surfaceContainerLow…Highest`, `outline`, `error`…) | System semantic colors: `.label`, `.secondaryLabel`, `.systemBackground`, `.secondarySystemBackground`, `.separator`, `.tint`; `ShapeStyle` levels `.primary/.secondary/.tertiary` |
 | 3 Type scale | `Typography`: 15 roles (`displayLarge` … `labelSmall`); sizes in `sp` | `Font.TextStyle`: 11 (`.largeTitle` … `.caption2`); custom fonts `relativeTo:` a style; `@ScaledMetric` for numbers |
 | 4 Shapes | `Shapes`: `extraSmall` … `extraLarge` | No scale; `RoundedRectangle(cornerRadius:style: .continuous)`, `.containerShape` |
@@ -211,12 +212,12 @@ changes them by wrapping the component). twinui's `[defaults.Card]` is resolved 
 compile time, which is Compose's model; that's fine for an app-wide default and can grow a
 compile-time scope later (section 3).
 
-### twinui, the spike, and nijii, layer by layer
+### twinui, the spike, and the app, layer by layer
 
-| Layer | twinui today (main) | spike-dsl prototype | nijii needs it? |
+| Layer | twinui today (main) | spike-dsl prototype | the app needs it? |
 |---|---|---|---|
 | 1 Raw tokens | Yes: `[spacing]`, `[radius]`, `[colors]` (light/dark), `[text]` | — | Yes, has it (as a flat list) |
-| 2 Roles | No. Colors are one namespace; twinui's own fallbacks use Material/UIKit roles, not the app's | No | **Yes**: the fix for "say it every time". ~12 roles cover 400+ of nijii's color uses (`text` 84, `text_secondary` 67, `on_primary` 52, `primary` 45, `background` 27, `error` 26, `tint` 24…) |
+| 2 Roles | No. Colors are one namespace; twinui's own fallbacks use Material/UIKit roles, not the app's | No | **Yes**: the fix for "say it every time". ~12 roles cover 400+ of the app's color uses (`text` 84, `text_secondary` 67, `on_primary` 52, `primary` 45, `background` 27, `error` 26, `tint` 24…) |
 | 3 Type scale | Yes on the app side (`[text]`); built-in `title/headline/body/caption` map to the platform's | `[defaults.Text] style = "body"` | Yes; and it needs the iOS scaling fix below |
 | 4 Shapes | Radii are lengths (`[radius]`); no shape family | — | Barely: 5 radii, all RN's. Low value |
 | 5 Defaults | `[field]` for TextField only; elsewhere platform fallbacks | `[defaults.Element]`, any element | Yes (148 Cards, 218 Texts) |
@@ -224,10 +225,10 @@ compile-time scope later (section 3).
 | 7 Content color | No | No | **Yes**: 52 `color: on_primary` and the `on_primary_75/90/25` family are all "text on a fill" |
 | 8 Local overrides | No: Compose colors are global getters calling `isSystemInDarkTheme()` (`theme.rs`, `emit_kotlin`); iOS colors are static dynamic UIColors | No | A little: the timer card, the Silver Alert and tips cards are "inverse" areas. Content color covers most of it |
 | 9 Dark mode | Yes, and the app's own light/dark/system choice (`twinui::appearance`, `TwinAppearance.swift`, `TwinTheme`) | — | Yes, has it |
-| 9 Dynamic color | On for everything the app doesn't color (`TwinRuntime.kt:171`) | — | **No**, and it leaks: anything nijii forgets to color is wallpaper-tinted on Android 12+ |
-| 9 Font scaling | Android: yes (`sp`). iOS: built-in styles yes; **theme.toml styles no** (`Font.system(size:)`, `theme.rs:266`), and their `line` heights aren't applied on iOS at all | — | **Yes**: nijii-rust has large-text goldens and scales RN-style (`rnFontMultiplier`, `RNText.swift:28`) |
+| 9 Dynamic color | On for everything the app doesn't color (`TwinRuntime.kt:171`) | — | **No**, and it leaks: anything the app forgets to color is wallpaper-tinted on Android 12+ |
+| 9 Font scaling | Android: yes (`sp`). iOS: built-in styles yes; **theme.toml styles no** (`Font.system(size:)`, `theme.rs:266`), and their `line` heights aren't applied on iOS at all | — | **Yes**: the hand-written apps have large-text goldens and scales RN-style (`rnFontMultiplier`, `RNText.swift:28`) |
 | 9 RTL | Mostly: `leading`/`start`, AutoMirrored icons | — | Not yet (English and Spanish) |
-| 10 Platform look | Built-in Button/Toggle/TextField are native; Card is custom | — | nijii chose "identical" by porting RN; it uses none of twinui's native controls (Button 0 uses; its switch is a component made of Cards) |
+| 10 Platform look | Built-in Button/Toggle/TextField are native; Card is custom | — | the app chose "identical" by porting RN; it uses none of twinui's native controls (Button 0 uses; its switch is a component made of Cards) |
 
 ## 3. Recommended model
 
@@ -237,14 +238,14 @@ The model depends on one owner decision (question 1 below). Three options:
 
 | | Identical on both | Native on each | Brand surfaces, native controls |
 |---|---|---|---|
-| What it means | One look, drawn by twinui (nijii today) | Material on Android, HIG on iOS, the brand only in colors and type | Cards, lists, type and colors are the app's on both; buttons, switches, fields, dialogs, pickers, sheets and bars are the platform's, in the brand's colors |
+| What it means | One look, drawn by twinui (the app today) | Material on Android, HIG on iOS, the brand only in colors and type | Cards, lists, type and colors are the app's on both; buttons, switches, fields, dialogs, pickers, sheets and bars are the platform's, in the brand's colors |
 | Theme drives | twinui's elements only | `MaterialTheme` + iOS tint/fonts | Both |
 | Cost to the app | Every control drawn and kept up by the app | Least; the app looks "right" on each OS | Moderate |
 | Cost to twinui | Low (it already draws Cards) | Must map roles → Material scheme and iOS styles | Both of those |
-| nijii | What it has | A redesign | A redesign of controls only |
+| the app | What it has | A redesign | A redesign of controls only |
 
 **Recommendation: brand surfaces, native controls** as twinui's default, with "identical" still
-possible through Card and looks (which is what nijii keeps doing until it chooses otherwise). It's
+possible through Card and looks (which is what the app keeps doing until it chooses otherwise). It's
 how most good cross-platform apps look, it lets twinui's native Button/Toggle/TextField carry the
 brand instead of the wallpaper, and it keeps accessibility and platform behaviour (Dynamic Type,
 switch haptics, pickers) for free. It also suits twinui's premise: the platform renders, so use the
@@ -255,7 +256,7 @@ platform where users expect it.
 1. **Text scales on iOS (a fix, about a day).** theme.toml's styles become
    `Font.system(size: N, weight:)` scaled through `UIFontMetrics(forTextStyle:)` (or `@ScaledMetric`),
    relative to a text style chosen by size, and `line` is applied (`.lineSpacing` plus padding, as
-   nijii-rust's `RNText` does). Android already scales. Without this, every nijii screen on iOS
+   the hand-written app's `RNText` does). Android already scales. Without this, every twinui screen on iOS
    ignores the user's text size.
 2. **A palette and roles (about a week).** theme.toml splits raw values from roles; roles can name
    the palette; twinui knows a fixed core set of roles, and the app can add its own.
@@ -279,7 +280,7 @@ platform where users expect it.
 6. **Subtree schemes (later, if needed).** `[scheme.inverse]` remaps roles; `Card(scheme: inverse)`
    applies it to a subtree. On Compose a `CompositionLocalProvider` of the app's `Tokens` (which
    means Tokens stop being global getters); on iOS `.environment`. Defaults and looks can get the
-   same subtree scope at compile time in the checker. nijii needs this only for its few "inverse"
+   same subtree scope at compile time in the checker. The app needs this only for its few "inverse"
    cards, which content color mostly covers.
 7. **Later, when an app needs them:** high-contrast color variants (`{ light, dark, contrast }`,
    Android's contrast levels, iOS's Increase Contrast), RTL checks, a shape family.
@@ -375,10 +376,10 @@ which writes the fill once with an `if` and its colors once per Text.
 
 ### Cost and migration
 
-| Step | Size | Breaks nijii? |
+| Step | Size | Breaks the app? |
 |---|---|---|
 | 1 iOS text scaling and line heights | ~1 day | iOS output changes (it's a fix); Android unchanged |
-| 2 palette + roles, fallbacks read roles, roles feed MaterialTheme / tint, dynamic color opt-in | ~1 week | No: nijii's existing color names keep working as roles; a script can move raw colors into `[palette]` |
+| 2 palette + roles, fallbacks read roles, roles feed MaterialTheme / tint, dynamic color opt-in | ~1 week | No: the app's existing color names keep working as roles; a script can move raw colors into `[palette]` |
 | 3 `[field]` → `[defaults.TextField]` | hours | No (alias) |
 | 4 content color | a few days | Byte-identical where views already say `color:`; then a script can drop the redundant ones |
 | 5 conditional values, children | D9/D10 | No (additive) |
@@ -386,21 +387,21 @@ which writes the fill once with an `if` and its colors once per Text.
 
 ## 4. Questions for the owner
 
-1. **Platform look.** Should a twinui app look identical on both platforms (nijii today), native
-   on each, or brand surfaces with native controls (recommended)? And is nijii going to keep its
+1. **Platform look.** Should a twinui app look identical on both platforms (the app today), native
+   on each, or brand surfaces with native controls (recommended)? And is the app going to keep its
    RN look, or is it free to adopt native controls?
-2. **Pixel parity with RN.** Is it still a goal for nijii's twinui port? It forces the per-element
+2. **Pixel parity with RN.** Is it still a goal for the app's twinui port? It forces the per-element
    values (and RN's border-takes-space 1pt everywhere). Dropping it unlocks most of this.
 3. **Roles.** Should twinui define a fixed core set of color and type roles (that its defaults read
    and that map to Material and iOS), or leave every name to the app?
 4. **Wallpaper color.** Off by default when the theme sets colors (recommended), or on?
 5. **Fills and borders.** A twinui Card always draws a border (`border_width` defaults to 1,
-   `check.rs:1429`), so 64 of nijii's Cards set the border to their own fill color to hide it.
+   `check.rs:1429`), so 64 of the app's Cards set the border to their own fill color to hide it.
    With roles, should a Card that sets a fill get no border by default (those 64 lose `border:`,
    no visual change), or should a Card always have an edge unless it says `border: none`?
 6. **Raw values in views.** May a view name palette values (`purple.700`) directly, or only roles,
    with raw values allowed only in theme.toml? (Only-roles is stricter and makes re-theming
-   real; nijii would need ~30 more roles or looks for its one-off colors.)
+   real; the app would need ~30 more roles or looks for its one-off colors.)
 7. **Subtree overrides.** Wanted now (`scheme:` on a container), or wait until an app needs more
    than content color?
 8. **Dynamic Type limits.** Scale everything without a cap (the platforms' default), or cap
@@ -411,7 +412,7 @@ which writes the fill once with an `if` and its colors once per Text.
 Regex counts over the source, comments and string contents removed (scripts kept outside the
 repo, at /tmp/theming-count; re-runnable from this description).
 
-- **twinui:** the `view { }` block of `examples/nijii/src/{emergency,profile}.rs` at 7ad2010 and
+- **twinui:** the `view { }` block of the app's Emergency and Profile screens at 7ad2010 and
   HEAD. Elements: the 19 element names followed by `(` or `{`. Styling: every `name:` except
   `id, action, shown, on_dismiss, on_change, on_submit, label, placeholder, decorative,
   capitalize, keyboard, scrolled, dismiss_outside, look`, the view's hooks and components'
@@ -432,7 +433,7 @@ repo, at /tmp/theming-count; re-runnable from this description).
   alignment, color, align, lines, lineWidth, cornerRadius`, each text spec and its overrides, and
   2 per `SFIcon`.
 - **React Native:** `app/emergency.tsx` (JSX 395-836, StyleSheet 839-1161) and `app/profile.tsx`
-  (431-900, 902-1113) from nijii-app `2f4dc9d^`. At the element: `styles.x` references, inline
+  (431-900, 902-1113) from the app's history. At the element: `styles.x` references, inline
   style properties, and `size`/`color`/`placeholderTextColor` props. In the sheet: properties per
   entry (a `...Typography.x` spread counts as one).
 - **Duplicates:** the styling values in the second copy of the timer card (25), the outlined Call

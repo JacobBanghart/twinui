@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Getters (`fn x(&self) -> T`) whose body translates. Usage: getters.py examples/nijii/src"""
+"""Getters (`fn x(&self) -> T`) whose body translates. Usage: getters.py <app>/src"""
 import re,sys,glob,os
 src=sys.argv[1]
 rows=[]

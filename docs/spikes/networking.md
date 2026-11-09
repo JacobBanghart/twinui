@@ -74,7 +74,7 @@ switched off by a feature, the app got the Kotlin adapter without the Rust side.
 
 ### Release size (Android, arm64-v8a)
 
-Method as in docs/comparisons/nijii/report.md: `twinui build android --release --abis arm64-v8a`
+Method as in the production app port's size comparison: `twinui build android --release --abis arm64-v8a`
 of examples/feed with each feature set. The `.so` is stored uncompressed in the APK, so the APK
 grows by about its raw size; "gz" (gzip -9 of the `.so`) stands in for the download.
 
@@ -85,7 +85,7 @@ grows by about its raw size; "gz" (gzip -9 of the `.so`) stands in for the downl
 | + Rust client, webpki-roots | 2.81 MB (**+1.92**) | 1.33 MB (**+0.97**) | 2.38 MB | 4.35 MB |
 | + Rust client, platform verifier | 3.09 MB (**+2.20**) | 1.43 MB (**+1.07**) | 2.39 MB (+0.01) | 4.64 MB |
 
-With nijii's size profile (`opt-level = "z"`, fat LTO, one codegen unit; `CARGO_PROFILE_RELEASE_*`):
+With a production app's size profile (`opt-level = "z"`, fat LTO, one codegen unit; `CARGO_PROFILE_RELEASE_*`):
 
 | examples/feed, size profile | libfeed.so | gz | APK |
 |---|---|---|---|
@@ -111,7 +111,7 @@ rest is std grown to fit, and Mozilla's roots in .rodata. TLS is most of it, and
 client avoids paying for it. The phone already ships a TLS stack (Conscrypt, Secure Transport)
 that the platform client uses for free.
 
-For scale, nijii's whole arm64 download is 5.2 MB. The Rust client adds about 1 MB to it,
+For scale, a production app port's whole arm64 download is 5.2 MB. The Rust client adds about 1 MB to it,
 per ABI.
 
 ### Latency, and the cost of the UniFFI copy (Android emulator)
@@ -157,7 +157,7 @@ spread over several runs of Measure (5 fetches each).
 
 | concern | does it matter for twinui apps | Rust client | platform client |
 |---|---|---|---|
-| **Binary size** | Yes. +1 MB download per ABI is a fifth of nijii's. | +1.5–2.2 MB raw, +0.8–1.1 MB download | +0.13–0.2 MB raw, +0.06 MB dex |
+| **Binary size** | Yes. +1 MB download per ABI is a fifth of a production app's. | +1.5–2.2 MB raw, +0.8–1.1 MB download | +0.13–0.2 MB raw, +0.06 MB dex |
 | **TLS roots** | Yes. Enterprise/MDM roots, roots added or removed by system updates, user CAs for debugging proxies. | webpki-roots: a snapshot frozen into each release, blind to the phone's store. The platform verifier fixes that for +0.29 MB, JNI setup, a Maven repo, an R8 rule, and the ~650 ms first request above. | the phone's own store, updated with the OS |
 | **Cleartext / ATS** | Yes, for policy. Store review expects the platform's rules to hold. | bypasses both: http:// works whatever the manifest or Info.plist says | Android's network security config and iOS's ATS apply |
 | **Certificate pinning** | Only if the owner wants it (question 1) | easy and exact (a custom rustls verifier), but all in code | declarative: `<pin-set>` in the network security config (HttpURLConnection and OkHttp), `NSPinnedDomains` in Info.plist (iOS 14+); OkHttp's CertificatePinner |
@@ -356,7 +356,7 @@ All five were answered on 2026-11-03 (docs/decisions.md N1–N5; pinning built a
    (network security config / Info.plist: platform client) or code (Rust client)?
 2. **Background transfers:** must uploads (photos, backups) finish while the app is suspended
    on iOS? That forces the platform client and a background URLSession for those requests.
-3. **Shared core off the phone:** will app cores (like nijii-core) run on a server or desktop
+3. **Shared core off the phone:** will app cores (like a ported app's shared Rust core) run on a server or desktop
    too? If so, ship the `rust` feature in those builds; the phone builds stay on the platform.
 4. **OkHttp:** on Android, is HTTP/2 or a response cache worth OkHttp's dex (not yet measured),
    or is HttpURLConnection enough?
