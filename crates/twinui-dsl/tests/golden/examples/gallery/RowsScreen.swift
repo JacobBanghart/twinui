@@ -141,6 +141,7 @@ struct RowsScreen: View {
             }
         }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.card))
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .accessibilityElement(children: .contain)

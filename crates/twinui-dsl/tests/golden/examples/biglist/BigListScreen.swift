@@ -201,6 +201,7 @@ struct BigListScreen: View {
             }
         }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .twinLifecycle(
                 route: "BigList",
                 onTick: { store.model.tick() }

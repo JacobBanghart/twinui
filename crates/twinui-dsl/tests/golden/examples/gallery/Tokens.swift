@@ -7,6 +7,7 @@ import UIKit
 /// Dynamic Type (each relative to the UIKit style nearest its size), up to their max_scale.
 enum Tokens {
     static let accent = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.769, green: 0.710, blue: 0.992, alpha: 1.000) : UIColor(red: 0.298, green: 0.165, blue: 0.522, alpha: 1.000) })
+    static let background = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.082, green: 0.071, blue: 0.114, alpha: 1.000) : UIColor(red: 0.984, green: 0.969, blue: 0.933, alpha: 1.000) })
     static let card = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.165, green: 0.129, blue: 0.251, alpha: 1.000) : UIColor(red: 0.953, green: 0.933, blue: 0.988, alpha: 1.000) })
     static let cardBorder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.298, green: 0.231, blue: 0.451, alpha: 1.000) : UIColor(red: 0.851, green: 0.800, blue: 0.961, alpha: 1.000) })
     static let muted = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.659, green: 0.643, blue: 0.741, alpha: 1.000) : UIColor(red: 0.420, green: 0.408, blue: 0.502, alpha: 1.000) })
