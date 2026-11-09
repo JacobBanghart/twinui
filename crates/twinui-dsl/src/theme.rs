@@ -82,6 +82,16 @@ pub const TEXT_ROLES: &[(&str, &str, &[&str])] = &[
     ("small", "The smallest text.", &["labelSmall"]),
 ];
 
+/// The type roles a view may name without the app's own style of that name: (role, SwiftUI's,
+/// Material's). The rest of [`TEXT_ROLES`] (`display`, `label`, `small`) are styles an app
+/// defines in theme.toml's `[text]` to name them; the checker's list and the reference's are this.
+pub const PLATFORM_TEXT_STYLES: &[(&str, &str, &str)] = &[
+    ("title", "`.title`, bold", "headlineMedium"),
+    ("headline", "`.headline`", "titleMedium"),
+    ("body", "`.body`", "bodyLarge"),
+    ("caption", "`.caption`", "bodySmall"),
+];
+
 #[derive(Default, Clone)]
 pub struct Theme {
     pub spacing: BTreeMap<String, f64>,
