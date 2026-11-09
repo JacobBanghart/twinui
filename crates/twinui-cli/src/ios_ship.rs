@@ -625,19 +625,19 @@ mod tests {
     #[test]
     fn ios_takes_a_team_an_export_and_a_profile() {
         assert_eq!(Signing::from(&sections("[notifications]\nx = \"y\"\n"), None), Ok(Signing { provisioning_updates: true, ..Signing::default() }));
-        let signing = Signing::from(&sections("[ios]\nteam = \"5YA2HVNWZ5\"\nexport = \"app-store\"\nprofile = \"Notes Store\"\nprovisioning-updates = false\n"), None).unwrap();
+        let signing = Signing::from(&sections("[ios]\nteam = \"Q1W2E3R4T5\"\nexport = \"app-store\"\nprofile = \"Notes Store\"\nprovisioning-updates = false\n"), None).unwrap();
         assert_eq!(
             signing,
-            Signing { team: Some("5YA2HVNWZ5".into()), export: Export::AppStore, profile: Some("Notes Store".into()), provisioning_updates: false }
+            Signing { team: Some("Q1W2E3R4T5".into()), export: Export::AppStore, profile: Some("Notes Store".into()), provisioning_updates: false }
         );
-        assert_eq!(Signing::from(&sections("[ios]\nteam = \"5YA2HVNWZ5\"\n"), Some("ABCDE12345".into())).unwrap().team.as_deref(), Some("ABCDE12345"));
+        assert_eq!(Signing::from(&sections("[ios]\nteam = \"Q1W2E3R4T5\"\n"), Some("ABCDE12345".into())).unwrap().team.as_deref(), Some("ABCDE12345"));
         assert_eq!(Signing::from(&sections(""), Some("ABCDE12345".into())).unwrap().team.as_deref(), Some("ABCDE12345"));
         for name in ["development", "ad-hoc", "app-store", "enterprise"] {
             assert_eq!(Signing::from(&sections(&format!("[ios]\nexport = \"{name}\"\n")), None).unwrap().export.name(), name);
         }
         let error = |toml: &str| Signing::from(&sections(toml), None).unwrap_err();
         assert!(error("[ios]\nexport = \"store\"\n").contains("one of development, ad-hoc, app-store, enterprise"));
-        assert!(error("[ios]\nteam = \"Jacob Banghart\"\n").contains("isn't a team id"));
+        assert!(error("[ios]\nteam = \"Example Developer\"\n").contains("isn't a team id"));
         assert!(error("[ios]\nteam = \"5ya2hvnwz5\"\n").contains("isn't a team id"));
         assert!(error("[ios]\nteam = 5\n").contains("team is a string"));
         assert!(error("[ios]\nprovisioning-updates = \"no\"\n").contains("true or false"));
@@ -649,12 +649,12 @@ mod tests {
     #[test]
     fn signing_settings_for_project_yml() {
         assert_eq!(Signing::default().settings(), "");
-        let automatic = Signing { team: Some("5YA2HVNWZ5".into()), ..Signing::default() };
-        assert_eq!(automatic.settings(), "        DEVELOPMENT_TEAM: 5YA2HVNWZ5\n        CODE_SIGN_STYLE: Automatic\n");
+        let automatic = Signing { team: Some("Q1W2E3R4T5".into()), ..Signing::default() };
+        assert_eq!(automatic.settings(), "        DEVELOPMENT_TEAM: Q1W2E3R4T5\n        CODE_SIGN_STYLE: Automatic\n");
         let manual = Signing { profile: Some("Notes \"Store\"".into()), export: Export::AppStore, ..automatic };
         assert_eq!(
             manual.settings(),
-            "        DEVELOPMENT_TEAM: 5YA2HVNWZ5\n        CODE_SIGN_STYLE[sdk=iphoneos*]: Manual\n        CODE_SIGN_IDENTITY[sdk=iphoneos*]: \"Apple Distribution\"\n        \
+            "        DEVELOPMENT_TEAM: Q1W2E3R4T5\n        CODE_SIGN_STYLE[sdk=iphoneos*]: Manual\n        CODE_SIGN_IDENTITY[sdk=iphoneos*]: \"Apple Distribution\"\n        \
              PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]: \"Notes \\\"Store\\\"\"\n"
         );
     }
@@ -663,12 +663,12 @@ mod tests {
     /// the profile for the bundle id when manual, and twinui.toml's build number for the store.
     #[test]
     fn export_options_never_upload() {
-        let automatic = Signing { team: Some("5YA2HVNWZ5".into()), ..Signing::default() };
-        let plist = automatic.export_options("5YA2HVNWZ5", "dev.twinui.notes");
-        assert!(plist.contains("<key>method</key>\n    <string>debugging</string>\n    <key>teamID</key>\n    <string>5YA2HVNWZ5</string>\n    <key>destination</key>\n    <string>export</string>\n    <key>signingStyle</key>\n    <string>automatic</string>\n</dict>"), "{plist}");
+        let automatic = Signing { team: Some("Q1W2E3R4T5".into()), ..Signing::default() };
+        let plist = automatic.export_options("Q1W2E3R4T5", "dev.twinui.notes");
+        assert!(plist.contains("<key>method</key>\n    <string>debugging</string>\n    <key>teamID</key>\n    <string>Q1W2E3R4T5</string>\n    <key>destination</key>\n    <string>export</string>\n    <key>signingStyle</key>\n    <string>automatic</string>\n</dict>"), "{plist}");
         assert!(plist.starts_with("<?xml") && !plist.contains("upload") && !plist.contains("provisioningProfiles"), "{plist}");
         let store = Signing { export: Export::AppStore, profile: Some("Notes & Store".into()), ..automatic };
-        let plist = store.export_options("5YA2HVNWZ5", "dev.twinui.notes");
+        let plist = store.export_options("Q1W2E3R4T5", "dev.twinui.notes");
         assert!(plist.contains("<string>app-store-connect</string>"), "{plist}");
         assert!(plist.contains("<key>signingStyle</key>\n    <string>manual</string>\n    <key>signingCertificate</key>\n    <string>Apple Distribution</string>\n    <key>provisioningProfiles</key>\n    <dict>\n        <key>dev.twinui.notes</key>\n        <string>Notes &amp; Store</string>\n    </dict>\n"), "{plist}");
         assert!(plist.contains("<key>manageAppVersionAndBuildNumber</key>\n    <false/>\n"), "{plist}");
@@ -734,27 +734,27 @@ mod tests {
     /// and OpenSSL 3's).
     #[test]
     fn identities_and_their_team() {
-        let listing = "  1) CFA9C97E2348D9FEB0950CDA1D0B83C06AE0D469 \"Apple Distribution: Jacob Banghart (5YA2HVNWZ5)\" (CSSMERR_TP_CERT_REVOKED)\n  \
-                       2) 5EE447E606FF93705AC60B87E9A5763EE0112FFF \"Apple Distribution: Jacob Banghart (5YA2HVNWZ5)\"\n  \
-                       3) ECCB1C60667EC6882EE60A75119DC2704F8DDFFB \"Apple Development: Jacob Banghart (8FL7CKJN3J)\"\n     3 valid identities found\n";
+        let listing = "  1) 1111111111111111111111111111111111111111 \"Apple Distribution: Example Developer (Q1W2E3R4T5)\" (CSSMERR_TP_CERT_REVOKED)\n  \
+                       2) 2222222222222222222222222222222222222222 \"Apple Distribution: Example Developer (Q1W2E3R4T5)\"\n  \
+                       3) 3333333333333333333333333333333333333333 \"Apple Development: Example Developer (Z9X8C7V6B5)\"\n     3 valid identities found\n";
         assert_eq!(
             valid_identities(listing),
             [
-                ("5EE447E606FF93705AC60B87E9A5763EE0112FFF".to_string(), "Apple Distribution: Jacob Banghart (5YA2HVNWZ5)".to_string()),
-                ("ECCB1C60667EC6882EE60A75119DC2704F8DDFFB".to_string(), "Apple Development: Jacob Banghart (8FL7CKJN3J)".to_string()),
+                ("2222222222222222222222222222222222222222".to_string(), "Apple Distribution: Example Developer (Q1W2E3R4T5)".to_string()),
+                ("3333333333333333333333333333333333333333".to_string(), "Apple Development: Example Developer (Z9X8C7V6B5)".to_string()),
             ]
         );
-        assert_eq!(subject_team("subject= /UID=SR86N83QAA/CN=Apple Development: Jacob Banghart (8FL7CKJN3J)/OU=5YA2HVNWZ5/O=Jacob Banghart/C=US\n").as_deref(), Some("5YA2HVNWZ5"));
-        assert_eq!(subject_team("subject=UID=SR86N83QAA, CN=Apple Development: Jacob Banghart (8FL7CKJN3J), OU=5YA2HVNWZ5, O=Jacob Banghart, C=US").as_deref(), Some("5YA2HVNWZ5"));
+        assert_eq!(subject_team("subject= /UID=K4L5M6N7P8/CN=Apple Development: Example Developer (Z9X8C7V6B5)/OU=Q1W2E3R4T5/O=Example Developer/C=US\n").as_deref(), Some("Q1W2E3R4T5"));
+        assert_eq!(subject_team("subject=UID=K4L5M6N7P8, CN=Apple Development: Example Developer (Z9X8C7V6B5), OU=Q1W2E3R4T5, O=Example Developer, C=US").as_deref(), Some("Q1W2E3R4T5"));
         assert_eq!(subject_team("subject=CN=x"), None);
     }
 
     fn profile(name: &str, app_id: &str, extra: &str, entitlements: &str) -> String {
         format!(
             "<?xml version=\"1.0\"?>\n<plist version=\"1.0\">\n<dict>\n\t<key>AppIDName</key>\n\t<string>XC</string>\n\t<key>ExpirationDate</key>\n\t<date>2027-04-26T19:51:17Z</date>\n\
-             \t<key>Entitlements</key>\n\t<dict>\n\t\t<key>application-identifier</key>\n\t\t<string>5YA2HVNWZ5.{app_id}</string>\n\t\t<key>keychain-access-groups</key>\n\t\t<array>\n\
-             \t\t\t\t<string>5YA2HVNWZ5.*</string>\n\t\t</array>\n{entitlements}\t</dict>\n\t<key>Name</key>\n\t<string>{name}</string>\n{extra}\
-             \t<key>TeamIdentifier</key>\n\t<array>\n\t\t<string>5YA2HVNWZ5</string>\n\t</array>\n\t<key>UUID</key>\n\t<string>cd76a510-d7e5-4f41-baae-d3bcd99c7f03</string>\n</dict>\n</plist>\n"
+             \t<key>Entitlements</key>\n\t<dict>\n\t\t<key>application-identifier</key>\n\t\t<string>Q1W2E3R4T5.{app_id}</string>\n\t\t<key>keychain-access-groups</key>\n\t\t<array>\n\
+             \t\t\t\t<string>Q1W2E3R4T5.*</string>\n\t\t</array>\n{entitlements}\t</dict>\n\t<key>Name</key>\n\t<string>{name}</string>\n{extra}\
+             \t<key>TeamIdentifier</key>\n\t<array>\n\t\t<string>Q1W2E3R4T5</string>\n\t</array>\n\t<key>UUID</key>\n\t<string>cd76a510-d7e5-4f41-baae-d3bcd99c7f03</string>\n</dict>\n</plist>\n"
         )
     }
 
@@ -770,7 +770,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             (development.name.as_str(), development.team.as_str(), development.app_id.as_str(), development.expires.as_str(), development.kind),
-            ("iOS Team Provisioning Profile: com.example.app", "5YA2HVNWZ5", "5YA2HVNWZ5.com.example.app", "2027-04-26T19:51:17Z", Export::Development)
+            ("iOS Team Provisioning Profile: com.example.app", "Q1W2E3R4T5", "Q1W2E3R4T5.com.example.app", "2027-04-26T19:51:17Z", Export::Development)
         );
         assert_eq!(development.uuid, "cd76a510-d7e5-4f41-baae-d3bcd99c7f03");
         assert_eq!(Profile::parse(&profile("D", "a.b", "\t<key>ProvisionedDevices</key>\n\t<array/>\n", "\t\t<key>get-task-allow</key>\n\t\t<false/>\n")).unwrap().kind, Export::AdHoc);
@@ -779,13 +779,13 @@ mod tests {
         assert_eq!(store.kind, Export::AppStore);
 
         let now = "2026-11-08T00:00:00Z";
-        assert!(store.problems("5YA2HVNWZ5", "com.example.app", Export::AppStore, now, &[]).is_empty());
+        assert!(store.problems("Q1W2E3R4T5", "com.example.app", Export::AppStore, now, &[]).is_empty());
         let time_sensitive = "com.apple.developer.usernotifications.time-sensitive".to_string();
         assert_eq!(
             store.problems("ABCDE12345", "dev.twinui.notes", Export::Development, "2028-01-01T00:00:00Z", &[&time_sensitive]),
             [
-                "it's team 5YA2HVNWZ5's, not ABCDE12345's",
-                "it's for 5YA2HVNWZ5.com.example.app, not dev.twinui.notes",
+                "it's team Q1W2E3R4T5's, not ABCDE12345's",
+                "it's for Q1W2E3R4T5.com.example.app, not dev.twinui.notes",
                 "it's a profile for app-store, and export is development",
                 "it expired 2027-04-26T19:51:17Z",
                 "it lacks com.apple.developer.usernotifications.time-sensitive (turn the capability on for the app id at developer.apple.com, then download the profile again)",
