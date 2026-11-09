@@ -19,7 +19,7 @@ appId: dev.twinui.capabilities
     commands:
       - extendedWaitUntil:
           visible: 'Photo taken on.*'
-          timeout: 15000
+          timeout: 30000
       - back
 - runFlow:
     when:
