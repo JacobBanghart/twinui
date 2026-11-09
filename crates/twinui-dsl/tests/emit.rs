@@ -1575,3 +1575,18 @@ fn an_image_from_the_web_has_its_loader_and_stand_ins() {
     let (kotlin, _) = emit_both(&notes_screen());
     assert!(!kotlin.contains("TwinRemoteImage"), "{kotlin}");
 }
+
+/// A Toggle at its natural width is its words and its switch on Android too: a weighted label made
+/// the Row as wide as it was offered, and what came after it in a row got nothing.
+#[test]
+fn a_natural_toggle_keeps_its_width_on_android() {
+    let (kotlin, _) = compose(quote::quote! {
+        struct S { on: bool, ratio: f64 }
+        view { Column {
+            Row { Toggle("Natural", bind: on, fill: false) Progress(ratio, fill: false, width: 40) }
+            Toggle("Fills", bind: on)
+        } }
+    });
+    assert!(kotlin.contains("Text(\"Natural\")\n"), "{kotlin}");
+    assert!(kotlin.contains("Text(\"Fills\", modifier = Modifier.weight(1f))"), "{kotlin}");
+}
