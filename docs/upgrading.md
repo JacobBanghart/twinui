@@ -33,7 +33,7 @@ stops when they differ: another version, or another checkout for a path dependen
 - A role named like one of twinui's core roles (`surface`, `text`, `border`, `primary`…) now
   means that: a Card with no `background:` is `surface` edged in `border`, a Text with no
   `color:` is `text`, Material's components take `primary`. Rename an app role that means
-  something else (nijii's light gray `surface` became `surface_variant`). The same for type
+  something else (a real app's light gray `surface` became `surface_variant`). The same for type
   styles: an app's `label` becomes Material's button text.
 - A Card that sets `background:` has no border unless it sets `border:` or `border_width:`;
   drop a `border:` that repeated the fill, and add `border: border` where a filled card relied
@@ -51,7 +51,7 @@ An old name is an error that says what to write. In the order that's easiest:
 - A Card's `size:` is `frame:`, in looks too; `size:` stays on Icon, Image, Photo and Spacer.
 - `[defaults.Card]` is `[look.card]`. A Card is `Column(look: card)`, and the look goes on anything.
 - A Modal's `padding:` is `margin:` (`margin_x:` for the sides alone).
-- A component's parameter named like a shared attribute is an error: rename it (nijii's `label`
+- A component's parameter named like a shared attribute is an error: rename it (one app's `label`
   became `heading`, `fill` became `tone`). A use may then give the shared attribute itself, and it
   goes on the component's root.
 - `rigid: true` goes, and on a Card it's `fill: false`. Nothing fills by being a container or the
@@ -63,15 +63,15 @@ An old name is an error that says what to write. In the order that's easiest:
     action, a test ID (its bounds), or `align: center`, which centers across its own width.
   - Without any of those it hugs what's in it, and looks the same.
 
-Then flatten what the new attributes make unnecessary, as nijii did: `Card { Row { … } }`
+Then flatten what the new attributes make unnecessary: `Card { Row { … } }`
 is `Row(look: card, …) { … }`, `Card { Text(…) }` is `Text(…, look: card)`, and `Card { Spacer(size:
 0) }` a childless `Box`. A Spacer at the start or end of a container is its padding, one between
 siblings `gap:` if they're all alike and a `margin_*` on a neighbour if not (a Spacer sat between
 two gaps, so a margin counts them too). `background: clear, padding: 0, radius: 0` on a tap target
 is nothing to write: put `action:` on what it held.
 
-If the app's own Rust core uses UniFFI (nijii-core does), it must be on the same UniFFI minor
-version as twinui: one library, one set of bindings. `twinui doctor` fails on two.
+If the app's own Rust core uses UniFFI (a core kept from a port often does), it must be on the same
+UniFFI minor version as twinui: one library, one set of bindings. `twinui doctor` fails on two.
 
 ## twinui, to new platform versions
 

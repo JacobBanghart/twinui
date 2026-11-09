@@ -45,7 +45,7 @@ Where an element reads a bool (`if`, `shown:`, `enabled:`, `dimmed:`), words (Te
 - One expression: no closures (`|s| …`), blocks or statements. An `if`/`else` or `match` between expressions is one. Logic that needs more goes in a `fn` on the impl, called as `self.method()`.
 - Name the state's fields bare (`contacts`: a Copy field by value, any other by reference), its methods as `self.method()`; call functions by name (`tr(…)`), and give anything else from outside the screen its path (`crate::x`).
 - Text shows a String, &str, char, number, or an Option of one (None shows nothing). Rust writes every number a view shows, a bound field's too: `1.0` shows `1` on both platforms.
-- A row expression reads the row's item or index. The list is then shown as one generated record per row (`EmergencyStepsRow`: the item's fields and each expression's value), so a row's values arrive together. `if`, Text and `id:` take one in `for` and List rows; other attributes take expressions of the state.
+- A row expression reads the row's item or index. The list is then shown as one generated record per row (`TripStopsRow`: the item's fields and each expression's value), so a row's values arrive together. `if`, Text and `id:` take one in `for` and List rows; other attributes take expressions of the state.
 - A panic in an expression (or any of the screen's code) logs the screen, the expression and its view line (logcat, or stderr on iOS), then the app crashes, in debug and release builds alike.
 
 ## Values chosen by the state

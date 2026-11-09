@@ -12,7 +12,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [features]
-# nijii's catalog as it is: i18next JSON, parsed with serde_json, `{{var}}` and _one/_other by hand.
+# The app's catalog as it is: i18next JSON, parsed with serde_json, `{{var}}` and _one/_other by hand.
 json = ["dep:serde_json"]
 # The same catalog as Fluent (json2ftl.py), with fluent-bundle's concurrent (Sync) bundle.
 fluent = ["dep:fluent-bundle", "dep:unic-langid"]

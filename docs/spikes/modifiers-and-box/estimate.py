@@ -1,6 +1,6 @@
-"""What a shared modifier set (with `gap:`, `margin_*`, `Box`) would remove from nijii's views.
+"""What a shared modifier set (with `gap:`, `margin_*`, `Box`) would remove from an app's views.
 
-Parses every view (and component) in examples/nijii/src into a tree, then counts the
+Parses every view (and component) in an app's src (DIR) into a tree, then counts the
 patterns that modifiers absorb. Heuristic and conservative: a merge is counted only where the
 result is unambiguous; nothing is rewritten.
 

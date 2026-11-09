@@ -5,8 +5,8 @@ Branch `spike-async`, 2026-11-03. The example is `examples/feed`; the runtime is
 
 ## The problem, as verified
 
-twinui had no async story. No example used an async runtime, an `async fn` or HTTP (nijii
-is local SQLite only), so none of this had been tried. An action runs on the UI thread, inside
+twinui had no async story. No example used an async runtime, an `async fn` or HTTP (the
+production app port is local SQLite only), so none of this had been tried. An action runs on the UI thread, inside
 `write()`, holding the screen's state mutex.
 
 `examples/feed` loads a page that takes 6 s, in three ways: in the action (`Block`), on a
@@ -23,7 +23,7 @@ The Maestro flows used on the emulator are in `examples/feed/flows/`.
 | 3 | iOS's store hops to the main actor | True (by reading) | `swift.rs`: `changed` runs at once on the main thread, and otherwise does `Task { @MainActor in … }`. The refresh re-reads current values on main, so the order of changes doesn't matter. Not compiled (no Mac). |
 | 4 | Android's store doesn't hop | **True, and it loses updates** | `changed()` wrote `mutableStateOf` on the calling thread. Compose allows that: a write outside a snapshot goes to the global snapshot, and compose-ui's `GlobalSnapshotManager` schedules the apply on the main dispatcher. So it works, but only incidentally. The bug: the read-back (an FFI call) and the snapshot write aren't atomic, so two threads notifying at once can write in the opposite order to their reads. The screen then keeps a **stale value** until the next change. Host model of the store: stale in **8, 9 and 13 of 20** races over three runs; the same store refreshing on one thread was stale in 0 of 20 (`a_store_that_reads_back_off_main_can_keep_a_stale_value` and `…_on_main_never_does`). |
 | 5 | update() inside the screen's own action panics | True (intended) | Still true, and still loud (`update_from_the_screens_own_action_panics`). |
-| 6 | Capability callbacks can answer synchronously | True, in Rust | `twinui_photos::pick` with no platform installed, and `twinui_links::compose_text` with no numbers or no platform, call the closure **before returning**, which is inside the calling action. The Android adapters always `post`, so on a device the answer comes later. The `compose_text` doc comment says Android answers "before this returns"; that's out of date. No nijii path hits this today (its synchronous answers don't call update), but it's a trap. |
+| 6 | Capability callbacks can answer synchronously | True, in Rust | `twinui_photos::pick` with no platform installed, and `twinui_links::compose_text` with no numbers or no platform, call the closure **before returning**, which is inside the calling action. The Android adapters always `post`, so on a device the answer comes later. The `compose_text` doc comment says Android answers "before this returns"; that's out of date. No path in the production app port hits this today (its synchronous answers don't call update), but it's a trap. |
 
 ## What's prototyped
 
@@ -147,7 +147,7 @@ Release `.so` sizes: arm64-v8a, workspace release profile (thin LTO, stripped), 
 
 The feed delta also covers the example's own new actions and `Loadable` getters. Notes shows
 the fixed cost for an app that doesn't use task: the UniFFI exports and the per-screen
-`Screen` impls. Against nijii's 2.79 MB library both are noise; tokio is about +7%.
+`Screen` impls. Against a production app's 2.79 MB library both are noise; tokio is about +7%.
 
 Performance: one thread-local push and pop per write. A notification from off the main thread
 costs one `Handler.post` per burst (coalesced). The built-in pool keeps two parked threads,
@@ -219,11 +219,11 @@ no scene phase.
      line (`docs/spikes/async/notes-opened-after-kill.png`).
 - Host tests: `taps_come_on_the_ui_thread_and_wait_for_a_handler` (twinui-notifications), and
   `a_tapped_reminder_is_pushed_to_the_screen` (Notes).
-- nijii never polled, so nothing changes there.
+- The production app port never polled, so nothing changes there.
 
 ## Migration impact
 
-- **notes, nijii: no source changes.** Every existing `Model::shared().update(…)` call keeps
+- **notes, the production app port: no source changes.** Every existing `Model::shared().update(…)` call keeps
   working. The behaviour change is that a cross-thread update() now waits where it used to
   panic, which nothing relied on. The regenerated Kotlin store adds `TwinMain` and a posted
   refresh; the golden `NotesScreen.kt` was updated.
@@ -242,7 +242,7 @@ no scene phase.
 | Panics: show a panicked load as `Loadable.error` (today `loading` stays true) | 0.5 day |
 | Test isolation: `settle()` drains one process-wide queue, so tests that use tasks must run one at a time (feed's do) | 0.5 day |
 | Compile and run on iOS (`TwinMainLoop`, the store relay) | 0.5 day plus Mac time |
-| Docs (README section, an example in notes or nijii) | 0.5 day |
+| Docs (README section, an example in notes) | 0.5 day |
 | Optional: `async fn` action sugar in `screen!` (`async fn refresh(&self) -> Result<…>` into Loadable) | 1–2 days |
 | **Total** | **about 4 days**, plus 1–2 for the sugar |
 
@@ -259,6 +259,6 @@ no scene phase.
    `on_main`?** Queueing would remove the last trap, but it hides a mistake that's usually a
    logic bug.
 5. The device tooling (`device_open`) couldn't see emulator-5584, probably because 5582 and
-   5584 both run the `nijii-pixel7` AVD, so the device runs used Maestro. Emulator 5582 shut
+   5584 both run the same Pixel 7 AVD, so the device runs used Maestro. Emulator 5582 shut
    down gracefully at about 02:29 during this session. Every command here was pinned to 5584
    (`-s` / `ANDROID_SERIAL` / `--device`); its owner may want to check what stopped it.

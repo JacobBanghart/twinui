@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Keys used in views (t("ns:key")) and Rust (tr("ns", "key")) against the catalog.
-Usage: keys.py examples/nijii/src ../nijii-rust/i18n/locales"""
+Usage: keys.py <app>/src <app>/i18n/locales"""
 import re,glob,json,os,sys
 src,loc=sys.argv[1],sys.argv[2]
 def flat(d,p=''):

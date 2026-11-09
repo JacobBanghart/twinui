@@ -20,7 +20,7 @@ What gets harder:
 - A panic in an expression takes down the action that changed the state, and every action after
   it on that screen.
 
-On nijii: 32 of the 97 view getters and 10 of the 21 view-only row fields became expressions,
+On a production app's port (from Kotlin Multiplatform): 32 of the 97 view getters and 10 of the 21 view-only row fields became expressions,
 for −81 lines.
 
 | | |
@@ -35,11 +35,11 @@ for −81 lines.
 | New runtime failure | A panicking expression wedges the screen: the action's change lands, the stores aren't told, and every later action panics too. |
 | Proof | `cargo test --workspace` (79 pass); `twinui generate android` and `generate ios`; `twinui build android --abis x86_64` builds the APK. |
 
-## 1. nijii's getters by the expression they'd need
+## 1. The app's getters by the expression they'd need
 
-nijii's screens have 104 `fn x(&self) -> T` methods. Seven are helpers no view reads
+The app's screens have 104 `fn x(&self) -> T` methods. Seven are helpers no view reads
 (`viewed`, `input`, `direction`, `edits`, …). The other 97, classified by the most demanding
-thing the expression would need (`getters.tsv`, one row each):
+thing the expression would need (`getters.py` and `classify.py`, one row each):
 
 | Needs | Getters | Example | Moved in the prototype |
 |---|---|---|---|
@@ -52,7 +52,7 @@ thing the expression would need (`getters.tsv`, one row each):
 | `format!` | 1 | `format!("{}/{}", done, total)` | 1 |
 | Arithmetic | 2 | progress `checked as f64 / len as f64` | 0 |
 | Translation (`tr`/`trv`, often with an `if`) | 29 | `tr("common", if editing { "update" } else { "add" })` | 0 |
-| An app or library function, or a constant | 10 | `emergency::format_countdown(…)`, `"Back to Safety".into()` | 0 |
+| An app or library function, or a constant | 10 | `timer::format_countdown(…)`, `"App name".into()` | 0 |
 | **Total** | **97** | | **32** |
 
 The 32 moved are all the one-line ones: `is_empty`, `is_some`, comparisons, a single
@@ -67,7 +67,7 @@ The rest should stay getters:
   logic;
 - the nested-Option chains, which are long and repetitive;
 - arithmetic with branches;
-- calls into nijii-core.
+- calls into the app's core crate.
 
 **Row-scoped values.** Rows have the same pattern, hidden in record fields that the row builder
 computes for the view. There are 21 of them across 6 records:
@@ -96,13 +96,13 @@ computes for the view. There are 21 of them across 6 records:
 | Cost | each expression runs twice per action, in Rust | free in Rust; inputs must be exported fields | a redesign: fields become `Signal<T>`, writes go through it |
 | Rows | a `Vec` per expression, read at the index | natural: the row is already native | as (a) |
 | Semantics | Rust's, on both platforms | three: Rust's in the impl, Kotlin's, Swift's | Rust's |
-| Can express | any Rust; nijii: all 97 syntactically, ~44 worth it | nijii: ≈26 of 97. No model methods, closures, app functions, or consts defined outside the macro (`FOUND`) | as (a) |
+| Can express | any Rust; the app: all 97 syntactically, ~44 worth it | the app: ≈26 of 97. No model methods, closures, app functions, or consts defined outside the macro (`FOUND`) | as (a) |
 | Editor | free: the expression is real Rust in the expansion | a shadow expansion per construct; completion isn't Rust's | as (a) |
 | Reference | one section: "any Rust expression; the element sets the type" | a grammar, a method list and a semantics table | as (a) |
 | New runtime failure | a Rust panic in the snapshot or the store's read | a Kotlin exception, or a Swift trap (overflow, index) | as (a) |
 
-(b) loses for nijii on coverage alone. `editing.is_some()` is out of reach because
-`Option<ContactEntity>` is a nijii-core type the native side never sees. `modal == FOUND` is out
+(b) loses for the app on coverage alone. `editing.is_some()` is out of reach because
+`Option<ContactEntity>` is a core-crate type the native side never sees. `modal == FOUND` is out
 because `FOUND` is a const the macro can't read, and `self.direction()` because it's a method.
 (b) would have to export inputs just to test them; `contacts: Vec<ContactItem>` crosses the
 boundary whole for an `is_empty`. Where (b) is better is rows, which are native already. A
@@ -147,7 +147,7 @@ What it can no longer know before rustc runs:
 
 ### What the author sees
 
-Deliberate mistakes in nijii (`bad-expressions.log`, `cargo build -p nijii`). The first two
+Deliberate mistakes in the app (its `cargo build`). The first two
 come from the checker, the rest from rustc. All of them point at the view line:
 
 | Mistake (written in the view) | Error, at |
@@ -177,14 +177,14 @@ the snapshot unchanged. The tracking is correct even through `self.direction()`,
 
 | Approach | What's re-sent when field X changes | Cost | Verdict |
 |---|---|---|---|
-| Recompute all, compare values (built) | exactly the expressions whose value changed | every expression evaluated twice per action, plus clone and compare | Fine at nijii's sizes |
+| Recompute all, compare values (built) | exactly the expressions whose value changed | every expression evaluated twice per action, plus clone and compare | Fine at the app's sizes |
 | Dependency analysis | expressions naming X; anything with `self.` re-sent always (5 of the 32 moved) | the prototype already collects free names. But knowing X changed means snapshotting X, so it saves work only when the expression costs more than cloning its inputs | An optimisation for later, opt-in |
 | Recompute all, send all | everything, every action | no comparison, but every store re-reads and recomposes everything | Worse than today |
 | Signals (c2) | exact, through method calls | fields become `Signal<T>`; a redesign | Not justified |
 
 Measured (`probe-cost.log`, release, this box):
 
-- **The setup.** The probe crate holds two copies of nijii's Places row. One has 4 precomputed
+- **The setup.** The probe crate holds two copies of the app's Places row. One has 4 precomputed
   test IDs and `has_address`. The other replaces them with 4 `format!` IDs and
   `!place.address.is_empty()`.
 - **The action.** One that touches neither (a button tap).
@@ -197,7 +197,7 @@ Measured (`probe-cost.log`, release, this box):
 
 Both scale with the rows on *every* action. Today's snapshot already clones the whole
 `Vec<Place>` twice per action; expressions double that. On a phone, expect several times
-these numbers. nijii's largest lists are tens of rows, so this is noise for nijii. A screen with
+these numbers. The app's largest lists are tens of rows, so this is noise for it. A screen with
 thousands of rows and row expressions should precompute instead, or wait for the snapshot to
 become per-field dirty tracking (a change the snapshot wants anyway).
 
@@ -249,7 +249,7 @@ Three mismatches remain with (a):
 ### The editor and the generated reference
 
 An expression is real Rust inside the expansion, so rust-analyzer analyses it like any code
-(`ra.json`, probing emergency.rs):
+(`lsp_probe.py`, probing one of the app's screens):
 
 | In a view expression | Result |
 |---|---|
@@ -324,14 +324,14 @@ Mitigations:
 
 Size: +793 / −55 in crates (expr.rs 214, check.rs +269, ast.rs +114, tests 115).
 
-Before nijii changed, its generated Kotlin and Swift were byte-identical to `spike-dsl`'s. After
+Before the app changed, its generated Kotlin and Swift were byte-identical to `spike-dsl`'s. After
 it changed, 9 screens differ: they read `expr_*` getters instead of the removed ones.
 
-**nijii (e922d6b).** Every view getter that was only a one-line negation, `is_empty`,
+**The app.** Every view getter that was only a one-line negation, `is_empty`,
 `is_some`, comparison, single method call or `format!` became an expression. So did the 10
 row fields computable from their own record and index. Test IDs are the same strings.
 
-- −130 / +49 lines in nijii's src (−81).
+- −130 / +49 lines in the app's src (−81).
 - The row builders `item()` and `place()` no longer take an index.
 - The stores read 202 values instead of 196: 25 model expressions and 10 row lists replace the
   32 getters and 10 record fields.
@@ -352,8 +352,8 @@ CircleAction(…, tag: contact.edit_id)             CircleAction(…, tag: forma
 **Proof.**
 
 - `cargo test --workspace`: 79 pass, 0 fail.
-- `twinui generate android --app examples/nijii` and `generate ios`: both write their projects.
-- `twinui build android --app examples/nijii --abis x86_64`: app-debug.apk builds, so the
+- `twinui generate android --app <the app>` and `generate ios`: both write their projects.
+- `twinui build android --app <the app> --abis x86_64`: app-debug.apk builds, so the
   generated Compose compiles against the UniFFI bindings.
 - Not done: a device run (none was asked for), and an iOS compile (no Mac). The generated
   Swift uses only constructs the existing emitter already uses (`indices.contains`, ternaries).
@@ -377,7 +377,7 @@ The current scope (bool and text, rows) is done. Roughly a week more covers numb
 ## Open questions for the owner
 
 1. **Logic in views.** With expressions, a view can hold any Rust, including `tr(…)` calls and
-   nijii-core functions. Allow anything (rustc is the limit), or lint toward "one line, no
+   the app's core functions. Allow anything (rustc is the limit), or lint toward "one line, no
    calls outside the screen"?
 2. **A panicking expression:** crash (today's getter behaviour, loud), or return
    `false`/`""` and log (quiet, wrong UI)? Or crash in debug builds and degrade in release?
@@ -392,9 +392,8 @@ The current scope (bool and text, rows) is done. Roughly a week more covers numb
 ## Files
 
 - `docs/spikes/view-expressions/`:
-  - `getters.tsv`: the classification, built by `getters.py` and `classify.py`.
-  - `bad-expressions.log`: the compiler output for the deliberate mistakes.
+  - `getters.py` and `classify.py`: the classification of an app's getters.
   - `probe_*.rs`, `probe_Cargo.toml`, `probe-cost.log`, `probe-panic.log`: the cost and panic
     probe (a standalone crate depending on this tree's twinui; run with its own target dir).
   - `semantics.rs`, `Semantics.java`: the string and number semantics comparison.
-  - `lsp_probe.py`, `probes.json`, `typo_probes.json`, `ra.json`: the rust-analyzer probe.
+  - `lsp_probe.py`, `probes.json`, `typo_probes.json`: the rust-analyzer probe.

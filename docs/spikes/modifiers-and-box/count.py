@@ -1,6 +1,6 @@
 """Lines, closing-brace lines, Spacers and characters of each snippet, today and per candidate.
 
-usage: python3 -I count.py snippets/
+usage: python3 -I count.py <snippets dir>/
 """
 import pathlib, re, sys
 

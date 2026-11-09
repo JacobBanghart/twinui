@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""nijii's i18next JSON (i18n/locales/<locale>/<ns>.json) -> Fluent (<out>/<locale>/<ns>.ftl).
+"""An app's i18next JSON (i18n/locales/<locale>/<ns>.json) -> Fluent (<out>/<locale>/<ns>.ftl).
 
 Usage: json2ftl.py <locales dir> <out dir>
 

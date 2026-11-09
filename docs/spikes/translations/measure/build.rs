@@ -1,5 +1,5 @@
-// Embeds nijii's catalog (read-only, from ../../../../../nijii-rust/i18n/locales) and its
-// Fluent conversion (../ftl), as (locale, namespace, text) slices.
+// Embeds an app's catalog (CATALOG_JSON: its i18next locales dir, read only) and its Fluent
+// conversion (CATALOG_FTL: json2ftl.py's output), as (locale, namespace, text) slices.
 use std::path::Path;
 fn slice(dir: &Path, ext: &str) -> String {
     let mut entries = vec![];
@@ -17,9 +17,10 @@ fn slice(dir: &Path, ext: &str) -> String {
     format!("&[\n{}\n]", entries.join("\n"))
 }
 fn main() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let json = std::env::var("NIJII_LOCALES").map(Into::into).unwrap_or_else(|_| root.join("../../../../../nijii-rust/i18n/locales"));
-    let ftl = root.join("../ftl");
+    let dir = |name: &str| -> std::path::PathBuf { std::env::var(name).unwrap_or_else(|_| panic!("{name}: the catalog to measure")).into() };
+    let (json, ftl) = (dir("CATALOG_JSON"), dir("CATALOG_FTL"));
+    println!("cargo:rerun-if-env-changed=CATALOG_JSON");
+    println!("cargo:rerun-if-env-changed=CATALOG_FTL");
     println!("cargo:rerun-if-changed={}", ftl.display());
     let out = Path::new(&std::env::var("OUT_DIR").unwrap()).to_path_buf();
     std::fs::write(out.join("catalog_json.rs"), format!("pub const JSON: &[(&str, &str, &str)] = {};\n", slice(&json, "json"))).unwrap();

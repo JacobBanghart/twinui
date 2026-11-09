@@ -1,4 +1,4 @@
-//! Every message in nijii's catalog, en and es, formatted the current way (i18next JSON) and
+//! Every message in the catalog (CATALOG_JSON), en and es, formatted the current way (i18next JSON) and
 //! as Fluent after json2ftl.py: the same words, with each placeholder filled and `count` at
 //! 0, 1, 2 and 5. What Maestro's `text:` matches can't change by switching formats.
 #![cfg(all(feature = "json", feature = "fluent"))]
@@ -20,7 +20,7 @@ fn raw<'a>(v: &'a serde_json::Value, key: &str) -> &'a str {
 
 #[test]
 fn every_message_reads_the_same_in_fluent() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../nijii-rust/i18n/locales");
+    let root = std::path::PathBuf::from(env!("CATALOG_JSON"));
     let mut checked = 0;
     let mut differ = vec![];
     for locale in ["en", "es"] {
@@ -32,8 +32,11 @@ fn every_message_reads_the_same_in_fluent() {
             let bases: BTreeSet<String> = all.iter().map(|k| k.trim_end_matches("_one").trim_end_matches("_other").to_string()).collect();
             for key in bases {
                 let template = all.iter().find(|k| k.starts_with(&key)).unwrap();
-                let names: Vec<String> = ["value", "emergencyNumber", "name", "time", "desc", "wearing", "total", "nickname", "dob", "color", "checked", "number", "id", "details", "coords", "age"]
-                    .iter().map(|s| s.to_string()).collect();
+                // Every {{name}} the message's forms have, but `count`, which goes on its own.
+                let names: BTreeSet<String> = all.iter().filter(|k| k.starts_with(&key))
+                    .flat_map(|k| raw(&v, k).split("{{").skip(1).filter_map(|s| s.split_once("}}")).map(|(n, _)| n.trim().to_string()).collect::<Vec<_>>())
+                    .filter(|n| n != "count")
+                    .collect();
                 let vars: Vec<(&str, String)> = names.iter().map(|n| (n.as_str(), format!("<{n}>"))).collect();
                 let plural = template != &key || all.iter().any(|k| k.starts_with(&key) && raw(&v, k).contains("count"));
                 for count in if plural { vec![Some(0), Some(1), Some(2), Some(5)] } else { vec![None] } {
@@ -49,7 +52,7 @@ fn every_message_reads_the_same_in_fluent() {
     eprintln!("{checked} formatted messages read the same");
 }
 
-/// Fluent's default wraps each placeable in U+2068 … U+2069 (bidi isolation): what nijii's
+/// Fluent's default wraps each placeable in U+2068 … U+2069 (bidi isolation): what an app's
 /// Maestro flows match (`text: 2/11 steps complete`) would no longer be on screen.
 #[test]
 fn fluent_isolates_placeables_by_default() {
