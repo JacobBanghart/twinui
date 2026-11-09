@@ -19,13 +19,11 @@ Read these first: [docs/how-it-works.md](docs/how-it-works.md) ("How it works" a
 | `crates/twinui` | The runtime: Rust (`src/`: navigation, tasks, platform, i18n, the canvas), Kotlin (`android/kotlin/dev/twinui/runtime/`) and Swift (`ios/`). `src/view.rs` is generated, for the editor. |
 | `crates/twinui-cli` | The `twinui` command: project discovery (`project.rs`), the Gradle project (`android.rs`), the XcodeGen project (`ios.rs`), running and signing on iOS (`ios_ship.rs`), `doctor.rs`, `bench/`, `new.rs` and its `templates/`. |
 | `crates/twinui-<name>` | The seven capabilities: links, notifications, contacts, photos, haptics, http, posthog. |
-| `examples/*` | Apps on twinui, taken by path. The gallery uses every element, attribute and keyword. nijii-home is what `scripts/ui-diff` compares. The others cover one area each (docs/how-it-works.md, "Layout"). |
+| `examples/*` | Apps on twinui, taken by path. The gallery uses every element, attribute and keyword, and is what `scripts/ui-diff` compares. The others cover one area each (docs/how-it-works.md, "Layout"). |
 | `scripts/` | `verify` (the checks), `release`, `semver-check`, `swift-check-linux`, `editor-check`, `ui-diff` and its helpers, `bench-*`. Each script's header says what it does. |
-| `docs/` | The guides. `reference/elements.md` is generated. `spikes/` holds the design write-ups behind decisions.md, and `comparisons/` the measured comparisons with hand-written apps. |
+| `docs/` | The guides. `reference/elements.md` is generated. `spikes/` holds the design write-ups behind decisions.md, and `comparisons/` the measured comparisons between commits. |
 
-nijii (Back to Safety), the real app on twinui, is in its own private repository
-([JacobBanghart/BackToSafety-twinui](https://github.com/JacobBanghart/BackToSafety-twinui), branch
-`twinui-app`, directory `twinui/`). It pins a twinui commit.
+Apps on twinui live in their own repositories, each pinning a twinui commit.
 
 ## Building and checking
 
@@ -71,7 +69,7 @@ Say why in the commit, and add a line under **Generated code** in CHANGELOG.md.
 the same way (`tests/reference.rs`), and are blessed with the same variable.
 
 **Visual diffs.** Where pixels can change, run `scripts/ui-diff base <commit>` against the commit
-you started from. It captures examples/nijii-home on the Android emulator in light, dark and
+you started from. It captures examples/gallery on the Android emulator in light, dark and
 large-text modes, before and after, and prints a table of what changed (docs/how-it-works.md,
 "Visual diffs"). Explain every difference in the PR.
 
@@ -178,8 +176,8 @@ An element passes through every stage of the pipeline. Picker, Segmented, Slider
    example of its own. Prove taps, values and what TalkBack and VoiceOver read.
 10. **Check it.** Run `scripts/verify rust editor swift android`, `scripts/verify ios` on a Mac,
     and `scripts/ui-diff` if existing visuals could change. Add a CHANGELOG entry under **Added**.
-    If an app's generated code changes, prove it on nijii too: move its pin, run its checks and its
-    14 flows (its README, "The twinui app").
+    If an app's generated code changes, prove it on a real app too: move its pin, and run its
+    checks and its flows.
 
 ## Adding a capability
 

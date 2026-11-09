@@ -1,13 +1,13 @@
 # Spike: lifecycle hooks, a native escape hatch, and composable size
 
-2026-11-03, branch `spike-lifecycle`. Three pains found porting nijii (Back to Safety) to
-twinui, each verified, prototyped and measured here. iOS could not be compiled (no Mac): the
+2026-11-03, branch `spike-lifecycle`. Three pains found porting a production app (from Kotlin
+Multiplatform) to twinui, each verified, prototyped and measured here. iOS could not be compiled (no Mac): the
 Swift was reviewed by reading only, and everything said about iOS below is from reading the
 code and Apple's documented behaviour, not from a run.
 
 | Pain | Prototype | Commit |
 |---|---|---|
-| 1. Lifecycle hooks meant different things on each platform | `on_enter`/`on_exit`, `on_start`/`on_stop`, `on_resume`/`on_pause`, `every_second` between start and stop; runtime `TwinScreenLifecycle` (Kotlin) and `.twinLifecycle` (Swift); nijii and Notes migrated | 5be5b76 |
+| 1. Lifecycle hooks meant different things on each platform | `on_enter`/`on_exit`, `on_start`/`on_stop`, `on_resume`/`on_pause`, `every_second` between start and stop; runtime `TwinScreenLifecycle` (Kotlin) and `.twinLifecycle` (Swift); the app and Notes migrated | 5be5b76 |
 | 2. No escape hatch | `Native("Name", param: value, …)`: the app's own @Composable and View; Notes' focus slider | 253c01e |
 | 3. Each screen one giant composable | pieces of 40+ lines become private composables / SwiftUI Views | 1f0d852 |
 
@@ -35,29 +35,29 @@ Two facts about the hosts make these differ more than they look:
 
 So "on_appear" was ON_RESUME on Android (every link opened, the notification shade on some
 versions, every permission dialog, a heads-up tap) and onAppear-or-active on iOS, including on
-screens nobody can see. The hand-written app (~/github/nijii-rust) means something else almost
+screens nobody can see. The app's hand-written Compose and SwiftUI version means something else almost
 everywhere: every screen loads in `LaunchedEffect(Unit)` / `.task` (once per visit: RN's
 `useFocusEffect`), and Emergency alone watches visibility, with `ON_START`/`ON_STOP` on
 Android and an explicit `visible` guard on iOS.
 
 Every use, against the reference:
 
-| Screen (examples/nijii) | twinui hook | nijii does | Mismatch |
+| Screen (the app's port) | twinui hook | the hand-written app does | Mismatch |
 |---|---|---|---|
-| Home | `on_appear: appeared`, `every_second: tick` | `LaunchedEffect(Unit)` (HomeScreen.kt:90), `.task` (HomeView.swift:49); asks for notifications on `LaunchedEffect(route)` = home (App.kt:194) | Reloaded and asked again on every resume; the permission dialog closing **resumes Home**, so `ask_for_notifications` needed an `ASKING` guard against asking twice. iOS: ran on the covered Home at every foregrounding; ticked while covered (harmless; nijii's iOS does too) |
+| Home | `on_appear: appeared`, `every_second: tick` | `LaunchedEffect(Unit)` (HomeScreen.kt:90), `.task` (HomeView.swift:49); asks for notifications on `LaunchedEffect(route)` = home (App.kt:194) | Reloaded and asked again on every resume; the permission dialog closing **resumes Home**, so `ask_for_notifications` needed an `ASKING` guard against asking twice. iOS: ran on the covered Home at every foregrounding; ticked while covered (harmless; the hand-written iOS app does too) |
 | Emergency | `on_appear`, `on_leave`, `every_second`, `on_back` | load in `LaunchedEffect(Unit)`; `ON_START` → `away.shown` + catch-up, `ON_STOP` → `away.left` (EmergencyScreen.kt:181-210); iOS `visible` + scenePhase guard (EmergencyView.swift:51-61, 144) | Android: the countdown re-read on every resume swallowed the 5-minute and time-up marks (fixed in 982179e with a `stopped` flag, a workaround for the hook). **iOS, still latent** (by reading; not run): with Readout pushed over Emergency, the covered Emergency's timer kept ticking, so each mark both vibrated in-app (`countdown_alert`, delivery in_app) and arrived as the notification `on_leave` had scheduled; and any return to the foreground while on Readout ran `appeared` on the covered screen: `away().shown()` cancelled the scheduled notifications and cleared `away_from`, so nothing alerted while on Readout and the catch-up on coming back was lost. Android rotation: `left` then `appeared` (schedule, then cancel) |
 | Profile | `on_appear: appeared` | `LaunchedEffect(Unit)` | A resume (back from the photo picker and cropper, from the home screen) reloaded the form and dropped the edits; worked around by a `loaded` flag that each of three ways off the screen had to clear by hand (a fourth way would show stale data next visit) |
 | Contacts, Places, Readout, Settings, Welcome | `on_appear: appeared` | `LaunchedEffect(Unit)` / `.task` | Reloaded on every resume (the contact picker, the dialer, a link): redundant store reads, harmless today |
 | Readout | `every_second: tick` (clears "Copied" after 1.8 s) | `LaunchedEffect(copied) { delay(1800) }` | none that matters |
 | Notes (examples/notes) | `on_appear: appeared` (polls `take_opened()` for a tapped reminder) | — | It does want every resume: a reminder tapped while Notes is in front only pauses and resumes the activity. On iOS a banner tapped in the foreground changes no scene phase, so it's missed there (before and after this spike) |
-| nijii-home (3 screens) | `on_appear` | `useFocusEffect` | as Contacts |
+| The app's Home example (3 screens) | `on_appear` | `useFocusEffect` | as Contacts |
 
 Also: on iOS, at launch `.onAppear` and a scenePhase change to `.active` can both call
 `on_appear` (unverified; it depends on the phase the view first sees).
 
 ### Impact
 
-One of these silently disabled nijii's in-app countdown alerts (vibration and analytics) on
+One of these silently disabled the app's in-app countdown alerts (vibration and analytics) on
 Android until 982179e, and the same screen still double-alerted and lost its catch-up on iOS.
 Three workarounds (`stopped`, `loaded`, `ASKING`) lived in app code to undo the hook's
 meaning, each one a trap for the next screen. Any `on_appear` with a side effect (analytics,
@@ -104,14 +104,14 @@ and onDisappear only prompt a re-check.
   (`TwinScreenLifecycle(route = "Emergency", onEnter = …, onStart = …)` / `.twinLifecycle(…)`).
 - DSL: `check::Hooks`; `on_appear`/`on_leave` are errors naming their replacements; README has
   the table.
-- nijii: every screen `on_enter` (as its mount effect). Emergency is `on_enter: entered`
+- The app: every screen `on_enter` (as its mount effect). Emergency is `on_enter: entered`
   (load), `on_start: shown` (re-read the countdown, catch up), `on_stop: left`; the `stopped`
   and `ended` fields go. Profile's `loaded` flag and its three resets go. Home's `ASKING` guard
-  goes. Notes is `on_resume` (its polling needs every resume). nijii-home `on_enter`.
+  goes. Notes is `on_resume` (its polling needs every resume). The Home example `on_enter`.
 - Tests: `a_mark_passed_while_paused_alerts_once` (replaces `a_resume_keeps_the_marks_for_the_tick`:
   a link calls no hook; the tick alerts once; stop/start doesn't alert in-app), a DSL error test
-  and an emit test for the runtime call. Kotlin compiles (`twinui build android --app
-  examples/nijii`). **All 14 of nijii's Maestro flows pass** on the emulator (5584) with the
+  and an emit test for the runtime call. Kotlin compiles (`twinui build android` of the
+  app). **All 14 of the app's Maestro flows pass** on the emulator (5584) with the
   final build (lifecycle, split and Native together): the four emergency-* flows, profile and
   profile-photo (picker round trips keep the form without the `loaded` flag), contacts and
   contacts-import, alerts-and-calls, destinations, onboarding, readout, settings,
@@ -121,16 +121,16 @@ and onDisappear only prompt a re-check.
 
 ### Migration impact
 
-Mechanical for apps: `on_appear` → `on_enter` for loading (what nijii meant everywhere but
+Mechanical for apps: `on_appear` → `on_enter` for loading (what the app meant everywhere but
 Emergency), `on_start`/`on_stop` for what must stop while unseen, `on_resume` only for polling.
 The checker refuses the old names with that advice, so nothing changes meaning silently.
 Behaviour changes: screens no longer reload on resume or on return from the background (as the
-hand-written app); a screen whose data can change while backgrounded (none in nijii; a
+hand-written app); a screen whose data can change while backgrounded (none in the app; a
 notification-driven inbox would) should load in `on_start` instead.
 
 ### Cost
 
-About 260 lines of runtime (Kotlin and Swift), 90 in the DSL, and fewer lines in nijii than
+About 260 lines of runtime (Kotlin and Swift), 90 in the DSL, and fewer lines in the app than
 before (the three workarounds). Done in a few hours; the iOS half needs a Mac session to
 confirm (below).
 
@@ -142,7 +142,7 @@ confirm (below).
   the stack moves the phase).
 - **Across screens, order isn't promised**: Android dispatches the leaving screen's disposal and
   the arriving one's effects in one frame; iOS runs two `.onChange` in an unspecified order.
-  nijii doesn't depend on it.
+  The app doesn't depend on it.
 - **Inherent platform differences that remain**: Android's photo picker, contact picker and
   dialer are other activities (the screen stops); on iOS they're in-process sheets (it stays
   started). iOS's app switcher only deactivates (pause) until you leave; Android's stops.
@@ -163,7 +163,7 @@ confirm (below).
 When an element can't do something, the only fix today is a new DSL attribute in twinui. This
 round alone: `Modal(dismiss_outside:)`, `Card(border_style: dashed)`, `Card(progress:,
 progress_color:)`, `Scroll(scrolled:)`, plus a haptics capability and `format_date`. Each is
-right for nijii and each grows every app's language; there is no way for an app to draw one
+right for the app and each grows every app's language; there is no way for an app to draw one
 thing its own way and move on.
 
 ### Options
@@ -258,8 +258,8 @@ The example's native code is 30 lines of Kotlin and 20 of Swift.
 ### The problem, verified
 
 Compose's `Column`, `Row` and `Box` are inline functions, so a screen emitted as one
-@Composable is one JVM method holding every layout in it. dexdump of nijii's debug APK
-(`twinui build android --app examples/nijii --abis x86_64`, before the split), in 16-bit code
+@Composable is one JVM method holding every layout in it. dexdump of the app's debug APK
+(`twinui build android --abis x86_64`, before the split), in 16-bit code
 units:
 
 | Screen | Biggest method before | After the split | App code before → after |
@@ -280,7 +280,7 @@ units:
 
 ART refuses to compile any method of 16,383 code units or more (`UINT16_MAX / 4`,
 `Compiler::IsPathologicalCase`, which logs "Method exceeds compiler instruction limit"), JIT
-or AOT: it runs in the interpreter for the life of the app. Six of nijii's thirteen screens
+or AOT: it runs in the interpreter for the life of the app. Six of the app's thirteen screens
 were past it (the logcat line seen was Emergency's: 20,177 then, 20,193 with the lifecycle
 call). And a non-inline composable function is Compose's unit of recomposition: with the whole
 screen in one, Emergency's per-second `timer` re-ran all 20,193 code units of it, interpreted,
@@ -311,13 +311,13 @@ every second, and Home's countdown re-ran all of Home.
   EmergencyStore; var body: some View { … } }`. A View of its own (not a computed property)
   because with `@Observable` a re-render follows what each body read: the same restart-scope
   win as Compose, and the type checker gets smaller expressions.
-- **Equivalence, tested**: `split_screens_are_the_whole_screens_cut_up` emits every nijii
-  screen whole and split, puts each piece back at its call, and gets the whole screen
-  byte-for-byte (Compose and SwiftUI): same UI, same test IDs. nijii splits into 90
+- **Equivalence, tested**: `split_screens_are_the_whole_screens_cut_up` emits every one of the
+  app's screens whole and split, puts each piece back at its call, and gets the whole screen
+  byte-for-byte (Compose and SwiftUI): same UI, same test IDs. The app splits into 90
   composables. Kotlin compiles.
 - **The warning, on the emulator**: emergency-countdown with the unsplit build logged
   `Method exceeds compiler instruction limit: 20193 in void
-  com.backtosafety.app.EmergencyScreenKt.EmergencyScreen(…)` five times; with the split build,
+  <app id>.EmergencyScreenKt.EmergencyScreen(…)` five times; with the split build,
   none, in it or any of the other 13 flows (whole logcat searched). All 14 flows pass with the
   split build, so the test IDs they find are all still there.
 - **Recomposition** (static, from the generated code and the dex): Emergency's per-second
@@ -337,7 +337,7 @@ imports (no piece of Notes reaches 40 lines).
 ### Cost
 
 About 130 lines in the emitters plus the test. Output grows 3.9% in code units (282,293 →
-293,208 for nijii's screens), from the functions' own group and parameter handling.
+293,208 for the app's screens), from the functions' own group and parameter handling.
 
 ### Open questions
 
@@ -373,18 +373,18 @@ About 130 lines in the emitters plus the test. Output grows 3.9% in code units (
   of consecutive elements of at most that, each a private composable (an extension of the list's
   scope, passed the rows' locals, and in a component's function its parameters and slots). An
   `if`'s branches share the budget, so nothing weighs more than the budget and an element's own
-  weight. On each example's and nijii's biggest composable dexdump counts 0.85–1.15 of the
+  weight. On each example's and the app's biggest composable dexdump counts 0.85–1.15 of the
   estimate (GalleryScreen: 32,337 for 36,978).
 - **Effect.** The gallery's Scroll is seven runs (GalleryPart13–19). Its screen is 506 code
   units in release (1,122 debug) and its runs 537–3,268 (979–5,344 debug), all compiled (oatdump);
   the biggest method in any example's release dex is 4,300 (the gallery's `twinIcon`). No other
-  example's code changes. nijii's Contacts, Places and Profile are cut (their biggest
-  composables, 6,898, 7,976 and a slot's 5,496, weigh past the budget), though none of nijii's
+  example's code changes. The app's Contacts, Places and Profile are cut (their biggest
+  composables, 6,898, 7,976 and a slot's 5,496, weigh past the budget), though none of the app's
   was over 10,000; its biggest is now 5,429.
 - **SwiftUI** is unchanged: Swift is compiled ahead of time to native code, with no interpreter to
   fall back to and no per-function limit, and a result builder's statements are type-checked one
   at a time. Its 40-line Views stay; type-check time is still unmeasured (no Mac).
-- **Scrolling and launch** barely move on the emulator (nijii-pixel7, API 36, guest GPU, on a box
+- **Scrolling and launch** barely move on the emulator (a Pixel 7 AVD, API 36, guest GPU, on a box
   shared with other work), release builds before and after. `twinui bench --scroll` (launch, then
   four flings; 10 iterations each), JIT only, one boot: frame p50 30.2 → 30.6 ms, p90 156 → 178,
   jank 31.3 → 31.9%, no difference (every 95% CI spans 0). With the Baseline Profile (the

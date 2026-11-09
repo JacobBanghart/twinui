@@ -1,4 +1,4 @@
-"""What nijii's lines are: each line of examples/nijii/src by kind, and where its Spacers sit.
+"""What an app's lines are: each line of its src (DIR) by kind, and where its Spacers sit.
 
 usage: python3 -I loc.py DIR
 """

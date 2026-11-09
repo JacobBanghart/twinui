@@ -265,11 +265,11 @@ Commits on `spike-lists`:
   replaced every row is sent as a reset.
 
 Verified: `cargo test --workspace`; `twinui build android --abis x86_64` for biglist (debug and
-release), notes and nijii (6 of nijii's screens now patch their lists); biglist measured on the
+release), notes and a production app port (6 of its screens now patch their lists); biglist measured on the
 emulator. **Swift was generated and read, not compiled** (no Mac): the store's
 `private(set) var rows: [Row] = []` and `rowsVersion`, `applyRows()` called in `init` once every
 stored property is set, `self.rows.replaceSubrange(at..<at + remove, with: patch.items[…])`
-(an in-place `_modify` through `@Observable`), `\.element.id` on the enumerated tuple. nijii's
+(an in-place `_modify` through `@Observable`), `\.element.id` on the enumerated tuple. The app's
 Maestro flows weren't rerun.
 
 ### What app authors see
@@ -287,7 +287,7 @@ List(rows, key: id) |row, index| { … }      // new, optional: a String or i32 
 
 ### Migration
 
-- **nijii**: none. Its lists (contacts, places, categories, steps, info rows) are a handful of
+- **A production app port**: none. Its lists (contacts, places, categories, steps, info rows) are a handful of
   rows, so it gains nothing measurable, and nothing it does depends on the list being re-read
   whole. Its reorderable lists still get a new `List` per change (TwinReorderable resets its
   order on a new list). Flows should be rerun before merging.
@@ -307,7 +307,7 @@ About 2–3 days:
 - Patch history deeper than one change (compose index-only splices) so a background writer
   doesn't force full reloads; only if background updates (the async spike) make it common.
 - Record-name collisions in the checker; docs (README's List row and the model description).
-- Rerun nijii's flows and the visual diff.
+- Rerun the app's flows and the visual diff.
 
 ## Open questions
 
