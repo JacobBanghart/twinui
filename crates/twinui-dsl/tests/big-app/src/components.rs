@@ -29,11 +29,11 @@ twinui::components! {
         }
     }
 
-    // A step of a setup flow: its dots and heading scroll with what's in it; its footer stays.
-    component Step(heading, dots, footer) {
+    // A step of a setup flow: where it is and its heading scroll with what's in it; its footer stays.
+    component Step(heading, top, footer) {
         Column(background: background) {
             Scroll(gap: 0, padding_x: xl, padding_y: 0, background: background, padding_top: 20) {
-                dots
+                top
                 Text(heading, style: title, color: text, margin_bottom: sm)
                 children
             }

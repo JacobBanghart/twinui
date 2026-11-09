@@ -548,8 +548,8 @@ fn split_screens_are_the_whole_screens_cut_up() {
             assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
         }
     }
-    // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Trip's big rows
-    // (a stop is over 200 lines) into pieces that take its locals.
+    // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Event's big rows
+    // (a session is over 200 lines) into pieces that take its locals.
     let (pieces, rows) = cuts[0];
     assert!(pieces >= 36 && rows.0 >= 6 && rows.1 >= 6, "cut from {:?}: {pieces} pieces, {rows:?} out of rows", cut_at[0]);
     // Cut into runs alone, down to runs of one element.
@@ -649,7 +649,7 @@ fn sections_screen() -> twinui_dsl::Screen {
                     Section(symbol: "person.fill", heading: t("s:a"), tag: "section-a", tap: toggle_a, shown: open == "a") {
                         Text(name)
                     }
-                    Section(symbol: "cross.fill", heading: "B", tag: "section-b", tap: toggle_b, shown: open == "b") {
+                    Section(symbol: "flag.fill", heading: "B", tag: "section-b", tap: toggle_b, shown: open == "b") {
                         Text("Bee")
                         for note, index in notes {
                             Section(symbol: "checkmark", heading: note.words, tag: "note", tap: tick(index), shown: note.done) {
@@ -685,7 +685,7 @@ fn a_component_with_children_is_a_function_of_its_own() {
     // An icon's symbol is passed too: Compose's ImageVector, SwiftUI's symbol name.
     assert!(kotlin.contains("symbol = Icons.Filled.Person,") && kotlin.contains("imageVector = symbol,") && !kotlin.contains("twinIcon"), "{kotlin}");
     assert!(swift.contains("symbol: \"checkmark\",") && swift.contains("Image(systemName: symbol)"), "{swift}");
-    assert!(screen_uses_extended_icons(), "cross.fill, passed, is in Material's extended set");
+    assert!(screen_uses_extended_icons(), "flag.fill, passed, is in Material's extended set");
     for passed in ["heading = translated(\"s:a\"),", "tap = { store.model.toggleA() },", "shown = store.openIsA,", "heading = note.words,", "tap = { store.model.tick(index.toUInt()) },", "shown = note.done,"] {
         assert!(kotlin.contains(passed), "{passed} in {kotlin}");
     }
@@ -1545,7 +1545,7 @@ fn an_image_from_the_web_has_its_loader_and_stand_ins() {
             pub struct Person { pub name: String, pub picture: String }
             view {
                 Column {
-                    Image(url: avatar, placeholder: "person.fill", failure: "cross.fill", label: "Avatar", size: 64, shape: circle, id: "avatar")
+                    Image(url: avatar, placeholder: "person.fill", failure: "flag.fill", label: "Avatar", size: 64, shape: circle, id: "avatar")
                     List(people) |person| {
                         Image(url: person.picture, placeholder: "a.png", decorative: true)
                     }
@@ -1556,18 +1556,18 @@ fn an_image_from_the_web_has_its_loader_and_stand_ins() {
     )
     .unwrap();
     assert!(screen.uses_url_images());
-    assert!(screen.uses_extended_icons(), "cross.fill, a failure's icon, is in Material's extended set");
+    assert!(screen.uses_extended_icons(), "flag.fill, a failure's icon, is in Material's extended set");
     assert_eq!(screen.assets().iter().map(|a| a.resource.as_str()).collect::<Vec<_>>(), ["twin_asset_a"], "a placeholder asset is bundled");
     let (kotlin, swift) = emit_both(&screen);
     assert!(kotlin.contains("import dev.twinui.runtime.TwinRemoteImage\nimport dev.twinui.runtime.TwinStand\n"), "{kotlin}");
     assert!(
-        kotlin.contains("TwinRemoteImage(\n            url = store.avatar,\n            contentDescription = \"Avatar\",\n            size = 64.dp,\n            placeholder = TwinStand.Icon(Icons.Filled.Person),\n            failure = TwinStand.Icon(Icons.Filled.LocalHospital),"),
+        kotlin.contains("TwinRemoteImage(\n            url = store.avatar,\n            contentDescription = \"Avatar\",\n            size = 64.dp,\n            placeholder = TwinStand.Icon(Icons.Filled.Person),\n            failure = TwinStand.Icon(Icons.Filled.Flag),"),
         "{kotlin}"
     );
     assert!(kotlin.contains("modifier = Modifier.testTag(\"avatar\").size(64.dp).clip(CircleShape),"), "{kotlin}");
     // In a row: the row's field, and an asset.
     assert!(kotlin.contains("url = person.picture,") && kotlin.contains("placeholder = TwinStand.Drawable(R.drawable.twin_asset_a),"), "{kotlin}");
-    assert!(swift.contains("TwinRemoteImage(url: store.avatar, size: 64, shape: Circle(), label: \"Avatar\", placeholder: .symbol(\"person.fill\", nil), failure: .symbol(\"cross.fill\", nil))"), "{swift}");
+    assert!(swift.contains("TwinRemoteImage(url: store.avatar, size: 64, shape: Circle(), label: \"Avatar\", placeholder: .symbol(\"person.fill\", nil), failure: .symbol(\"flag.fill\", nil))"), "{swift}");
     assert!(swift.contains("TwinRemoteImage(url: person.picture, size: 48, shape: Rectangle(), label: nil, placeholder: .asset(\"twin_asset_a\"))"), "{swift}");
 
     // An app without one doesn't import the loader (Android adds it, and Coil, only for those).

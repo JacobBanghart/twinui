@@ -5,4 +5,4 @@ id = "dev.twinui.bigapp"
 name = "Big app"
 version = "0.1.0"
 build = 1
-root = "Trip"
+root = "Event"
