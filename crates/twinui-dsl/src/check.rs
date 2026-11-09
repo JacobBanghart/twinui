@@ -196,7 +196,7 @@ pub struct Field {
 pub struct Getter {
     pub name: Ident,
     pub ty: ValueType,
-    /// `role == "family"` in the view: not a method, but this comparison of a String field (by
+    /// `role == "editor"` in the view: not a method, but this comparison of a String field (by
     /// its path in the state) with a value, made in Rust.
     pub equals: Option<(Vec<Ident>, String)>,
 }
@@ -207,7 +207,7 @@ pub struct Action {
     pub with_index: bool,
     /// `fn …(&mut self, from: u32, to: u32)`: a `for … reorder:` row dropped somewhere else.
     pub moves: bool,
-    /// `set(role, "family")` in the view: not a method, but this value put in a String field
+    /// `set(role, "editor")` in the view: not a method, but this value put in a String field
     /// (by its path in the state).
     pub assigns: Option<(Vec<Ident>, String)>,
 }
@@ -1432,7 +1432,7 @@ enum MethodKind {
     Other(&'static str),
 }
 
-/// `role == "family"` or `set(role, "family")`: a method the model gets for a view's comparison
+/// `role == "editor"` or `set(role, "editor")`: a method the model gets for a view's comparison
 /// or assignment of a String field.
 struct Choice {
     name: Ident,
@@ -1482,7 +1482,7 @@ struct Checker<'a> {
     used_fields: Vec<(Ident, ValueType, bool)>,
     used_getters: Vec<Ident>,
     used_actions: Vec<Ident>,
-    /// Fields of the state that hold a record (`form: ContactForm`), with the record.
+    /// Fields of the state that hold a record (`form: NoteForm`), with the record.
     held: Vec<(Ident, usize)>,
     /// Fields that are a `twinui::task::Loadable<T>`: bound as their value, with `.loading`
     /// and `.error` beside it.
@@ -1883,7 +1883,7 @@ impl<'a> Checker<'a> {
                         ty = value_type(inner, &self.record_names());
                         self.loadables.push(name.clone());
                     }
-                    // `form: ContactForm`: a record held whole, its fields bound as `form.name`.
+                    // `form: NoteForm`: a record held whole, its fields bound as `form.name`.
                     if let Type::Path(path) = &field.ty {
                         if let Some(record) = path.path.get_ident().and_then(|t| self.records.iter().position(|r| r.name == *t)) {
                             self.records[record].held = true;
@@ -2140,7 +2140,7 @@ impl<'a> Checker<'a> {
     }
 
     /// What a bool attribute (`if`, `shown:`, `enabled:`, `dimmed:`) reads: a bool field or
-    /// method, a bool field of a held record (`form.notify`), or `role == "family"`. Its
+    /// method, a bool field of a held record (`form.notify`), or `role == "editor"`. Its
     /// exported name; with `rows`, `item.field` on a row's record too, as (item, field).
     fn condition(&mut self, value: &Value, what: &str, rows: bool) -> Option<(Ident, Option<Ident>)> {
         match value {
@@ -2564,8 +2564,8 @@ impl<'a> Checker<'a> {
         }));
     }
 
-    /// `role == "family"` (`op` "==") or `set(role, "family")` (`op` "set"): the method the
-    /// model gets for it, `role_is_family` or `set_role_to_family`.
+    /// `role == "editor"` (`op` "==") or `set(role, "editor")` (`op` "set"): the method the
+    /// model gets for it, `role_is_editor` or `set_role_to_editor`.
     fn choice(&mut self, target: &Value, value: &Value, op: &str) -> Option<Ident> {
         let shown = match target {
             Value::Path(item, field) => format!("{item}.{field}"),
@@ -5073,7 +5073,7 @@ fn held_name(holder: &Ident, field: &Ident) -> Ident {
 
 /// What `written` was probably meant to be, as "; did you mean `x`?": the names a typo or two
 /// away, or failing those, the ones it's part of (or that are part of it).
-/// `contacts:deleteModal.message` → `contacts_delete_modal_message` (a method's name).
+/// `notes:deleteModal.message` → `notes_delete_modal_message` (a method's name).
 fn snake_words(key: &str) -> String {
     let mut out = String::new();
     for c in key.chars() {

@@ -28,7 +28,7 @@ fn catalog() -> &'static Catalog {
                 ("t:apples_one", "{{count}} apple"),
                 ("t:apples_other", "{{count}} apples"),
                 ("t:apples_zero", "No apples"),
-                ("t:call", "Call {{supportNumber}}"),
+                ("t:call", "Call {{phone}}"),
                 ("t:empty", "In English"),
                 ("t:friend", "{{name}} is a friend"),
                 ("t:friend_female", "{{name}} is her friend"),
@@ -45,7 +45,7 @@ fn catalog() -> &'static Catalog {
             &[
                 ("t:apples_one", "{{count}} manzana"),
                 ("t:apples_other", "{{count}} manzanas"),
-                ("t:call", "Llama al {{supportNumber}}"),
+                ("t:call", "Llama al {{phone}}"),
                 ("t:empty", ""),
                 ("t:friend", "{{name}} es un amigo"),
                 ("t:friend_female", "{{name}} es su amiga"),
@@ -83,10 +83,10 @@ fn formats_in_the_language_in_effect() {
     assert_eq!(friend("other"), "Sam is a friend");
 
     // A default argument, asked each time it's used.
-    assert_eq!(format("t:call", &[]), "Call {{supportNumber}}");
-    default_arg("supportNumber", || if language() == "es" { "112".into() } else { "911".into() });
-    assert_eq!(format("t:call", &[]), "Call 911");
-    assert_eq!(format("t:call", &[("supportNumber", arg("999"))]), "Call 999", "given wins");
+    assert_eq!(format("t:call", &[]), "Call {{phone}}");
+    default_arg("phone", || if language() == "es" { "555 0101".into() } else { "555 0100".into() });
+    assert_eq!(format("t:call", &[]), "Call 555 0100");
+    assert_eq!(format("t:call", &[("phone", arg("555 0199"))]), "Call 555 0199", "given wins");
 
     // A release build offers what's shipped: a Spanish phone stays in English.
     platform_changed("es-MX".into(), false, 0);
@@ -106,7 +106,7 @@ fn formats_in_the_language_in_effect() {
     assert_eq!(count("t:apples", 1_000_000), "1000000 manzanas");
     assert_eq!(format("t:only", &[]), "Only in English", "English where Spanish has none");
     assert_eq!(format("t:empty", &[]), "In English", "or an empty string");
-    assert_eq!(format("t:call", &[]), "Llama al 112");
+    assert_eq!(format("t:call", &[]), "Llama al 555 0101");
     assert_eq!(format("t:friend", &[("name", arg("Ana")), ("context", arg("female"))]), "Ana es su amiga");
     assert_eq!(format("t:friend", &[("name", arg("Leo")), ("context", arg("male"))]), "Leo es un amigo", "es's plain message, before en's context");
     assert_eq!(format("t:nowhere", &[]), "t:nowhere");

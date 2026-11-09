@@ -226,11 +226,11 @@ fn comparisons_and_assignments_become_model_methods() {
             }
             view {
                 Column {
-                    Chip(words: "Family", chosen: role == "family", tap: set(role, "family"))
-                    Chip(words: "Primary", chosen: role == "primary_contact", tap: set(role, "primary_contact"))
+                    Chip(words: "Editor", chosen: role == "editor", tap: set(role, "editor"))
+                    Chip(words: "Owner", chosen: role == "owner", tap: set(role, "owner"))
                     // The same comparison again is the same method.
-                    if role == "family" { Text("Family") }
-                    Card(enabled: role == "family", action: set(role, "")) { Text(notes) }
+                    if role == "editor" { Text("Editor") }
+                    Card(enabled: role == "editor", action: set(role, "")) { Text(notes) }
                 }
             }
         },
@@ -238,9 +238,9 @@ fn comparisons_and_assignments_become_model_methods() {
     )
     .unwrap();
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
-    assert_eq!(getters, ["role_is_family", "role_is_primary_contact"]);
+    assert_eq!(getters, ["role_is_editor", "role_is_owner"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| a.name.to_string()).collect();
-    assert_eq!(actions, ["set_role_to_family", "set_role_to_primary_contact", "set_role_to_empty"]);
+    assert_eq!(actions, ["set_role_to_editor", "set_role_to_owner", "set_role_to_empty"]);
     // `role` itself isn't shown, so it isn't exported.
     let fields: Vec<_> = screen.fields.iter().map(|f| f.name.to_string()).collect();
     assert_eq!(fields, ["notes"]);
@@ -248,19 +248,19 @@ fn comparisons_and_assignments_become_model_methods() {
     // Rust compares and assigns; the platforms only call.
     let rust = twinui_dsl::rust::emit(&screen).to_string();
     for expected in [
-        "self . __twinui_read (| state | state . role == \"family\") }",
-        "self . __twinui_write (| state | state . role = :: std :: string :: String :: from (\"family\")) ; }",
-        "state . role == \"family\" } ,",
+        "self . __twinui_read (| state | state . role == \"editor\") }",
+        "self . __twinui_write (| state | state . role = :: std :: string :: String :: from (\"editor\")) ; }",
+        "state . role == \"editor\" } ,",
     ] {
         assert!(rust.contains(expected), "Rust lacks {expected}:\n{rust}");
     }
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
-    for expected in ["var roleIsFamily: Boolean by mutableStateOf(model.roleIsFamily())", "if (store.roleIsFamily)", "store.model.setRoleToFamily()", "store.model.setRoleToEmpty()"] {
+    for expected in ["var roleIsEditor: Boolean by mutableStateOf(model.roleIsEditor())", "if (store.roleIsEditor)", "store.model.setRoleToEditor()", "store.model.setRoleToEmpty()"] {
         assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
     }
     let swift = twinui_dsl::swift::emit(&screen);
-    for expected in ["private(set) var roleIsFamily: Bool", "if store.roleIsFamily", "store.model.setRoleToFamily()"] {
+    for expected in ["private(set) var roleIsEditor: Bool", "if store.roleIsEditor", "store.model.setRoleToEditor()"] {
         assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
     }
 }
@@ -278,8 +278,8 @@ fn a_held_record_is_bound_field_by_field() {
                     Text(form.name)
                     Toggle("Notify", bind: form.notify)
                     if form.notify { Text("On") }
-                    Button("Family", action: set(form.role, "family"))
-                    if form.role == "family" { Text("Family") }
+                    Button("Editor", action: set(form.role, "editor"))
+                    if form.role == "editor" { Text("Editor") }
                     List(rows) |row| { Text(row.label) }
                 }
             }
@@ -289,8 +289,8 @@ fn a_held_record_is_bound_field_by_field() {
     .unwrap();
     let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.writable)).collect();
     assert_eq!(fields, [("form_name".into(), true), ("form_notify".into(), true), ("rows".into(), false)]);
-    assert_eq!(screen.getters.iter().map(|g| g.name.to_string()).collect::<Vec<_>>(), ["form_role_is_family"]);
-    assert_eq!(screen.actions.iter().map(|a| a.name.to_string()).collect::<Vec<_>>(), ["set_form_role_to_family"]);
+    assert_eq!(screen.getters.iter().map(|g| g.name.to_string()).collect::<Vec<_>>(), ["form_role_is_editor"]);
+    assert_eq!(screen.actions.iter().map(|a| a.name.to_string()).collect::<Vec<_>>(), ["set_form_role_to_editor"]);
 
     let rust = twinui_dsl::rust::emit(&screen).to_string();
     for expected in [
@@ -299,15 +299,15 @@ fn a_held_record_is_bound_field_by_field() {
         "# [derive (:: uniffi :: Record , Clone , PartialEq , Debug)] struct Row",
         "pub fn form_name (& self) -> :: std :: string :: String { self . __twinui_read (| state | :: std :: clone :: Clone :: clone (& state . form . name)) }",
         "pub fn set_form_name (& self , value : :: std :: string :: String) { self . __twinui_write (| state | state . form . name = value) ; }",
-        "state . form . role == \"family\" } ,",
-        "state . form . role = :: std :: string :: String :: from (\"family\")",
+        "state . form . role == \"editor\" } ,",
+        "state . form . role = :: std :: string :: String :: from (\"editor\")",
     ] {
         assert!(rust.contains(expected), "Rust lacks {expected}:\n{rust}");
     }
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
     assert!(kotlin.contains("import b.Row") && !kotlin.contains("import b.Form"), "{kotlin}");
-    for expected in ["store.model.setFormName(", "store.formNotify", "store.model.setFormRoleToFamily()"] {
+    for expected in ["store.model.setFormName(", "store.formNotify", "store.model.setFormRoleToEditor()"] {
         assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
     }
 }

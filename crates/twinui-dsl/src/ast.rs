@@ -110,7 +110,7 @@ pub struct Node {
     /// `if` for a conditional (see `condition`).
     pub kind: Ident,
     /// `if !name { … } else { … }`: (negated, what's tested): `name`, `item.field` on a row's
-    /// record, or `role == "family"`.
+    /// record, or `role == "editor"`.
     pub condition: Option<(bool, Value)>,
     pub else_children: Vec<Node>,
     pub positional: Vec<Value>,
@@ -130,16 +130,16 @@ pub enum Value {
     /// `note.text`: a field of a List row's record.
     Path(Ident, Ident),
     /// `t("home:welcome")`: words in the user's language, from the app's catalog. With
-    /// arguments (`t("contacts:deleteModal.message", name: contact.name)`), each a value or an
+    /// arguments (`t("notes:deleteModal.message", title: note.title)`), each a value or an
     /// expression, it's compiled into a method of the state as an expression is.
     Translated(LitStr, Vec<(Ident, Value)>),
-    /// `role == "family"`: whether a String field (or `form.role`) holds a value; compared in
+    /// `role == "editor"`: whether a String field (or `form.role`) holds a value; compared in
     /// Rust, read as a bool.
     Equals(Box<Value>, Box<Value>),
-    /// `set(role, "family")`: an action that puts a value in a String field (or `form.role`).
+    /// `set(role, "editor")`: an action that puts a value in a String field (or `form.role`).
     Set(Box<Value>, Box<Value>),
-    /// Any other Rust expression: `!contacts.is_empty()`, `format!("{}/{}", done, total)`,
-    /// `step.urgent && !step.checked`. The macro compiles it into a method of the state, so
+    /// Any other Rust expression: `!notes.is_empty()`, `format!("{}/{}", done, total)`,
+    /// `task.pinned && !task.done`. The macro compiles it into a method of the state, so
     /// rustc checks it; the view reads its value like a field's.
     Expr(Box<syn::Expr>),
 }
@@ -432,7 +432,7 @@ impl Node {
         Node {
             kind: self.kind.clone(),
             // A component's condition parameter may be given a row's field (`chosen: item.selected`)
-            // or a comparison (`chosen: role == "family"`).
+            // or a comparison (`chosen: role == "editor"`).
             condition: self.condition.as_ref().map(|(negated, test)| (*negated, required(test, args, failed))),
             else_children: self.else_children.iter().map(|c| c.substitute(args, failed)).collect(),
             positional: self.positional.iter().map(|v| required(v, args, failed)).collect(),
@@ -506,7 +506,7 @@ fn value_tokens(value: &Value) -> Result<proc_macro2::TokenStream, &'static str>
             quote!(#lit)
         }
         Value::Expr(expr) => quote!((#expr)),
-        // `chosen: role == "family"` given to `if chosen { a } else { b }`.
+        // `chosen: role == "editor"` given to `if chosen { a } else { b }`.
         Value::Equals(target, compared) => match (&**target, &**compared) {
             (Value::Ident(name), Value::Str(lit)) => quote!((#name == #lit)),
             (Value::Path(item, field), Value::Str(lit)) => quote!((#item.#field == #lit)),
@@ -590,7 +590,7 @@ fn named_captures(written: &proc_macro2::TokenStream, args: &[(String, Value)], 
 }
 
 /// A value where the view's own forms end (at `,` or the end of the arguments, or the `{` of
-/// an `if`); anything longer is parsed as a Rust expression. `role == "family"` stays the
+/// an `if`); anything longer is parsed as a Rust expression. `role == "editor"` stays the
 /// view's comparison; `modal == FOUND` (not a string literal) is an expression.
 fn value_or_expr(input: ParseStream) -> syn::Result<Value> {
     use syn::parse::discouraged::Speculative;
@@ -641,7 +641,7 @@ fn if_expression(input: ParseStream) -> syn::Result<Option<syn::Expr>> {
     Ok(Some(unparen(syn::Expr::parse_without_eager_brace(input)?)))
 }
 
-/// `role == "family"` is the view's comparison; `modal == FOUND` is Rust's.
+/// `role == "editor"` is the view's comparison; `modal == FOUND` is Rust's.
 fn is_views_own(value: &Value) -> bool {
     match value {
         Value::Equals(_, compared) => matches!(**compared, Value::Str(_)),

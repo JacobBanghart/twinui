@@ -377,7 +377,7 @@ pub fn ends(expr: &Expr) -> (Span, Span) {
 }
 
 /// A readable name for an expression's method, from its words, with operators as words too:
-/// `contacts.is_empty()` → `contacts_is_empty`, `seconds_left <= 0` → `seconds_left_le_0`.
+/// `notes.is_empty()` → `notes_is_empty`, `percent >= 100` → `percent_ge_100`.
 pub fn slug(expr: &Expr) -> String {
     fn words(tokens: TokenStream, out: &mut Vec<String>) {
         let mut tokens = tokens.into_iter().peekable();
@@ -450,7 +450,7 @@ pub fn slug(expr: &Expr) -> String {
     if out.is_empty() { "value".into() } else { out }
 }
 
-/// A field type an expression gets by value rather than by reference (`seconds_left <= 0`).
+/// A field type an expression gets by value rather than by reference (`percent >= 100`).
 pub fn is_copy(ty: &syn::Type) -> bool {
     const COPY: &[&str] = &["bool", "char", "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64"];
     match ty {
@@ -600,10 +600,10 @@ mod slug_tests {
     #[test]
     fn slugs_read_as_words() {
         for (source, expected) in [
-            ("contacts.is_empty()", "contacts_is_empty"),
-            ("seconds_left <= 0", "seconds_left_le_0"),
-            ("step.urgent && !step.checked", "step_urgent_and_not_step_checked"),
-            ("modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED", "modal_eq_catch_up_warning_or_modal_eq"),
+            ("notes.is_empty()", "notes_is_empty"),
+            ("percent >= 100", "percent_ge_100"),
+            ("task.pinned && !task.done", "task_pinned_and_not_task_done"),
+            ("modal == CONFIRM_DISCARD || modal == CONFIRM_ARCHIVE", "modal_eq_confirm_discard_or_modal_eq"),
             ("format!(\"{}/{}\", done, total)", "format_done_total"),
             ("a != b", "a_ne_b"),
         ] {
