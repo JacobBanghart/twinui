@@ -1777,18 +1777,18 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
         TwinIcon(
             imageVector = Icons.Filled.Star,
             contentDescription = null,
-            modifier = Modifier.weight(1f).size(20.dp),
+            modifier = Modifier.weight(1f).wrapContentSize(Alignment.TopStart).size(20.dp),
         )
         Image(
             painter = painterResource(R.drawable.twin_asset_swatch),
             contentDescription = null,
-            modifier = Modifier.weight(1f).size(24.dp),
+            modifier = Modifier.weight(1f).wrapContentSize(Alignment.TopStart).size(24.dp),
             contentScale = ContentScale.Crop,
         )
         TwinPhoto(
             path = store.photo,
             contentDescription = null,
-            modifier = Modifier.weight(1f).size(24.dp).clipToBounds(),
+            modifier = Modifier.weight(1f).wrapContentSize(Alignment.TopStart).size(24.dp).clipToBounds(),
         )
         TextButton(
             onClick = { store.model.show() },
@@ -1964,7 +1964,7 @@ private fun ColumnScope.GalleryPart17(store: GalleryStore) {
     TwinIcon(
         imageVector = Icons.Filled.Star,
         contentDescription = null,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp).size(20.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp).wrapContentSize(Alignment.TopStart).size(20.dp),
     )
     Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp), contentAlignment = Alignment.Center) {
     }

@@ -1936,7 +1936,7 @@ impl Image {
     ///
     /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
-    /// Width and height. Default 48.
+    /// The picture's width and height, whatever its box: centered in a `frame:`, at the start of a `width:` or of what it fills. Default 48.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const size: Attribute = Attribute;
@@ -2082,7 +2082,7 @@ impl Photo {
     ///
     /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
-    /// Width and height. Default 48.
+    /// The picture's width and height, whatever its box: centered in a `frame:`, at the start of a `width:` or of what it fills. Default 48.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const size: Attribute = Attribute;
@@ -2228,7 +2228,7 @@ impl Icon {
     ///
     /// Takes words: "…" or t("ns:key", name: value…).
     pub const label: Attribute = Attribute;
-    /// Its size in points. Default 20.
+    /// The symbol's size in points, whatever its box: centered in a `frame:`, at the start of a `width:` or of what it fills. Default 20.
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const size: Attribute = Attribute;

@@ -2,7 +2,7 @@
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name, Picture, Stand};
-use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Parent, Piece, Style};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Parent, Piece, Place, Style};
 use crate::text::{Code, camel, kotlin_str, local, num, pascal, reindent, state, test, value};
 
 /// Where the generated Kotlin lives and what it links to.
@@ -744,13 +744,13 @@ fn boxed(style: &Style) -> String {
     format!("{}{}", around(style), padding(&style.padding))
 }
 
-/// [`boxed`] for a leaf with a size of its own (an Icon, a picture) or of no fixed size (Text):
-/// in a fixed box it's centered, or at the start of a fixed width or height.
-fn leaf(style: &Style) -> String {
-    let wrap = match (&style.frame, &style.width, &style.height) {
-        (Some(_), _, _) => ".wrapContentSize()",
-        (None, None, None) => "",
-        _ => ".wrapContentSize(Alignment.TopStart)",
+/// [`boxed`] for a leaf, its content placed `at` in a box bigger than it: a Text in a fixed box
+/// ([`Style::fixed_at`]), an Icon or a picture in that or what it fills ([`Node::sized_at`]).
+fn leaf(style: &Style, at: Option<Place>) -> String {
+    let wrap = match at {
+        Some(Place::Center) => ".wrapContentSize()",
+        Some(Place::TopStart) => ".wrapContentSize(Alignment.TopStart)",
+        None => "",
     };
     format!("{}{wrap}", boxed(style))
 }
@@ -860,7 +860,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 if let Some(color) = color {
                     code.line(format!("tint = {},", paint(color)));
                 }
-                code.line(format!("modifier = {}{}.size({}),", base(node), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}),", base(node), leaf(style, node.sized_at()), dp(size)));
             });
             code.line(")");
         }
@@ -1038,7 +1038,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 if options.strike {
                     code.line("textDecoration = TextDecoration.LineThrough,");
                 }
-                let modifier = format!("{}{}", base(node), leaf(style));
+                let modifier = format!("{}{}", base(node), leaf(style, style.fixed_at()));
                 if modifier != "Modifier" {
                     code.line(format!("modifier = {modifier},"));
                 }
@@ -1367,7 +1367,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 // The app's R: the screens are in the app's package.
                 code.line(format!("painter = painterResource(R.drawable.{}),", asset.resource));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style, node.sized_at()), dp(size)));
                 code.line("contentScale = ContentScale.Crop,");
             });
             code.line(")");
@@ -1396,7 +1396,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 if failure.is_some() && placeholder.as_ref().map(stand) != failure.as_ref().map(stand) {
                     code.line(format!("failure = {},", failure.as_ref().map_or("null".into(), stand)));
                 }
-                code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style, node.sized_at()), dp(size)));
             });
             code.line(")");
         }
@@ -1410,7 +1410,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.indent(|code| {
                 code.line(format!("path = {},", binding(source)));
                 code.line(format!("contentDescription = {},", label.as_ref().map_or("null".into(), words)));
-                code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style), dp(size)));
+                code.line(format!("modifier = {}{}.size({}){clip},", base(node), leaf(style, node.sized_at()), dp(size)));
             });
             code.line(")");
         }

@@ -43,6 +43,15 @@ fn fill(parent: Parent, style: &Modifiers) -> Fill {
     }
 }
 
+/// Where a leaf's content sits in a box bigger than it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Place {
+    /// In the middle: of a `frame:`.
+    Center,
+    /// At the top and the start: of a fixed width or height, or of what it fills.
+    TopStart,
+}
+
 /// What a Scroll or a List takes in `parent`: it has no size of its own.
 fn scroll_fill(parent: Parent) -> Fill {
     match parent {
@@ -210,6 +219,28 @@ impl Node {
             Kind::Progress { .. } => 560,
         };
         own + fill + self.style.weight()
+    }
+}
+
+impl Node {
+    /// Where an Icon's symbol or a picture, drawn at its `size:`, sits in its box: as in a fixed
+    /// one ([`Style::fixed_at`]), and at the top and the start of what it fills, as a Text's words
+    /// do. `size:` is what's drawn; `fill:`, like `width:`, is the box around it. `None`: its box
+    /// is its size.
+    pub fn sized_at(&self) -> Option<Place> {
+        self.style.fixed_at().or((self.fill != Fill::Natural).then_some(Place::TopStart))
+    }
+}
+
+impl Style {
+    /// Where a leaf sits in a fixed box: in the middle of a `frame:`, at the top and the start of
+    /// a fixed width or height. `None`: no fixed box.
+    pub fn fixed_at(&self) -> Option<Place> {
+        match (&self.frame, &self.width, &self.height) {
+            (Some(_), _, _) => Some(Place::Center),
+            (None, None, None) => None,
+            _ => Some(Place::TopStart),
+        }
     }
 }
 
