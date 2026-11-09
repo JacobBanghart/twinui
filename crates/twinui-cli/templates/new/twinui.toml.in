@@ -1,0 +1,36 @@
+# __NAME__ on twinui. Every key: docs/using-twinui.md in twinui's repository.
+
+[app]
+# The Android application id and the iOS bundle id. The stores refuse com.example ids, and an id
+# can't change once the app is published: make it yours before the first upload.
+id = "__ID__"
+# Under the icon.
+name = __NAME_TOML__
+# What the stores show.
+version = "0.1.0"
+# versionCode and CFBundleVersion: raise it for every upload.
+build = 1
+# The screen the app opens on.
+root = "Home"
+# A #[uniffi::export] fn in src/lib.rs, run once at launch before any screen: it installs the
+# catalog below.
+start = "start"
+# After the OS ends the app in the background, the user comes back on the screens they left
+# (Detail loads what it shows from its route parameter, so it can).
+restore-navigation = true
+# Behind assets/icon.png on Android, where the launcher cuts the icon to its shape.
+icon-background = "__ICON_BACKGROUND__"
+
+# The words the views show: each t("app:…") is checked against i18n/locales/en/app.json when the
+# crate builds. Another language is another directory (i18n/locales/es/app.json); release builds
+# offer only what `shipped` lists.
+[i18n]
+catalog = "i18n/locales"
+source = "en"
+shipped = ["en"]
+
+# Signing for `twinui build ios --archive` (a .ipa for phones). The team id is your certificates'
+# OU: `twinui doctor` lists them on a Mac.
+# [ios]
+# team = "ABCDE12345"
+# export = "development"

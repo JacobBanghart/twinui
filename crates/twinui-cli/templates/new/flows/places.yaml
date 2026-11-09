@@ -1,0 +1,29 @@
+# Home to Detail and back, on Android and iOS: the route parameter reaches Detail, leaving it keeps
+# the Toggle's value, and Home shows the visit. Elements are found by their `id:` (a resource-id on
+# Android, an accessibility identifier on iOS) or by their words.
+#
+#   twinui run android          (or twinui run ios, on a Mac), then:
+#   maestro test flows/places.yaml
+appId: __ID__
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: home-title
+    text: "Places"
+- assertVisible: "4 places to go"
+- assertNotVisible: "Visited"
+- tapOn: "Old harbour"
+- assertVisible:
+    id: detail-title
+    text: "Old harbour"
+- tapOn:
+    id: detail-visited
+- tapOn:
+    id: detail-back
+- assertVisible: "Visited"
+# Another place: another id, and its own state.
+- tapOn: "Lighthouse"
+- assertVisible:
+    id: detail-title
+    text: "Lighthouse"

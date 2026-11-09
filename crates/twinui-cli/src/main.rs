@@ -11,6 +11,8 @@
 //!   twinui bench                  startup and scrolling, measured by the OS (bench/mod.rs)
 //!   twinui --version | --help
 //!
+//!   twinui new <dir>              a starter app (new.rs): two screens, a theme, a catalog, a flow
+//!
 //! Options:
 //!   --app <dir>           the app crate (default: the current directory)
 //!   --abis <a,b>          Android ABIs (default: arm64-v8a,x86_64)
@@ -30,6 +32,7 @@ mod bench;
 mod doctor;
 mod ios;
 mod ios_ship;
+mod new;
 mod pins;
 mod project;
 mod util;
@@ -37,7 +40,7 @@ mod util;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release] [--perf]\n       twinui run ios [--app <dir>] [--device <udid|name>] [--release]\n       twinui build ios --archive [--app <dir>]\n       twinui profile android [--app <dir>] [--abis <a,b>] [--serial <serial>]\n       twinui doctor [--app <dir>]\n       twinui bench [--platform android|ios] [--app <dir>] [--compare <id>] [--flow <yaml>] [--iterations N] (twinui bench --help)\n       twinui --version | --help";
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release] [--perf]\n       twinui run ios [--app <dir>] [--device <udid|name>] [--release]\n       twinui build ios --archive [--app <dir>]\n       twinui profile android [--app <dir>] [--abis <a,b>] [--serial <serial>]\n       twinui new <dir> [--name \"My App\"] [--id com.example.myapp] [--rev <commit> | --tag <tag> | --path <twinui checkout>]\n       twinui doctor [--app <dir>]\n       twinui bench [--platform android|ios] [--app <dir>] [--compare <id>] [--flow <yaml>] [--iterations N] (twinui bench --help)\n       twinui --version | --help";
 
 fn main() -> ExitCode {
     match run() {
@@ -58,10 +61,11 @@ fn run() -> Result<(), String> {
             return Ok(());
         }
         "--help" | "-h" | "help" => {
-            println!("{USAGE}\n\nThe app is a Rust crate with a twinui.toml; the native projects go under target/twinui/<app>/.\nUsing twinui: docs/using-twinui.md in twinui's repository.");
+            println!("{USAGE}\n\nThe app is a Rust crate with a twinui.toml; the native projects go under target/twinui/<app>/.\nStarting an app: twinui new <dir>, then docs/getting-started.md in twinui's repository.");
             return Ok(());
         }
         "bench" => return bench::run(args),
+        "new" => return new::run(args),
         _ => {}
     }
     // `doctor` takes no platform.
