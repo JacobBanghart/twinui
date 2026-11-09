@@ -32,6 +32,6 @@ commit's CLI.
 The id, `__ID__`, is the Android application id and the iOS bundle id. The stores refuse
 `com.example` ids and an id can't change after the first upload, so make it yours first.
 
-Next: twinui's [getting started](https://github.com/JacobBanghart/twinui/blob/main/docs/getting-started.md)
-(editing a screen, adding one, capabilities, release builds), and the
-[view reference](https://github.com/JacobBanghart/twinui/blob/main/docs/reference/elements.md).
+Next: twinui's [getting started](__DOCS__/getting-started.md) (editing a screen, adding one,
+capabilities, release builds), and the [view reference](__DOCS__/reference/elements.md), both at
+the twinui this app pins.

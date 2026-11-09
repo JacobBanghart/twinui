@@ -255,6 +255,7 @@ fn texts(starter: &Starter) -> Vec<(String, String)> {
             .replace("__NAME__", &starter.name)
             .replace("__ID__", &starter.id)
             .replace("__ICON_BACKGROUND__", &format!("#{r:02X}{g:02X}{b:02X}"))
+            .replace("__DOCS__", &docs(&starter.twinui))
     };
     TEMPLATE.iter().map(|(path, text)| (path.to_string(), fill(text))).collect()
 }
@@ -286,6 +287,16 @@ fn dependency(twinui: &Twinui) -> String {
         spec(twinui, "twinui"),
         spec(twinui, "twinui-links")
     )
+}
+
+/// twinui's docs on GitHub, as of the twinui the app pins (a checkout's: the default branch's).
+fn docs(twinui: &Twinui) -> String {
+    let at = match twinui {
+        Twinui::Rev(rev) => rev.as_str(),
+        Twinui::Tag(tag) => tag.as_str(),
+        Twinui::Path(_) => "main",
+    };
+    format!("{REPOSITORY}/blob/{at}/docs")
 }
 
 /// Where the twinui crate `name` comes from, as an inline table.
@@ -401,6 +412,7 @@ mod tests {
         assert!(file(&starter, "flows/places.yaml").contains("appId: com.example.myapp\n"));
         assert!(file(&starter, "tests/model.rs").contains("use my_app::{"));
         assert!(file(&starter, "README.md").starts_with("# My App\n"));
+        assert!(file(&starter, "README.md").contains(&format!("({REPOSITORY}/blob/d3941a89de7d09e257ab6ff99e97ad444c97c930/docs/getting-started.md)")));
     }
 
     /// The pin as an outside app writes it: a git dependency at a commit or a tag, with the same
