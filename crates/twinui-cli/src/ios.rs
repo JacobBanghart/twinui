@@ -747,7 +747,7 @@ mod tests {
     #[test]
     fn the_first_frame_is_the_background() {
         let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
-        let home = app_swift(&Project::load(&examples.join("nijii-home")).unwrap());
+        let home = app_swift(&Project::load(&examples.join("gallery")).unwrap());
         let root = &home[home.find("struct TwinNavRoot").unwrap()..];
         let background = root.find("            Tokens.background\n                .ignoresSafeArea()\n").expect(&home);
         let stack = root.find("if started {\n            root\n").unwrap();
@@ -813,10 +813,10 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("twinui-ios-launch-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let catalog = dir.join("Assets.xcassets");
-        assert!(launch_color(&Project::load(&examples.join("nijii-home")).unwrap(), &catalog).unwrap());
+        assert!(launch_color(&Project::load(&examples.join("gallery")).unwrap(), &catalog).unwrap());
         let set = std::fs::read_to_string(catalog.join("TwinLaunchBackground.colorset/Contents.json")).unwrap();
         let components = |r: &str, g: &str, b: &str| format!("\"alpha\" : \"1.000\",\n          \"blue\" : \"{b}\",\n          \"green\" : \"{g}\",\n          \"red\" : \"{r}\"\n");
-        let (light, dark) = (set.find(&components("0xFF", "0xFF", "0xFF")).expect(&set), set.find(&components("0x0A", "0x0A", "0x0A")).expect(&set));
+        let (light, dark) = (set.find(&components("0xFB", "0xF7", "0xEE")).expect(&set), set.find(&components("0x15", "0x12", "0x1D")).expect(&set));
         let appearance = set.find("\"appearance\" : \"luminosity\",\n          \"value\" : \"dark\"").expect(&set);
         assert!(light < appearance && appearance < dark, "{set}");
         assert!(set.contains("\"color-space\" : \"srgb\""), "{set}");

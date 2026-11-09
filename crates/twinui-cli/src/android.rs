@@ -898,21 +898,21 @@ mod tests {
         let host = read("src/main/kotlin/dev/twinui/navigation/TwinNavHost.kt");
         assert!(host.contains("BackHandler(enabled = navigation.back) { navigationSystemBack() }"), "{host}");
         assert!(host.contains("CompositionLocalProvider(LocalTwinEntry provides key)") && host.contains("\"Person\" -> PersonScreen(modifier)"), "{host}");
-        let notes = generated("nijii-home")("src/main/kotlin/dev/twinui/nijiihome/MainActivity.kt");
-        assert!(!notes.contains("onSaveInstanceState") && notes.contains("TwinNavigation.start(\"Home\")\n"), "{notes}");
+        let notes = generated_as("notes", "notes-activity", |_| {})("src/main/kotlin/dev/twinui/notes/MainActivity.kt");
+        assert!(!notes.contains("onSaveInstanceState") && notes.contains("TwinNavigation.start(\"Notes\")\n"), "{notes}");
     }
 
     /// Nothing to set: an app with no icon has a splash too, Android's default icon, as in the
     /// launcher, on the theme's `background` in each mode.
     #[test]
     fn the_splash_has_a_default_and_follows_the_theme() {
-        let read = generated("nijii-home");
+        let read = generated("gallery");
         let styles = read("src/main/res/values/twin_splash.xml");
         assert!(styles.contains("parent=\"Theme.SplashScreen\""), "{styles}");
         assert!(!styles.contains("windowSplashScreenAnimatedIcon"), "{styles}");
         assert!(read("src/main/AndroidManifest.xml").contains("android:theme=\"@style/Theme.Twin.Splash\""));
 
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/nijii-home");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/gallery");
         let (light, dark) = twinui_dsl::theme::Theme::load(&root).unwrap().colors["background"];
         assert_ne!(light, dark, "dark mode is its own color");
         assert!(styles.contains(&format!("<color name=\"twin_window\">#{:06X}</color>", light & 0xFF_FFFF)), "{styles}");
