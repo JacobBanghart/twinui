@@ -2,7 +2,7 @@
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
 use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name, Picture, Stand};
-use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Piece, Style};
+use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Piece, Place, Style};
 use crate::text::{Code, camel, local, num, pascal, reindent, state, swift_str, test, value};
 
 /// A screen's view as it's written.
@@ -524,6 +524,16 @@ fn fills<'a>(node: &Node, alignment: &'a str) -> Option<&'a str> {
     (node.fill != Fill::Natural).then_some(alignment)
 }
 
+/// The box of an Icon or a picture, drawn at its size and placed in a bigger box as
+/// [`Node::sized_at`] says.
+fn sized(node: &Node, hidden: bool) -> Frame<'static> {
+    let at = node.sized_at().map(|place| match place {
+        Place::Center => ".center",
+        Place::TopStart => ".topLeading",
+    });
+    Frame { fill: at.filter(|_| node.fill != Fill::Natural), fixed: at, hidden, ..Frame::default() }
+}
+
 /// A TextField or a Toggle takes all the width it's offered: where one doesn't fill, this keeps it
 /// to its natural size, as Compose's does.
 fn natural_size(code: &mut Code, node: &Node) {
@@ -763,7 +773,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden: label.is_none(), ..Frame::default() });
+            dress(code, style, sized(node, label.is_none()));
         }
         Kind::Column { gap, center, children } => {
             let across = if *center { ".center" } else { ".leading" };
@@ -1188,7 +1198,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     None => code.line(".accessibilityHidden(true)"),
                 }
             });
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden: label.is_none(), ..Frame::default() });
+            dress(code, style, sized(node, label.is_none()));
         }
         Kind::Image { source: Picture::Url { url, placeholder, failure }, label, size, shape } => {
             let shape = match shape {
@@ -1219,7 +1229,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             }
             // TwinRemoteImage.swift: URLSession, a cache in memory and on disk, ImageIO's thumbnails.
             code.line(format!("TwinRemoteImage({})", args.join(", ")));
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden, ..Frame::default() });
+            dress(code, style, sized(node, hidden));
         }
         Kind::Photo { source, label, size, shape } => {
             let shape = match shape {
@@ -1230,7 +1240,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             let hidden = label.is_none();
             let label = label.as_ref().map_or("nil".into(), words);
             code.line(format!("TwinPhoto(path: {}, size: {}, shape: {shape}, label: {label})", binding(source), number(size)));
-            dress(code, style, Frame { fill: fills(node, ".leading"), fixed: fixed_at(style, ".topLeading"), hidden, ..Frame::default() });
+            dress(code, style, sized(node, hidden));
         }
         Kind::Gap { size, axis } => {
             match axis {
