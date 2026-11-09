@@ -39,14 +39,27 @@ enum TwinLinks {
                 composer.recipients = recipients
                 composer.body = body
                 composer.messageComposeDelegate = Composer.shared
+                composer.presentationController?.delegate = Composer.shared
+                // UIKit refuses to present from a controller that's going away or off screen, with only a
+                // log line and no delegate call. (presentedViewController isn't set at once for a sheet
+                // that runs out of process, so it can't tell afterwards.)
+                guard !top.isBeingDismissed, top.viewIfLoaded?.window != nil else { return linksTextFinished(result: .failed) }
                 top.present(composer, animated: true)
             }
         }
     }
 
-    /// The sheet's delegate: dismisses it and reports how it ended.
-    private final class Composer: NSObject, MFMessageComposeViewControllerDelegate {
+    /// The sheet's delegate: dismisses it and reports how it ended, exactly once (Rust shows one
+    /// composer at a time, and a lost answer would leave every later text answered Cancelled).
+    private final class Composer: NSObject, MFMessageComposeViewControllerDelegate,
+        UIAdaptivePresentationControllerDelegate
+    {
         static let shared = Composer()
+
+        /// Swiped away.
+        func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+            linksTextFinished(result: .cancelled)
+        }
 
         func messageComposeViewController(
             _ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult

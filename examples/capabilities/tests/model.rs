@@ -1,0 +1,135 @@
+//! The capabilities screen with fakes standing in for the native adapters: what the app asks the
+//! phone to do, and what the screen shows with each answer.
+
+use std::sync::{Arc, Mutex, PoisonError};
+
+use capabilities::CapabilitiesModel;
+use twinui_contacts::{ContactsPlatform, Pick};
+use twinui_haptics::{Haptic, HapticsPlatform};
+use twinui_photos::{Photo, PhotosPlatform, Source};
+use twinui_posthog::{Config, PostHogPlatform};
+
+/// A phone whose pickers stay up until the test answers, as a person choosing does.
+#[derive(Default)]
+struct Phone {
+    contact_pickers: Mutex<u32>,
+    photo_pickers: Mutex<Vec<Source>>,
+    haptics: Mutex<Vec<Haptic>>,
+    analytics: Mutex<Vec<String>>,
+}
+
+impl ContactsPlatform for Phone {
+    fn pick(&self) {
+        *self.contact_pickers.lock().unwrap() += 1;
+    }
+}
+
+impl PhotosPlatform for Phone {
+    fn pick(&self, source: Source) {
+        self.photo_pickers.lock().unwrap().push(source);
+    }
+}
+
+impl HapticsPlatform for Phone {
+    fn play(&self, haptic: Haptic) {
+        self.haptics.lock().unwrap().push(haptic);
+    }
+}
+
+impl PostHogPlatform for Phone {
+    fn setup(&self, config: Config) {
+        self.analytics.lock().unwrap().push(format!("setup {}", config.key));
+    }
+    fn capture(&self, event: String, _: String) {
+        self.analytics.lock().unwrap().push(event);
+    }
+    fn screen(&self, name: String, _: String) {
+        self.analytics.lock().unwrap().push(name);
+    }
+    fn identify(&self, id: String) {
+        self.analytics.lock().unwrap().push(id);
+    }
+}
+
+/// The installed platforms and the UI thread's queue are the process's: one test at a time.
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn phone() -> Arc<Phone> {
+    let phone = Arc::new(Phone::default());
+    twinui_contacts::install_contacts_platform(phone.clone());
+    twinui_photos::install_photos_platform(phone.clone());
+    twinui_haptics::install_haptics_platform(phone.clone());
+    twinui_posthog::install_posthog_platform(phone.clone());
+    phone
+}
+
+#[test]
+fn a_picked_contact_shows() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let phone = phone();
+    let model = CapabilitiesModel::shared();
+    assert_eq!(model.contact_answers(), "No contact yet");
+    model.pick_contact();
+    assert_eq!(*phone.contact_pickers.lock().unwrap(), 1);
+    // The adapter answers from wherever the picker told it.
+    std::thread::spawn(|| twinui_contacts::contacts_picked(Pick::Picked { name: "Rosa Diaz".into(), phone: "+15559876543".into() }))
+        .join()
+        .unwrap();
+    twinui::task::settle();
+    assert_eq!(model.contact_answers(), "Rosa Diaz, +15559876543");
+}
+
+/// The "Pick twice" button: one picker, the second pick answered Cancelled at once, the person
+/// to the first.
+#[test]
+fn two_picks_show_one_picker() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let phone = phone();
+    let model = CapabilitiesModel::shared();
+    model.pick_contact_twice();
+    assert_eq!(*phone.contact_pickers.lock().unwrap(), 1);
+    twinui::task::settle();
+    assert_eq!(model.contact_answers(), "Cancelled");
+    twinui_contacts::contacts_picked(Pick::Picked { name: "Rosa Diaz".into(), phone: "+15559876543".into() });
+    twinui::task::settle();
+    assert_eq!(model.contact_answers(), "Cancelled · Rosa Diaz, +15559876543");
+}
+
+#[test]
+fn a_picked_photo_shows() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let phone = phone();
+    let model = CapabilitiesModel::shared();
+    let file = std::env::temp_dir().join("capabilities-model-photo.jpg");
+    std::fs::write(&file, vec![0u8; 3 * 1024]).unwrap();
+
+    model.take_photo();
+    twinui_photos::photos_picked(Photo::Cancelled);
+    twinui::task::settle();
+    assert_eq!(model.photo_status(), "Cancelled");
+    assert!(!model.has_photo());
+
+    model.choose_photo();
+    twinui_photos::photos_picked(Photo::Picked { path: file.to_string_lossy().into_owned() });
+    twinui::task::settle();
+    assert_eq!(*phone.photo_pickers.lock().unwrap(), [Source::Camera, Source::Library]);
+    assert_eq!(model.photo_status(), "Picked a square photo, 3 KB");
+    assert!(model.has_photo());
+    assert_eq!(model.photo(), file.to_string_lossy());
+    std::fs::remove_file(file).unwrap();
+}
+
+/// Haptics reach the phone; analytics without a key reach nothing, not even the SDK's setup.
+#[test]
+fn a_buzz_plays_and_analytics_without_a_key_sends_nothing() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let phone = phone();
+    let model = CapabilitiesModel::shared();
+    capabilities::start();
+    model.buzz();
+    model.track();
+    assert_eq!(*phone.haptics.lock().unwrap(), [Haptic::Warning]);
+    assert_eq!(model.haptic(), "Played a warning");
+    assert!(phone.analytics.lock().unwrap().is_empty(), "{:?}", phone.analytics.lock().unwrap());
+    assert_eq!(model.analytics(), "Sent nothing: no PostHog key");
+}

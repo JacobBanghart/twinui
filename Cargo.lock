@@ -231,6 +231,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "capabilities"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "twinui",
+ "twinui-contacts",
+ "twinui-haptics",
+ "twinui-photos",
+ "twinui-posthog",
+ "uniffi",
+]
+
+[[package]]
 name = "cargo-platform"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1793,6 +1806,7 @@ name = "twinui-contacts"
 version = "0.1.0"
 dependencies = [
  "log",
+ "twinui",
  "uniffi",
 ]
 
@@ -1862,6 +1876,7 @@ name = "twinui-photos"
 version = "0.1.0"
 dependencies = [
  "log",
+ "twinui",
  "uniffi",
 ]
 
