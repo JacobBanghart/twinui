@@ -1142,10 +1142,9 @@ private fun ColumnScope.GalleryPart13(store: GalleryStore) {
             onValueChange = { store.model.setName(it) },
             placeholder = { Text("In a row") },
             singleLine = true,
-            modifier = Modifier,
+            modifier = Modifier.width(120.dp),
         )
         VerticalDivider(Modifier.testTag("gallery-vertical-rule"), thickness = 2.dp, color = Tokens.muted)
-        Spacer(Modifier.weight(1f))
     }
     Row(
         modifier = Modifier.fillMaxWidth(),

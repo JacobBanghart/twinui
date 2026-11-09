@@ -433,11 +433,9 @@ struct GalleryScreen: View {
                         .layoutPriority(1)
                     TextField("In a row", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }))
                         .textFieldStyle(.roundedBorder)
-                        .frame(minWidth: 280)
-                        .fixedSize(horizontal: true, vertical: false)
+                        .frame(width: 120)
                     Rectangle().fill(Tokens.muted).frame(width: 2)
                         .accessibilityIdentifier("gallery-vertical-rule")
-                    Spacer()
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .contain)

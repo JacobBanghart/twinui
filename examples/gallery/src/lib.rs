@@ -179,12 +179,13 @@ twinui::screen! {
             if !scrolled { Caption(words: "Scroll for more", lines: 2) }
 
             Caption(words: "Rows, stacks and flows")
+            // What fills takes what the rest leave: a field at its natural width is Material's 280
+            // wide, and that beside the rest leaves a phone's row nothing to fill.
             Row(gap: sm, justify: start, id: "gallery-row", fill: true) {
                 Text("Fills the row", fill: true)
                 Text("Natural width", style: caption)
-                TextField(name, placeholder: "In a row", fill: false)
+                TextField(name, placeholder: "In a row", width: 120)
                 Divider(color: muted, thickness: 2, id: "gallery-vertical-rule")
-                Spacer()
             }
             Row(gap: 0, justify: center) { Text("Centered") }
             // A Spacer takes a share only where space is shared out.
