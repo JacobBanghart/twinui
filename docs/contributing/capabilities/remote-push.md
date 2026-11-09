@@ -2,9 +2,9 @@
 
 **Size:** L: G1, G2, G3 (S each), the Android side (M), the iOS side (M), and a hook in
 twinui-notifications (S). **Depends on:** G1, G2, G3; twinui-notifications (channels, the
-permission, the iOS delegate); a decision on FCM for iOS (below). **Route parameters (lane-nav):**
+permission, the iOS delegate); a decision on FCM for iOS (below). **Route parameters (`#[param]`, built):**
 a tapped push usually opens a screen for one thing, which needs a route with a parameter.
-**Signing (lane-iosship):** a push entitlement needs a provisioning profile with Push
+**Signing (`[ios]`, built):** a push entitlement needs a provisioning profile with Push
 Notifications.
 
 ## Goal
@@ -163,7 +163,7 @@ the CLI writes `implementation("…")`, so no BoM)
 - Taps: through twinui-notifications' delegate hook (above). The message is the response's
   `userInfo` minus `aps`; `title`/`body` come from `aps.alert`.
 - **Entitlement `aps-environment`** = `development` or `production`: a string, so **G2**. Debug
-  builds use development; App Store builds use production. Agree with lane-iosship how the value
+  builds use development; App Store builds use production. Work out how the value
   follows the build and the provisioning profile; we believe Xcode's export for the App Store sets
   it from the distribution profile, but check.
 - **`UIBackgroundModes` = `remote-notification`** for background data pushes: **G1**.

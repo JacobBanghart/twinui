@@ -1,7 +1,7 @@
 # In-app purchases: `twinui-store`
 
 **Size:** L. **Depends on:** G8 (StoreKit testing); a server of the app's own for verification (not twinui's);
-lane-iosship for a StoreKit configuration in the generated scheme, and for signing; store accounts
+a StoreKit configuration in the generated scheme, and signing (`[ios]`); store accounts
 for anything beyond the fake and Xcode's StoreKit testing. **Last in the suggested order:** the
 most account setup and the least testable without it.
 
@@ -199,7 +199,7 @@ and its deadline)
 - **iOS without an account: StoreKit Testing.** A `.storekit` configuration file in the example
   (products, prices, a subscription with a short renewal period), set as the scheme's StoreKit
   configuration. That needs the CLI to wire it into the generated XcodeGen scheme (G8: a twinui.toml
-  `[store] storekit-config = "store/Products.storekit"`), which lane-iosship should own or agree.
+  `[store] storekit-config = "store/Products.storekit"`), next to the scheme settings `[ios]` writes.
   The simulator then buys, renews, refunds and tests Ask to Buy with no App Store Connect. A
   Maestro flow runs it: Buy → the StoreKit sheet → Confirm (or Subscribe) → `store-status` shows
   Purchased → owned list; Restore → the same list.
