@@ -719,6 +719,7 @@ struct GalleryScreen: View {
                 }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(translated("gallery:open-rows"))
+                    .accessibilityIdentifier("gallery-rows")
                 Button(role: .destructive) {
                     store.model.dismiss()
                 } label: {

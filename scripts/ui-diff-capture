@@ -2,18 +2,18 @@
 # Captures a twinui app on the emulator, so two captures can be compared (scripts/ui-diff-report):
 # <out>/<mode>/<state>.png, .layout.json (test IDs in dp) and .xml.
 #
-#   APP=<android id> scripts/ui-diff-capture <out-dir> [state ...]
+#   [EXAMPLE=examples/<name>] scripts/ui-diff-capture <out-dir> [state ...]
 #
 # A state is what the app shows after launch and the steps in $STATES/<state>, one a line: a
 # test ID to tap (`a|b`: whichever is there), `type <test id> <text>` (tap it, type, put the
 # keyboard away), `link <url>` (open the app with it: a test seam), or `reseed` (the state
 # changes the data: RESEED, a command, puts the dataset back before and after it). No file:
-# just launch. APP defaults to dev.twinui.nijiihome and STATES
-# to examples/nijii-home/ui-states. SUFFIX is appended to the file names (ui-diff: @<dataset>).
+# just launch. EXAMPLE defaults to examples/gallery; APP (the Android id) to its twinui.toml's and
+# STATES to its ui-states. SUFFIX is appended to the file names (ui-diff: @<dataset>).
 #
 # Modes: light, dark (system night mode), large-text (font scale 1.3); MODES limits them. Needs
 # a booted emulator (ANDROID_SERIAL, default emulator-5580) with the app installed (twinui run
-# android --app examples/nijii-home).
+# android --app examples/gallery).
 set -euo pipefail
 out="$1"; shift
 states=("${@:-home}")
@@ -21,7 +21,8 @@ export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
 ADB="$ANDROID_HOME/platform-tools/adb"
 here="$(cd "$(dirname "$0")" && pwd)"
-STATES="${STATES:-$(cd "$(dirname "$0")/.." && pwd)/${EXAMPLE:-examples/nijii-home}/ui-states}"
+example="$(cd "$(dirname "$0")/.." && pwd)/${EXAMPLE:-examples/gallery}"
+STATES="${STATES:-$example/ui-states}"
 
 find_id() { # the center of the node with this resource-id, if it's on screen
   timeout 90 "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
@@ -52,7 +53,7 @@ tap_id() { # tap the node with this resource-id, scrolling down to it if it's be
   timeout 90 "$ADB" shell input tap $at
   sleep 1
 }
-APP="${APP:-dev.twinui.nijiihome}"
+APP="${APP:-$(sed -n 's/^id = "\(.*\)"/\1/p' "$example/twinui.toml" | head -1)}"
 DPI="$(timeout 90 "$ADB" shell wm density | grep -oE '[0-9]+' | tail -1)"
 read -r W H < <(timeout 90 "$ADB" shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
 

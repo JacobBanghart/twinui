@@ -1413,6 +1413,7 @@ private fun ColumnScope.GalleryPart14(store: GalleryStore) {
     }
     TextButton(
         onClick = { store.model.rows() },
+        modifier = Modifier.testTag("gallery-rows"),
     ) {
         Text(translated("gallery:plain"), modifier = Modifier.clearAndSetSemantics { contentDescription = translated("gallery:open-rows") })
     }

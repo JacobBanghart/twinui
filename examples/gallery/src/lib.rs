@@ -245,7 +245,7 @@ twinui::screen! {
             Pill(words: "Monthly", tap: set(form.plan, "monthly"), chosen: form.plan == "monthly", tint: "Monthly plan")
             Pill(words: "Yearly", tap: set(form.plan, ""), chosen: form.plan == "")
             Button("Prominent", action: show, style: prominent, id: "gallery-button")
-            Button(t("gallery:plain"), action: rows, style: plain, label: t("gallery:open-rows"))
+            Button(t("gallery:plain"), action: rows, style: plain, label: t("gallery:open-rows"), id: "gallery-rows")
             Button("Destructive", action: dismiss, style: destructive, label: "Close")
             Button("Pickers and sliders", action: inputs, style: plain, id: "gallery-inputs")
 

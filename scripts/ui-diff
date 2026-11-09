@@ -2,13 +2,15 @@
 # One command for a visual diff, on the Android emulator. Prints the summary table and where the
 # report is; the images and per-ID tables are in the report.
 #
-#   scripts/ui-diff base <ref> [state…]   examples/nijii-home at a git ref vs the working tree
+#   scripts/ui-diff base <ref> [state…]   an example at a git ref vs the working tree
 #                                         (the before/after for a PR: `scripts/ui-diff base main`)
 #
-# States default to `home` (others: examples/nijii-home/ui-states, test IDs tapped from Home);
-# modes to light, dark and large-text (MODES limits them); data to every dataset in
-# examples/nijii-home/datasets, from empty to unreasonable (DATASETS limits them), put into
-# the app by scripts/ui-diff-seed. Files are <mode>/<state>@<dataset>.*
+# The example is examples/gallery (EXAMPLE picks another, a path from the repository's root that
+# exists at both commits). States default to `home` (others: <example>/ui-states, test IDs tapped
+# from the root screen); modes to light, dark and large-text (MODES limits them). An example
+# with a datasets/ directory is captured with each of them (DATASETS limits them), put into the
+# app by scripts/ui-diff-seed; one without is captured once, as `default`. Files are
+# <mode>/<state>@<dataset>.*
 # Output: target/ui-diff/<name>/ (OUT overrides; e.g. docs/comparisons/… to commit it).
 #
 # GPU picks the emulator's renderer (default guest; swiftshader_indirect for the tablet and fold,
@@ -26,7 +28,7 @@ export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
 ADB="$ANDROID_HOME/platform-tools/adb"
 # The dev box's Pixel 7 AVD, named for the app it was made for.
 AVD="${AVD:-nijii-pixel7}"
-EXAMPLE=examples/nijii-home
+EXAMPLE="${EXAMPLE:-examples/gallery}"
 example="$root/$EXAMPLE"
 APPID="$(sed -n 's/^id = "\(.*\)"/\1/p' "$example/twinui.toml" | head -1)"
 CACHE="${CACHE:-$HOME/.cache/twinui-ui-diff}"
@@ -34,10 +36,14 @@ log="$root/target/ui-diff/log.txt"; mkdir -p "$(dirname "$log")"; : >"$log"
 quiet() { "$@" >>"$log" 2>&1 || { echo "ui-diff: failed: $* (see $log)" >&2; tail -20 "$log" >&2; exit 1; }; }
 
 datadir="$example/datasets"
-# Datasets starting with _ (a first launch, say) only when DATASETS names them.
-datasets="${DATASETS:-$(cd "$datadir" && ls *.json | grep -v '^_' | sed 's/\.json$//' | tr '\n' ' ')}"
-# What the captures depend on: the datasets and the states.
-datahash="$(cat "$datadir"/*.json "$example"/ui-states/* 2>/dev/null | sha1sum | cut -c1-8)"
+if [ -d "$datadir" ]; then
+  # Datasets starting with _ (a first launch, say) only when DATASETS names them.
+  datasets="${DATASETS:-$(cd "$datadir" && ls *.json | grep -v '^_' | sed 's/\.json$//' | tr '\n' ' ')}"
+else
+  datadir=""; datasets=default
+fi
+# What the captures depend on: the example, its datasets and its states.
+datahash="$( { echo "$EXAMPLE"; cat "$example"/datasets/*.json "$example"/ui-states/* 2>/dev/null || true; } | sha1sum | cut -c1-8)"
 case "$kind" in
   base) base="${1:?ui-diff base <ref>}"; shift; ref_label="$base"
         sha="$(git -C "$root" rev-parse --short "$base")"; key="twinui-$sha-$datahash" ;;
@@ -57,8 +63,7 @@ ensure_device() { # boot the emulator unless one is up (again, after one went aw
   local boot
   for boot in 1 2; do
     # Host lavapipe rendering: without it tcmalloc keeps every frame's memory. GuestAngle: the
-    # host's GLES kept each app process that died (140 MB; flow-emulator in nijii's repo has the
-    # numbers), ANGLE on Vulkan frees it.
+    # host's GLES kept each app process that died (140 MB), ANGLE on Vulkan frees it.
     TCMALLOC_AGGRESSIVE_DECOMMIT=true nohup nice -n 10 ionice -c2 -n7 "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "${ANDROID_SERIAL#emulator-}" \
       -read-only -no-window -no-audio -no-boot-anim -gpu "${GPU:-guest}" -feature GuestAngle -no-snapshot -no-metrics >>"$root/target/ui-diff/emulator.log" 2>&1 &
     booted_here=1
@@ -91,8 +96,12 @@ capture_all() { # capture_all <out dir>: every dataset, state, mode
   local d
   for d in $datasets; do
     dataset_done "$1" "$d" && continue
-    quiet "$here/ui-diff-seed" "$datadir/$d.json"
-    quiet env APP="$APPID" MODES="$modes" SUFFIX="@$d" RESUME=1 RESEED="$here/ui-diff-seed $datadir/$d.json" "$here/ui-diff-capture" "$1" "${states[@]}"
+    local reseed=""
+    if [ -n "$datadir" ]; then
+      quiet "$here/ui-diff-seed" "$datadir/$d.json" "$APPID"
+      reseed="$here/ui-diff-seed $datadir/$d.json $APPID"
+    fi
+    quiet env APP="$APPID" STATES="$example/ui-states" MODES="$modes" SUFFIX="@$d" RESUME=1 RESEED="$reseed" "$here/ui-diff-capture" "$1" "${states[@]}"
   done
 }
 # An emulator can go away mid-run (the large ones do, now and then): boot it again, reinstall,

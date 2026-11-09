@@ -11,13 +11,12 @@
 #             in Swift 5 and 6 modes, in docker's swift image). Then scripts/semver-check, advisory:
 #             the runtime and capabilities' Rust API against the last release tag.
 #   android   scripts/verify android: every example in the workspace (gallery, notes, biglist,
-#             feed, nijii-home) generated and built with Gradle for x86_64. Compiles each construct
-#             the Kotlin emitter writes (the gallery has them all), the runtime's and capabilities'
-#             Kotlin, and UniFFI's bindings. Runs only after rust passes.
+#             feed, navigation, capabilities) generated and built with Gradle for x86_64. Compiles
+#             each construct the Kotlin emitter writes (the gallery has them all), the runtime's and
+#             capabilities' Kotlin, and UniFFI's bindings. Runs only after rust passes.
 #   ios       DISABLED: see the job.
 #
-# Apps on twinui are built in their own repositories' CI: nijii (Back to Safety) in
-# JacobBanghart/BackToSafety-twinui, on a twinui commit it pins.
+# Apps on twinui are built in their own repositories' CI, on a twinui commit each pins.
 #
 # Where it runs: rust and android on the self-hosted runner `devbox`, the dev machine under its own
 # `gh-runner` user, so they use no Actions minutes. It's one runner, so jobs run one at a time (Nice
