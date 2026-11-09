@@ -802,7 +802,7 @@ mod tests {
 
     #[test]
     fn an_id_is_an_app_id() {
-        for good in ["com.backtosafety.app", "dev.twinui.notes", "a.b", "com.example.my_app2"] {
+        for good in ["com.example.app", "dev.twinui.notes", "a.b", "com.example.my_app2"] {
             assert_eq!(check_id(good), Ok(()), "{good}");
         }
         for bad in ["/home/me/project", "../../etc", "com/example/app", "com..app", ".com.example", "com.example.", "app", "", "com.1app", "com.example.my-app", "com.exa mple"] {

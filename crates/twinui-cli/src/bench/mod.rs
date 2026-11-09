@@ -413,10 +413,10 @@ mod tests {
 
     #[test]
     fn options_parse() {
-        let o = parse(&["--platform", "ios", "--id", "nijii=dev.nijii", "--compare", "com.backtosafety.app", "--iterations", "20", "--no-build"]).unwrap();
+        let o = parse(&["--platform", "ios", "--id", "notes=dev.twinui.notes", "--compare", "com.example.app", "--iterations", "20", "--no-build"]).unwrap();
         assert_eq!(o.platform, "ios");
-        assert_eq!(o.id, Some(Target { name: "nijii".into(), id: "dev.nijii".into() }));
-        assert_eq!(o.compare, Some(Target { name: "app".into(), id: "com.backtosafety.app".into() }));
+        assert_eq!(o.id, Some(Target { name: "notes".into(), id: "dev.twinui.notes".into() }));
+        assert_eq!(o.compare, Some(Target { name: "app".into(), id: "com.example.app".into() }));
         assert_eq!((o.iterations, o.build), (20, false));
         assert_eq!(parse(&[]).unwrap().compilation, Compilation::None);
         assert_eq!(parse(&["--compilation", "baseline"]).unwrap().compilation, Compilation::Baseline);

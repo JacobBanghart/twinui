@@ -2375,7 +2375,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Decision D10d: each list whose rows the view reads expressions of is shown as one
-    /// generated record per row (`EmergencyStepsRow`: the item's fields, or a String item as
+    /// generated record per row (`TripStopsRow`: the item's fields, or a String item as
     /// `value`, then each expression's value), built by a method of the state; the stores get
     /// those instead of the items, so a row's values arrive together, with no index to read
     /// them at. Its fields replace the list's type in `fields`; the method's tokens are

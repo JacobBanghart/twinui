@@ -28,7 +28,7 @@ fn catalog() -> &'static Catalog {
                 ("t:apples_one", "{{count}} apple"),
                 ("t:apples_other", "{{count}} apples"),
                 ("t:apples_zero", "No apples"),
-                ("t:call", "Call {{emergencyNumber}}"),
+                ("t:call", "Call {{supportNumber}}"),
                 ("t:empty", "In English"),
                 ("t:friend", "{{name}} is a friend"),
                 ("t:friend_female", "{{name}} is her friend"),
@@ -45,7 +45,7 @@ fn catalog() -> &'static Catalog {
             &[
                 ("t:apples_one", "{{count}} manzana"),
                 ("t:apples_other", "{{count}} manzanas"),
-                ("t:call", "Llama al {{emergencyNumber}}"),
+                ("t:call", "Llama al {{supportNumber}}"),
                 ("t:empty", ""),
                 ("t:friend", "{{name}} es un amigo"),
                 ("t:friend_female", "{{name}} es su amiga"),
@@ -83,10 +83,10 @@ fn formats_in_the_language_in_effect() {
     assert_eq!(friend("other"), "Sam is a friend");
 
     // A default argument, asked each time it's used.
-    assert_eq!(format("t:call", &[]), "Call {{emergencyNumber}}");
-    default_arg("emergencyNumber", || if language() == "es" { "112".into() } else { "911".into() });
+    assert_eq!(format("t:call", &[]), "Call {{supportNumber}}");
+    default_arg("supportNumber", || if language() == "es" { "112".into() } else { "911".into() });
     assert_eq!(format("t:call", &[]), "Call 911");
-    assert_eq!(format("t:call", &[("emergencyNumber", arg("999"))]), "Call 999", "given wins");
+    assert_eq!(format("t:call", &[("supportNumber", arg("999"))]), "Call 999", "given wins");
 
     // A release build offers what's shipped: a Spanish phone stays in English.
     platform_changed("es-MX".into(), false, 0);

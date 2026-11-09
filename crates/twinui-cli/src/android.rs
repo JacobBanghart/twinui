@@ -467,7 +467,7 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
     // R8 keeps what JNA reaches by reflection (JNA, and the bindings' structures and callbacks)
     // and the names of the native methods, which are the symbols they bind to. The rest of the
     // bindings shrink like any code: JNA registers every native method of a UniFFI component on
-    // the main thread when the component is first used, so the ones nothing calls go (nijii: 1,525
+    // the main thread when the component is first used, so the ones nothing calls go (a production app: 1,525
     // registered at launch before, 489 after).
     write(&dir.join("proguard-rules.pro"), PROGUARD_RULES)?;
     write(&dir.join("src/main/AndroidManifest.xml"), format!(

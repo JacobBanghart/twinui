@@ -722,16 +722,16 @@ pub(crate) mod tests {
     fn pushing_the_screen_on_top_again_does_nothing() {
         let _one = fresh();
         reset("Home");
-        push("Emergency");
-        push("Emergency");
-        assert_eq!(stack(), ["Home", "Emergency"]);
+        push("Detail");
+        push("Detail");
+        assert_eq!(stack(), ["Home", "Detail"]);
         assert!(back());
         assert_eq!(current().as_deref(), Some("Home"));
         // Lower down the stack it's still a new visit.
-        push("Emergency");
-        push("Readout");
-        push("Emergency");
-        assert_eq!(stack(), ["Home", "Emergency", "Readout", "Emergency"]);
+        push("Detail");
+        push("Photo");
+        push("Detail");
+        assert_eq!(stack(), ["Home", "Detail", "Photo", "Detail"]);
     }
 
     #[test]

@@ -735,15 +735,15 @@ fn a_rows_align_is_across_and_justify_along() {
 fn catalog_crate(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("twinui-i18n-{name}-{}", std::process::id()));
     for (locale, ns, json) in [
-        ("en", "home", r#"{ "caringFor": "Caring for", "greeting": "Hi {{name}}", "call": "Call {{emergencyNumber}}", "friend_male": "his friend", "friend_female": "her friend" }"#),
+        ("en", "home", r#"{ "welcome": "Welcome", "greeting": "Hi {{name}}", "call": "Call {{supportNumber}}", "friend_male": "his friend", "friend_female": "her friend" }"#),
         ("en", "common", r#"{ "nContacts_one": "{{count}} contact", "nContacts_other": "{{count}} contacts", "steps": "{{checked}}/{{total}} done" }"#),
-        ("es", "home", r#"{ "caringFor": "Cuidando a" }"#),
+        ("es", "home", r#"{ "welcome": "Bienvenida" }"#),
         ("es", "common", r#"{}"#),
     ] {
         std::fs::create_dir_all(dir.join("locales").join(locale)).unwrap();
         std::fs::write(dir.join("locales").join(locale).join(format!("{ns}.json")), json).unwrap();
     }
-    std::fs::write(dir.join("twinui.toml"), "[i18n]\ncatalog = \"locales\"\nshipped = [\"en\"]\ndefaults = [\"emergencyNumber\"]\n").unwrap();
+    std::fs::write(dir.join("twinui.toml"), "[i18n]\ncatalog = \"locales\"\nshipped = [\"en\"]\ndefaults = [\"supportNumber\"]\n").unwrap();
     dir
 }
 
@@ -758,14 +758,14 @@ fn errors_in(dir: &std::path::Path, tokens: proc_macro2::TokenStream) -> String 
 fn translation_keys_are_checked_against_the_catalog() {
     let dir = catalog_crate("keys");
     // A key that isn't there, with the near one.
-    let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("home:caringFr")) } });
-    assert!(message.contains("no `home:caringFr` in the catalog (en); did you mean `home:caringFor`?"), "{message}");
+    let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("home:welcom")) } });
+    assert!(message.contains("no `home:welcom` in the catalog (en); did you mean `home:welcome`?"), "{message}");
     // A namespace that isn't there.
-    let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("hom:caringFor")) } });
+    let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("hom:welcome")) } });
     assert!(message.contains("no namespace `hom` in the catalog (en: common.json, home.json)"), "{message}");
     // A key without its namespace.
-    let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("caringFor")) } });
-    assert!(message.contains("a translation key is `namespace:key` (`common:ok`), not `caringFor`"), "{message}");
+    let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("welcome")) } });
+    assert!(message.contains("a translation key is `namespace:key` (`common:ok`), not `welcome`"), "{message}");
     // The same in an attribute that takes words, and inside a component.
     let message = errors_in(&dir, quote! {
         struct S { n: i32 }
@@ -816,8 +816,8 @@ fn translation_arguments_match_the_placeholders() {
     let message = errors_in(&dir, quote! { struct S { name: String } view { Text(t("home:greeting", nme: name)) } });
     assert!(message.contains("`home:greeting` has no {{nme}}; did you mean `name`? (it takes name)"), "{message}");
     // An argument a message without placeholders doesn't take.
-    let message = errors_in(&dir, quote! { struct S { name: String } view { Text(t("home:caringFor", name: name)) } });
-    assert!(message.contains("`home:caringFor` has no {{name}} (it takes no arguments)"), "{message}");
+    let message = errors_in(&dir, quote! { struct S { name: String } view { Text(t("home:welcome", name: name)) } });
+    assert!(message.contains("`home:welcome` has no {{name}} (it takes no arguments)"), "{message}");
     // A plural without its count.
     let message = errors_in(&dir, quote! { struct S { contacts: Vec<String> } view { Text(t("common:nContacts")) } });
     assert!(message.contains("`common:nContacts` is a plural (_one, _other): give it `count: …`"), "{message}");
@@ -852,7 +852,7 @@ fn translations_with_arguments_are_methods_of_the_state() {
                 Column {
                     // A default argument may be left out; a key alone stays the platforms' lookup.
                     Text(t("home:call"))
-                    Text(t("home:caringFor"))
+                    Text(t("home:welcome"))
                     Text(t("common:nContacts", count: contacts.len()))
                     Text(t("home:greeting", name: name))
                     Text(t("home:friend", context: "male"))
@@ -882,7 +882,7 @@ fn translations_with_arguments_are_methods_of_the_state() {
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
     assert!(kotlin.contains("translated(\"home:call\")") && kotlin.contains("store.tCommonNContacts"), "{kotlin}");
     let swift = twinui_dsl::swift::emit(&screen);
-    assert!(swift.contains("translated(\"home:caringFor\")") && swift.contains("store.tHomeGreeting"), "{swift}");
+    assert!(swift.contains("translated(\"home:welcome\")") && swift.contains("store.tHomeGreeting"), "{swift}");
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -893,8 +893,8 @@ fn t_in_rust_has_the_same_checks() {
     assert_eq!(expand(quote!("home:greeting", name = user.name)), ":: twinui :: i18n :: format (\"home:greeting\" , & [(\"name\" , :: twinui :: __private :: arg (& (user . name)))])");
     assert!(expand(quote!("home:greeting", name)).contains("arg (& (name))"), "`name` alone is `name = name`");
     assert!(expand(quote!("home:call")).contains("format (\"home:call\" , & [])"), "a default argument");
-    let error = expand(quote!("home:caringFr"));
-    assert!(error.contains("compile_error") && error.contains("no `home:caringFr` in the catalog (en); did you mean `home:caringFor`?"), "{error}");
+    let error = expand(quote!("home:welcom"));
+    assert!(error.contains("compile_error") && error.contains("no `home:welcom` in the catalog (en); did you mean `home:welcome`?"), "{error}");
     let error = expand(quote!("home:greeting", nme = x));
     assert!(error.contains("`home:greeting` has no {{nme}}; did you mean `name`?") && error.contains("`home:greeting` needs `name: …`"), "{error}");
     let error = expand(quote!("common:nContacts"));
@@ -903,8 +903,8 @@ fn t_in_rust_has_the_same_checks() {
     assert!(error.contains("t! takes `name = value` (a view's t() takes `name: value`)"), "{error}");
     // The catalog, compiled in: every locale, flattened and sorted, the files watched.
     let catalog = twinui_dsl::i18n::expand_catalog(quote!(), Some(&dir)).to_string();
-    assert!(catalog.contains("keys : \"common:nContacts_onecommon:nContacts_othercommon:stepshome:callhome:caringForhome:friend_femalehome:friend_malehome:greeting\""), "{catalog}");
-    assert!(catalog.contains("tag : \"es\" , text : \"Cuidando a\" , ends : & [0u32 , 0u32 , 0u32 , 0u32 , 10u32 , 10u32 , 10u32 , 10u32]"), "{catalog}");
+    assert!(catalog.contains("keys : \"common:nContacts_onecommon:nContacts_othercommon:stepshome:callhome:friend_femalehome:friend_malehome:greetinghome:welcome\""), "{catalog}");
+    assert!(catalog.contains("tag : \"es\" , text : \"Bienvenida\" , ends : & [0u32 , 0u32 , 0u32 , 0u32 , 0u32 , 0u32 , 0u32 , 10u32]"), "{catalog}");
     assert!(catalog.contains("shipped : & [\"en\"]") && catalog.contains("include_str !"), "{catalog}");
     std::fs::remove_dir_all(&dir).ok();
 }

@@ -73,10 +73,10 @@ fn spacer_fill(parent: Parent) -> Fill {
 /// From this many lines of what an emitter writes, a piece of the view (an element, or an `if`
 /// branch) is a function of its own (a private composable, a private View) instead of inline in
 /// the screen's. Compose's Column, Row and Box are inline functions, so a screen emitted whole is
-/// one method: Emergency's was 20,177 instructions, past what ART compiles. A function of its own
-/// is also a restart scope: a change recomposes only the pieces that read it. SwiftUI's type
-/// checker works on smaller expressions, and with the @Observable store a change re-renders only
-/// the views whose body read it.
+/// one method: a production app's biggest was 20,177 instructions, past what ART compiles. A
+/// function of its own is also a restart scope: a change recomposes only the pieces that read it.
+/// SwiftUI's type checker works on smaller expressions, and with the @Observable store a change
+/// re-renders only the views whose body read it.
 ///
 /// The count is of the emitted lines, so Compose and SwiftUI cut a screen in different places
 /// (and number its pieces differently). What may be cut is in the tree: [`Node::movable`]. What
@@ -177,7 +177,7 @@ impl Node {
     /// it's written in: without what's in it (each a node of its own), with its box. What
     /// [`PART_BUDGET`] is counted in: an estimate made from the tree, the same for every build.
     /// Fitted to dexdump of the gallery's debug build with every element a function of its own;
-    /// on each example's and nijii's biggest composable dexdump counts 0.85–1.15 of it in a debug
+    /// on each example's and a production app's biggest composable dexdump counts 0.85–1.15 of it in a debug
     /// build (GalleryScreen: 32,337 for 36,978), and R8 shrinks a release build's further.
     pub fn weight(&self) -> usize {
         let fill = match self.fill {

@@ -410,8 +410,8 @@ mod tests {
     fn simulators_and_app_info() {
         let json = r#"{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-4":[{"udid":"A00C","name":"iPhone 17 Pro","state":"Booted"},{"udid":"B","name":"x","state":"Shutdown"}]}}"#;
         assert_eq!(booted_simulators(json), vec![("A00C".to_string(), "iPhone 17 Pro (iOS 26.4)".to_string())]);
-        let info = "{\n    CFBundleExecutable = \"Back to Safety\";\n    CFBundleShortVersionString = \"1.4.0\";\n    CFBundleVersion = 42;\n}";
-        assert_eq!(plist_value(info, "CFBundleExecutable").as_deref(), Some("Back to Safety"));
+        let info = "{\n    CFBundleExecutable = \"My Notes\";\n    CFBundleShortVersionString = \"1.4.0\";\n    CFBundleVersion = 42;\n}";
+        assert_eq!(plist_value(info, "CFBundleExecutable").as_deref(), Some("My Notes"));
         assert_eq!(plist_value(info, "CFBundleVersion").as_deref(), Some("42"));
     }
 }

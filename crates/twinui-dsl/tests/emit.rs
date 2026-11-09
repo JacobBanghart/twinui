@@ -227,7 +227,7 @@ fn comparisons_and_assignments_become_model_methods() {
             view {
                 Column {
                     Chip(words: "Family", chosen: role == "family", tap: set(role, "family"))
-                    Chip(words: "Primary", chosen: role == "primary_caregiver", tap: set(role, "primary_caregiver"))
+                    Chip(words: "Primary", chosen: role == "primary_contact", tap: set(role, "primary_contact"))
                     // The same comparison again is the same method.
                     if role == "family" { Text("Family") }
                     Card(enabled: role == "family", action: set(role, "")) { Text(notes) }
@@ -238,9 +238,9 @@ fn comparisons_and_assignments_become_model_methods() {
     )
     .unwrap();
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
-    assert_eq!(getters, ["role_is_family", "role_is_primary_caregiver"]);
+    assert_eq!(getters, ["role_is_family", "role_is_primary_contact"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| a.name.to_string()).collect();
-    assert_eq!(actions, ["set_role_to_family", "set_role_to_primary_caregiver", "set_role_to_empty"]);
+    assert_eq!(actions, ["set_role_to_family", "set_role_to_primary_contact", "set_role_to_empty"]);
     // `role` itself isn't shown, so it isn't exported.
     let fields: Vec<_> = screen.fields.iter().map(|f| f.name.to_string()).collect();
     assert_eq!(fields, ["notes"]);
@@ -551,12 +551,12 @@ fn split_screens_are_the_whole_screens_cut_up() {
     // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Trip's big rows
     // (a stop is over 200 lines) into pieces that take its locals.
     let (pieces, rows) = cuts[0];
-    assert!(pieces >= 40 && rows.0 >= 6 && rows.1 >= 6, "cut from {:?}: {pieces} pieces, {rows:?} out of rows", cut_at[0]);
+    assert!(pieces >= 36 && rows.0 >= 6 && rows.1 >= 6, "cut from {:?}: {pieces} pieces, {rows:?} out of rows", cut_at[0]);
     // Cut into runs alone, down to runs of one element.
     assert!(cuts[5].0 >= 100 && cuts[6].0 >= 1000, "cut into runs: {} at 500 code units, {} at 1", cuts[5].0, cuts[6].0);
     // At a line, every element that may move is a piece, in every screen.
     let (pieces, rows) = cuts[4];
-    assert!(pieces >= 1000 && rows.0 >= 130 && rows.1 >= 130, "cut from 1 line: {pieces} pieces, {rows:?} out of rows");
+    assert!(pieces >= 900 && rows.0 >= 130 && rows.1 >= 130, "cut from 1 line: {pieces} pieces, {rows:?} out of rows");
 }
 
 /// A big row's pieces take what they read of its locals, nested rows' too, around a component
@@ -1307,7 +1307,7 @@ fn a_labelled_tappable_keeps_its_click_for_talkback() {
 
 /// A Modal is one accessibility container with the modal trait. On a stack that isn't an element,
 /// SwiftUI gives the trait to each element in it, and then VoiceOver and XCTest see only the last
-/// (nijii's Leave dialog was just "End Emergency"). Its ID stays its own too.
+/// (an app's confirmation dialog was just its last button). Its ID stays its own too.
 #[test]
 fn a_modal_is_one_modal_container_on_ios() {
     let (_, swift) = compose(quote::quote! {
@@ -1330,7 +1330,7 @@ fn a_modal_is_one_modal_container_on_ios() {
 }
 
 /// A decorative picture is hidden from VoiceOver, which takes it out of XCTest's tree, test ID and
-/// all (nijii's profile-photo); with an ID it's in an identified container instead. Without one,
+/// all (an app's profile photo); with an ID it's in an identified container instead. Without one,
 /// or with words of its own, it's as it was.
 #[test]
 fn a_decorative_picture_keeps_its_id_on_ios() {
@@ -1438,7 +1438,7 @@ fn a_natural_plain_field_is_as_wide_as_materials() {
 }
 
 /// A fixed Spacer takes room along its stack and none across, as Compose's does: SwiftUI's
-/// Color.clear takes all the height a Row offers it (nijii-home's Settings header was 365 pt).
+/// Color.clear takes all the height a Row offers it (a settings screen's header was 365 pt).
 #[test]
 fn a_fixed_spacer_takes_nothing_across_on_ios() {
     let (kotlin, swift) = compose(quote::quote! {

@@ -9,7 +9,7 @@
 //! catalog = "i18n/locales"     # relative to the crate
 //! source = "en"                # the language every key is checked against, and the fallback
 //! shipped = ["en"]             # what release builds offer; debug builds offer every locale
-//! defaults = ["emergencyNumber"]   # placeholders the app fills in code (twinui::i18n::default_arg)
+//! defaults = ["supportNumber"]   # placeholders the app fills in code (twinui::i18n::default_arg)
 //! ```
 //!
 //! A message `ns:key` is the entry `key` (dots go into nested objects) and its variants:
@@ -445,7 +445,7 @@ mod tests {
     use super::*;
 
     fn catalog(entries: &[(&str, &str)]) -> Catalog {
-        let mut c = Catalog { source: "en".into(), defaults: vec!["emergencyNumber".into()], ..Catalog::default() };
+        let mut c = Catalog { source: "en".into(), defaults: vec!["supportNumber".into()], ..Catalog::default() };
         c.locales.insert("en".into(), entries.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect());
         c
     }
@@ -469,11 +469,11 @@ mod tests {
 
     #[test]
     fn checks_say_what_is_wrong() {
-        let c = catalog(&[("home:caringFor", "Caring for"), ("home:hi", "Hi {{name}}"), ("common:n_one", "{{count}} x"), ("common:n_other", "{{count}} xs"), ("e:call", "Call {{emergencyNumber}}")]);
-        assert!(c.check("home:caringFor", &[]).is_empty());
+        let c = catalog(&[("home:welcome", "Welcome"), ("home:hi", "Hi {{name}}"), ("common:n_one", "{{count}} x"), ("common:n_other", "{{count}} xs"), ("e:call", "Call {{supportNumber}}")]);
+        assert!(c.check("home:welcome", &[]).is_empty());
         assert!(c.check("e:call", &[]).is_empty(), "a default argument may be left out");
-        let typo = c.check("home:caringFr", &[]);
-        assert!(typo[0].1.contains("no `home:caringFr` in the catalog (en); did you mean `home:caringFor`?"), "{typo:?}");
+        let typo = c.check("home:welcom", &[]);
+        assert!(typo[0].1.contains("no `home:welcom` in the catalog (en); did you mean `home:welcome`?"), "{typo:?}");
         assert!(c.check("hom:x", &[])[0].1.contains("no namespace `hom`"));
         assert!(c.check("home:hi", &[])[0].1.contains("`home:hi` needs `name: …`"));
         let wrong = c.check("home:hi", &["nme".into()]);

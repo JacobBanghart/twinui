@@ -129,7 +129,7 @@ pub enum Value {
     Call(Ident, Vec<Ident>),
     /// `note.text`: a field of a List row's record.
     Path(Ident, Ident),
-    /// `t("home:caringFor")`: words in the user's language, from the app's catalog. With
+    /// `t("home:welcome")`: words in the user's language, from the app's catalog. With
     /// arguments (`t("contacts:deleteModal.message", name: contact.name)`), each a value or an
     /// expression, it's compiled into a method of the state as an expression is.
     Translated(LitStr, Vec<(Ident, Value)>),
