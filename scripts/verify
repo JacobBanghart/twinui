@@ -11,10 +11,11 @@
 #             definition and completion inside `view { }`, and held to the answers (D2)
 #   swift     scripts/swift-check-linux: every example generated for iOS, its Swift parsed, the
 #             bindings and stores typechecked (Swift 5 and 6 modes)
-#   android   every example generated and built with Gradle (x86_64)
+#   android   every example generated and built with Gradle (x86_64), and `twinui new`'s app
+#             (from this checkout)
 #   semver    scripts/semver-check: the runtime and capabilities' Rust API against the last tag
-#   ios       every example built for the iOS simulator with `twinui build ios` (macOS only, not
-#             in the default stages elsewhere)
+#   ios       every example and `twinui new`'s app built for the iOS simulator with `twinui build
+#             ios` (macOS only, not in the default stages elsewhere)
 #
 # Not here, because it needs an emulator: scripts/ui-diff.
 set -euo pipefail
@@ -26,6 +27,18 @@ if [ ${#stages[@]} -eq 0 ]; then
   [ "$(uname)" != Darwin ] || stages+=(ios)
 fi
 cli() { nice -n 10 mise exec -- cargo run -q --locked -p twinui-cli -- "$@"; }
+# `twinui new`'s app, made again from this checkout, with twinui's lock file; its target/ is kept
+# between runs.
+new_app() {
+  local app=target/verify-new/starter
+  mkdir -p target/verify-new
+  [ ! -d "$app/target" ] || mv "$app/target" target/verify-new/kept
+  rm -rf "$app"
+  cli new "$app" --path "$root" >&2 || return 1
+  cp Cargo.lock "$app/" || return 1
+  [ ! -d target/verify-new/kept ] || mv target/verify-new/kept "$app/target"
+  echo "$app"
+}
 for stage in "${stages[@]}"; do
   echo "== verify: $stage"
   case "$stage" in
@@ -45,6 +58,9 @@ for stage in "${stages[@]}"; do
         echo "-- $app"
         cli build android --app "examples/$app" --abis x86_64
       done
+      echo "-- twinui new"
+      new=$(new_app)
+      cli build android --app "$new" --abis x86_64
       ;;
     semver) scripts/semver-check ;;
     ios)
@@ -57,6 +73,9 @@ for stage in "${stages[@]}"; do
         echo "-- $app"
         cli build ios --app "examples/$app"
       done
+      echo "-- twinui new"
+      new=$(new_app)
+      cli build ios --app "$new"
       ;;
     *) echo "verify: no stage $stage (rust, editor, swift, android, semver, ios)" >&2; exit 2 ;;
   esac
