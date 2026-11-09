@@ -67,9 +67,27 @@ fn theme_section() -> String {
     for (role, what, material) in crate::theme::COLOR_ROLES {
         out.push_str(&format!("| `{role}` | {what} | {} |\n", material.join(", ")));
     }
-    out.push_str("\nThe type roles: `style: title` and the rest name the app's style of that name, the platform's without one; they become Material's typography.\n\n| style | for | Material |\n|---|---|---|\n");
+    // Each list as the checker has it (theme::PLATFORM_TEXT_STYLES).
+    let listed = |styles: Vec<&str>| {
+        let styles: Vec<String> = styles.iter().map(|s| format!("`{s}`")).collect();
+        match styles.split_last() {
+            Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+            _ => styles.concat(),
+        }
+    };
+    let platform = |role: &str| crate::theme::PLATFORM_TEXT_STYLES.iter().any(|(style, _, _)| *style == role);
+    let roles = crate::theme::TEXT_ROLES.iter().map(|(role, _, _)| *role);
+    out.push_str(&format!(
+        "\nThe type roles: `style: title` and the rest name the app's style of that name, from theme.toml's `[text]`, and they become Material's typography. Without the app's style, {} are the platform's; {} are an error until theme.toml's `[text]` has them. A view names any other style the app's `[text]` has the same way.\n\n| style | for | Material | without the app's style |\n|---|---|---|---|\n",
+        listed(roles.clone().filter(|r| platform(r)).collect()),
+        listed(roles.filter(|r| !platform(r)).collect()),
+    ));
     for (role, what, material) in crate::theme::TEXT_ROLES {
-        out.push_str(&format!("| `{role}` | {what} | {} |\n", material.join(", ")));
+        let platform = match crate::theme::PLATFORM_TEXT_STYLES.iter().find(|(style, _, _)| style == role) {
+            Some((_, swiftui, compose)) => format!("SwiftUI's {swiftui}, Material's {compose}"),
+            None => "an error: add it to theme.toml's `[text]`".to_string(),
+        };
+        out.push_str(&format!("| `{role}` | {what} | {} | {platform} |\n", material.join(", ")));
     }
     out.push('\n');
     out

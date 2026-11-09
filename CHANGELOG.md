@@ -384,6 +384,12 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **docs/reference/elements.md says what the checker takes.** It listed `display`, `label` and
+  `small` as styles a view names without the app's own, and `round` as a built-in radius; the
+  checker takes `title`, `headline`, `body` and `caption` alone (the others once theme.toml's
+  `[text]` has them), and `round` is a `[radius]` token (`twinui new`'s theme has it). The
+  reference's table now says which is which, from the checker's list (`PLATFORM_TEXT_STYLES`),
+  and tests/reference.rs holds the two together.
 - **iOS: every screen on the theme's `background`.** It colored only the launch screen and the
   first frame; behind each screen was the system's white or black. Now TwinRoute puts it behind
   every screen (the stack's root, each pushed one, a tab screen and each tab's), safe areas
