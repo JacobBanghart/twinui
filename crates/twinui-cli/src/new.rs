@@ -76,7 +76,7 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
         Twinui::Path(path) => format!("twinui from the checkout at {}", path.display()),
     };
     eprintln!("twinui: created {}: {} ({}), on {pin}", dir.display(), starter.name, starter.id);
-    if let Twinui::Rev(_) = &starter.twinui {
+    if matches!(&starter.twinui, Twinui::Rev(rev) if own_commit().as_ref() == Some(rev)) {
         eprintln!("twinui: that's the commit this CLI was built from; cargo fetches it from {REPOSITORY}, so it must be pushed there");
     }
     eprintln!("next:\n  cd {}\n  twinui doctor\n  twinui run android      # or, on a Mac: twinui run ios\n  maestro test flows/places.yaml", dir.display());
