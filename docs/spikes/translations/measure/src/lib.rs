@@ -99,7 +99,7 @@ pub mod fluent {
                     let lang: unic_langid::LanguageIdentifier = l.parse().unwrap();
                     let mut bundle = FluentBundle::new_concurrent(vec![lang]);
                     // Without this, every placeable is wrapped in U+2068 … U+2069 (bidi
-                    // isolation): right for mixed-direction text, but "0/11 steps complete"
+                    // isolation): right for mixed-direction text, but "0/11 tasks done"
                     // would no longer match a Maestro `text:`.
                     bundle.set_use_isolating(false);
                     let resource = FluentResource::try_new(text.to_string()).unwrap_or_else(|(_, e)| panic!("{l}/{ns}: {e:?}"));

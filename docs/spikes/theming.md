@@ -15,7 +15,7 @@ Multiplatform, then hand-written Compose and SwiftUI on a Rust core):
    hand-written Compose app uses no Material component but `Text`, and the SwiftUI app strips the
    system's button look off all 50 of its buttons. The app's look is its own, the RN app's, and every
    port was held to the RN app's pixels. What makes twinui's *totals* higher (359 styling values on
-   Emergency against 245 in Compose and 225 in SwiftUI; 238 on Profile against 100 and 136) is two
+   the timer screen against 245 in Compose and 225 in SwiftUI; 238 on Account against 100 and 136) is two
    gaps in the language, not in the platform: a value can't depend on state, so branches get
    duplicated, and a component can't take children, so repeated chrome gets written out. Those
    two account for the whole gap. On top of that, twinui's fallbacks are the platform's colors
@@ -40,19 +40,19 @@ Counts in this note are regex counts over the source (method in the appendix); t
 
 ### The same screens, four ways
 
-| Emergency screen | elements | styling values written | per element | where they live |
+| Timer screen | elements | styling values written | per element | where they live |
 |---|---|---|---|---|
 | twinui, before this spike (7ad2010) | 114 | 359 | 3.1 | on the element |
 | twinui, with defaults and looks (HEAD) | 114 | 210 + 30 `look:` | 2.1 | element, theme.toml |
-| Compose, by hand (`EmergencyScreen.kt`) | 70 | 245 | 3.5 | modifier chains, local helpers |
-| SwiftUI, by hand (`EmergencyView.swift`) | 72 | 225 | 3.1 | modifiers, local helpers |
-| React Native (`app/emergency.tsx`) | 74 | 305 (146 at the element, 159 in 60 StyleSheet entries) | 4.1 | StyleSheet + inline colors |
+| Compose, by hand | 70 | 245 | 3.5 | modifier chains, local helpers |
+| SwiftUI, by hand | 72 | 225 | 3.1 | modifiers, local helpers |
+| React Native | 74 | 305 (146 at the element, 159 in 60 StyleSheet entries) | 4.1 | StyleSheet + inline colors |
 
-| Profile screen | elements | styling values | per element | component / helper uses |
+| Account screen | elements | styling values | per element | component / helper uses |
 |---|---|---|---|---|
-| twinui, before | 86 | 238 | 2.8 | 26 (`ProfileField`, `HandChoice`, …) |
+| twinui, before | 86 | 238 | 2.8 | 26 (`AccountField`, `Choice`, …) |
 | twinui, HEAD | 86 | 210 | 2.4 | 26 |
-| Compose, by hand | 40 | 100 | 2.5 | 19 `Field(…)` + `Section`, `Group`, `DateOfBirth` |
+| Compose, by hand | 40 | 100 | 2.5 | 19 `Field(…)` + `Section`, `Group`, `DateField` |
 | SwiftUI, by hand | 48 | 136 | 2.8 | 22 `field(…)` + `section`, `group`, `input` |
 | React Native | 59 | 223 (109 + 114 in 43 entries) | 3.8 | `renderInput` ×19, `renderSection` ×4 |
 
@@ -64,46 +64,42 @@ Two things to read off these tables:
 
 - **Per element, everyone writes the same amount.** 2.5 to 4.1 styling values per element in all
   four, by hand or generated, on Android, iOS or RN. Compose's modifier chain is no thinner than
-  twinui's attribute list. Here is one of the leave dialog's buttons by hand
-  (`EmergencyScreen.kt:720-725`):
+  twinui's attribute list. Here is one of the stop dialog's buttons by hand:
 
   ```kotlin
   Box(
-      Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.udp).testTag("emergency-modal-leave-leave").clip(buttonShape)
-          .background(colors.primary).clickable(onClick = onLeave)
-          .padding(vertical = space.md.udp, horizontal = space.lg.udp),
+      Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).testTag("timer-modal-stop-stop").clip(buttonShape)
+          .background(colors.primary).clickable(onClick = onStop)
+          .padding(vertical = space.md.dp, horizontal = space.lg.dp),
       contentAlignment = Alignment.Center,
-  ) { Text(t("modal.leave.leave"), style = buttonText, color = white) }
+  ) { Text(t("modal.stop.stop"), style = buttonText, color = white) }
   ```
 
-  and in twinui before the spike: `Card(action: leave, id: …, radius: radius_md, background:
+  and in twinui before the spike: `Card(action: stop, id: …, radius: radius_md, background:
   primary, border: primary, padding_x: lg, padding_y: md, spacing: 0, align: center)`. Same
   decisions, same count.
-- **twinui has more elements.** 114 against 70 on Emergency, 86 against 40 on Profile. The extra
+- **twinui has more elements.** 114 against 70 on Timer, 86 against 40 on Account. The extra
   elements are copies, and the copies come from two things the language can't say.
 
 ### Where twinui's extra values come from
 
 **No conditional values.** Compose writes the timer card once, with
-`.background(if (expired) Color(DesignTokens.Semantic.error) else Color(DesignTokens.Primary.c700))`
-(`EmergencyScreen.kt:411`; SwiftUI the same at `EmergencyView.swift:289`). twinui can't put an
-`if` in a value, so the card is written twice (`emergency.rs` at 7ad2010, lines 429-448). Same for
-the Call button (outlined until time's up) and the checklist step (checked, urgent, plain: three
-copies where Compose has one `Row` with `if`s in four values, `EmergencyScreen.kt:557-571`).
+`.background(if (expired) colors.error else colors.primary700)` (SwiftUI the same). twinui can't
+put an `if` in a value, so the card is written twice (the screen's view at 7ad2010). Same for the
+main action button (outlined until time's up) and the checklist row (done, flagged, plain:
+three copies where Compose has one `Row` with `if`s in four values).
 
 **Components can't take children.** Compose's `Section(key, title, icon, …) { content }`
-(`ProfileScreen.kt:387-411`) and SwiftUI's `section(…) { … }` (`ProfileView.swift:315`) draw the
-collapsible card and its header once; Profile then lists fields. RN did the same with
-`renderSection(key, title, icon, content)` (`profile.tsx:471`). In twinui a component with
-children is an error (`check.rs:2094`, "`{name} has no children`"), so Profile's four section
-cards spell out their chrome four times, 26 styling values each. Emergency's four dialogs repeat
-their Modal + Card + title + message chrome (15 values each) for the same reason; by hand it's
-three local functions, `title()`, `message()`, `fullButton()` (`EmergencyScreen.kt:687-698`,
-`EmergencyView.swift:460-462`).
+and SwiftUI's `section(…) { … }` draw the collapsible card and its header once; Account then
+lists fields. RN did the same with `renderSection(key, title, icon, content)`. In twinui a
+component with children is an error (`check.rs:2094`, "`{name} has no children`"), so Account's
+four section cards spell out their chrome four times, 26 styling values each. The timer screen's
+four dialogs repeat their Modal + Card + title + message chrome (15 values each) for the same
+reason; by hand it's three local functions, `title()`, `message()`, `fullButton()`.
 
-| Duplicated because… | Emergency | Profile |
+| Duplicated because… | Timer | Account |
 |---|---|---|
-| no conditional values: timer card, Call button, 2 extra step variants | ≈93 | — |
+| no conditional values: timer card, action button, 2 extra row variants | ≈93 | — |
 | components take no children: dialog chrome ×3 extra, section chrome ×3 extra | ≈45 | ≈78 |
 | twinui's total minus the duplicates | 359 − 138 ≈ **221** | 238 − 78 ≈ **160** |
 | hand-written Compose / SwiftUI | 245 / 225 | 100 / 136 |
@@ -119,28 +115,26 @@ color and elevation from `MaterialTheme` through `CardDefaults`, and a `Button(o
 gets its color, shape, padding, minimum height and text style from `ButtonDefaults` and the type
 scale. An app that adopts Material writes very little. This one didn't, at any point:
 
-- **The RN app had a design system, and its screens bypassed it.** Tokens: `constants/Colors.ts`,
-  `Spacing.ts`, `Typography.ts`. Components: `AppCard`, `PrimaryButton`, `SecondaryButton`,
+- **The RN app had a design system, and its screens bypassed it.** Tokens: color, spacing and
+  typography constants. Components: `AppCard`, `PrimaryButton`, `SecondaryButton`,
   `AppTextInput`, `ThemedText`. Uses across `app/`: ThemedText 242, AppTextInput 11, AppCard 5,
   ListItem 6, **PrimaryButton 0, SecondaryButton 0**. Instead, 724 StyleSheet entries, named per
-  element (`modalTitle`, `modalButton`, `modalButtonOutline`, `emergency.tsx:1117-1149`) and
+  element (`modalTitle`, `modalButton`, `modalButtonOutline`) and
   composed in arrays with the colors written inline, because a StyleSheet is static and the
   theme isn't: `style={[styles.modalButton, styles.modalButtonRowItem, { backgroundColor:
-  theme.primary }]}` (`emergency.tsx:466-470`). Profile's fields don't use `AppTextInput`; they
-  use a local `renderInput` (`profile.tsx:431`) with nearly the same styles.
+  theme.primary }]}`. Account's fields don't use `AppTextInput`; they use a local
+  `renderInput` with nearly the same styles.
 - **RN has no platform theme at all.** A `View` has no background or border, and `Text` is black
   in dark mode unless told (which is why `ThemedText` existed). In RN, writing everything is
   the only option. That's where the app's habit comes from.
-- **The native ports reproduced RN to the pixel.** The hand-written apps are held to RN's goldens
-  (`spec/goldens/`, `maestro/fidelity.py`), so it draws RN's look by hand: `Modifier.rnBorder`
-  (a border that takes space, like RN's), `Float.udp` (Yoga's pixel rounding),
-  `rnTextStyle` (RN's text metrics) in `ui/RnModifiers.kt` and `ui/AppTheme.kt`. Its whole use of
+- **The native ports reproduced RN to the pixel.** The hand-written apps are held to RN's goldens, so
+  they draw RN's look by hand: a border modifier that takes space (like RN's), Yoga's pixel
+  rounding, RN's text metrics. Its whole use of
   Material 3 is `Text` (19 imports) and `LocalTextStyle`: no `MaterialTheme`, no `Card`, no
-  `Button`, no `CardDefaults`. Its theme is its own `LocalAppColors` CompositionLocal
-  (`AppTheme.kt:48`), and `AppCard` is used once (Settings). The SwiftUI app likewise: its colors
-  are an `EnvironmentKey` (`Theme.swift:69-78`), and its only ButtonStyle is
-  `PressableStyle`, whose body is `configuration.label` (`Components.swift:168`): a style that
-  removes the system's look, applied 50 times.
+  `Button`, no `CardDefaults`. Its theme is its own CompositionLocal of colors, and
+  `AppCard` is used once (Settings). The SwiftUI app likewise: its colors are an `EnvironmentKey`,
+  and its only ButtonStyle's body is `configuration.label`: a style that removes the system's
+  look, applied 50 times.
 - **twinui's port was held to the same pixels**, so it couldn't lean on Material either.
 
 So the creep is the product of three choices: the app's custom look (born in RN, where there's no
@@ -157,14 +151,14 @@ theme rather than the app's:
 and `TwinTheme` (`TwinRuntime.kt:156-185`) builds that Material color scheme from the wallpaper
 on Android 12+ (`dynamicDarkColorScheme(context)`, line 171). An unstyled Card of the app's would be
 tinted by the user's wallpaper on a Pixel and plain gray on an iPhone. theme.toml's colors never
-reach `MaterialTheme`, so the app can't say "my surface is white, my primary is purple" once;
+reach `MaterialTheme`, so the app can't say "my surface is white, my primary is indigo" once;
 it has to say it on every element.
 
 ### What theme.toml has become
 
 The tokens show the same habit. The app's theme.toml has 63 colors and 29 text styles. 32 of the
-colors are used once (`tips_bg`, `tips_border`, `tips_title`, `tips_text`, `silver_*`, `risk_*`,
-`direction_*`…), and 14 of the text styles are used once (`countdown`, `welcome_title`,
+colors are used once (`tips_bg`, `tips_border`, `tips_title`, `tips_text`, `banner_*`, `level_*`,
+`badge_*`…), and 14 of the text styles are used once (`digits`, `intro_title`,
 `badge`, …). Raw palette entries (`primary_50`, `primary_600`, `primary_700`) sit next to
 roles (`text`, `card`, `border`) and next to per-element values, with nothing telling them apart.
 It's a list of every value the RN StyleSheets used, which is what a faithful port produces, not a
@@ -177,7 +171,7 @@ strong at one and absent at another.
 
 | # | Layer | The question it answers |
 |---|---|---|
-| 1 | Raw tokens | What are the brand's values? (purple 900 is #3F2875; spacing step md is 12) |
+| 1 | Raw tokens | What are the brand's values? (indigo 900 is #312E81; spacing step md is 12) |
 | 2 | Semantic tokens (roles) | What is each value *for*? (surface, on-surface, primary, border, error) |
 | 3 | Type scale | What kinds of text are there, and how do they scale? |
 | 4 | Shapes | What corner families are there? |
@@ -192,7 +186,7 @@ strong at one and absent at another.
 
 | Layer | Compose (Material 3) | SwiftUI |
 |---|---|---|
-| 1 Raw tokens | None built in; Kotlin constants (the hand-written app's generated `DesignTokens`) | Asset-catalog colors (with appearances), constants |
+| 1 Raw tokens | None built in; Kotlin constants (the hand-written app's generated tokens) | Asset-catalog colors (with appearances), constants |
 | 2 Roles | `ColorScheme`: ~36 roles (`primary`, `onPrimary`, `surface`, `surfaceContainerLow…Highest`, `outline`, `error`…) | System semantic colors: `.label`, `.secondaryLabel`, `.systemBackground`, `.secondarySystemBackground`, `.separator`, `.tint`; `ShapeStyle` levels `.primary/.secondary/.tertiary` |
 | 3 Type scale | `Typography`: 15 roles (`displayLarge` … `labelSmall`); sizes in `sp` | `Font.TextStyle`: 11 (`.largeTitle` … `.caption2`); custom fonts `relativeTo:` a style; `@ScaledMetric` for numbers |
 | 4 Shapes | `Shapes`: `extraSmall` … `extraLarge` | No scale; `RoundedRectangle(cornerRadius:style: .continuous)`, `.containerShape` |
@@ -223,10 +217,10 @@ compile-time scope later (section 3).
 | 5 Defaults | `[field]` for TextField only; elsewhere platform fallbacks | `[defaults.Element]`, any element | Yes (148 Cards, 218 Texts) |
 | 6 Variants | Button `style: prominent/plain/destructive` | `[look.name]`, `look:`; D4 decided `look: [a, b]` | Yes for repeated chrome (dialogs, tap targets, badges); 86 of 148 Card looks are one-offs, so looks won't cover the long tail |
 | 7 Content color | No | No | **Yes**: 52 `color: on_primary` and the `on_primary_75/90/25` family are all "text on a fill" |
-| 8 Local overrides | No: Compose colors are global getters calling `isSystemInDarkTheme()` (`theme.rs`, `emit_kotlin`); iOS colors are static dynamic UIColors | No | A little: the timer card, the Silver Alert and tips cards are "inverse" areas. Content color covers most of it |
+| 8 Local overrides | No: Compose colors are global getters calling `isSystemInDarkTheme()` (`theme.rs`, `emit_kotlin`); iOS colors are static dynamic UIColors | No | A little: the timer card, a banner and the tips cards are "inverse" areas. Content color covers most of it |
 | 9 Dark mode | Yes, and the app's own light/dark/system choice (`twinui::appearance`, `TwinAppearance.swift`, `TwinTheme`) | — | Yes, has it |
 | 9 Dynamic color | On for everything the app doesn't color (`TwinRuntime.kt:171`) | — | **No**, and it leaks: anything the app forgets to color is wallpaper-tinted on Android 12+ |
-| 9 Font scaling | Android: yes (`sp`). iOS: built-in styles yes; **theme.toml styles no** (`Font.system(size:)`, `theme.rs:266`), and their `line` heights aren't applied on iOS at all | — | **Yes**: the hand-written apps have large-text goldens and scales RN-style (`rnFontMultiplier`, `RNText.swift:28`) |
+| 9 Font scaling | Android: yes (`sp`). iOS: built-in styles yes; **theme.toml styles no** (`Font.system(size:)`, `theme.rs:266`), and their `line` heights aren't applied on iOS at all | — | **Yes**: the hand-written apps have large-text goldens and scale RN-style |
 | 9 RTL | Mostly: `leading`/`start`, AutoMirrored icons | — | Not yet (English and Spanish) |
 | 10 Platform look | Built-in Button/Toggle/TextField are native; Card is custom | — | the app chose "identical" by porting RN; it uses none of twinui's native controls (Button 0 uses; its switch is a component made of Cards) |
 
@@ -256,7 +250,7 @@ platform where users expect it.
 1. **Text scales on iOS (a fix, about a day).** theme.toml's styles become
    `Font.system(size: N, weight:)` scaled through `UIFontMetrics(forTextStyle:)` (or `@ScaledMetric`),
    relative to a text style chosen by size, and `line` is applied (`.lineSpacing` plus padding, as
-   the hand-written app's `RNText` does). Android already scales. Without this, every twinui screen on iOS
+   the hand-written app's own text view does). Android already scales. Without this, every twinui screen on iOS
    ignores the user's text size.
 2. **A palette and roles (about a week).** theme.toml splits raw values from roles; roles can name
    the palette; twinui knows a fixed core set of roles, and the app can add its own.
@@ -275,8 +269,8 @@ platform where users expect it.
    Alpha variants are written where used (`color: on@75%`), not as new tokens.
 5. **Not theming, but the biggest win measured here: conditional values and components with
    children** (D10 and D9). `background: if expired { error } else { primary_700 }` and
-   `component Section(title, icon) { … children … }` remove ≈138 of Emergency's 359 values and
-   ≈78 of Profile's 238, more than defaults and looks did.
+   `component Section(title, icon) { … children … }` remove ≈138 of Timer's 359 values and
+   ≈78 of Account's 238, more than defaults and looks did.
 6. **Subtree schemes (later, if needed).** `[scheme.inverse]` remaps roles; `Card(scheme: inverse)`
    applies it to a subtree. On Compose a `CompositionLocalProvider` of the app's `Tokens` (which
    means Tokens stop being global getters); on iOS `.environment`. Defaults and looks can get the
@@ -290,33 +284,33 @@ platform where users expect it.
 ```toml
 # Raw values: the brand. Nothing in a view names these directly unless it wants a raw value.
 [palette]
-purple  = { 50 = "#F3F0F9", 100 = "#E1D9F0", 300 = "#B8A6DA", 600 = "#8A6EBF", 700 = "#785AB0", 800 = "#5C4193", 900 = "#3F2875" }
-neutral = { 50 = "#FAFAFA", 200 = "#E5E5E5", 400 = "#A3A3A3", 600 = "#525252", 800 = "#262626", 900 = "#171717" }
+indigo  = { 50 = "#EEF2FF", 100 = "#E0E7FF", 300 = "#A5B4FC", 600 = "#4F46E5", 700 = "#4338CA", 800 = "#3730A3", 900 = "#312E81" }
+slate   = { 50 = "#F8FAFC", 200 = "#E2E8F0", 400 = "#94A3B8", 600 = "#475569", 800 = "#1E293B", 900 = "#0F172A" }
 red     = { 500 = "#EF4444" }
-green   = { 500 = "#22C55E" }
+teal    = { 500 = "#14B8A6" }
 white   = "#FFFFFF"
 
 # Roles: what values are for. twinui's elements read the core set when the view says nothing;
 # Material's color scheme and iOS's tint are made from them. `on` is the content color on a fill.
 [colors]
 background     = { light = "white",       dark = "#0A0A0A" }
-surface        = { light = "white",       dark = "neutral.900", on = "text" }   # Card's default fill
-border         = { light = "neutral.200", dark = "neutral.800" }                # Card's default edge
-text           = { light = "neutral.900", dark = "neutral.50" }                 # Text's default
-text_secondary = { light = "neutral.600", dark = "neutral.400" }
-primary        = { light = "purple.900",  dark = "purple.300", on = "white" }
+surface        = { light = "white",       dark = "slate.900", on = "text" }     # Card's default fill
+border         = { light = "slate.200",   dark = "slate.800" }                  # Card's default edge
+text           = { light = "slate.900",   dark = "slate.50" }                   # Text's default
+text_secondary = { light = "slate.600",   dark = "slate.400" }
+primary        = { light = "indigo.900",  dark = "indigo.300", on = "white" }
 error          = { light = "red.500", on = "white" }
-success        = { light = "green.500", on = "white" }
+success        = { light = "teal.500", on = "white" }
 overlay        = { light = "#66000000",   dark = "#99000000" }
 # The app's own roles, beyond twinui's core set:
-timer          = { light = "purple.700", on = "white" }
+timer          = { light = "indigo.700", on = "white" }
 
 [text]          # role names twinui knows: display, headline, title, body, label, caption, small
 body    = { size = 16, line = 24 }                                 # Text's default
 title   = { size = 20, line = 28, weight = "semibold" }
 caption = { size = 13, line = 18, tracking = 0.1 }
 overline = { size = 13, line = 18, weight = "semibold", tracking = 1, upper = true }   # app's own
-countdown = { size = 60, line = 72, weight = "bold", tracking = 2 }
+digits  = { size = 60, line = 72, weight = "bold", tracking = 2 }
 
 [look.timer]
 radius = "radius_xl"
@@ -329,21 +323,21 @@ align = "center"
 dynamic_color = false      # Android 12+ wallpaper colors for what the theme doesn't set
 ```
 
-### Before and after: the emergency timer card
+### Before and after: the timer card
 
-Before this spike (`emergency.rs` at 7ad2010, lines 429-448), 20 lines and 50 styling values:
+Before this spike (the screen's view at 7ad2010), 20 lines and 50 styling values:
 
 ```rust
 if expired {
     Card(radius: radius_xl, background: error, border: error, shadow: 4, padding: xl, spacing: xs,
          align: center) {
         Text(timer_label, style: caption, weight: semibold, tracking: 1, upper: true, color: on_primary_75,
-             id: "emergency-timer-label")
-        Text(timer, style: countdown, color: on_primary, id: "emergency-timer")
+             id: "timer-label")
+        Text(timer, style: digits, color: on_primary, id: "timer-time")
         Text(timer_hint, style: body, color: on_primary_90, align: center)
         Spacer(size: sm)
         Progress(progress, height: 6, radius: 3, color: on_primary, track: on_primary_25)
-        Text(progress_text, style: caption, color: on_primary_90, align: center, id: "emergency-progress")
+        Text(progress_text, style: caption, color: on_primary_90, align: center, id: "timer-progress")
     }
 } else {
     Card(radius: radius_xl, background: primary_700, border: primary_700, shadow: 4, padding: xl, spacing: xs,
@@ -353,26 +347,26 @@ if expired {
 }
 ```
 
-The spike (HEAD, lines 427-447) gets this to 36 values by moving the card's chrome into
+The spike (HEAD) gets this to 36 values by moving the card's chrome into
 `look: timer` and dropping `style: body`; the two copies remain. With roles, content color and a
 conditional value, 8 lines and 14 values:
 
 ```rust
 Card(look: timer, background: if expired { error } else { timer }) {      // both fills: on = white
-    Text(timer_label, style: overline, color: on@75%, id: "emergency-timer-label")
-    Text(timer, style: countdown, id: "emergency-timer")                    // white: the fill's `on`
+    Text(timer_label, style: overline, color: on@75%, id: "timer-label")
+    Text(timer, style: digits, id: "timer-time")                          // white: the fill's `on`
     Text(timer_hint, color: on@90%, align: center)                          // body: Text's default
     Spacer(size: sm)
     Progress(progress, height: 6)                                           // on, on a 25% track
-    Text(progress_text, style: caption, color: on@90%, align: center, id: "emergency-progress")
+    Text(progress_text, style: caption, color: on@90%, align: center, id: "timer-progress")
 }
 ```
 
 What changed and which layer did it: the card's chrome (look, layer 3), `border:` gone because a
 Card that sets a fill gets no edge (layer 2; question 5), `on_primary*` gone or written as alpha of the fill's content color (layer 4),
 the duplicate gone (conditional value, layer 5), `overline` a real type role instead of four
-attributes (layer 2/3). This is the same shape as Compose's own version (`EmergencyScreen.kt:401-444`),
-which writes the fill once with an `if` and its colors once per Text.
+attributes (layer 2/3). This is the same shape as the hand-written Compose version, which
+writes the fill once with an `if` and its colors once per Text.
 
 ### Cost and migration
 
@@ -399,46 +393,45 @@ which writes the fill once with an `if` and its colors once per Text.
    `check.rs:1429`), so 64 of the app's Cards set the border to their own fill color to hide it.
    With roles, should a Card that sets a fill get no border by default (those 64 lose `border:`,
    no visual change), or should a Card always have an edge unless it says `border: none`?
-6. **Raw values in views.** May a view name palette values (`purple.700`) directly, or only roles,
+6. **Raw values in views.** May a view name palette values (`indigo.700`) directly, or only roles,
    with raw values allowed only in theme.toml? (Only-roles is stricter and makes re-theming
    real; the app would need ~30 more roles or looks for its one-off colors.)
 7. **Subtree overrides.** Wanted now (`scheme:` on a container), or wait until an app needs more
    than content color?
 8. **Dynamic Type limits.** Scale everything without a cap (the platforms' default), or cap
-   theme styles at some size, as some apps do for large display numbers like the countdown?
+   theme styles at some size, as some apps do for large display numbers like a timer's digits?
 
 ## Appendix: how the counts were made
 
 Regex counts over the source, comments and string contents removed (scripts kept outside the
 repo, at /tmp/theming-count; re-runnable from this description).
 
-- **twinui:** the `view { }` block of the app's Emergency and Profile screens at 7ad2010 and
+- **twinui:** the `view { }` block of the app's Timer and Account screens at 7ad2010 and
   HEAD. Elements: the 19 element names followed by `(` or `{`. Styling: every `name:` except
   `id, action, shown, on_dismiss, on_change, on_submit, label, placeholder, decorative,
   capitalize, keyboard, scrolled, dismiss_outside, look`, the view's hooks and components'
   behavioural parameters (`words, tag, tap, value, hint, chosen, …`). Component parameters that
   pass a styling value (`height:`, `lines:`) count.
-- **Compose:** `EmergencyScreen.kt` lines 263-383 and 400-748, `ProfileScreen.kt` 209-341 and
-  350-476. Elements: `Text, Row, Column, Box, FlowRow, Icon, BasicTextField, RnTextField`.
-  Styling: the modifiers `padding, background, clip, rnBorder, border, shadow, size, sizeIn,
-  height, heightIn, width, widthIn, fillMax*, alpha, weight, negativeTopMargin, offset`, the
+- **Compose:** the two screens' view code and their local helpers. Elements: `Text, Row, Column,
+  Box, FlowRow, Icon, BasicTextField` and the app's own text field.
+  Styling: the modifiers `padding, background, clip, border, shadow, size, sizeIn, height,
+  heightIn, width, widthIn, fillMax*, alpha, weight, offset` and the app's border and margin
+  helpers, the
   arguments `style, color, textAlign, *Arrangement, *Alignment, maxLines, overflow, textStyle,
   cursorBrush`, `.style(fontWeight/letterSpacing…)` and `.copy(…)` overrides, and 2 per `Icon`
   (size, color).
-- **SwiftUI:** `EmergencyView.swift` 81-112 and 257-537, `ProfileView.swift` 179-404 and 409-447.
-  Elements: `RNText, VStack, HStack, ZStack, SFIcon, Circle, Capsule, Rectangle, RNTextInput,
-  GeometryReader, Spacer, Button`. Styling: the modifiers `padding, background, overlay, frame,
-  rnShadow, opacity, strikethrough, fixedSize, foregroundStyle, font, tracking,
+- **SwiftUI:** the same two screens' views. Elements: `VStack, HStack, ZStack, Circle, Capsule,
+  Rectangle, GeometryReader, Spacer, Button` and the app's own text, text input and icon views.
+  Styling: the modifiers `padding, background, overlay, frame, opacity, strikethrough, fixedSize, foregroundStyle, font, tracking,
   multilineTextAlignment, clipShape, ignoresSafeArea, contentShape`, the arguments `spacing,
-  alignment, color, align, lines, lineWidth, cornerRadius`, each text spec and its overrides, and
-  2 per `SFIcon`.
-- **React Native:** `app/emergency.tsx` (JSX 395-836, StyleSheet 839-1161) and `app/profile.tsx`
-  (431-900, 902-1113) from the app's history. At the element: `styles.x` references, inline
+  alignment, color, align, lines, lineWidth, cornerRadius`, the app's shadow modifier, each text
+  spec and its overrides, and 2 per icon.
+- **React Native:** the same two screens' JSX and StyleSheets, from the app's history. At the element: `styles.x` references, inline
   style properties, and `size`/`color`/`placeholderTextColor` props. In the sheet: properties per
   entry (a `...Typography.x` spread counts as one).
-- **Duplicates:** the styling values in the second copy of the timer card (25), the outlined Call
-  button (10), the checked and urgent step variants (21 + 37), three of the four dialogs' Modal +
-  Card chrome (3 × 9) and title + message (3 × 6), and three of Profile's four section headers
+- **Duplicates:** the styling values in the second copy of the timer card (25), the outlined action
+  button (10), the done and flagged row variants (21 + 37), three of the four dialogs' Modal +
+  Card chrome (3 × 9) and title + message (3 × 6), and three of Account's four section headers
   (3 × 26).
 - **theme.toml uses:** each color's uses in `src/` as `color|background|border|scrim|track|fill:
   name`, plus its uses inside theme.toml, at HEAD.

@@ -37,28 +37,28 @@ So "on_appear" was ON_RESUME on Android (every link opened, the notification sha
 versions, every permission dialog, a heads-up tap) and onAppear-or-active on iOS, including on
 screens nobody can see. The app's hand-written Compose and SwiftUI version means something else almost
 everywhere: every screen loads in `LaunchedEffect(Unit)` / `.task` (once per visit: RN's
-`useFocusEffect`), and Emergency alone watches visibility, with `ON_START`/`ON_STOP` on
+`useFocusEffect`), and the timer screen alone watches visibility, with `ON_START`/`ON_STOP` on
 Android and an explicit `visible` guard on iOS.
 
 Every use, against the reference:
 
 | Screen (the app's port) | twinui hook | the hand-written app does | Mismatch |
 |---|---|---|---|
-| Home | `on_appear: appeared`, `every_second: tick` | `LaunchedEffect(Unit)` (HomeScreen.kt:90), `.task` (HomeView.swift:49); asks for notifications on `LaunchedEffect(route)` = home (App.kt:194) | Reloaded and asked again on every resume; the permission dialog closing **resumes Home**, so `ask_for_notifications` needed an `ASKING` guard against asking twice. iOS: ran on the covered Home at every foregrounding; ticked while covered (harmless; the hand-written iOS app does too) |
-| Emergency | `on_appear`, `on_leave`, `every_second`, `on_back` | load in `LaunchedEffect(Unit)`; `ON_START` → `away.shown` + catch-up, `ON_STOP` → `away.left` (EmergencyScreen.kt:181-210); iOS `visible` + scenePhase guard (EmergencyView.swift:51-61, 144) | Android: the countdown re-read on every resume swallowed the 5-minute and time-up marks (fixed in 982179e with a `stopped` flag, a workaround for the hook). **iOS, still latent** (by reading; not run): with Readout pushed over Emergency, the covered Emergency's timer kept ticking, so each mark both vibrated in-app (`countdown_alert`, delivery in_app) and arrived as the notification `on_leave` had scheduled; and any return to the foreground while on Readout ran `appeared` on the covered screen: `away().shown()` cancelled the scheduled notifications and cleared `away_from`, so nothing alerted while on Readout and the catch-up on coming back was lost. Android rotation: `left` then `appeared` (schedule, then cancel) |
-| Profile | `on_appear: appeared` | `LaunchedEffect(Unit)` | A resume (back from the photo picker and cropper, from the home screen) reloaded the form and dropped the edits; worked around by a `loaded` flag that each of three ways off the screen had to clear by hand (a fourth way would show stale data next visit) |
-| Contacts, Places, Readout, Settings, Welcome | `on_appear: appeared` | `LaunchedEffect(Unit)` / `.task` | Reloaded on every resume (the contact picker, the dialer, a link): redundant store reads, harmless today |
-| Readout | `every_second: tick` (clears "Copied" after 1.8 s) | `LaunchedEffect(copied) { delay(1800) }` | none that matters |
+| Home | `on_appear: appeared`, `every_second: tick` | `LaunchedEffect(Unit)`, `.task`; asks for notifications on `LaunchedEffect(route)` = home | Reloaded and asked again on every resume; the permission dialog closing **resumes Home**, so `ask_for_notifications` needed an `ASKING` guard against asking twice. iOS: ran on the covered Home at every foregrounding; ticked while covered (harmless; the hand-written iOS app does too) |
+| Timer | `on_appear`, `on_leave`, `every_second`, `on_back` | load in `LaunchedEffect(Unit)`; `ON_START` → re-read the timer and replay the marks missed while away, `ON_STOP` → schedule its notifications; iOS `visible` + scenePhase guard | Android: the timer re-read on every resume swallowed the 5-minute and time-up marks (fixed in 982179e with a `stopped` flag, a workaround for the hook). **iOS, still latent** (by reading; not run): with Summary pushed over Timer, the covered Timer kept ticking, so each mark both vibrated in-app (an analytics event, delivery in_app) and arrived as the notification `on_leave` had scheduled; and any return to the foreground while on Summary ran `appeared` on the covered screen, which cancelled the scheduled notifications and forgot when the user had left, so nothing alerted while on Summary and the missed marks were lost on coming back. Android rotation: `left` then `appeared` (schedule, then cancel) |
+| Account | `on_appear: appeared` | `LaunchedEffect(Unit)` | A resume (back from the photo picker and cropper, from the home screen) reloaded the form and dropped the edits; worked around by a `loaded` flag that each of three ways off the screen had to clear by hand (a fourth way would show stale data next visit) |
+| People, Places, Summary, Settings, the first first-run step | `on_appear: appeared` | `LaunchedEffect(Unit)` / `.task` | Reloaded on every resume (the contact picker, the dialer, a link): redundant store reads, harmless today |
+| Summary | `every_second: tick` (clears "Copied" after 1.8 s) | `LaunchedEffect(copied) { delay(1800) }` | none that matters |
 | Notes (examples/notes) | `on_appear: appeared` (polls `take_opened()` for a tapped reminder) | — | It does want every resume: a reminder tapped while Notes is in front only pauses and resumes the activity. On iOS a banner tapped in the foreground changes no scene phase, so it's missed there (before and after this spike) |
-| The app's Home example (3 screens) | `on_appear` | `useFocusEffect` | as Contacts |
+| The app's Home example (3 screens) | `on_appear` | `useFocusEffect` | as People |
 
 Also: on iOS, at launch `.onAppear` and a scenePhase change to `.active` can both call
 `on_appear` (unverified; it depends on the phase the view first sees).
 
 ### Impact
 
-One of these silently disabled the app's in-app countdown alerts (vibration and analytics) on
-Android until 982179e, and the same screen still double-alerted and lost its catch-up on iOS.
+One of these silently disabled the app's in-app timer alerts (vibration and analytics) on
+Android until 982179e, and the same screen still double-alerted and lost its missed marks on iOS.
 Three workarounds (`stopped`, `loaded`, `ASKING`) lived in app code to undo the hook's
 meaning, each one a trap for the next screen. Any `on_appear` with a side effect (analytics,
 a permission ask, starting something) fired far more often than its author would guess, and
@@ -67,7 +67,7 @@ differently per platform.
 ### Options
 
 1. **Keep one pair and redefine it** (`on_appear` = ON_START / scene out of background).
-   Smallest change, fixes Emergency, but loading screens (all the others) would still reload on
+   Smallest change, fixes the timer screen, but loading screens (all the others) would still reload on
    every return from the background, and the name still doesn't say which.
 2. **Explicit pairs with the platform's own names** (chosen): `on_enter`/`on_exit` (the
    navigation stack), `on_start`/`on_stop` (visible: on top and the app in the foreground),
@@ -101,28 +101,27 @@ and onDisappear only prompt a re-check.
 
 - Runtime: `crates/twinui/android/kotlin/dev/twinui/runtime/TwinLifecycle.kt` (147 lines),
   `crates/twinui/ios/TwinLifecycle.swift` (108). Generated code is one call per screen
-  (`TwinScreenLifecycle(route = "Emergency", onEnter = …, onStart = …)` / `.twinLifecycle(…)`).
+  (`TwinScreenLifecycle(route = "Timer", onEnter = …, onStart = …)` / `.twinLifecycle(…)`).
 - DSL: `check::Hooks`; `on_appear`/`on_leave` are errors naming their replacements; README has
   the table.
-- The app: every screen `on_enter` (as its mount effect). Emergency is `on_enter: entered`
-  (load), `on_start: shown` (re-read the countdown, catch up), `on_stop: left`; the `stopped`
-  and `ended` fields go. Profile's `loaded` flag and its three resets go. Home's `ASKING` guard
+- The app: every screen `on_enter` (as its mount effect). Timer is `on_enter: entered`
+  (load), `on_start: shown` (re-read the timer, replay missed marks), `on_stop: left`; the
+  `stopped` and `ended` fields go. Account's `loaded` flag and its three resets go. Home's `ASKING` guard
   goes. Notes is `on_resume` (its polling needs every resume). The Home example `on_enter`.
 - Tests: `a_mark_passed_while_paused_alerts_once` (replaces `a_resume_keeps_the_marks_for_the_tick`:
   a link calls no hook; the tick alerts once; stop/start doesn't alert in-app), a DSL error test
   and an emit test for the runtime call. Kotlin compiles (`twinui build android` of the
-  app). **All 14 of the app's Maestro flows pass** on the emulator (5584) with the
-  final build (lifecycle, split and Native together): the four emergency-* flows, profile and
-  profile-photo (picker round trips keep the form without the `loaded` flag), contacts and
-  contacts-import, alerts-and-calls, destinations, onboarding, readout, settings,
-  settings-dev-mode. In emergency-countdown the in-app `countdown_alert`s (warning, expired;
-  delivery in_app) fire across the clock links' pause/resume, without the `stopped`
-  workaround; emergency-catchup's come as catch_up.
+  app). **All of the app's Maestro flows pass** on the emulator with the
+  final build (lifecycle, split and Native together), the timer screen's four among them, and
+  Account's photo flow (picker round trips keep the form without the `loaded` flag). In the
+  timer's main flow the in-app alerts (warning, expired; delivery in_app) fire across the clock
+  links' pause/resume, without the `stopped` workaround; in its missed-marks flow they come as
+  missed marks.
 
 ### Migration impact
 
 Mechanical for apps: `on_appear` → `on_enter` for loading (what the app meant everywhere but
-Emergency), `on_start`/`on_stop` for what must stop while unseen, `on_resume` only for polling.
+the timer screen), `on_start`/`on_stop` for what must stop while unseen, `on_resume` only for polling.
 The checker refuses the old names with that advice, so nothing changes meaning silently.
 Behaviour changes: screens no longer reload on resume or on return from the background (as the
 hand-written app); a screen whose data can change while backgrounded (none in the app; a
@@ -217,7 +216,7 @@ Native("FocusSlider", minutes: bind(focus_minutes), longest: 30, label: "Focus l
   `focus_minutes: f64`, which `focus()` reads. `twinui build android --app examples/notes`
   compiles it, and on the emulator it shows ("Focus length: 1 min" over a SeekBar, test ID
   `notes-focus-length`, TalkBack label "Focus length"); the model test sets the field through
-  its setter and checks the countdown's length. Notes' golden shows the emitted calls. Dragging
+  its setter and checks the focus timer's length. Notes' golden shows the emitted calls. Dragging
   it on a device wasn't tried.
 
 ### What this does to "the app holds only Rust"
@@ -264,27 +263,27 @@ units:
 
 | Screen | Biggest method before | After the split | App code before → after |
 |---|---|---|---|
-| Profile | **40,355** (`ProfileScreen`) | 5,783 | 54,123 → 56,067 |
-| Readout | **24,017** | 5,950 | 24,771 → 26,184 |
+| Account | **40,355** (`AccountScreen`) | 5,783 | 54,123 → 56,067 |
+| Summary | **24,017** | 5,950 | 24,771 → 26,184 |
 | Places | **20,984** | 7,575 | 40,310 → 41,406 |
-| Contacts | **20,732** | 7,126 | 39,190 → 40,877 |
-| Emergency | **20,193** | 6,498 | 31,818 → 32,952 |
+| People | **20,732** | 7,126 | 39,190 → 40,877 |
+| Timer | **20,193** | 6,498 | 31,818 → 32,952 |
 | Settings | **18,986** | 4,090 | 19,223 → 20,055 |
-| Welcome | 13,772 | 5,105 | 13,904 → 14,503 |
+| First-run 1 | 13,772 | 5,105 | 13,904 → 14,503 |
 | Home | 12,727 | 2,710 | 12,947 → 13,601 |
-| Appearance | 10,418 | 3,009 | 13,055 → 13,541 |
-| Contact | 8,915 | 3,009 | 10,512 → 10,879 |
-| Photo | 8,250 | 3,486 | 8,337 → 8,584 |
-| Complete | 6,970 | 4,227 | 6,997 → 7,214 |
-| Name | 6,062 | 3,009 | 7,106 → 7,345 |
+| First-run 2 | 10,418 | 3,009 | 13,055 → 13,541 |
+| First-run 3 | 8,915 | 3,009 | 10,512 → 10,879 |
+| First-run 4 | 8,250 | 3,486 | 8,337 → 8,584 |
+| First-run 5 | 6,970 | 4,227 | 6,997 → 7,214 |
+| First-run 6 | 6,062 | 3,009 | 7,106 → 7,345 |
 
 ART refuses to compile any method of 16,383 code units or more (`UINT16_MAX / 4`,
 `Compiler::IsPathologicalCase`, which logs "Method exceeds compiler instruction limit"), JIT
 or AOT: it runs in the interpreter for the life of the app. Six of the app's thirteen screens
-were past it (the logcat line seen was Emergency's: 20,177 then, 20,193 with the lifecycle
+were past it (the logcat line seen was Timer's: 20,177 then, 20,193 with the lifecycle
 call). And a non-inline composable function is Compose's unit of recomposition: with the whole
-screen in one, Emergency's per-second `timer` re-ran all 20,193 code units of it, interpreted,
-every second, and Home's countdown re-ran all of Home.
+screen in one, Timer's per-second `timer` re-ran all 20,193 code units of it, interpreted,
+every second, and Home's per-second timer re-ran all of Home.
 
 ### Options
 
@@ -301,29 +300,29 @@ every second, and Home's countdown re-ran all of Home.
 ### What's prototyped (1f0d852)
 
 - `kotlin.rs`: `piece()` emits an element (or an `if` branch) into a scratch buffer; at 40
-  lines or more it becomes `private fun ColumnScope.EmergencyPart2(store: EmergencyStore)` (an
+  lines or more it becomes `private fun ColumnScope.TimerPart2(store: TimerStore)` (an
   extension of the enclosing layout's scope, so `Modifier.weight` still works), called in
   place. Pieces nest (big children go first). Not split: the root (it uses the screen's
   `modifier`) and anything inside a `for` or a List row (the row's names would need passing).
-  Each piece's comment names the first test ID in it (`/** EmergencyScreen's piece with
-  `emergency-timer-label`. */`).
-- `swift.rs`: the same rule makes `private struct EmergencyPart2: View { var store:
-  EmergencyStore; var body: some View { … } }`. A View of its own (not a computed property)
+  Each piece's comment names the first test ID in it (`/** TimerScreen's piece with
+  `timer-label`. */`).
+- `swift.rs`: the same rule makes `private struct TimerPart2: View { var store:
+  TimerStore; var body: some View { … } }`. A View of its own (not a computed property)
   because with `@Observable` a re-render follows what each body read: the same restart-scope
   win as Compose, and the type checker gets smaller expressions.
 - **Equivalence, tested**: `split_screens_are_the_whole_screens_cut_up` emits every one of the
   app's screens whole and split, puts each piece back at its call, and gets the whole screen
   byte-for-byte (Compose and SwiftUI): same UI, same test IDs. The app splits into 90
   composables. Kotlin compiles.
-- **The warning, on the emulator**: emergency-countdown with the unsplit build logged
+- **The warning, on the emulator**: the timer's main flow with the unsplit build logged
   `Method exceeds compiler instruction limit: 20193 in void
-  <app id>.EmergencyScreenKt.EmergencyScreen(…)` five times; with the split build,
-  none, in it or any of the other 13 flows (whole logcat searched). All 14 flows pass with the
+  <app id>.TimerScreenKt.TimerScreen(…)` five times; with the split build,
+  none, in it or any of the other flows (whole logcat searched). All the flows pass with the
   split build, so the test IDs they find are all still there.
-- **Recomposition** (static, from the generated code and the dex): Emergency's per-second
-  `store.timer` is now read only in `EmergencyPart2` (2,405 code units, JIT-compilable), not
-  in all 20,193 of `EmergencyScreen`: about an eighth of the code re-runs each second, and
-  compiled. Home's countdown re-runs `HomePart2`/`HomePart3` (1,896) instead of `HomeScreen`
+- **Recomposition** (static, from the generated code and the dex): Timer's per-second
+  `store.timer` is now read only in `TimerPart2` (2,405 code units, JIT-compilable), not
+  in all 20,193 of `TimerScreen`: about an eighth of the code re-runs each second, and
+  compiled. Home's timer re-runs `HomePart2`/`HomePart3` (1,896) instead of `HomeScreen`
   (12,727). The Compose compiler's report (`composeCompiler { reportsDestination }` on the
   generated project) has all 90 pieces restartable and skippable: with strong skipping (Kotlin
   2.0.20+; the generated build uses 2.4.20) `store` is compared by instance, so a piece that
@@ -343,7 +342,7 @@ About 130 lines in the emitters plus the test. Output grows 3.9% in code units (
 
 - **The threshold** (40 lines) is a guess that clears the limit with room (largest method now
   7,575 code units); measuring frame time or recomposition counts on a device would tune it.
-- **Rows are never split**: a big row body (Contacts' reorderable rows, Places' cards) stays
+- **Rows are never split**: a big row body (People's reorderable rows, Places' cards) stays
   inline in its piece. Passing the row's item and index as parameters would lift that.
 - **Swift type-check time** is unmeasured (no Mac); `-Xfrontend
   -warn-long-expression-type-checking` on the old and new output would show it.
@@ -378,7 +377,7 @@ About 130 lines in the emitters plus the test. Output grows 3.9% in code units (
 - **Effect.** The gallery's Scroll is seven runs (GalleryPart13–19). Its screen is 506 code
   units in release (1,122 debug) and its runs 537–3,268 (979–5,344 debug), all compiled (oatdump);
   the biggest method in any example's release dex is 4,300 (the gallery's `twinIcon`). No other
-  example's code changes. The app's Contacts, Places and Profile are cut (their biggest
+  example's code changes. The app's People, Places and Account are cut (their biggest
   composables, 6,898, 7,976 and a slot's 5,496, weigh past the budget), though none of the app's
   was over 10,000; its biggest is now 5,429.
 - **SwiftUI** is unchanged: Swift is compiled ahead of time to native code, with no interpreter to
@@ -394,4 +393,4 @@ About 130 lines in the emitters plus the test. Output grows 3.9% in code units (
   15 and 10 launches): median 1,257 → 1,283 ms, within the noise. Why so little: flinging a
   Scroll doesn't recompose GalleryScreen; its code runs at launch and on a state change, once, so
   whether it's compiled hardly shows, and these frames are the software renderer's. It shows on a
-  screen that recomposes often, as Emergency's per-second timer did above.
+  screen that recomposes often, as Timer's per-second tick did above.

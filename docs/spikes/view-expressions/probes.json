@@ -1,7 +1,7 @@
 [
  {
-  "name": "field in an expression: shown: modal == FOUND",
-  "needle": "Modal(shown: modal == FOUND",
+  "name": "field in an expression: shown: modal == DONE",
+  "needle": "Modal(shown: modal == DONE",
   "word": "modal",
   "offset": 2,
   "ask": [
@@ -10,9 +10,9 @@
   ]
  },
  {
-  "name": "const in an expression: FOUND",
-  "needle": "Modal(shown: modal == FOUND",
-  "word": "FOUND",
+  "name": "const in an expression: DONE",
+  "needle": "Modal(shown: modal == DONE",
+  "word": "DONE",
   "offset": 2,
   "ask": [
    "hover",
@@ -20,9 +20,9 @@
   ]
  },
  {
-  "name": "a model method: self.direction()",
-  "needle": "if self.direction().is_some() {",
-  "word": "direction",
+  "name": "a model method: self.sound_name()",
+  "needle": "if self.sound_name().is_some() {",
+  "word": "sound_name",
   "offset": 2,
   "ask": [
    "hover",
@@ -31,7 +31,7 @@
  },
  {
   "name": "a std method: .is_some()",
-  "needle": "if self.direction().is_some() {",
+  "needle": "if self.sound_name().is_some() {",
   "word": "is_some",
   "offset": 2,
   "ask": [
@@ -39,9 +39,9 @@
   ]
  },
  {
-  "name": "a field inside format!: steps",
-  "needle": "Text(format!(\"{}/{}\", steps.iter()",
-  "word": "steps",
+  "name": "a field inside format!: tasks",
+  "needle": "Text(format!(\"{}/{}\", tasks.iter()",
+  "word": "tasks",
   "offset": 2,
   "ask": [
    "hover",
@@ -50,7 +50,7 @@
  },
  {
   "name": "an iterator method inside format!: count",
-  "needle": "s.checked).count(), steps.len())",
+  "needle": "s.checked).count(), tasks.len())",
   "word": "count",
   "offset": 2,
   "ask": [
@@ -59,7 +59,7 @@
  },
  {
   "name": "a closure parameter: |s| s.checked",
-  "needle": "steps.iter().filter(|s| s.checked).count(), steps.len())",
+  "needle": "tasks.iter().filter(|s| s.checked).count(), tasks.len())",
   "word": "checked",
   "offset": 2,
   "ask": [
@@ -68,9 +68,9 @@
   ]
  },
  {
-  "name": "the row's item in a row expression: step.id",
-  "needle": "\", step.id), look: tile, background",
-  "word": "step",
+  "name": "the row's item in a row expression: task.id",
+  "needle": "\", task.id), look: tile, background",
+  "word": "task",
   "offset": 2,
   "ask": [
    "hover",
@@ -78,8 +78,8 @@
   ]
  },
  {
-  "name": "a row record field: step.id",
-  "needle": "id: format!(\"emergency-step-{}\", step.id), look: tile, background",
+  "name": "a row record field: task.id",
+  "needle": "id: format!(\"timer-task-{}\", task.id), look: tile, background",
   "word": "id)",
   "offset": 1,
   "ask": [
@@ -88,8 +88,8 @@
   ]
  },
  {
-  "name": "a row bool test: !step.hint.is_empty()",
-  "needle": "if !step.hint.is_empty() {",
+  "name": "a row bool test: !task.hint.is_empty()",
+  "needle": "if !task.hint.is_empty() {",
   "word": "hint",
   "offset": 2,
   "ask": [
@@ -107,7 +107,7 @@
  },
  {
   "name": "rename modal from the view's expression",
-  "needle": "Modal(shown: modal == FOUND",
+  "needle": "Modal(shown: modal == DONE",
   "word": "modal",
   "offset": 2,
   "ask": [

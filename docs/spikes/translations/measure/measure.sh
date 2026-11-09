@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The arm64 Android library's size with each candidate, against the baseline (no catalog).
-# Profile as asked: opt-level z, fat LTO, one codegen unit, symbols stripped, panic=abort.
+# The release profile as asked: opt-level z, fat LTO, one codegen unit, symbols stripped, panic=abort.
 # From the repo root: CATALOG_JSON=<locales> CATALOG_FTL=<ftl> docs/spikes/translations/measure/measure.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"

@@ -87,9 +87,9 @@ crate it shares with two hand-written apps (Compose and SwiftUI on the same core
 | `tr`/`trv` calls in Rust | 136 (119 `tr`, 21 `trv`, less 4 in the helpers themselves), 77 literal keys |
 | … inside `&self` getters | ≈47, in **33 getters (140 lines)** |
 | … as dialog arguments (`twinui::dialog::alert/confirm(&tr(…)…)`) | 44 |
-| … the rest (record labels, errors, notifications, analytics' call dialog) | ≈45 |
+| … the rest (record labels, errors, notifications, a confirmation dialog) | ≈45 |
 | keys built at runtime (`&format!("roles.{r}")` …) | 8 sites |
-| `translator("ns")` handed to the core (generated messages and steps) | 9 call sites |
+| `translator("ns")` handed to the core (its generated messages and lists) | 9 call sites |
 | a shared term, `json!(tr("common", "…"))`, nested inside another lookup | 13 |
 | English literals where a key belongs (`"OK"` in settings) | 3 |
 
@@ -97,13 +97,13 @@ crate it shares with two hand-written apps (Compose and SwiftUI on the same core
 
 - **Only an argument** (with the shared term as a default argument): 3 getters, 9 lines.
 - **An argument that's a list's length:** two `count` getters, 4 lines; they need
-  `count: contacts.len()`, an expression.
+  `count: items.len()`, an expression.
 - **An argument plus a `_zero` form in the catalog:** 1 getter, 6 lines; it merges a "none" key
   and a "saved" key.
 - **A choice between keys on a bool:** `heading` ×2, `form_title` ×2, `save_words` ×2, and 8
   more like them. 14 getters. This is the view-expressions lane: `if` in the view can already do
   it, at more view lines.
-- **Logic that stays:** 13 getters (a title, tips, a generated script, a version, a progress
+- **Logic that stays:** 13 getters (a title, a generated message, a version, a progress
   text…). Some of these compose translated words in Rust; `button_label` joins title and
   subtitle for accessibility.
 
@@ -160,11 +160,11 @@ formats **every message in en and es, 1,101 cases** with each placeholder filled
 0, 1, 2 and 5, through both the current interpolator and fluent-bundle. They read the same, once
 two things were handled. Both are traps for any conversion:
 
-1. **Fluent drops a line's trailing blanks.** One message is `"Wearing: {{wearing}}. "` and is
-   glued in front of an SMS's next sentence. Converted naively, the SMS would read
-   "…blue jacket.Please help". The converter now writes `{" "}`.
+1. **Fluent drops a line's trailing blanks.** One message is `"Note: {{note}}. "` and is
+   glued in front of a text message's next sentence. Converted naively, the message would read
+   "…by the door.Thanks". The converter now writes `{" "}`.
 2. **Fluent wraps every placeable in U+2068 … U+2069** (bidi isolation) by default. Then
-   `2/11 steps complete` isn't the text on screen, and Maestro `text:` selectors stop
+   `2/11 tasks done` isn't the text on screen, and Maestro `text:` selectors stop
    matching (`fluent_isolates_placeables_by_default`). `set_use_isolating(false)` fixes it, at
    the cost of bidi safety for an LTR name inside RTL text.
 
@@ -205,8 +205,8 @@ MessageFormat 2) exists on crates.io but is young and built around Leptos; it wa
 | **Binary size** | +43 KB (JSON v4) to +245 KB (Fluent), measured above | ≈0 in Rust; string resources in resources.arsc and per `.lproj` | as (a), plus a few KB of resources |
 | **Translator workflow** | one catalog per locale. i18next JSON v4 and Fluent are both import formats in Crowdin, Lokalise and Weblate | Android Studio and Xcode editors; xliff export | as (a) |
 | **Missing keys at compile time** | the macro reads the catalog (it already reads `theme.toml` next to `Cargo.toml` and tracks it with `include_str!`, `rust.rs:216`): key, argument names, `count` for plurals | Android Lint `MissingTranslation`, xcstrings states. Key typos in views surface only at native compile time; Rust-side keys aren't checked at all | as (a) |
-| **Words from Rust logic** (44 dialog arguments, notifications, the core's generated messages and steps) | native: they're Rust strings now | a synchronous FFI round trip per word; host `cargo test` sees keys, not words; the core still needs its JSON, so **two sources** | native |
-| **Maestro text matching** (62 `text:` selectors in 23 of the app's 43 flows; 327 by id) | unchanged if the source strings are byte-identical: JSON as is, or Fluent with isolation off and blanks kept (proved above) | the generator must escape `'`, `@`, `?` and `%` and keep them identical | as (a) |
+| **Words from Rust logic** (44 dialog arguments, notifications, the core's generated messages and lists) | native: they're Rust strings now | a synchronous FFI round trip per word; host `cargo test` sees keys, not words; the core still needs its JSON, so **two sources** | native |
+| **Maestro text matching** (the app's flows find some elements by `text:`, most by id) | unchanged if the source strings are byte-identical: JSON as is, or Fluent with isolation off and blanks kept (proved above) | the generator must escape `'`, `@`, `?` and `%` and keep them identical | as (a) |
 
 ## 4. Recommendation: (c), the hybrid
 
@@ -232,18 +232,18 @@ catalog = "i18n/locales"  # <locale>/<namespace>.json, i18next JSON v4
 source = "en"
 shipped = ["en"]          # others in debug builds only (the reference apps' SHIPPED_LANGUAGES)
 
-// a view: arguments are names in scope (fields, getters, a List row's `contact.name`) or literals
-Text(t("tasks:progress", checked: checked, total: step_count))
-Text(t("home:quickActions.contacts", count: contacts))
-Text(t("help:actions.call"))                          // supportNumber: a default argument
+// a view: arguments are names in scope (fields, getters, a List row's `note.title`) or literals
+Text(t("tasks:progress", done: done, total: task_count))
+Text(t("home:count", count: items))
+Text(t("support:call"))                               // supportPhone: a default argument
 
 // Rust: the same checks, a String back
-twinui::dialog::alert(&t!("common:error"), &t!("contacts:errors.saveFailed"), &t!("common:ok"));
-let message = t!("contacts:deleteModal.message", name = contact.name);
+twinui::dialog::alert(&t!("common:error"), &t!("notes:errors.saveFailed"), &t!("common:ok"));
+let message = t!("notes:deleteModal.message", title = note.title);
 twinui::i18n::format(&format!("roles.{role}"), &[])     // runtime keys: unchecked, 8 sites in the app
 
 // once, at start
-twinui::i18n::default_arg("supportNumber", || t!("common:supportNumber"));
+twinui::i18n::default_arg("supportPhone", || t!("common:supportPhone"));
 twinui::i18n::set_language(Some("es"));   // the in-app picker; LocaleManager on Android 13+
 ```
 
@@ -263,7 +263,7 @@ keys, no empty strings, and the same placeholders.
 ### How it's built
 
 - **Arguments as generated getters.** A `t()` with arguments becomes a hidden Rust getter, as
-  `role == "family"` already does. The existing snapshot diff then updates it, with no change to
+  `role == "admin"` already does. The existing snapshot diff then updates it, with no change to
   the FFI or to native code.
 - **A language revision.** A language change re-snapshots every live screen and re-keys the
   native root, so static `t()` text re-renders.
@@ -318,7 +318,7 @@ For comparison:
    apps don't. Apply `shipped = ["en"]` now?
 4. **The in-app picker on Android 13+.** Go through `LocaleManager`, so the OS Settings shows the
    choice and dates follow it? Or keep it a Rust-only override, as the reference apps do?
-5. **Arguments: names only, or expressions** (`count: contacts.len()`)? This is the DSL spike's
+5. **Arguments: names only, or expressions** (`count: items.len()`)? This is the DSL spike's
    question 5.
 6. **The shared term.** A default argument in code, or nesting (`$t(common:…)`) in the shared
    catalog? Nesting changes files that the core's engine reads, and that engine doesn't nest.
@@ -352,32 +352,32 @@ belongs to the app's core.
 ```toml
 # twinui.toml
 [app]
-name = { t = "home:appTitle" }        # any twinui.toml words may come from the catalog
+name = { t = "app:name" }             # any twinui.toml words may come from the catalog
 
 [i18n]
 catalog = "i18n/locales"              # <locale>/<namespace>.json, i18next JSON v4
 source = "en"                         # checked against, and the fallback
 shipped = ["en"]                      # release builds; debug builds offer every locale
-defaults = ["supportNumber"]          # placeholders the app fills in code
+defaults = ["supportPhone"]           # placeholders the app fills in code
 ```
 
 ```rust
 // a view: arguments are fields, getters, `item.field`, literals, or expressions (D13e)
-Text(t("help:hint"))                                               // supportNumber: a default
-Text(t("common:nContacts", count: contacts.len()))
-Text(t("tasks:progress", checked: steps.iter().filter(|s| s.checked).count(), total: steps.len()))
-for contact in contacts { Text(t("contacts:item.call", name: contact.name)) }   // a row's
+Text(t("help:hint"))                                               // supportPhone: a default
+Text(t("common:nItems", count: items.len()))
+Text(t("tasks:progress", done: tasks.iter().filter(|t| t.done).count(), total: tasks.len()))
+for note in notes { Text(t("notes:item.open", title: note.title)) }             // a row's
 Text(t("home:friend", context: role, name: name))                  // select: key_<context>
 
 // Rust: the same checks, a String back
-twinui::dialog::alert(&t!("common:error"), &t!("contacts:errors.importFailed"), &t!("common:ok"));
-let message = t!("contacts:deleteModal.message", name = contact.name);   // `name` alone: name = name
-twinui::i18n::format(&format!("profile:{key}"), &[])               // a runtime key: unchecked
+twinui::dialog::alert(&t!("common:error"), &t!("notes:errors.importFailed"), &t!("common:ok"));
+let message = t!("notes:deleteModal.message", title = note.title);       // `title` alone: title = title
+twinui::i18n::format(&format!("account:{key}"), &[])               // a runtime key: unchecked
 
 // once, at start
 static CATALOG: &twinui::i18n::Catalog = twinui::catalog!();      // compiled in
 twinui::i18n::install(CATALOG);
-twinui::i18n::default_arg("supportNumber", || t!("common:supportNumber"));   // D13f
+twinui::i18n::default_arg("supportPhone", || t!("common:supportPhone"));     // D13f
 twinui::i18n::on_change(|| rename_the_channel());                  // now, and per change
 twinui::i18n::set_language(Some("es"));     // Android 13+: LocaleManager (D13d)
 twinui::i18n::language();                   // "es": the catalog locale in effect
@@ -397,9 +397,9 @@ at the key, or at the argument it's about. The tests are
 | no namespace | `a translation key is `namespace:key` (`common:ok`), not `welcome`` |
 | a placeholder left out | `` `home:greeting` needs `name: …`: its text has {{name}} ("Hi {{name}}") `` |
 | an argument misspelled | `` `home:greeting` has no {{nme}}; did you mean `name`? (it takes name) `` |
-| a plural without `count` | `` `common:nContacts` is a plural (_one, _other): give it `count: …` `` |
+| a plural without `count` | `` `common:nItems` is a plural (_one, _other): give it `count: …` `` |
 | a context-only message | `` `home:friend` is only said with a context (female, male): give it `context: …` `` |
-| a name in an argument's expression | the expression's own check: `no field `contact` on S; did you mean `contacts`?` |
+| a name in an argument's expression | the expression's own check: `no field `itms` on S; did you mean `items`?` |
 | `=` in a view, `:` in `t!` | `a view's t() takes `name: value` (`t!` in Rust takes `name = value`)`, and the reverse |
 | twinui.toml | `[i18n] needs `catalog = "…"``; `[i18n] shipped has `fr`, but … has no fr/`; `[i18n] has no `shiped`` |
 
@@ -415,7 +415,7 @@ string, different placeholders. The app's en and es have none.
   keys go in one string, and each locale's texts in another, with u32 offsets. The first
   version used a `(&str, &str)` per entry; that cost 16 bytes and a 24-byte relocation each,
   +104 KB in the app.
-- **`t()` with arguments** becomes the hidden method `t_<key>` (`t_common_n_contacts`). It's
+- **`t()` with arguments** becomes the hidden method `t_<key>` (`t_common_n_items`). It's
   built by the view-expressions mechanism, `Checker::expression_named`:
   - the free names in an argument are resolved;
   - a row's `t()` becomes a `Vec`, read at the row's index;
@@ -475,7 +475,7 @@ string, different placeholders. The app's en and es have none.
 | Lines | −52 in `src` and `build.rs` (+186 / −238); +12 in twinui.toml, mostly comments |
 | Plumbing gone from lib.rs | build.rs, `LOCALES`, the language field, `tr`, `trv`, `language`, `set_language`, `current_language`, the `set_translator` closure |
 | Nested shared-term lookups | 8, all gone (a default argument). The spike's count of 13 was from before spike-expr moved some getters into views |
-| Getters gone | 7: two list `count`s (`count: list.len()`), a progress text (an expression argument), 3 that only filled the shared term (the default argument), `app_name` (`t("home:appTitle")`, the key twinui.toml names) |
+| Getters gone | 7: two list `count`s (`count: list.len()`), a progress text (an expression argument), 3 that only filled the shared term (the default argument), `app_name` (`t("app:name")`, the key twinui.toml names) |
 | Getters kept | one waits for the `_zero` edit (D13g). The bool-choice getters (`form_title`, `save_words`…) use `t!` now, so they're checked. The logic getters stay |
 | Checked keys | 277 `t("…")` in views (4 with arguments); every literal key in Rust is a `t!` (174 calls) |
 | Unchecked | 11 runtime keys through `twinui::i18n::format` |
@@ -513,13 +513,13 @@ generated code.
   Spanish in the same process, the `ar-XB` pseudo-locale mirrored (icons on the right, text
   right-aligned) and right to left, and back to English.
 
-**The app's 14 Maestro flows** (which match English text): all pass.
+**The app's Maestro flows** (which match English text): all pass.
 
-- In the full run, 13 passed and one failed in 6 s. Maestro said "Device emulator-5582 was
+- In the full run, all but one passed; that one failed in 6 s. Maestro said "Device emulator-5582 was
   requested, but it is not connected": the fresh emulator dropped off adb before the flow
   started.
 - Run again alone, it passed in 79 s.
-- The 14 took 45–99 s each.
+- Each took 45–99 s.
 
 `cargo test --workspace`: 88 pass, 0 fail.
 

@@ -1,8 +1,8 @@
 [
  {
-  "name": "sanity: generated EmergencyModel used in a test",
-  "needle": "let model = EmergencyModel::shared();",
-  "word": "EmergencyModel",
+  "name": "sanity: generated TimerModel used in a test",
+  "needle": "let model = TimerModel::shared();",
+  "word": "TimerModel",
   "offset": 2,
   "ask": [
    "hover",
@@ -20,9 +20,9 @@
   ]
  },
  {
-  "name": "action (method) in view: Card(action: ask_to_leave",
-  "needle": "Card(action: ask_to_leave, id: \"emergency-back\"",
-  "word": "ask_to_leave",
+  "name": "action (method) in view: Card(action: ask_to_stop",
+  "needle": "Card(action: ask_to_stop, id: \"timer-back\"",
+  "word": "ask_to_stop",
   "offset": 2,
   "ask": [
    "hover",
@@ -40,21 +40,21 @@
   ]
  },
  {
-  "name": "field in view: if show_wearing",
-  "needle": "if show_wearing {",
-  "word": "show_wearing",
+  "name": "field in view: if show_note",
+  "needle": "if show_note {",
+  "word": "show_note",
   "offset": 2,
   "ask": [
    "hover",
    "definition",
    "rename"
   ],
-  "new": "wearing_shown"
+  "new": "note_shown"
  },
  {
-  "name": "bound input: TextField(wearing",
-  "needle": "TextField(wearing, placeholder",
-  "word": "wearing",
+  "name": "bound input: TextField(note",
+  "needle": "TextField(note, placeholder",
+  "word": "note",
   "offset": 2,
   "ask": [
    "hover",
@@ -63,7 +63,7 @@
  },
  {
   "name": "indexed action: toggle(index)",
-  "needle": "Card(action: toggle(index), id: step.tag",
+  "needle": "Card(action: toggle(index), id: task.tag",
   "word": "toggle",
   "offset": 2,
   "ask": [
@@ -72,8 +72,8 @@
   ]
  },
  {
-  "name": "record field: step.title",
-  "needle": "Text(step.title, style: body_bold, color: text_secondary",
+  "name": "record field: task.title",
+  "needle": "Text(task.title, style: body_bold, color: text_secondary",
   "word": "title",
   "offset": 1,
   "ask": [
@@ -113,7 +113,7 @@
  },
  {
   "name": "component use: ModalButton",
-  "needle": "ModalButton(words: t(\"common:ok\"), tag: \"emergency-modal-found-ok\"",
+  "needle": "ModalButton(words: t(\"common:ok\"), tag: \"timer-modal-done-ok\"",
   "word": "ModalButton",
   "offset": 2,
   "ask": [
@@ -140,18 +140,18 @@
   ]
  },
  {
-  "name": "references of struct field show_wearing (declaration)",
-  "needle": "show_wearing: bool,",
-  "word": "show_wearing",
+  "name": "references of struct field show_note (declaration)",
+  "needle": "show_note: bool,",
+  "word": "show_note",
   "offset": 2,
   "ask": [
    "references"
   ]
  },
  {
-  "name": "references of fn ask_to_leave (declaration)",
-  "needle": "fn ask_to_leave(&mut self)",
-  "word": "ask_to_leave",
+  "name": "references of fn ask_to_stop (declaration)",
+  "needle": "fn ask_to_stop(&mut self)",
+  "word": "ask_to_stop",
   "offset": 2,
   "ask": [
    "references"

@@ -33,7 +33,7 @@ D11c: pixel parity stays the goal for the ported app (default). D13b: the app's 
 - D9d Fill: keep the implicit rule (containers fill, first Text in a Row fills) or explicit `fill` [explicit]
 - D9e Rename Stack to Box [yes]
 - D9f Card: a look plus an alias, or removed [look plus alias]
-- D9g The ported app's 69 irregular Spacers become margins [yes]
+- D9g Irregular Spacers (an app's own rhythm) become margins [yes]
 - D9h `frame:` for a fixed box, `size:` only for Icon, Image, Spacer [yes]
 - D9i A pressed state for tappables on iOS [yes]
 - D9j Components take children next [yes]
@@ -55,15 +55,15 @@ D11c: pixel parity stays the goal for the ported app (default). D13b: the app's 
 - D11f A filled Card has no border by default [yes]
 - D11g Views name roles only, the raw palette stays in theme.toml [yes]
 - D11h Subtree overrides now [no, when an app needs them]
-- D11i Cap text scaling for display text like the countdown [yes, per style]
+- D11i Cap text scaling for large display text [yes, per style]
 
 **D13, translations**
 - D13a i18next JSON v4 or Fluent [JSON]
-- D13b The ported app's catalog source of truth (the original's has drifted) [owner]
-- D13c Ship only `en` in release until Spanish is reviewed, as the reference apps do [yes]
+- D13b Whose catalog is the source of truth for the ported app [owner]
+- D13c Release builds ship only the languages listed as reviewed; debug builds offer all [yes]
 - D13d In-app language picker uses the OS per-app language [yes]
 - D13e `t()` arguments may be expressions [yes, with D10]
-- D13f `supportNumber` as a default argument in code [yes]
+- D13f A placeholder the app fills in code (a default argument, such as `supportPhone`) [yes]
 - D13g Add `_zero` plural forms to the shared catalog [yes, if D13b allows]
 - D13h iOS permission prompts and app name move into the catalog [yes]
 
@@ -121,7 +121,7 @@ D11c: pixel parity stays the goal for the ported app (default). D13b: the app's 
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
-| X1 | Land editor support, lifecycle and splitting as a second PR after #1 | decided | Fold into PR #1. |
+| X1 | Land editor support, lifecycle and splitting separately, or with the rest | decided | With the rest, in one landing. |
 
 ## What's built
 
@@ -136,9 +136,9 @@ built, except:
   `frame:` is on eight elements. `docs/reference/elements.md` lists each.
 - **D9d differs:** `Row(justify: center)` and `Text(align: center)` still fill unless they say
   `fill: false`, and what has no size of its own takes the space. Nothing else fills by itself.
-- **D12 differs:** seven of the ported app's centered buttons stay `Row(justify: center) { Text }` rather than
-  a flattened leaf. `Text(align: center)` rounds differently, 1 px off, and pixel parity (D11c)
-  outranked flatter code.
+- **D12 differs:** centered buttons that must match a reference pixel for pixel can stay
+  `Row(justify: center) { Text }` rather than a flattened leaf: `Text(align: center)` rounds
+  differently, 1 px off, and for the ported app pixel parity (D11c) outranked flatter code.
 - **D13g, D13h:** `_zero` plurals and translated iOS permission prompts wait for keys in
   the ported app's catalog, which that app keeps (D13b). The app's name is in the catalog.
 - **L2, L3, C3, M6, M7:** later or not now, as decided.
@@ -159,9 +159,7 @@ built, except:
   be translated words.
 - **Not asked for:** the Rust client holds pins too (N1 said the platform client), and
   `[platform] dynamic_color` is an opt-in beyond D11e.
-- **Beyond the hand-written app:** the ported app runs an ongoing foreground service with a search, which
-  the hand-written app doesn't. From Android 14 exact alarms are off until the user allows them,
-  so it's what keeps alerts on time with the phone locked. twinui can send the user to allow them
-  (`open_exact_alarm_settings`), and an alert already set turns exact when they do. The app asks in
-  Settings and once on Home; the owner made a one-off exception to D13b to add those words to its
-  catalog.
+- **Alerts on time:** from Android 14 exact alarms are off until the user allows them, so an app
+  that must alert on time with the phone locked keeps an ongoing foreground service up
+  (twinui-notifications' ongoing notification) while it waits. twinui can send the user to allow
+  exact alarms (`open_exact_alarm_settings`), and an alert already set turns exact when they do.

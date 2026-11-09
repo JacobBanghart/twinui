@@ -217,7 +217,7 @@ screen):
 
 ```toml
 [bench]
-scroll-through = ["home-contacts"]
+scroll-through = ["home-list"]
 ```
 
 ```sh
@@ -254,28 +254,28 @@ The navigation is in Rust (`twinui::navigation`): a stack of screens the native 
 
 ```rust
 twinui::screen! {
-    pub struct Contact {
-        /// Which contact: what opens the screen says.
+    pub struct Note {
+        /// Which note: what opens the screen says.
         #[param]
         id: u32,
-        name: String,
+        title: String,
     }
 
-    impl Contact {
+    impl Note {
         /// The id is there before this runs.
         fn load(&mut self) {
-            self.name = store::contact(self.id).name;
+            self.title = store::note(self.id).title;
         }
     }
 
     view(on_enter: load) { … }
 }
 
-twinui::navigation::push(ContactRoute { id: 42 });
+twinui::navigation::push(NoteRoute { id: 42 });
 ```
 
-`ContactRoute` is generated, a struct of the screen's parameters: a missing or mistyped one is a
-compile error, and `Contact` has no `ROUTE` to push it without them. A parameter is a String, bool,
+`NoteRoute` is generated, a struct of the screen's parameters: a missing or mistyped one is a
+compile error, and `Note` has no `ROUTE` to push it without them. A parameter is a String, bool,
 integer, float or an Option of one; pass what identifies the thing and load the rest in
 `on_enter`. The model gets the parameters each time the screen comes to the top: pushed, back to
 it, its tab chosen again, restored. The same screen pushed with other parameters is a new visit
@@ -406,9 +406,9 @@ appId: ${APP_ID}
 ---
 - launchApp
 - tapOn:
-    id: home-settings
+    id: home-list
 - assertVisible:
-    id: settings-title
+    id: list-title
 # bench: measure
 - swipe:
     start: 50%, 80%

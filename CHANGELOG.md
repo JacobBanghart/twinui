@@ -149,7 +149,7 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   (docs/reference/elements.md, "Image"). The checker refuses a url that isn't a String, a
   literal one (an asset's job), `asset:` with `url:`, and a placeholder on an asset.
 - **Route parameters:** fields of a screen's state marked `#[param]` make `<Screen>Route`, pushed
-  as `twinui::navigation::push(ContactRoute { id: 42 })`. rustc checks it like any struct literal,
+  as `twinui::navigation::push(NoteRoute { id: 42 })`. rustc checks it like any struct literal,
   and a screen with parameters has no `ROUTE`. The model gets them each time its entry comes to the
   top (pushed, back to it, its tab chosen, restored), before `on_enter`. A `Param` is a String,
   bool, integer, float or an Option of one.
@@ -214,11 +214,11 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   identity (opt-in, L1); and more, all in the generated reference
   (docs/reference/elements.md, D7). 6e0baf0, 261fed4, 83cdb87, 0610e44, 1725111
 - **View expressions:** a single Rust expression wherever a view reads a bool, words or a number
-  (`if !contacts.is_empty()`, `Text(format!("{}/{}", done, total))`, `Progress(done as f64 / 900.0)`),
+  (`if !items.is_empty()`, `Text(format!("{}/{}", done, total))`, `Progress(done as f64 / total as f64)`),
   compiled into a method of the state so rustc checks it (D10). A row's expressions reach the
-  native side in one generated record per row (`TripStopsRow`, D10d). ba89c7b, d69afa9
+  native side in one generated record per row (`ItemsRow` for a List of `items`, D10d). ba89c7b, d69afa9
 - **Values chosen by the state:** colors, numbers, keywords and Icon symbols take `if … { a } else
-  { b }` (`background: if expired { error } else { timer }`), so the element stays one element and a
+  { b }` (`background: if overdue { error } else { accent }`), so the element stays one element and a
   field keeps its focus. 5eef116
 - **Bindings:** `field == "value"` as a bool and `set(field, "value")` as an action; a state
   field of a record type holds a whole form. ab60c4a
@@ -239,7 +239,7 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   `on_link`) (13679d5, d071eca, 31ac25d).
 - **Translations (D13):** i18next JSON catalogs named by twinui.toml `[i18n]`, compiled in and
   checked when the crate builds: keys, placeholders, plurals and contexts. `t("ns:key", name: value)`
-  in views, `t!` in Rust, `{ t = "home:appTitle" }` in twinui.toml, `shipped` languages for a release,
+  in views, `t!` in Rust, `{ t = "app:name" }` in twinui.toml, `shipped` languages for a release,
   `set_language`, and the OS's locale files from the CLI. a91fcaf, 956e3b6
 - **twinui.toml:** `start` (an exported function run once at launch, before any screen) and
   `links` (URL schemes the app opens). 13679d5, d071eca
@@ -315,7 +315,7 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   by a screen that has one) and `TwinRemoteImage(url:size:shape:label:placeholder:failure:)` in
   SwiftUI; the gallery's and feed's goldens show them. A screen without one is unchanged.
 - **The hosts show navigation entries:** `TwinNavHost` (Android) and `TwinNavRoot` (iOS) show
-  each screen through a generated `TwinRoute(key)`, which tells it its entry (`Contact#7`); the
+  each screen through a generated `TwinRoute(key)`, which tells it its entry (`Note#7`); the
   lifecycle goes by entry, so two visits to one screen are two. Android's back calls
   `navigationSystemBack`. Screens' own generated code doesn't change (the ported app's goldens are
   byte for byte the same); a tab screen's is a call to the runtime's `TwinTabs`.
@@ -323,7 +323,7 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 - **Android icons are `TwinIcon`** (the runtime's), not Material's `Icon`: drawn the same, pixel
   for pixel, but every Icon of one vector at one size draws one immutable bitmap. Material's gives
   each Icon a mutable bitmap of its own, which the renderer re-pins every frame: a production app's list of 60
-  contacts held 160 of them while scrolling. On the emulator the scroll's p99 frame went from
+  rows held 160 of them while scrolling. On the emulator the scroll's p99 frame went from
   93–129 ms to 36–44; its median didn't move. 9899b15
 - **Android projects** get a `baselineprofile` module, the `androidx.baselineprofile` plugin and
   profileinstaller on the app. 146a8f1
@@ -512,15 +512,14 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
   ports, and its probe ended the server, so the bench hung on its first iteration); the gallery
   has a `[bench]` scroll journey. 42f8c3d, 343e524
 - **The ported app moved out.** The production app ported whole here from Kotlin Multiplatform
-  (14 of its Maestro flows pass) is in its own private repository, pinned to f247720, where its
-  flows pass and its generated code matches what twinui's goldens held byte for byte. Why: twinui
+  is in its own private repository, pinned to a twinui commit, where its flows pass and its generated code matches what twinui's goldens held byte for byte. Why: twinui
   is the framework only, for apps in their own repositories (the owner's decision). The app
   depends on twinui from git as any app does, and twinui's checks and CI no longer reach into a
   private app's checkout (M3's own workspace, the checks that skipped without it, a catalog-less
   parse for its goldens). With it went its goldens, its check and flow scripts, the emulator
   memory scripts, scripts/verify's stage for it, its build doc, and scripts/ui-diff's comparison
-  with the hand-written app (`ui-diff base <ref>` stays, on examples/gallery). Its Home, Settings
-  and Contacts, kept for a while as an example, went too, with the comparisons and reports about
+  with the hand-written app (`ui-diff base <ref>` stays, on examples/gallery). Three of its screens,
+  kept for a while as an example, went too, with the comparisons and reports about
   it. The tests that used the app as their big input
   (`split_screens_are_the_whole_screens_cut_up`, `component_functions_are_the_components_written_in_place`,
   tests/lower.rs) read a test-only app instead, crates/twinui-dsl/tests/big-app, and the

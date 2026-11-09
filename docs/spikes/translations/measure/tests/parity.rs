@@ -53,17 +53,17 @@ fn every_message_reads_the_same_in_fluent() {
 }
 
 /// Fluent's default wraps each placeable in U+2068 … U+2069 (bidi isolation): what an app's
-/// Maestro flows match (`text: 2/11 steps complete`) would no longer be on screen.
+/// Maestro flows match (`text: 2/11 tasks done`) would no longer be on screen.
 #[test]
 fn fluent_isolates_placeables_by_default() {
     use fluent_bundle::{FluentArgs, FluentBundle, FluentResource};
     let mut bundle = FluentBundle::new(vec!["en".parse().unwrap()]);
-    bundle.add_resource(FluentResource::try_new("p = { $checked }/{ $total } steps complete\n".into()).unwrap()).unwrap();
+    bundle.add_resource(FluentResource::try_new("p = { $checked }/{ $total } tasks done\n".into()).unwrap()).unwrap();
     let mut args = FluentArgs::new();
     args.set("checked", 2);
     args.set("total", 11);
     let mut errors = vec![];
     let shown = bundle.format_pattern(bundle.get_message("p").unwrap().value().unwrap(), Some(&args), &mut errors);
-    assert_eq!(shown, "\u{2068}2\u{2069}/\u{2068}11\u{2069} steps complete");
-    assert_ne!(shown, "2/11 steps complete");
+    assert_eq!(shown, "\u{2068}2\u{2069}/\u{2068}11\u{2069} tasks done");
+    assert_ne!(shown, "2/11 tasks done");
 }
