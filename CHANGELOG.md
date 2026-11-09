@@ -100,6 +100,14 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **`twinui new <dir>`**: a starter app that builds and runs on both platforms as it is. Home (a
+  List) and Detail (opened with a `#[param] id`), a component, a theme with light and dark roles,
+  a catalog with a plural, an icon, model tests, a Maestro flow, a README, and a mise.toml with
+  twinui's toolchain and Maestro. twinui is a git dependency at the CLI's own commit (`--rev`,
+  `--tag` for another; `--path <checkout>` for working on twinui and an app together), and
+  .cargo/config.toml fetches it with git while the repository is private. `--name` and `--id`
+  are checked for both stores (no `_` in an id, no Java keyword part). docs/getting-started.md
+  walks through it. f6ea12c
 - **Shipping to iOS from the CLI.** `twinui run ios [--device <udid|name>] [--release]` builds for
   the simulator, boots one if need be (the booted one, else the newest runtime's first iPhone),
   installs and starts the app and prints its output (Rust's `log` lines and panics, NSLog) until
@@ -445,6 +453,12 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Maintainers
 
+- **For newcomers:** docs/getting-started.md (from installing the tools to release builds, every
+  command run on Android and the iOS simulator), CONTRIBUTING.md (the layout, the checks and what
+  CI runs, goldens, conventions, design changes, adding an element), a README for a first read
+  with the details in docs/how-it-works.md, and docs/contributing/issues/: a draft issue per
+  capability spec and per CLI gap (G1–G8), not filed. `scripts/verify android` and `ios` build
+  `twinui new`'s app too. b08f3d5
 - `examples/feed/flows/pictures/run android|ios`: Image(url:) on a device against an HTTPS
   server of its own (a test CA trusted for the run): placeholder, picture and failure cropped and
   checked by color; 200 rows scrolled down, up and down with each picture served once; a fling

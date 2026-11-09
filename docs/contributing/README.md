@@ -13,6 +13,8 @@ posthog). These pages are for building the next ones without having to ask how.
 3. Pick a spec below. Each is self-contained and can be pasted into an issue: the goal, the
    proposed Rust API, the platform APIs, permissions and store gotchas, threading and lifecycle,
    what differs between platforms, a test plan, acceptance criteria, size and dependencies.
+   [issues/](issues/README.md) has an issue drafted from each spec and each CLI gap, with labels
+   and a size.
 4. Before coding, check its open questions and dependencies (below). A spec is a proposal: if you
    want a different design, change the spec first ("Proposing a design change").
 
