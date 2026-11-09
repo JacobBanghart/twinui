@@ -384,6 +384,13 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **Android: a Toggle with `fill: false` keeps its natural width.** Its words were weighted, so
+  the Toggle was as wide as it was offered and what came after it in a row got nothing; it is its
+  words and its switch now, as on iOS. The gallery's golden is the only one that changes.
+- **The gallery's rows fit a phone.** "Fills the row" went a letter to a line on both platforms
+  (a 280-wide natural field beside the rest left it nothing), and "What fills" ran off an
+  iPhone's edges and went a letter to a line on Android. The field there is 120 wide, the long
+  row is four, and `examples/gallery/flows/rows.yaml` holds the first.
 - **A mistake in a shared component is reported at its line.** One in src/components.rs (an
   unknown attribute, a style the theme doesn't have) was reported at the whole `screen!` that used
   the component, since `screen!` reads that file. `components!` now also defines a hidden macro
