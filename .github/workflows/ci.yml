@@ -18,14 +18,13 @@
 #
 # Apps on twinui are built in their own repositories' CI, on a twinui commit each pins.
 #
-# Where it runs: rust and android on the self-hosted runner `devbox`, the dev machine under its own
-# `gh-runner` user, so they use no Actions minutes. It's one runner, so jobs run one at a time (Nice
-# 10, an 18G memory cap, 32 cargo jobs). It's persistent, not a fresh VM: its home is
-# /var/lib/gh-runner, where mise's toolchains, cargo's registry and Gradle's caches stay between
-# runs, and the checkout keeps target/ (clean: false), so no job uses GitHub's caches: three runners
-# share that home at once, and a restore or save there (mise-action's, rust-cache's) would rewrite
-# tools and crate sources under another job's build. A workspace's leftovers can trip the next run. `gh-runner` can't read /home/jqwop itself, but it's in the docker group,
-# which is root on this machine in all but name: a job here is trusted code, so only this private
+# Where it runs: rust and android on a self-hosted Linux runner (the `devbox` label), so they use no
+# Actions minutes. It's persistent, not a fresh VM: mise's toolchains, cargo's registry and Gradle's
+# caches stay in its home between runs, and the checkout keeps target/ (clean: false), so no job
+# uses GitHub's caches: runners may share that home, and a restore or save there (mise-action's,
+# rust-cache's) would rewrite tools and crate sources under another job's build. A workspace's
+# leftovers can trip the next run. The runner's user is in the docker group (swift-check-linux),
+# which is root on the machine in all but name: a job there is trusted code, so only this
 # repository's own branches should run on it.
 #
 # Docs-only pushes don't run it; a newer push to a PR cancels the older run; android doesn't start
@@ -90,11 +89,9 @@ jobs:
       - run: cargo run -q --locked -p twinui-cli -- doctor --app examples/gallery
       - run: scripts/verify android
 
-  # Disabled (2026-11-03): the iOS runner is to be the owner's Mac (decision M2), which isn't
-  # available, and the decision is Android first until it's at 100%, then iOS. Hosted macOS
-  # minutes cost 10x Linux's (about $2-2.50 a run here), which a private repository's free
-  # minutes don't cover. To turn it on: a self-hosted runner label for the Mac in runs-on, and
-  # this condition:
+  # Disabled: the iOS runner is to be a self-hosted Mac (decision M2), which there isn't yet, and
+  # the decision is Android first, then iOS. Hosted macOS minutes cost 10x Linux's. To turn it on:
+  # a self-hosted runner label for the Mac in runs-on, and this condition:
   #   github.event_name != 'pull_request' ||
   #   contains(github.event.pull_request.labels.*.name, 'ios')
   ios:

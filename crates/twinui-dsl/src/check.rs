@@ -196,7 +196,7 @@ pub struct Field {
 pub struct Getter {
     pub name: Ident,
     pub ty: ValueType,
-    /// `role == "family"` in the view: not a method, but this comparison of a String field (by
+    /// `role == "editor"` in the view: not a method, but this comparison of a String field (by
     /// its path in the state) with a value, made in Rust.
     pub equals: Option<(Vec<Ident>, String)>,
 }
@@ -207,7 +207,7 @@ pub struct Action {
     pub with_index: bool,
     /// `fn …(&mut self, from: u32, to: u32)`: a `for … reorder:` row dropped somewhere else.
     pub moves: bool,
-    /// `set(role, "family")` in the view: not a method, but this value put in a String field
+    /// `set(role, "editor")` in the view: not a method, but this value put in a String field
     /// (by its path in the state).
     pub assigns: Option<(Vec<Ident>, String)>,
 }
@@ -1096,26 +1096,27 @@ impl Screen {
 /// Icons by SF Symbols name, and the Material icon (core set) Android shows for each.
 /// Icons from Material's extended set, added to the app only when one is used.
 pub const EXTENDED_ICONS: &[(&str, &str)] = &[
-    ("paintbrush.fill", "Filled.Brush"),
-    ("square.and.arrow.down", "Filled.Download"),
-    ("person.2.fill", "Filled.People"),
-    ("phone.connection.fill", "Filled.PhoneInTalk"),
-    ("clock.fill", "Filled.Schedule"),
-    ("eye.fill", "Filled.Visibility"),
-    ("cross.fill", "Filled.LocalHospital"),
-    ("bubble.left.fill", "Filled.ChatBubble"),
-    ("doc.on.clipboard.fill", "Filled.ContentPaste"),
+    ("airplane", "Filled.Flight"),
+    ("bookmark.fill", "Filled.Bookmark"),
     ("camera.fill", "Filled.CameraAlt"),
-    ("drop.fill", "Filled.WaterDrop"),
-    ("briefcase.fill", "Filled.Work"),
-    ("building.columns.fill", "Filled.AccountBalance"),
-    ("fork.knife", "Filled.Restaurant"),
-    ("figure.walk", "AutoMirrored.Filled.DirectionsWalk"),
-    ("mappin.and.ellipse", "Filled.PinDrop"),
-    ("questionmark.circle", "AutoMirrored.Filled.HelpOutline"),
-    ("note.text", "AutoMirrored.Filled.Notes"),
-    ("wrench.fill", "Filled.Build"),
+    ("clock.fill", "Filled.Schedule"),
+    ("cloud.fill", "Filled.Cloud"),
+    ("cup.and.saucer.fill", "Filled.LocalCafe"),
+    ("flag.fill", "Filled.Flag"),
+    ("folder.fill", "Filled.Folder"),
+    ("gift.fill", "Filled.CardGiftcard"),
     ("globe", "Filled.Language"),
+    ("link", "Filled.Link"),
+    ("moon.fill", "Filled.DarkMode"),
+    ("music.note", "Filled.MusicNote"),
+    ("note.text", "AutoMirrored.Filled.Notes"),
+    ("paintbrush.fill", "Filled.Brush"),
+    ("person.2.fill", "Filled.People"),
+    ("photo", "Filled.Image"),
+    ("printer.fill", "Filled.Print"),
+    ("sun.max.fill", "Filled.WbSunny"),
+    ("tag.fill", "Filled.LocalOffer"),
+    ("ticket.fill", "Filled.ConfirmationNumber"),
 ];
 
 pub const ICONS: &[(&str, &str)] = &[
@@ -1432,7 +1433,7 @@ enum MethodKind {
     Other(&'static str),
 }
 
-/// `role == "family"` or `set(role, "family")`: a method the model gets for a view's comparison
+/// `role == "editor"` or `set(role, "editor")`: a method the model gets for a view's comparison
 /// or assignment of a String field.
 struct Choice {
     name: Ident,
@@ -1482,7 +1483,7 @@ struct Checker<'a> {
     used_fields: Vec<(Ident, ValueType, bool)>,
     used_getters: Vec<Ident>,
     used_actions: Vec<Ident>,
-    /// Fields of the state that hold a record (`form: ContactForm`), with the record.
+    /// Fields of the state that hold a record (`form: NoteForm`), with the record.
     held: Vec<(Ident, usize)>,
     /// Fields that are a `twinui::task::Loadable<T>`: bound as their value, with `.loading`
     /// and `.error` beside it.
@@ -1883,7 +1884,7 @@ impl<'a> Checker<'a> {
                         ty = value_type(inner, &self.record_names());
                         self.loadables.push(name.clone());
                     }
-                    // `form: ContactForm`: a record held whole, its fields bound as `form.name`.
+                    // `form: NoteForm`: a record held whole, its fields bound as `form.name`.
                     if let Type::Path(path) = &field.ty {
                         if let Some(record) = path.path.get_ident().and_then(|t| self.records.iter().position(|r| r.name == *t)) {
                             self.records[record].held = true;
@@ -2140,7 +2141,7 @@ impl<'a> Checker<'a> {
     }
 
     /// What a bool attribute (`if`, `shown:`, `enabled:`, `dimmed:`) reads: a bool field or
-    /// method, a bool field of a held record (`form.notify`), or `role == "family"`. Its
+    /// method, a bool field of a held record (`form.notify`), or `role == "editor"`. Its
     /// exported name; with `rows`, `item.field` on a row's record too, as (item, field).
     fn condition(&mut self, value: &Value, what: &str, rows: bool) -> Option<(Ident, Option<Ident>)> {
         match value {
@@ -2564,8 +2565,8 @@ impl<'a> Checker<'a> {
         }));
     }
 
-    /// `role == "family"` (`op` "==") or `set(role, "family")` (`op` "set"): the method the
-    /// model gets for it, `role_is_family` or `set_role_to_family`.
+    /// `role == "editor"` (`op` "==") or `set(role, "editor")` (`op` "set"): the method the
+    /// model gets for it, `role_is_editor` or `set_role_to_editor`.
     fn choice(&mut self, target: &Value, value: &Value, op: &str) -> Option<Ident> {
         let shown = match target {
             Value::Path(item, field) => format!("{item}.{field}"),
@@ -5073,7 +5074,7 @@ fn held_name(holder: &Ident, field: &Ident) -> Ident {
 
 /// What `written` was probably meant to be, as "; did you mean `x`?": the names a typo or two
 /// away, or failing those, the ones it's part of (or that are part of it).
-/// `contacts:deleteModal.message` → `contacts_delete_modal_message` (a method's name).
+/// `notes:deleteModal.message` → `notes_delete_modal_message` (a method's name).
 fn snake_words(key: &str) -> String {
     let mut out = String::new();
     for c in key.chars() {

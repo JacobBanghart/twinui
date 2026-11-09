@@ -3,16 +3,16 @@
 //!
 //! ```ignore
 //! twinui::i18n::install(twinui::catalog!());
-//! twinui::i18n::default_arg("supportNumber", || twinui::t!("common:supportNumber"));
+//! twinui::i18n::default_arg("phone", || twinui::t!("support:phone"));
 //!
 //! // a view: checked against the catalog when the screen compiles
 //! Text(t("home:welcome"))
-//! Text(t("common:nContacts", count: contacts.len()))
+//! Text(t("common:nItems", count: items.len()))
 //!
 //! // Rust: the same checks
-//! let message = twinui::t!("contacts:deleteModal.message", name = contact.name);
+//! let message = twinui::t!("notes:deleteModal.message", title = note.title);
 //! // a key made at runtime: not checked
-//! let role = twinui::i18n::format(&format!("profile:roles.{role}"), &[]);
+//! let tag = twinui::i18n::format(&format!("notes:tags.{tag}"), &[]);
 //! ```
 //!
 //! A message is i18next's: `{{name}}` placeholders; `key_one`, `key_other`… picked by `count`
@@ -229,7 +229,7 @@ type DefaultArg = Arc<dyn Fn() -> String + Send + Sync>;
 static DEFAULTS: Mutex<Vec<(&'static str, DefaultArg)>> = Mutex::new(Vec::new());
 
 /// What `{{name}}` shows when a message isn't given `name`: asked each time, so it can follow
-/// the language (`|| t!("common:supportNumber")`). twinui.toml `[i18n] defaults` lists the
+/// the language (`|| t!("support:phone")`). twinui.toml `[i18n] defaults` lists the
 /// names, so the checks let a view or `t!` leave them out.
 pub fn default_arg(name: &'static str, value: impl Fn() -> String + Send + Sync + 'static) {
     let mut defaults = DEFAULTS.lock().unwrap_or_else(PoisonError::into_inner);
@@ -244,7 +244,7 @@ fn default_value(name: &str) -> Option<String> {
 
 /// `key` (`ns:key`) in the app's language, with `args` in its placeholders. `t()` in a view and
 /// `t!` in Rust come here after the compiler checked the key and the arguments; a key made at
-/// runtime (`&format!("profile:roles.{role}")`) isn't checked.
+/// runtime (`&format!("notes:tags.{tag}")`) isn't checked.
 pub fn format(key: &str, args: &[(&str, Arg)]) -> String {
     let current = current();
     let Some(catalog) = catalog() else { return key.to_owned() };

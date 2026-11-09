@@ -484,26 +484,27 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "arrow.clockwise" -> Icons.Filled.Refresh
     "ellipsis" -> Icons.Filled.MoreVert
     "line.3.horizontal" -> Icons.Filled.Menu
-    "paintbrush.fill" -> Icons.Filled.Brush
-    "square.and.arrow.down" -> Icons.Filled.Download
-    "person.2.fill" -> Icons.Filled.People
-    "phone.connection.fill" -> Icons.Filled.PhoneInTalk
-    "clock.fill" -> Icons.Filled.Schedule
-    "eye.fill" -> Icons.Filled.Visibility
-    "cross.fill" -> Icons.Filled.LocalHospital
-    "bubble.left.fill" -> Icons.Filled.ChatBubble
-    "doc.on.clipboard.fill" -> Icons.Filled.ContentPaste
+    "airplane" -> Icons.Filled.Flight
+    "bookmark.fill" -> Icons.Filled.Bookmark
     "camera.fill" -> Icons.Filled.CameraAlt
-    "drop.fill" -> Icons.Filled.WaterDrop
-    "briefcase.fill" -> Icons.Filled.Work
-    "building.columns.fill" -> Icons.Filled.AccountBalance
-    "fork.knife" -> Icons.Filled.Restaurant
-    "figure.walk" -> Icons.AutoMirrored.Filled.DirectionsWalk
-    "mappin.and.ellipse" -> Icons.Filled.PinDrop
-    "questionmark.circle" -> Icons.AutoMirrored.Filled.HelpOutline
-    "note.text" -> Icons.AutoMirrored.Filled.Notes
-    "wrench.fill" -> Icons.Filled.Build
+    "clock.fill" -> Icons.Filled.Schedule
+    "cloud.fill" -> Icons.Filled.Cloud
+    "cup.and.saucer.fill" -> Icons.Filled.LocalCafe
+    "flag.fill" -> Icons.Filled.Flag
+    "folder.fill" -> Icons.Filled.Folder
+    "gift.fill" -> Icons.Filled.CardGiftcard
     "globe" -> Icons.Filled.Language
+    "link" -> Icons.Filled.Link
+    "moon.fill" -> Icons.Filled.DarkMode
+    "music.note" -> Icons.Filled.MusicNote
+    "note.text" -> Icons.AutoMirrored.Filled.Notes
+    "paintbrush.fill" -> Icons.Filled.Brush
+    "person.2.fill" -> Icons.Filled.People
+    "photo" -> Icons.Filled.Image
+    "printer.fill" -> Icons.Filled.Print
+    "sun.max.fill" -> Icons.Filled.WbSunny
+    "tag.fill" -> Icons.Filled.LocalOffer
+    "ticket.fill" -> Icons.Filled.ConfirmationNumber
     else -> Icons.Filled.Info
 }
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)

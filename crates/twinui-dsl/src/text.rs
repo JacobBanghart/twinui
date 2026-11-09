@@ -9,7 +9,7 @@ pub fn camel(name: &str) -> String {
 }
 
 /// UniFFI's name for a Rust type in Swift and Kotlin, and a Rust identifier as part of a type
-/// name: `rows` → `Rows`, `mobility_options` → `MobilityOptions`, `FAQModel` → `FaqModel`.
+/// name: `rows` → `Rows`, `sort_options` → `SortOptions`, `FAQModel` → `FaqModel`.
 pub fn pascal(name: &str) -> String {
     heck::ToUpperCamelCase::to_upper_camel_case(name.replace("r#", "").as_str())
 }

@@ -1,4 +1,4 @@
-# The address book's picker, from Rust (twinui-contacts): Rosa Diaz, whom ./seed added, reaches
+# The address book's picker, from Rust (twinui-contacts): Ada Lovelace, whom ./seed added, reaches
 # the screen. Then "Pick twice", one action that picks twice as a double tap does: one picker
 # shows, the second pick is answered Cancelled at once, and the person reaches the first (before
 # 6a39933, Android stacked a second picker, and the first pick's answer was dropped).
@@ -17,14 +17,14 @@ appId: dev.twinui.capabilities
       visible: Allow
     commands:
       - tapOn: Allow
-- tapOn: Rosa Diaz
+- tapOn: Ada Lovelace
 - assertVisible:
     id: caps-contact
-    text: 'Rosa Diaz, .*555.*987.*6543'
+    text: 'Ada Lovelace, .*555.*010.*0100'
 - tapOn:
     id: caps-pick-twice
-- tapOn: Rosa Diaz
+- tapOn: Ada Lovelace
 - assertVisible:
     id: caps-contact
-    text: 'Cancelled · Rosa Diaz, .*555.*987.*6543'
+    text: 'Cancelled · Ada Lovelace, .*555.*010.*0100'
 - takeScreenshot: ${OUT}-contacts
