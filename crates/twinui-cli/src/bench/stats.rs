@@ -155,18 +155,18 @@ mod tests {
     /// baseline first with the other's difference from it.
     #[test]
     fn records_and_table() {
-        let line = r#"{"platform":"android","app":"nijii","variant":"none","metric":"startup_ttid_ms","iteration":0,"value":612.0,"build":"1.0 (1)","device":"emu"}"#;
+        let line = r#"{"platform":"android","app":"twinui","variant":"none","metric":"startup_ttid_ms","iteration":0,"value":612.0,"build":"1.0 (1)","device":"emu"}"#;
         let r: Record = serde_json::from_str(line).unwrap();
         assert_eq!(serde_json::to_string(&r).unwrap(), line);
 
         let mut records: Vec<Record> = (0..5).map(|i| record("kmp", "startup_ttid_ms", i, 700.0 + i as f64)).collect();
-        records.extend((0..5).map(|i| record("nijii", "startup_ttid_ms", i, 600.0 + i as f64)));
-        let t = table(&records, Some("nijii")).unwrap();
+        records.extend((0..5).map(|i| record("twinui", "startup_ttid_ms", i, 600.0 + i as f64)));
+        let t = table(&records, Some("twinui")).unwrap();
         let lines: Vec<&str> = t.lines().collect();
         assert_eq!(lines[0], "| platform | variant | metric | n | first | other | first − other | 95% CI |", "{t}");
-        assert!(lines[2].starts_with("| android | none | startup_ttid_ms | 5/5 | nijii 602.0 | kmp 702.0 | -100.0 | [-"), "{t}");
+        assert!(lines[2].starts_with("| android | none | startup_ttid_ms | 5/5 | twinui 602.0 | kmp 702.0 | -100.0 | [-"), "{t}");
         // Without a baseline, the first app in the records is first.
-        assert!(table(&records, None).unwrap().lines().nth(2).unwrap().contains("| kmp 702.0 | nijii 602.0 | +100.0 |"));
+        assert!(table(&records, None).unwrap().lines().nth(2).unwrap().contains("| kmp 702.0 | twinui 602.0 | +100.0 |"));
         assert!(table(&records, Some("rn")).unwrap_err().contains("no app rn"));
     }
 }

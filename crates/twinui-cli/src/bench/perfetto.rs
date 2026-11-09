@@ -392,21 +392,21 @@ mod tests {
         std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/bench").join(name)).unwrap()
     }
 
-    /// A real cold start of nijii on the API 36 emulator (twinui bench --keep-traces, cut down by
+    /// A real cold start of a production app on the API 36 emulator (twinui bench --keep-traces, cut down by
     /// `trim`): what Perfetto's trace_processor reads from the whole trace, `Displayed … +174ms`
     /// and 95.265 ms of the main thread on a CPU.
     #[test]
     fn a_real_cold_start() {
-        let it = read(&fixture("startup.pftrace"), "com.backtosafety.twinui", None).unwrap();
+        let it = read(&fixture("startup.pftrace"), "com.example.demo.twinui", None).unwrap();
         assert_eq!((it.pid, it.ttid_ms, it.ttfd_ms), (Some(18865), Some(174.0), None));
         assert!((it.main_cpu_ms.unwrap() - 95.265).abs() < 0.001, "{:?}", it.main_cpu_ms);
     }
 
-    /// Real flings of nijii's contacts list: trace_processor's actual_frame_timeline_slice has
+    /// Real flings of a production app's contacts list: trace_processor's actual_frame_timeline_slice has
     /// 294 frames for the app's pid, one of them App Deadline Missed.
     #[test]
     fn real_scrolling_frames() {
-        let it = read(&fixture("scroll.pftrace"), "com.backtosafety.twinui", Some(17536)).unwrap();
+        let it = read(&fixture("scroll.pftrace"), "com.example.demo.twinui", Some(17536)).unwrap();
         assert_eq!((it.frames.len(), it.frames.iter().filter(|f| f.janky).count(), it.ttid_ms), (294, 1, None));
         let m = frame_metrics(&it.frames);
         assert_eq!(m[0].0, "frame_duration_p50_ms");
