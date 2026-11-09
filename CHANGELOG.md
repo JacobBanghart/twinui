@@ -211,6 +211,13 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Changed
 
+- **Capabilities: one system UI at a time.** twinui-contacts' and twinui-photos' `pick`,
+  twinui-links' `compose_text` and twinui-notifications' `request_permission`: a call while one is
+  showing (a double tap) shows nothing and is answered at once with `Cancelled` (the permission:
+  whether notifications are allowed now), and the one showing keeps its answer. Before, the second
+  call took the first's answer, the first never heard back, and Android stacked a second picker.
+  `request_permission`'s answer also comes through `on_main` now, never before the call returns.
+  docs/contributing/capabilities.md, "One system UI at a time". 6a39933
 - **Android release builds:** R8 shrinks the UniFFI bindings like any code, keeping only what JNA
   reaches by reflection and the native methods' names. JNA registers every native method of a
   component on the main thread when the app first uses it, and the ones nothing called were most:
@@ -298,6 +305,12 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **twinui-contacts, twinui-photos: answers on the UI thread.** The app's closure ran on the
+  adapter's thread, and with no platform installed inside the action that called `pick`, where an
+  `update()` panics. It now comes through `twinui::task::on_main`, as twinui-links' does. f2339f4
+- **iOS: a picker swiped away answers.** Contacts' and photos' pickers and links' message
+  composer answer `Cancelled` when swiped away (UIImagePickerController doesn't report it
+  itself), and `Failed` when UIKit won't present from the screen in front. 8fe4725, c90ba5a
 - **iOS:** the app's Rust static library builds its C (ring's, say) for iOS 17.0, the app's
   deployment target, not the SDK's (27.2 with Xcode 27.2: the linker warned of each object, 24 in
   feed's device build).
@@ -361,6 +374,12 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Maintainers
 
+- **examples/capabilities** installs twinui-contacts, twinui-photos, twinui-haptics and
+  twinui-posthog, which no example did, so `scripts/verify` compiles their Kotlin and Swift; its
+  flows (contacts, photos, haptics-analytics) drive them on the emulator and the simulator. e7e2ff3
+- docs/versioning.md's native-runtime row lists what iOS adapters use (`TwinStart.afterStart`,
+  `TwinStart.post`); it said they used nothing. `native_runtime.rs` reads the Swift adapters too.
+  3a1ae20
 - `scripts/verify ios` builds every example for the simulator.
 - `twinui bench`'s hook server goes on past a connection that isn't a hook (T3's server scans new
   ports, and its probe ended the server, so the bench hung on its first iteration); the gallery
