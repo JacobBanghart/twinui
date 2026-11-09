@@ -23,6 +23,10 @@ way to the same toolchain (`mise install`, then `sdkmanager --install "ndk;29.0.
 
 ## A new app
 
+`twinui new <dir>` writes a starter app with all of this (two screens, a theme, a catalog, tests and
+a flow), pinned to the CLI's own commit: [getting-started.md](getting-started.md) walks through it.
+This section is what's in it, by hand.
+
 ### 1. The CLI, of the release you use
 
 Pick a release from [CHANGELOG.md](../CHANGELOG.md). The CLI and the crates must be the same one:
@@ -330,7 +334,8 @@ parameters. examples/navigation has all of it, and its flows prove it on both pl
 What twinui doesn't have, you can write once per platform with `Native("Name", …)`: your own
 @Composable in `android/kotlin/` and SwiftUI View in `ios/` in the app crate, with the state
 staying in Rust; what the view needs can sit beside it, in the same file or another. The CLI says
-the signature it calls when one is missing (README, "The app holds only Rust").
+the signature it calls when one is missing ([how-it-works.md](how-it-works.md), "The app holds
+only Rust").
 
 ## Capabilities
 
@@ -472,6 +477,8 @@ come from different emitters.
   attribute (generated from the checker).
 - **The opinions:** [docs/opinions.md](opinions.md), the rules twinui enforces on purpose and
   why (one spelling per meaning, looks in the theme, …).
-- **How it works:** the [README](../README.md).
+- **Getting started:** [docs/getting-started.md](getting-started.md), from installing the tools
+  to release builds, with `twinui new`'s app.
+- **How it works:** [docs/how-it-works.md](how-it-works.md).
 - **Versions:** [docs/versioning.md](versioning.md), [CHANGELOG.md](../CHANGELOG.md),
   [docs/upgrading.md](upgrading.md).

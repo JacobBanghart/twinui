@@ -5,7 +5,7 @@ HTTP. This page shows how one is built, using the seven twinui has, and what a n
 to count as finished. The specs for the missing ones are in [capabilities/](capabilities/); the
 order we'd build them in is in [README.md](README.md).
 
-Read these first: README.md's "Capabilities" section, [docs/opinions.md](../opinions.md) (the rules
+Read these first: the "Capabilities" section of [docs/how-it-works.md](../how-it-works.md), [docs/opinions.md](../opinions.md) (the rules
 twinui enforces on purpose), [docs/versioning.md](../versioning.md) (what's public and what counts
 as breaking), and the "Capabilities" section of [docs/using-twinui.md](../using-twinui.md), which
 is what an app's author sees.
@@ -602,8 +602,9 @@ A capability is finished when all of these hold. Copy the list into the PR.
 - [ ] `docs/reference/twinui-<name>.md`: what it does on each platform, the API, the twinui.toml
       keys, permissions and store declarations, what it collects, what survives what, and how to
       test an app that uses it.
-- [ ] A row in README.md's capability table and in docs/using-twinui.md's, and a CHANGELOG entry
-      under **Added** (and **Breaking** for anything that changes an existing API).
+- [ ] A row in the capability tables of README.md, docs/how-it-works.md and docs/using-twinui.md,
+      and a CHANGELOG entry under **Added** (and **Breaking** for anything that changes an
+      existing API).
 - [ ] Its SDK versions pinned exactly and shown by `twinui doctor` (G6).
 - [ ] The spec's acceptance criteria all checked, or the PR says which aren't and why.
 

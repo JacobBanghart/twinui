@@ -5,7 +5,7 @@ posthog). These pages are for building the next ones without having to ask how.
 
 ## Where to start
 
-1. README.md's "How it works" and "Capabilities", then [docs/opinions.md](../opinions.md) and
+1. [docs/how-it-works.md](../how-it-works.md)'s "How it works" and "Capabilities", then [docs/opinions.md](../opinions.md) and
    [docs/versioning.md](../versioning.md).
 2. [capabilities.md](capabilities.md): how a capability is built, with twinui-haptics walked
    through file by file. It covers the API conventions, the rules, what the CLI can't express yet
