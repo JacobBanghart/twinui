@@ -384,6 +384,11 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **A mistake in a shared component is reported at its line.** One in src/components.rs (an
+  unknown attribute, a style the theme doesn't have) was reported at the whole `screen!` that used
+  the component, since `screen!` reads that file. `components!` now also defines a hidden macro
+  with its tokens, and a screen with errors is checked again through it with their spans in
+  src/components.rs (`crates/twinui/tests/component_errors.rs` pins what rustc shows).
 - **`twinui doctor` per platform.** On a Mac set up only for iOS it failed on the Android checks
   and exited non-zero. It now lists the tools under a heading per platform and counts a problem
   only for the platforms in scope: `--platform android|ios` if given, else each that builds on

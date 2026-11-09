@@ -1197,11 +1197,18 @@ pub struct TokenDoc {
 
 /// [`check`], with a [`Partial`] alongside the errors.
 pub fn check_for_editor(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (syn::Error, Box<Partial>)> {
-    check_screen(raw, shader_root)
+    check_screen(raw, shader_root, Vec::new())
+}
+
+/// [`check_for_editor`], with some of the crate's shared components as the compiler gave them
+/// (spans in src/components.rs) in place of those of the same name read from the file (spans
+/// at the whole `screen!`): `screen_with_components!`.
+pub fn check_with_shared(raw: RawScreen, shader_root: Option<&Path>, given: Vec<crate::ast::Component>) -> Result<Screen, (syn::Error, Box<Partial>)> {
+    check_screen(raw, shader_root, given)
 }
 
 /// `t()` is held to the crate's catalog, and a crate without one is an error.
-fn check_screen(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (syn::Error, Box<Partial>)> {
+fn check_screen(raw: RawScreen, shader_root: Option<&Path>, given: Vec<crate::ast::Component>) -> Result<Screen, (syn::Error, Box<Partial>)> {
     let partial = |raw: &RawScreen, refs, tokens, components, exprs| {
         Box::new(Partial {
             name: raw.item_struct.ident.clone(),
@@ -1223,13 +1230,18 @@ fn check_screen(raw: RawScreen, shader_root: Option<&Path>) -> Result<Screen, (s
         None => crate::theme::Theme::default(),
     };
     // The crate's shared components (src/components.rs), then the screen's own.
-    let shared = match shader_root {
+    let mut shared = match shader_root {
         Some(root) => match crate::ast::shared_components(root) {
             Ok(shared) => shared,
             Err(e) => return Err((syn::Error::new(raw.view_keyword, e.to_string()), early(&raw))),
         },
         None => Vec::new(),
     };
+    for component in &mut shared {
+        if let Some(found) = given.iter().find(|g| g.name == component.name) {
+            *component = found.clone();
+        }
+    }
     for local in &raw.components {
         if shared.iter().any(|c| c.name == local.name) {
             return Err((syn::Error::new(local.name.span(), format!("component {} is also in src/components.rs; rename one", local.name)), early(&raw)));
@@ -4922,7 +4934,7 @@ fn number(checker: &mut Checker, name: &str, value: &Value) -> Option<f64> {
 /// The crate root (`src/lib.rs`, or `src/main.rs`) when the crate has a src/components.rs that
 /// it doesn't declare as `mod components;`. None when there's nothing to say (or the root
 /// doesn't parse: the compiler says why).
-fn loose_components(crate_dir: &Path) -> Option<String> {
+pub(crate) fn loose_components(crate_dir: &Path) -> Option<String> {
     if !crate_dir.join("src/components.rs").is_file() {
         return None;
     }

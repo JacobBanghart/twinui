@@ -1,0 +1,39 @@
+error: Fine has no parameter `subtitle` (it takes title, and the shared attributes)
+  --> src/lib.rs:29:45
+   |
+29 |         view { Column { Fine(title: "Name", subtitle: "x") } }
+   |                                             ^^^^^^^^
+
+error: Text has no argument `colour`; did you mean `color`? (Text takes: id, align, style, color, weight, upper, lines, tracking, italic, strike, margin, margin_x, margin_y, margin_top, margin_bottom, margin_start, margin_end, width, frame, height, min_width, fill, shadow, radius, background, border, border_width, border_style, opacity, action, label, dimmed, enabled, padding, padding_x, padding_y, padding_top, padding_bottom, padding_start, padding_end)
+  --> src/components.rs:10:44
+   |
+10 |               Text(heading, style: headline, colour: primary)
+   |                                              ^^^^^^
+   |
+  ::: src/lib.rs:19:5
+   |
+19 | /     twinui::screen! {
+20 | |         pub struct UsesSection { name: String }
+21 | |         view { Column { Section(heading: "Profile") { Text(name) } } }
+22 | |     }
+   | |_____- in this macro invocation
+   |
+   = note: this error originates in the macro `::twinui::__screen_with_components` which comes from the expansion of the macro `twinui::screen` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: no text style `display` (title, headline, body, caption, or theme.toml [text]: )
+  --> src/components.rs:5:28
+   |
+ 5 |           Text(words, style: display, padding_x: 8)
+   |                              ^^^^^^^
+   |
+  ::: src/lib.rs:11:5
+   |
+11 | /     twinui::screen! {
+12 | |         pub struct UsesBadge { count: u32 }
+13 | |         view { Column { Text("Contacts") Badge(words: "new") } }
+14 | |     }
+   | |_____- in this macro invocation
+   |
+   = note: this error originates in the macro `::twinui::__screen_with_components` which comes from the expansion of the macro `twinui::screen` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: could not compile `component-errors` (lib) due to 3 previous errors
