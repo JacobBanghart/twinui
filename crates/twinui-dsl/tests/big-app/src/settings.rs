@@ -9,7 +9,7 @@ twinui::screen! {
         reminders: bool,
         sounds: bool,
         vibrate: bool,
-        share_location: bool,
+        listed: bool,
         analytics: bool,
         crash_reports: bool,
         signing_out: bool,
@@ -17,7 +17,7 @@ twinui::screen! {
         exporting: bool,
         devices: Vec<Device>,
         languages: Vec<Language>,
-        version: String,
+        build: String,
         unread: i32,
     }
 
@@ -56,11 +56,11 @@ twinui::screen! {
             Scroll(gap: md, padding_x: lg, padding_y: md, id: "settings-scroll") {
                 Row(gap: md, padding: md, background: surface, radius: radius_lg, action: open_inbox, id: "settings-inbox") {
                     Badge(count: unread) {
-                        Icon("bubble.left.fill", size: 28, color: primary, decorative: true, frame: 44)
+                        Icon("envelope", size: 28, color: primary, decorative: true, frame: 44)
                     }
                     Column(gap: xxs, fill: true) {
                         Text("Inbox", style: subtitle, color: text)
-                        Text("Messages from your crew", style: caption, color: text_secondary)
+                        Text("Replies from your guests", style: caption, color: text_secondary)
                     }
                     Icon("chevron.right", size: 14, color: text_secondary, decorative: true)
                 }
@@ -88,26 +88,26 @@ twinui::screen! {
                     }
                 }
                 Section(symbol: "bell", heading: "Notifications", tag: "settings-notifications", tap: set(open, "notifications"), open: open == "notifications") {
-                    Line(heading: "Trip reminders") { Toggle("Reminders", bind: reminders, id: "settings-reminders") }
+                    Line(heading: "Event reminders") { Toggle("Reminders", bind: reminders, id: "settings-reminders") }
                     Line(heading: "Sounds") { Toggle("Sounds", bind: sounds, id: "settings-sounds") }
                     Line(heading: "Vibrate") { Toggle("Vibrate", bind: vibrate, id: "settings-vibrate") }
                     if !reminders {
                         Row(gap: xs, padding: sm, radius: radius_md, background: warning) {
                             Icon("exclamationmark.triangle.fill", size: 12, color: on_primary, decorative: true)
-                            Text("You won't hear about trips that start soon.", style: caption, color: on_primary, fill: true)
+                            Text("You won't hear about events that start soon.", style: caption, color: on_primary, fill: true)
                         }
                     }
                 }
                 Section(symbol: "lock.fill", heading: "Privacy", tag: "settings-privacy", tap: set(open, "privacy"), open: open == "privacy") {
-                    Line(heading: "Share my location on a trip") { Toggle("Location", bind: share_location, id: "settings-location") }
+                    Line(heading: "Show me on guest lists") { Toggle("Listed", bind: listed, id: "settings-listed") }
                     Line(heading: "Usage analytics") { Toggle("Analytics", bind: analytics, id: "settings-analytics") }
                     Line(heading: "Crash reports") { Toggle("Crash reports", bind: crash_reports, id: "settings-crashes") }
-                    Section(symbol: "doc.on.clipboard.fill", heading: "Your data", tag: "settings-data", tap: set(open, "privacy"), open: exporting) {
+                    Section(symbol: "folder.fill", heading: "Your data", tag: "settings-data", tap: set(open, "privacy"), open: exporting) {
                         Text("A copy of everything the app keeps about you.", color: text_secondary)
                         Button("Export", action: export, style: plain, id: "settings-export")
                     }
                 }
-                Section(symbol: "phone.connection.fill", heading: "Devices", tag: "settings-devices", tap: set(open, "devices"), open: open == "devices") {
+                Section(symbol: "cloud.fill", heading: "Devices", tag: "settings-devices", tap: set(open, "devices"), open: open == "devices") {
                     Line(heading: "Signed in") { Text(device_count, color: text_secondary) }
                     for device, index in devices {
                         Card(gap: xs, padding: sm, background: surface, border: if device.this_one { primary } else { border }, radius: radius_md,
@@ -134,7 +134,7 @@ twinui::screen! {
                     }
                 }
                 Card(gap: sm, padding: md, background: surface, border: border, radius: radius_lg) {
-                    Line(heading: "Version") { Text(version, color: text_secondary, id: "settings-version") }
+                    Line(heading: "Build") { Text(build, color: text_secondary, id: "settings-build") }
                     Divider(color: border)
                     Row(gap: sm, action: sign_out, id: "settings-sign-out", padding_y: xs) {
                         Icon("arrow.clockwise", size: 16, color: danger, decorative: true)
@@ -146,7 +146,7 @@ twinui::screen! {
                     }
                 }
             }
-            Dialog(shown: signing_out, heading: "Sign out?", message: "Trips stay on your other devices.") {
+            Dialog(shown: signing_out, heading: "Sign out?", message: "Your events stay on your other devices.") {
                 Primary(words: "Sign out", tag: "settings-sign-out-confirm", tap: confirm_sign_out)
                 Button("Cancel", action: dismiss, style: plain)
             }

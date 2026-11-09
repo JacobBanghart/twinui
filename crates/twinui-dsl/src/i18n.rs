@@ -9,7 +9,7 @@
 //! catalog = "i18n/locales"     # relative to the crate
 //! source = "en"                # the language every key is checked against, and the fallback
 //! shipped = ["en"]             # what release builds offer; debug builds offer every locale
-//! defaults = ["supportNumber"]   # placeholders the app fills in code (twinui::i18n::default_arg)
+//! defaults = ["phone"]        # placeholders the app fills in code (twinui::i18n::default_arg)
 //! ```
 //!
 //! A message `ns:key` is the entry `key` (dots go into nested objects) and its variants:
@@ -445,7 +445,7 @@ mod tests {
     use super::*;
 
     fn catalog(entries: &[(&str, &str)]) -> Catalog {
-        let mut c = Catalog { source: "en".into(), defaults: vec!["supportNumber".into()], ..Catalog::default() };
+        let mut c = Catalog { source: "en".into(), defaults: vec!["phone".into()], ..Catalog::default() };
         c.locales.insert("en".into(), entries.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect());
         c
     }
@@ -469,9 +469,9 @@ mod tests {
 
     #[test]
     fn checks_say_what_is_wrong() {
-        let c = catalog(&[("home:welcome", "Welcome"), ("home:hi", "Hi {{name}}"), ("common:n_one", "{{count}} x"), ("common:n_other", "{{count}} xs"), ("e:call", "Call {{supportNumber}}")]);
+        let c = catalog(&[("home:welcome", "Welcome"), ("home:hi", "Hi {{name}}"), ("common:n_one", "{{count}} x"), ("common:n_other", "{{count}} xs"), ("support:call", "Call {{phone}}")]);
         assert!(c.check("home:welcome", &[]).is_empty());
-        assert!(c.check("e:call", &[]).is_empty(), "a default argument may be left out");
+        assert!(c.check("support:call", &[]).is_empty(), "a default argument may be left out");
         let typo = c.check("home:welcom", &[]);
         assert!(typo[0].1.contains("no `home:welcom` in the catalog (en); did you mean `home:welcome`?"), "{typo:?}");
         assert!(c.check("hom:x", &[])[0].1.contains("no namespace `hom`"));

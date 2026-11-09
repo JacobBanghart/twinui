@@ -226,11 +226,11 @@ fn comparisons_and_assignments_become_model_methods() {
             }
             view {
                 Column {
-                    Chip(words: "Family", chosen: role == "family", tap: set(role, "family"))
-                    Chip(words: "Primary", chosen: role == "primary_contact", tap: set(role, "primary_contact"))
+                    Chip(words: "Editor", chosen: role == "editor", tap: set(role, "editor"))
+                    Chip(words: "Owner", chosen: role == "owner", tap: set(role, "owner"))
                     // The same comparison again is the same method.
-                    if role == "family" { Text("Family") }
-                    Card(enabled: role == "family", action: set(role, "")) { Text(notes) }
+                    if role == "editor" { Text("Editor") }
+                    Card(enabled: role == "editor", action: set(role, "")) { Text(notes) }
                 }
             }
         },
@@ -238,9 +238,9 @@ fn comparisons_and_assignments_become_model_methods() {
     )
     .unwrap();
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
-    assert_eq!(getters, ["role_is_family", "role_is_primary_contact"]);
+    assert_eq!(getters, ["role_is_editor", "role_is_owner"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| a.name.to_string()).collect();
-    assert_eq!(actions, ["set_role_to_family", "set_role_to_primary_contact", "set_role_to_empty"]);
+    assert_eq!(actions, ["set_role_to_editor", "set_role_to_owner", "set_role_to_empty"]);
     // `role` itself isn't shown, so it isn't exported.
     let fields: Vec<_> = screen.fields.iter().map(|f| f.name.to_string()).collect();
     assert_eq!(fields, ["notes"]);
@@ -248,19 +248,19 @@ fn comparisons_and_assignments_become_model_methods() {
     // Rust compares and assigns; the platforms only call.
     let rust = twinui_dsl::rust::emit(&screen).to_string();
     for expected in [
-        "self . __twinui_read (| state | state . role == \"family\") }",
-        "self . __twinui_write (| state | state . role = :: std :: string :: String :: from (\"family\")) ; }",
-        "state . role == \"family\" } ,",
+        "self . __twinui_read (| state | state . role == \"editor\") }",
+        "self . __twinui_write (| state | state . role = :: std :: string :: String :: from (\"editor\")) ; }",
+        "state . role == \"editor\" } ,",
     ] {
         assert!(rust.contains(expected), "Rust lacks {expected}:\n{rust}");
     }
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
-    for expected in ["var roleIsFamily: Boolean by mutableStateOf(model.roleIsFamily())", "if (store.roleIsFamily)", "store.model.setRoleToFamily()", "store.model.setRoleToEmpty()"] {
+    for expected in ["var roleIsEditor: Boolean by mutableStateOf(model.roleIsEditor())", "if (store.roleIsEditor)", "store.model.setRoleToEditor()", "store.model.setRoleToEmpty()"] {
         assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
     }
     let swift = twinui_dsl::swift::emit(&screen);
-    for expected in ["private(set) var roleIsFamily: Bool", "if store.roleIsFamily", "store.model.setRoleToFamily()"] {
+    for expected in ["private(set) var roleIsEditor: Bool", "if store.roleIsEditor", "store.model.setRoleToEditor()"] {
         assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
     }
 }
@@ -278,8 +278,8 @@ fn a_held_record_is_bound_field_by_field() {
                     Text(form.name)
                     Toggle("Notify", bind: form.notify)
                     if form.notify { Text("On") }
-                    Button("Family", action: set(form.role, "family"))
-                    if form.role == "family" { Text("Family") }
+                    Button("Editor", action: set(form.role, "editor"))
+                    if form.role == "editor" { Text("Editor") }
                     List(rows) |row| { Text(row.label) }
                 }
             }
@@ -289,8 +289,8 @@ fn a_held_record_is_bound_field_by_field() {
     .unwrap();
     let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.writable)).collect();
     assert_eq!(fields, [("form_name".into(), true), ("form_notify".into(), true), ("rows".into(), false)]);
-    assert_eq!(screen.getters.iter().map(|g| g.name.to_string()).collect::<Vec<_>>(), ["form_role_is_family"]);
-    assert_eq!(screen.actions.iter().map(|a| a.name.to_string()).collect::<Vec<_>>(), ["set_form_role_to_family"]);
+    assert_eq!(screen.getters.iter().map(|g| g.name.to_string()).collect::<Vec<_>>(), ["form_role_is_editor"]);
+    assert_eq!(screen.actions.iter().map(|a| a.name.to_string()).collect::<Vec<_>>(), ["set_form_role_to_editor"]);
 
     let rust = twinui_dsl::rust::emit(&screen).to_string();
     for expected in [
@@ -299,15 +299,15 @@ fn a_held_record_is_bound_field_by_field() {
         "# [derive (:: uniffi :: Record , Clone , PartialEq , Debug)] struct Row",
         "pub fn form_name (& self) -> :: std :: string :: String { self . __twinui_read (| state | :: std :: clone :: Clone :: clone (& state . form . name)) }",
         "pub fn set_form_name (& self , value : :: std :: string :: String) { self . __twinui_write (| state | state . form . name = value) ; }",
-        "state . form . role == \"family\" } ,",
-        "state . form . role = :: std :: string :: String :: from (\"family\")",
+        "state . form . role == \"editor\" } ,",
+        "state . form . role = :: std :: string :: String :: from (\"editor\")",
     ] {
         assert!(rust.contains(expected), "Rust lacks {expected}:\n{rust}");
     }
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
     assert!(kotlin.contains("import b.Row") && !kotlin.contains("import b.Form"), "{kotlin}");
-    for expected in ["store.model.setFormName(", "store.formNotify", "store.model.setFormRoleToFamily()"] {
+    for expected in ["store.model.setFormName(", "store.formNotify", "store.model.setFormRoleToEditor()"] {
         assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
     }
 }
@@ -548,8 +548,8 @@ fn split_screens_are_the_whole_screens_cut_up() {
             assert!(screen_fn.lines().count() < 150, "{name}Screen is {} lines", screen_fn.lines().count());
         }
     }
-    // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Trip's big rows
-    // (a stop is over 200 lines) into pieces that take its locals.
+    // Where twinui cuts: the big screens (tests/big-app's) into many pieces, and Event's big rows
+    // (a session is over 200 lines) into pieces that take its locals.
     let (pieces, rows) = cuts[0];
     assert!(pieces >= 36 && rows.0 >= 6 && rows.1 >= 6, "cut from {:?}: {pieces} pieces, {rows:?} out of rows", cut_at[0]);
     // Cut into runs alone, down to runs of one element.
@@ -649,7 +649,7 @@ fn sections_screen() -> twinui_dsl::Screen {
                     Section(symbol: "person.fill", heading: t("s:a"), tag: "section-a", tap: toggle_a, shown: open == "a") {
                         Text(name)
                     }
-                    Section(symbol: "cross.fill", heading: "B", tag: "section-b", tap: toggle_b, shown: open == "b") {
+                    Section(symbol: "flag.fill", heading: "B", tag: "section-b", tap: toggle_b, shown: open == "b") {
                         Text("Bee")
                         for note, index in notes {
                             Section(symbol: "checkmark", heading: note.words, tag: "note", tap: tick(index), shown: note.done) {
@@ -685,7 +685,7 @@ fn a_component_with_children_is_a_function_of_its_own() {
     // An icon's symbol is passed too: Compose's ImageVector, SwiftUI's symbol name.
     assert!(kotlin.contains("symbol = Icons.Filled.Person,") && kotlin.contains("imageVector = symbol,") && !kotlin.contains("twinIcon"), "{kotlin}");
     assert!(swift.contains("symbol: \"checkmark\",") && swift.contains("Image(systemName: symbol)"), "{swift}");
-    assert!(screen_uses_extended_icons(), "cross.fill, passed, is in Material's extended set");
+    assert!(screen_uses_extended_icons(), "flag.fill, passed, is in Material's extended set");
     for passed in ["heading = translated(\"s:a\"),", "tap = { store.model.toggleA() },", "shown = store.openIsA,", "heading = note.words,", "tap = { store.model.tick(index.toUInt()) },", "shown = note.done,"] {
         assert!(kotlin.contains(passed), "{passed} in {kotlin}");
     }
@@ -1545,7 +1545,7 @@ fn an_image_from_the_web_has_its_loader_and_stand_ins() {
             pub struct Person { pub name: String, pub picture: String }
             view {
                 Column {
-                    Image(url: avatar, placeholder: "person.fill", failure: "cross.fill", label: "Avatar", size: 64, shape: circle, id: "avatar")
+                    Image(url: avatar, placeholder: "person.fill", failure: "flag.fill", label: "Avatar", size: 64, shape: circle, id: "avatar")
                     List(people) |person| {
                         Image(url: person.picture, placeholder: "a.png", decorative: true)
                     }
@@ -1556,18 +1556,18 @@ fn an_image_from_the_web_has_its_loader_and_stand_ins() {
     )
     .unwrap();
     assert!(screen.uses_url_images());
-    assert!(screen.uses_extended_icons(), "cross.fill, a failure's icon, is in Material's extended set");
+    assert!(screen.uses_extended_icons(), "flag.fill, a failure's icon, is in Material's extended set");
     assert_eq!(screen.assets().iter().map(|a| a.resource.as_str()).collect::<Vec<_>>(), ["twin_asset_a"], "a placeholder asset is bundled");
     let (kotlin, swift) = emit_both(&screen);
     assert!(kotlin.contains("import dev.twinui.runtime.TwinRemoteImage\nimport dev.twinui.runtime.TwinStand\n"), "{kotlin}");
     assert!(
-        kotlin.contains("TwinRemoteImage(\n            url = store.avatar,\n            contentDescription = \"Avatar\",\n            size = 64.dp,\n            placeholder = TwinStand.Icon(Icons.Filled.Person),\n            failure = TwinStand.Icon(Icons.Filled.LocalHospital),"),
+        kotlin.contains("TwinRemoteImage(\n            url = store.avatar,\n            contentDescription = \"Avatar\",\n            size = 64.dp,\n            placeholder = TwinStand.Icon(Icons.Filled.Person),\n            failure = TwinStand.Icon(Icons.Filled.Flag),"),
         "{kotlin}"
     );
     assert!(kotlin.contains("modifier = Modifier.testTag(\"avatar\").size(64.dp).clip(CircleShape),"), "{kotlin}");
     // In a row: the row's field, and an asset.
     assert!(kotlin.contains("url = person.picture,") && kotlin.contains("placeholder = TwinStand.Drawable(R.drawable.twin_asset_a),"), "{kotlin}");
-    assert!(swift.contains("TwinRemoteImage(url: store.avatar, size: 64, shape: Circle(), label: \"Avatar\", placeholder: .symbol(\"person.fill\", nil), failure: .symbol(\"cross.fill\", nil))"), "{swift}");
+    assert!(swift.contains("TwinRemoteImage(url: store.avatar, size: 64, shape: Circle(), label: \"Avatar\", placeholder: .symbol(\"person.fill\", nil), failure: .symbol(\"flag.fill\", nil))"), "{swift}");
     assert!(swift.contains("TwinRemoteImage(url: person.picture, size: 48, shape: Rectangle(), label: nil, placeholder: .asset(\"twin_asset_a\"))"), "{swift}");
 
     // An app without one doesn't import the loader (Android adds it, and Coil, only for those).

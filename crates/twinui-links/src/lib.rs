@@ -4,7 +4,7 @@
 //! it has tried, and an iPad has no dialer.
 //!
 //! ```ignore
-//! twinui_links::dial("911", |opened| if !opened { … });
+//! twinui_links::dial("+15550100100", |opened| if !opened { … });
 //! twinui_links::sms("+15551234567", "Running late", |_| ());
 //! twinui_links::compose_text(&["+15551234567", "+15557654321"], "Running late", |result| { … });
 //! ```
@@ -221,7 +221,7 @@ mod tests {
     fn the_answer_is_the_phones_not_a_guess() {
         let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
         install_links_platform(Arc::new(Recorder { refuses: true, ..Recorder::default() }));
-        assert_eq!(opened(|a| dial("911", a)), Some(false));
+        assert_eq!(opened(|a| dial("+15550100100", a)), Some(false));
         assert_eq!(opened(|a| sms_to(&["", "-"], "x", a)), Some(false), "nobody to text");
     }
 

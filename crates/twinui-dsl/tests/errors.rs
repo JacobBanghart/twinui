@@ -444,7 +444,7 @@ fn a_scrolls_scrolled_binds_a_bool() {
 fn set_names_a_field_that_exists() {
     let message = errors(quote! {
         struct S { role: String }
-        view { Button("Family", action: set(rol, "family")) }
+        view { Button("Editor", action: set(rol, "editor")) }
     });
     assert!(message.contains("no field `rol` on the screen's struct for `set(rol, \"…\")`") && message.contains("available: role"), "{message}");
 }
@@ -470,7 +470,7 @@ fn set_and_compare_take_a_string_field_and_literal() {
 fn compare_is_on_the_state_not_a_row() {
     let message = errors(quote! {
         struct S { roles: Vec<String> }
-        view { List(roles) |role| { if role == "family" { Text("Family") } } }
+        view { List(roles) |role| { if role == "editor" { Text("Editor") } } }
     });
     assert!(message.contains("`role == \"…\"` takes a String field of the screen's struct"), "{message}");
 }
@@ -494,7 +494,7 @@ fn a_negated_comparison_is_refused() {
     let message = match twinui_dsl::parse_screen(
         quote! {
             struct S { role: String }
-            view { if !role == "family" { Text("Not family") } }
+            view { if !role == "editor" { Text("Not editor") } }
         },
         None,
     ) {
@@ -735,15 +735,16 @@ fn a_rows_align_is_across_and_justify_along() {
 fn catalog_crate(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("twinui-i18n-{name}-{}", std::process::id()));
     for (locale, ns, json) in [
-        ("en", "home", r#"{ "welcome": "Welcome", "greeting": "Hi {{name}}", "call": "Call {{supportNumber}}", "friend_male": "his friend", "friend_female": "her friend" }"#),
-        ("en", "common", r#"{ "nContacts_one": "{{count}} contact", "nContacts_other": "{{count}} contacts", "steps": "{{checked}}/{{total}} done" }"#),
+        ("en", "home", r#"{ "welcome": "Welcome", "greeting": "Hi {{name}}", "friend_male": "his friend", "friend_female": "her friend" }"#),
+        ("en", "common", r#"{ "nItems_one": "{{count}} item", "nItems_other": "{{count}} items", "progress": "{{done}} of {{total}} finished" }"#),
+        ("en", "support", r#"{ "call": "Call {{phone}}" }"#),
         ("es", "home", r#"{ "welcome": "Bienvenida" }"#),
         ("es", "common", r#"{}"#),
     ] {
         std::fs::create_dir_all(dir.join("locales").join(locale)).unwrap();
         std::fs::write(dir.join("locales").join(locale).join(format!("{ns}.json")), json).unwrap();
     }
-    std::fs::write(dir.join("twinui.toml"), "[i18n]\ncatalog = \"locales\"\nshipped = [\"en\"]\ndefaults = [\"supportNumber\"]\n").unwrap();
+    std::fs::write(dir.join("twinui.toml"), "[i18n]\ncatalog = \"locales\"\nshipped = [\"en\"]\ndefaults = [\"phone\"]\n").unwrap();
     dir
 }
 
@@ -762,7 +763,7 @@ fn translation_keys_are_checked_against_the_catalog() {
     assert!(message.contains("no `home:welcom` in the catalog (en); did you mean `home:welcome`?"), "{message}");
     // A namespace that isn't there.
     let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("hom:welcome")) } });
-    assert!(message.contains("no namespace `hom` in the catalog (en: common.json, home.json)"), "{message}");
+    assert!(message.contains("no namespace `hom` in the catalog (en: common.json, home.json, support.json)"), "{message}");
     // A key without its namespace.
     let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("welcome")) } });
     assert!(message.contains("a translation key is `namespace:key` (`common:ok`), not `welcome`"), "{message}");
@@ -819,22 +820,22 @@ fn translation_arguments_match_the_placeholders() {
     let message = errors_in(&dir, quote! { struct S { name: String } view { Text(t("home:welcome", name: name)) } });
     assert!(message.contains("`home:welcome` has no {{name}} (it takes no arguments)"), "{message}");
     // A plural without its count.
-    let message = errors_in(&dir, quote! { struct S { contacts: Vec<String> } view { Text(t("common:nContacts")) } });
-    assert!(message.contains("`common:nContacts` is a plural (_one, _other): give it `count: …`"), "{message}");
+    let message = errors_in(&dir, quote! { struct S { items: Vec<String> } view { Text(t("common:nItems")) } });
+    assert!(message.contains("`common:nItems` is a plural (_one, _other): give it `count: …`"), "{message}");
     // A message said only with a context.
     let message = errors_in(&dir, quote! { struct S { n: i32 } view { Text(t("home:friend")) } });
     assert!(message.contains("`home:friend` is only said with a context (female, male): give it `context: …`"), "{message}");
     // An argument's expression names a field that isn't there: the expression's own check.
-    let message = errors_in(&dir, quote! { struct S { contacts: Vec<String> } view { Text(t("common:nContacts", count: contact.len())) } });
-    assert!(message.contains("no field `contact` on S; did you mean `contacts`?"), "{message}");
+    let message = errors_in(&dir, quote! { struct S { items: Vec<String> } view { Text(t("common:nItems", count: item.len())) } });
+    assert!(message.contains("no field `item` on S; did you mean `items`?"), "{message}");
     // Rust's `=` in a view.
     let message = errors_in(&dir, quote! { struct S { name: String } view { Text(t("home:greeting", name = name)) } });
     assert!(message.contains("a view's t() takes `name: value` (`t!` in Rust takes `name = value`)"), "{message}");
     // Decision D10a holds inside an argument too.
     let message = errors_in(&dir, quote! {
-        struct S { steps: Vec<Step> }
-        struct Step { label: String, done: bool }
-        view { Text(t("common:steps", checked: steps.iter().filter(|s| s.done).count(), total: steps.len())) }
+        struct S { tasks: Vec<Task> }
+        struct Task { label: String, done: bool }
+        view { Text(t("common:progress", done: tasks.iter().filter(|t| t.done).count(), total: tasks.len())) }
     });
     assert!(message.contains("can't go in a view expression"), "{message}");
     std::fs::remove_dir_all(&dir).ok();
@@ -845,19 +846,19 @@ fn translations_with_arguments_are_methods_of_the_state() {
     let dir = catalog_crate("methods");
     let screen = twinui_dsl::parse_screen(
         quote! {
-            struct S { contacts: Vec<String>, name: String, steps: Vec<Step> }
-            struct Step { label: String, done: bool }
+            struct S { items: Vec<String>, name: String, tasks: Vec<Task> }
+            struct Task { label: String, done: bool }
             impl S { fn total(&self) -> i32 { 3 } fn done(&self) -> usize { 2 } }
             view {
                 Column {
                     // A default argument may be left out; a key alone stays the platforms' lookup.
-                    Text(t("home:call"))
+                    Text(t("support:call"))
                     Text(t("home:welcome"))
-                    Text(t("common:nContacts", count: contacts.len()))
+                    Text(t("common:nItems", count: items.len()))
                     Text(t("home:greeting", name: name))
                     Text(t("home:friend", context: "male"))
-                    Text(t("common:steps", checked: self.done(), total: total))
-                    for step in steps { Text(t("home:greeting", name: step.label)) }
+                    Text(t("common:progress", done: self.done(), total: total))
+                    for task in tasks { Text(t("home:greeting", name: task.label)) }
                 }
             }
         },
@@ -868,19 +869,19 @@ fn translations_with_arguments_are_methods_of_the_state() {
         Err(e) => panic!("{e}"),
     };
     let names: Vec<String> = screen.getters.iter().map(|g| g.name.to_string()).collect();
-    assert_eq!(names, ["t_common_n_contacts", "t_home_greeting", "t_home_friend", "t_common_steps"], "{names:?}");
+    assert_eq!(names, ["t_common_n_items", "t_home_greeting", "t_home_friend", "t_common_progress"], "{names:?}");
     let rust = twinui_dsl::rust::emit(&screen).to_string();
-    assert!(rust.contains("fn t_common_n_contacts (& self) -> :: std :: string :: String"), "{rust}");
-    assert!(rust.contains(":: twinui :: i18n :: format (\"common:nContacts\" , & [(\"count\" , :: twinui :: __private :: arg (& (contacts . len ())))])"), "{rust}");
+    assert!(rust.contains("fn t_common_n_items (& self) -> :: std :: string :: String"), "{rust}");
+    assert!(rust.contains(":: twinui :: i18n :: format (\"common:nItems\" , & [(\"count\" , :: twinui :: __private :: arg (& (items . len ())))])"), "{rust}");
     // A getter named bare is called.
     assert!(rust.contains("(\"total\" , :: twinui :: __private :: arg (& (self . total ())))"), "{rust}");
     // The row's is a field of the row record the list is shown as (decision D10d).
-    assert!(rust.contains("fn expr_rows_steps (& self)") && rust.contains("t_home_greeting_2 : self . t_home_greeting_2 (item , index)"), "{rust}");
+    assert!(rust.contains("fn expr_rows_tasks (& self)") && rust.contains("t_home_greeting_2 : self . t_home_greeting_2 (item , index)"), "{rust}");
     // The catalog's files are watched.
     assert!(rust.contains("home.json"), "{rust}");
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
-    assert!(kotlin.contains("translated(\"home:call\")") && kotlin.contains("store.tCommonNContacts"), "{kotlin}");
+    assert!(kotlin.contains("translated(\"support:call\")") && kotlin.contains("store.tCommonNItems"), "{kotlin}");
     let swift = twinui_dsl::swift::emit(&screen);
     assert!(swift.contains("translated(\"home:welcome\")") && swift.contains("store.tHomeGreeting"), "{swift}");
     std::fs::remove_dir_all(&dir).ok();
@@ -892,19 +893,19 @@ fn t_in_rust_has_the_same_checks() {
     let expand = |tokens| twinui_dsl::i18n::expand_t(tokens, Some(&dir)).to_string();
     assert_eq!(expand(quote!("home:greeting", name = user.name)), ":: twinui :: i18n :: format (\"home:greeting\" , & [(\"name\" , :: twinui :: __private :: arg (& (user . name)))])");
     assert!(expand(quote!("home:greeting", name)).contains("arg (& (name))"), "`name` alone is `name = name`");
-    assert!(expand(quote!("home:call")).contains("format (\"home:call\" , & [])"), "a default argument");
+    assert!(expand(quote!("support:call")).contains("format (\"support:call\" , & [])"), "a default argument");
     let error = expand(quote!("home:welcom"));
     assert!(error.contains("compile_error") && error.contains("no `home:welcom` in the catalog (en); did you mean `home:welcome`?"), "{error}");
     let error = expand(quote!("home:greeting", nme = x));
     assert!(error.contains("`home:greeting` has no {{nme}}; did you mean `name`?") && error.contains("`home:greeting` needs `name: …`"), "{error}");
-    let error = expand(quote!("common:nContacts"));
-    assert!(error.contains("`common:nContacts` is a plural (_one, _other): give it `count: …`"), "{error}");
+    let error = expand(quote!("common:nItems"));
+    assert!(error.contains("`common:nItems` is a plural (_one, _other): give it `count: …`"), "{error}");
     let error = expand(quote!("home:greeting", name: x));
     assert!(error.contains("t! takes `name = value` (a view's t() takes `name: value`)"), "{error}");
     // The catalog, compiled in: every locale, flattened and sorted, the files watched.
     let catalog = twinui_dsl::i18n::expand_catalog(quote!(), Some(&dir)).to_string();
-    assert!(catalog.contains("keys : \"common:nContacts_onecommon:nContacts_othercommon:stepshome:callhome:friend_femalehome:friend_malehome:greetinghome:welcome\""), "{catalog}");
-    assert!(catalog.contains("tag : \"es\" , text : \"Bienvenida\" , ends : & [0u32 , 0u32 , 0u32 , 0u32 , 0u32 , 0u32 , 0u32 , 10u32]"), "{catalog}");
+    assert!(catalog.contains("keys : \"common:nItems_onecommon:nItems_othercommon:progresshome:friend_femalehome:friend_malehome:greetinghome:welcomesupport:call\""), "{catalog}");
+    assert!(catalog.contains("tag : \"es\" , text : \"Bienvenida\" , ends : & [0u32 , 0u32 , 0u32 , 0u32 , 0u32 , 0u32 , 10u32 , 10u32]"), "{catalog}");
     assert!(catalog.contains("shipped : & [\"en\"]") && catalog.contains("include_str !"), "{catalog}");
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -947,10 +948,10 @@ fn theme_at(name: &str, theme: &str) -> Result<twinui_dsl::theme::Theme, String>
     theme
 }
 
-const ROLES: &str = "[palette]\nwhite = \"#FFFFFF\"\npurple = { 50 = \"#F3F0F9\", 300 = \"#B8A6DA\", 700 = \"#785AB0\", 900 = \"#3F2875\" }\n\
-    [colors]\nprimary = { light = \"purple.900\", dark = \"purple.300\" }\non_primary = \"white\"\ntext = \"#171717\"\n\
-    surface = \"white\"\nborder = \"#E5E5E5\"\ntimer = { light = \"purple.700\", on = \"on_primary\" }\nwash = \"white@25%\"\n\
-    [look.tile]\npadding = 13\nradius = 4\n[look.warm]\nradius = 8\nbackground = \"purple.300@20%\"\n";
+const ROLES: &str = "[palette]\nwhite = \"#FFFFFF\"\nindigo = { 50 = \"#EEF0FB\", 300 = \"#9AA5E8\", 700 = \"#4A55B8\", 900 = \"#262C6E\" }\nteal = { 500 = \"#1F9E8F\" }\n\
+    [colors]\nprimary = { light = \"indigo.900\", dark = \"indigo.300\" }\non_primary = \"white\"\ntext = \"#1C1E26\"\n\
+    surface = \"white\"\nborder = \"#DDE1EA\"\naccent = { light = \"teal.500\", on = \"on_primary\" }\nwash = \"white@40%\"\n\
+    [look.compact]\npadding = 6\nradius = 4\n[look.tinted]\nradius = 8\nbackground = \"indigo.300@20%\"\n";
 
 #[test]
 fn views_name_roles_not_the_palette() {
@@ -961,31 +962,31 @@ fn views_name_roles_not_the_palette() {
     })
     .unwrap_err();
     assert!(message.contains("`color: white` names theme.toml's palette (`white`); views name roles: the roles `on_primary`, `surface` are that color"), "{message}");
-    // `purple_700` for `purple.700`: no role is only that color, so add one.
+    // `indigo_50` for `indigo.50`: no role is only that color, so add one.
     let message = themed("palette-scale", ROLES, quote! {
         struct S { n: i32 }
-        view { Column { Card(background: purple_50) { Text("x") } } }
+        view { Column { Card(background: indigo_50) { Text("x") } } }
     })
     .unwrap_err();
-    assert!(message.contains("names theme.toml's palette (`purple.50`); views name roles: add a role"), "{message}");
+    assert!(message.contains("names theme.toml's palette (`indigo.50`); views name roles: add a role"), "{message}");
     // A look's palette color is the look's, not a name a view can use.
     let message = themed("palette-private", ROLES, quote! {
         struct S { n: i32 }
-        view { Column { Card(background: palette_purple_300_a20) { Text("x") } } }
+        view { Column { Card(background: palette_indigo_300_a20) { Text("x") } } }
     })
     .unwrap_err();
     assert!(message.contains("takes a color role from theme.toml [colors]") && !message.contains("available: border, on_primary, palette"), "{message}");
     // Roles resolve the palette, alphas of it included.
     let theme = theme_at("palette-values", ROLES).unwrap();
-    assert_eq!(theme.colors["primary"], (0xFF3F2875, 0xFFB8A6DA));
-    assert_eq!(theme.colors["wash"], (0x40FFFFFF, 0x40FFFFFF));
-    assert_eq!(theme.colors["palette_purple_300_a20"], (0x33B8A6DA, 0x33B8A6DA));
+    assert_eq!(theme.colors["primary"], (0xFF262C6E, 0xFF9AA5E8));
+    assert_eq!(theme.colors["wash"], (0x66FFFFFF, 0x66FFFFFF));
+    assert_eq!(theme.colors["palette_indigo_300_a20"], (0x339AA5E8, 0x339AA5E8));
     assert!(!theme.dynamic_color, "a theme with colors keeps the wallpaper's out");
     for (bad, says) in [
-        ("[colors]\nink = \"purple.950\"\n", "is \"#RRGGBB\", \"#AARRGGBB\" or a [palette] name"),
+        ("[colors]\nink = \"indigo.950\"\n", "is \"#RRGGBB\", \"#AARRGGBB\" or a [palette] name"),
         ("[palette]\nink = \"#000000\"\n[colors]\nink = \"ink\"\n", "both a [palette] color and a role"),
         ("[colors]\nink = { light = \"#000000\", on = \"paper\" }\n", "`on` names a role in [colors]"),
-        ("[look.x]\nbackground = \"purple.1\"\n", "not a [palette] color"),
+        ("[look.x]\nbackground = \"indigo.1\"\n", "not a [palette] color"),
         ("[field]\nstyle = \"body\"\n", "[field] is now [defaults.TextField]"),
         ("[text]\nbig = { size = 60, max_scale = 0.5 }\n", "max_scale is more than 1"),
         ("[platform]\nwallpaper = true\n", "the platform section has dynamic_color"),
@@ -1000,17 +1001,17 @@ fn looks_stack_and_the_element_wins() {
     let (kotlin, _) = themed("looks", ROLES, quote! {
         struct S { n: i32 }
         view { Column {
-            Card(look: [tile, warm], id: "both") { Text("x") }
-            Card(look: [warm, tile], radius: 2, id: "own") { Text("x") }
+            Card(look: [compact, tinted], id: "both") { Text("x") }
+            Card(look: [tinted, compact], radius: 2, id: "own") { Text("x") }
         } }
     })
     .unwrap();
     // The later look's radius, the earlier's padding; the element's radius over both.
-    assert!(kotlin.contains("testTag(\"both\").clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple300A20).padding(13.dp)"), "{kotlin}");
-    assert!(kotlin.contains("testTag(\"own\").clip(RoundedCornerShape(2.dp)).background(Tokens.palettePurple300A20).padding(13.dp)"), "{kotlin}");
+    assert!(kotlin.contains("testTag(\"both\").clip(RoundedCornerShape(8.dp)).background(Tokens.paletteIndigo300A20).padding(6.dp)"), "{kotlin}");
+    assert!(kotlin.contains("testTag(\"own\").clip(RoundedCornerShape(2.dp)).background(Tokens.paletteIndigo300A20).padding(6.dp)"), "{kotlin}");
     let message = themed("looks-bad", ROLES, quote! {
         struct S { n: i32 }
-        view { Column { Card(look: [tile, nope]) { Text("x") } } }
+        view { Column { Card(look: [compact, nope]) { Text("x") } } }
     })
     .unwrap_err();
     assert!(message.contains("no look `nope` in theme.toml"), "{message}");
@@ -1022,8 +1023,8 @@ fn defaults_read_the_roles() {
         struct S { progress: f64 }
         view { Column {
             Card(id: "plain") { Text("on surface") }
-            Card(background: timer, id: "filled") { Text("on timer") Icon("star.fill", decorative: true) }
-            Card(background: timer, border: border, id: "edged") { Text("x", color: primary) }
+            Card(background: accent, id: "filled") { Text("on accent") Icon("star.fill", decorative: true) }
+            Card(background: accent, border: border, id: "edged") { Text("x", color: primary) }
             Progress(progress)
         } }
     })
@@ -1031,13 +1032,13 @@ fn defaults_read_the_roles() {
     // A Card that names no fill is the surface, edged in border; one that names a fill has no
     // edge unless it names one (D11f); spacing 0 (D3).
     assert!(kotlin.contains("testTag(\"plain\").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp))"), "{kotlin}");
-    assert!(kotlin.contains("testTag(\"filled\").clip(RoundedCornerShape(12.dp)).background(Tokens.timer).padding(16.dp)"), "{kotlin}");
-    assert!(kotlin.contains("testTag(\"edged\").clip(RoundedCornerShape(12.dp)).background(Tokens.timer).border(1.dp, Tokens.border"), "{kotlin}");
+    assert!(kotlin.contains("testTag(\"filled\").clip(RoundedCornerShape(12.dp)).background(Tokens.accent).padding(16.dp)"), "{kotlin}");
+    assert!(kotlin.contains("testTag(\"edged\").clip(RoundedCornerShape(12.dp)).background(Tokens.accent).border(1.dp, Tokens.border"), "{kotlin}");
     assert!(kotlin.contains("verticalArrangement = Arrangement.spacedBy(0.dp)"), "{kotlin}");
     // Content: `text` on the surface, the fill's `on` inside a filled card, the view's own over both.
     let text = |what: &str| kotlin.split(&format!("text = \"{what}\",")).nth(1).unwrap().lines().find(|l| l.contains("color =")).unwrap().trim().to_string();
     assert_eq!(text("on surface"), "color = Tokens.text,", "{kotlin}");
-    assert_eq!(text("on timer"), "color = Tokens.onPrimary,", "{kotlin}");
+    assert_eq!(text("on accent"), "color = Tokens.onPrimary,", "{kotlin}");
     assert_eq!(text("x"), "color = Tokens.primary,", "{kotlin}");
     assert!(kotlin.contains("tint = Tokens.onPrimary,"), "the icon on the fill: {kotlin}");
     assert!(kotlin.contains(".background(Tokens.primary))"), "Progress in primary: {kotlin}");
@@ -1046,17 +1047,17 @@ fn defaults_read_the_roles() {
 
 #[test]
 fn roles_reach_the_platform() {
-    let theme = theme_at("platform", &format!("{ROLES}[text]\nbody = {{ size = 16, line = 24 }}\ncountdown = {{ size = 60, line = 72, weight = \"bold\", max_scale = 1.3 }}\n")).unwrap();
+    let theme = theme_at("platform", &format!("{ROLES}[text]\nbody = {{ size = 16, line = 24 }}\nhighlight = {{ size = 40, line = 48, weight = \"bold\", max_scale = 1.5 }}\n")).unwrap();
     let kotlin = twinui_dsl::theme::emit_kotlin(&theme, "p");
     for line in ["primary = primary,", "onPrimary = onPrimary,", "surfaceContainerHigh = surface,", "onSurface = text,", "outline = border,", "bodyLarge = body,", "bodyMedium = body,", "const val DYNAMIC_COLOR = false"] {
         assert!(kotlin.contains(line), "{line}: {kotlin}");
     }
-    // The countdown stops growing at 1.3 times.
-    assert!(kotlin.contains("val countdown: TextStyle @Composable get() = dev.twinui.runtime.cappedTextStyle(TextStyle(fontSize = 60.sp"), "{kotlin}");
-    assert!(kotlin.contains(", 1.3f)"), "{kotlin}");
+    // The highlight stops growing at 1.5 times.
+    assert!(kotlin.contains("val highlight: TextStyle @Composable get() = dev.twinui.runtime.cappedTextStyle(TextStyle(fontSize = 40.sp"), "{kotlin}");
+    assert!(kotlin.contains(", 1.5f)"), "{kotlin}");
     let swift = twinui_dsl::theme::emit_swift(&theme);
     assert!(swift.contains("static let body = TwinFont(size: 16, line: 24, weight: .regular, tracking: 0, relativeTo: .callout, maxScale: nil)"), "{swift}");
-    assert!(swift.contains("static let countdown = TwinFont(size: 60, line: 72, weight: .bold, tracking: 0, relativeTo: .largeTitle, maxScale: 1.3)"), "{swift}");
+    assert!(swift.contains("static let highlight = TwinFont(size: 40, line: 48, weight: .bold, tracking: 0, relativeTo: .largeTitle, maxScale: 1.5)"), "{swift}");
     assert!(swift.contains("static let tint: Color? = Tokens.primary"), "{swift}");
     // A theme without colors keeps the platform's (and the wallpaper's).
     let bare = twinui_dsl::theme::emit_kotlin(&theme_at("platform-bare", "[spacing]\nsm = 8\n").unwrap(), "p");

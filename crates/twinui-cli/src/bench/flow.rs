@@ -170,13 +170,13 @@ mod tests {
     /// all of it is measured, and it's a launch.
     #[test]
     fn a_journey_splits_at_the_marker() {
-        let scroll = "appId: ${APP_ID}\nname: scroll contacts\n---\n- launchApp\n- tapOn:\n    id: home-contacts\n  # bench: measure\n- swipe:\n    direction: UP\n";
+        let scroll = "appId: ${APP_ID}\nname: scroll the list\n---\n- launchApp\n- tapOn:\n    id: open-list\n  # bench: measure\n- swipe:\n    direction: UP\n";
         let j = Journey::parse(scroll).unwrap();
-        assert_eq!(j.header, "appId: ${APP_ID}\nname: scroll contacts\n");
-        assert_eq!(j.setup, "- launchApp\n- tapOn:\n    id: home-contacts\n  ");
+        assert_eq!(j.header, "appId: ${APP_ID}\nname: scroll the list\n");
+        assert_eq!(j.setup, "- launchApp\n- tapOn:\n    id: open-list\n  ");
         assert_eq!(j.measured, "- swipe:\n    direction: UP\n");
         assert!(!j.launches());
-        assert_eq!(j.flow("com.a", &j.measured), "appId: com.a\nname: scroll contacts\n---\n- swipe:\n    direction: UP\n");
+        assert_eq!(j.flow("com.a", &j.measured), "appId: com.a\nname: scroll the list\n---\n- swipe:\n    direction: UP\n");
 
         let launch = Journey::parse(COLD_LAUNCH).unwrap();
         assert!(launch.launches() && launch.launches_itself());
@@ -194,8 +194,8 @@ mod tests {
     /// `--scroll`'s journey taps through `[bench] scroll-through`, then measures flings.
     #[test]
     fn the_scroll_journey_goes_through_the_ids() {
-        let j = Journey::parse(&scroll_through(&["home-contacts".into(), "say \"hi\"".into()])).unwrap();
-        assert_eq!(j.setup, "- launchApp\n- tapOn:\n    id: \"home-contacts\"\n- tapOn:\n    id: \"say \\\"hi\\\"\"\n");
+        let j = Journey::parse(&scroll_through(&["open-list".into(), "say \"hi\"".into()])).unwrap();
+        assert_eq!(j.setup, "- launchApp\n- tapOn:\n    id: \"open-list\"\n- tapOn:\n    id: \"say \\\"hi\\\"\"\n");
         assert_eq!(j.measured.matches("- swipe:").count(), 4);
         assert!(!j.launches());
         // No ids: the root screen, after the launch, is what's scrolled.
