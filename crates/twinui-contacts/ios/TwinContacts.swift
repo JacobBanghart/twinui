@@ -23,9 +23,11 @@ final class TwinContacts: NSObject, ContactsPlatform, CNContactPickerDelegate, U
             while let presented = top?.presentedViewController { top = presented }
             guard let top else { return contactsPicked(pick: .failed) }
             picker.presentationController?.delegate = self
+            // UIKit refuses to present from a controller that's going away or off screen, with only a
+            // log line and no delegate call. (presentedViewController isn't set at once for a picker
+            // that runs out of process, so it can't tell afterwards.)
+            guard !top.isBeingDismissed, top.viewIfLoaded?.window != nil else { return contactsPicked(pick: .failed) }
             top.present(picker, animated: true)
-            // UIKit refuses a presentation over one that's going away, with only a log line.
-            if top.presentedViewController !== picker { contactsPicked(pick: .failed) }
         }
     }
 
