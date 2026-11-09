@@ -802,6 +802,30 @@ impl Parse for SharedComponents {
     }
 }
 
+/// The macro a `components! { … }` in src/components.rs defines with its own tokens, named for
+/// its first component: through it, `screen!` gets the components with their spans in that file
+/// (`screen_with_components!`), which reading the file can't give a proc macro.
+pub fn forwarding_macro(first: &Ident) -> Ident {
+    Ident::new(&format!("__twinui_components_{first}"), first.span())
+}
+
+/// The first component of each `components! { … }` in a crate's src/components.rs, in order:
+/// the macros [`forwarding_macro`] names. None when the file doesn't parse (screen! says so).
+pub fn shared_invocations(crate_dir: &std::path::Path) -> Option<Vec<Ident>> {
+    let text = std::fs::read_to_string(crate_dir.join("src/components.rs")).ok()?;
+    let file = syn::parse_file(&text).ok()?;
+    let mut firsts = Vec::new();
+    for item in file.items {
+        if let syn::Item::Macro(m) = item {
+            if m.mac.path.segments.last().is_some_and(|s| s.ident == "components") {
+                let shared: SharedComponents = syn::parse2(m.mac.tokens).ok()?;
+                firsts.extend(shared.0.first().map(|c| c.name.clone()));
+            }
+        }
+    }
+    Some(firsts)
+}
+
 /// The components in a crate's `src/components.rs` (a `twinui::components! { … }`), if it has one.
 pub fn shared_components(crate_dir: &std::path::Path) -> syn::Result<Vec<Component>> {
     let path = crate_dir.join("src/components.rs");

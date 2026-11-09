@@ -7,6 +7,8 @@
 //! - [`canvas::ShaderCanvas`] is the GPU surface both platforms embed.
 
 pub use twinui_macros::{catalog, components, screen, t};
+#[doc(hidden)]
+pub use twinui_macros::__screen_with_components;
 
 pub use date::{Date, Time};
 

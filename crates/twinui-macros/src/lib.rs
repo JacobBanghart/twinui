@@ -10,6 +10,16 @@ pub fn screen(input: TokenStream) -> TokenStream {
     twinui_dsl::expand_screen(input.into(), manifest_dir.as_deref()).into()
 }
 
+/// `screen!` again, after it had errors, with the crate's shared components as their
+/// `components!` was given them (its macro passes them on): an error in one is then at its line
+/// in src/components.rs. Not for apps to write.
+#[doc(hidden)]
+#[proc_macro]
+pub fn __screen_with_components(input: TokenStream) -> TokenStream {
+    let manifest_dir = std::env::var_os("CARGO_MANIFEST_DIR").map(std::path::PathBuf::from);
+    twinui_dsl::expand_screen_with_components(input.into(), manifest_dir.as_deref()).into()
+}
+
 /// `components! { component Name(param, …) { … } … }` in a crate's `src/components.rs`, a module
 /// of the crate (`mod components;`): pieces of view every `screen!` in the crate can use.
 /// `screen!` and the CLI read the file; here it's checked (syntax, slots) and expands to nothing
