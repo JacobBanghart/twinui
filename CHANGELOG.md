@@ -384,6 +384,12 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **An Icon, an Image or a Photo that fills is drawn at its `size:`, at the start, on both.**
+  Android centered a filling Icon's symbol in its share of a row and stretched a filling picture
+  to it (a 24-tall strip as wide as the share); iOS drew both at their size at the start. `size:`
+  is what's drawn and `fill:`, like `width:`, the box around it (docs/opinions.md), so Android
+  now does as iOS does. The card look's Icon, which fills, moves its symbol to the start too.
+  The gallery's golden is the only one that changes.
 - **Android: a Toggle with `fill: false` keeps its natural width.** Its words were weighted, so
   the Toggle was as wide as it was offered and what came after it in a row got nothing; it is its
   words and its switch now, as on iOS. The gallery's golden is the only one that changes.
