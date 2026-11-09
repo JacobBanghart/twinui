@@ -3,8 +3,8 @@
 **Size:** L, in three parts: OIDC/OAuth core (M), Google (M), Sign in with Apple (S after G2).
 **Depends on:** twinui-http (the token requests), G2 (Apple's entitlement), G1 (only if the iOS
 GoogleSignIn SDK is chosen; this spec avoids it). **Recommended with:** secure storage, to keep the
-refresh token. **Testing on iOS devices:** lane-iosship (signing with the Sign in with Apple
-capability).
+refresh token. **Testing on iOS devices:** a build signed through `[ios]` with the Sign in with Apple
+capability.
 
 ## Goal
 
@@ -264,7 +264,7 @@ Tokens are the app's to keep: the reference page shows `twinui_secure::set_strin
   the status, then Refresh.
 - **Needs accounts** (manual, documented in the reference page): Google (a Cloud project, OAuth
   clients, a Google account on the emulator with Play services); Apple (a paid developer account,
-  the capability on the App ID, a provisioned build from lane-iosship's signing). The simulator
+  the capability on the App ID, a provisioned build signed through `[ios]`). The simulator
   can do Sign in with Apple when it's signed in to an Apple ID.
 - Cancel paths in the flow: close the browser → `Cancelled`, on both.
 
