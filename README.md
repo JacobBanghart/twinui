@@ -429,6 +429,7 @@ tablet and fold), `OUT=`. States beyond Home are test IDs to tap (examples/nijii
 | `examples/biglist` | a benchmark: a List of 100 to 10,000 records as it changes (docs/spikes/lists.md) |
 | `examples/feed` | the async and networking spikes: slow work off the UI thread, and posts from a public JSON API |
 | `examples/navigation` | tabs with a stack each, typed route parameters, links and restored navigation, with Maestro flows |
+| `examples/capabilities` | the address book, photos, haptics and analytics, one button each: the capabilities no other example installs, so verify compiles their adapters; flows/ drives the real ones |
 | `crates/twinui-dsl/tests/big-app` | a test-only app the size and shape of a real one, never built: what the splitting and component-function tests cut up |
 
 nijii (Back to Safety) on twinui is in its own private repository:

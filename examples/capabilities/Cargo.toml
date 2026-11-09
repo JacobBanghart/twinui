@@ -1,0 +1,23 @@
+[package]
+name = "capabilities"
+description = "The capabilities example: the address book, photos, haptics and analytics from Rust, one button each"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "capabilities"
+# lib: tests and the host build the bindings come from; cdylib: Android; staticlib: iOS.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui.workspace = true
+# The capabilities no other example installs: with them here, scripts/verify compiles their
+# Kotlin and Swift adapters, and flows/ drives them on a phone.
+twinui-contacts = { path = "../../crates/twinui-contacts" }
+twinui-haptics = { path = "../../crates/twinui-haptics" }
+twinui-photos = { path = "../../crates/twinui-photos" }
+twinui-posthog = { path = "../../crates/twinui-posthog" }
+serde_json = "1"
+uniffi.workspace = true
