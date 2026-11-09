@@ -105,6 +105,7 @@ struct KeyedScreen: View {
             }
         }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("keyed-list")
             .twinLifecycle(

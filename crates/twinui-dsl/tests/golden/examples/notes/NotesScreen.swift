@@ -288,6 +288,7 @@ struct NotesScreen: View {
             }
         }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .twinLifecycle(
                 route: "Notes",
                 onResume: { store.model.checkAlarms() }

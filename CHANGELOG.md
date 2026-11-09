@@ -384,6 +384,13 @@ targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/
 
 ### Fixed
 
+- **iOS: every screen on the theme's `background`.** It colored only the launch screen and the
+  first frame; behind each screen was the system's white or black. Now TwinRoute puts it behind
+  every screen (the stack's root, each pushed one, a tab screen and each tab's), safe areas
+  included, as Android's Surface does, and a List no longer paints the system's background over
+  it (`.scrollContentBackground(.hidden)`, as a LazyColumn is transparent). A theme without
+  `background` keeps the system's. App.swift's goldens are crates/twinui-cli/tests/golden/; the
+  gallery's theme has a `background` now, to show it.
 - **twinui-contacts, twinui-photos: answers on the UI thread.** The app's closure ran on the
   adapter's thread, and with no platform installed inside the action that called `pick`, where an
   `update()` panics. It now comes through `twinui::task::on_main`, as twinui-links' does. f2339f4

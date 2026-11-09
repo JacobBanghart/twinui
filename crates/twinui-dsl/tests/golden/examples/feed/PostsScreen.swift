@@ -144,5 +144,6 @@ struct PostsScreen: View {
             }
         }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
     }
 }

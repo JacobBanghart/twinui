@@ -92,6 +92,7 @@ struct PeopleScreen: View {
             }
         }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("people-list")
             .twinLifecycle(
