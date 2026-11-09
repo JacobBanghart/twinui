@@ -2,8 +2,8 @@
 
 **Size:** L (after G4). **Depends on:** G4 (views a capability ships); the owner's choice of map
 SDK (below); twinui-location for the user's own dot (its permission). **Route parameters
-(lane-nav):** tapping a place usually opens its screen, which needs a route with a parameter.
-**URL images (lane-urlimg):** not needed: markers use the platform's own pins.
+(`#[param]`, built):** tapping a place usually opens its screen, which needs a route with a parameter.
+**URL images (`Image(url:)`, built):** not needed: markers use the platform's own pins.
 
 ## Goal
 

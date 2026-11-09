@@ -63,15 +63,13 @@ change to `crates/twinui-cli` with tests. Someone comfortable with the CLI can d
 items 1–4 are built, as G-numbered issues of their own (capabilities.md, "What the CLI can't
 express yet", has the recommended shapes).
 
-**Work in other lanes these touch:**
-- **lane-nav (route parameters):** remote push and maps usually open a screen for one item. They
-  work without route parameters (the opening screen fills in the next, as today), but they're
-  better with them.
-- **lane-urlimg (images from URLs):** sign-in's profile pictures (`picture_url`) and anything a
+**Built features these use:**
+- **Route parameters (`#[param]`):** remote push and maps usually open a screen for one item.
+- **Images from URLs (`Image(url:)`):** sign-in's profile pictures (`picture_url`) and anything a
   push shows in the app.
-- **lane-iosship (`twinui run ios`, archives, signing):** G2's entitlement values must follow
-  its signing (push's `aps-environment`, Apple sign-in), and G8's StoreKit configuration lives in
-  its scheme.
+- **iOS shipping (`twinui run ios`, `build ios --archive`, `[ios]` signing):** G2's entitlement
+  values must follow its signing (push's `aps-environment`, Apple sign-in), and G8's StoreKit
+  configuration lives in its scheme.
 
 ## Decisions the owner should make before these are built
 

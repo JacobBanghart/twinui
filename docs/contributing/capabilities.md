@@ -507,8 +507,8 @@ Recommended shapes, for whoever builds them:
   the capability's twinui.toml section, required, as `ios-info` does.
 - **G2:** `ios-entitlements` also takes a table, `{ "aps-environment" = "development" }` or
   `{ "com.apple.developer.applesignin" = ["Default"] }`, with a twinui.toml setting allowed as a
-  value. A release build may need a different value from a debug one; lane-iosship is building
-  archives and signing, so agree the shape with it.
+  value. A release build may need a different value from a debug one, so fit the shape to the
+  `[ios]` signing settings and `build ios --archive`.
 - **G3:** a generated `TwinAppDelegate` (`@UIApplicationDelegateAdaptor`) that forwards the
   delegate calls to a list capabilities register with (`ios-delegate = "TwinPush.delegate"`).
 - **G4:** `android-views = ["TwinMap"]` and `ios-views = ["TwinMap"]` in the metadata. The CLI
@@ -518,8 +518,8 @@ Recommended shapes, for whoever builds them:
 - **G6:** doctor lists each capability's dependencies and packages, and `ios-packages` takes
   `exact = "…"` (XcodeGen's `exactVersion`).
 - **G8:** twinui.toml `[store] storekit-config = "…"`, written into the scheme's run options
-  (XcodeGen's scheme `storeKitConfiguration`, as far as we know: check its docs). Agree it with
-  lane-iosship, which owns the iOS project's schemes and signing.
+  (XcodeGen's scheme `storeKitConfiguration`, as far as we know: check its docs). It goes next to
+  the scheme and signing settings `[ios]` already writes.
 
 ### Capabilities that are views: the controller pattern
 
