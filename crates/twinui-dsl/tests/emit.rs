@@ -270,16 +270,16 @@ fn a_held_record_is_bound_field_by_field() {
     let screen = twinui_dsl::parse_screen(
         quote::quote! {
             struct S { form: Form, opened_as: Form, rows: Vec<Row> }
-            struct Form { name: String, notify: bool, role: String }
+            struct Form { title: String, pinned: bool, tag: String }
             struct Row { label: String }
             view {
                 Column {
-                    TextField(form.name)
-                    Text(form.name)
-                    Toggle("Notify", bind: form.notify)
-                    if form.notify { Text("On") }
-                    Button("Editor", action: set(form.role, "editor"))
-                    if form.role == "editor" { Text("Editor") }
+                    TextField(form.title)
+                    Text(form.title)
+                    Toggle("Pinned", bind: form.pinned)
+                    if form.pinned { Text("On") }
+                    Button("Editor", action: set(form.tag, "editor"))
+                    if form.tag == "editor" { Text("Editor") }
                     List(rows) |row| { Text(row.label) }
                 }
             }
@@ -288,26 +288,26 @@ fn a_held_record_is_bound_field_by_field() {
     )
     .unwrap();
     let fields: Vec<_> = screen.fields.iter().map(|f| (f.name.to_string(), f.writable)).collect();
-    assert_eq!(fields, [("form_name".into(), true), ("form_notify".into(), true), ("rows".into(), false)]);
-    assert_eq!(screen.getters.iter().map(|g| g.name.to_string()).collect::<Vec<_>>(), ["form_role_is_editor"]);
-    assert_eq!(screen.actions.iter().map(|a| a.name.to_string()).collect::<Vec<_>>(), ["set_form_role_to_editor"]);
+    assert_eq!(fields, [("form_title".into(), true), ("form_pinned".into(), true), ("rows".into(), false)]);
+    assert_eq!(screen.getters.iter().map(|g| g.name.to_string()).collect::<Vec<_>>(), ["form_tag_is_editor"]);
+    assert_eq!(screen.actions.iter().map(|a| a.name.to_string()).collect::<Vec<_>>(), ["set_form_tag_to_editor"]);
 
     let rust = twinui_dsl::rust::emit(&screen).to_string();
     for expected in [
         // The form stays in Rust, comparable with `==`; a listed record is still a UniFFI one.
         "# [derive (Clone , PartialEq , Debug , Default)] struct Form",
         "# [derive (:: uniffi :: Record , Clone , PartialEq , Debug)] struct Row",
-        "pub fn form_name (& self) -> :: std :: string :: String { self . __twinui_read (| state | :: std :: clone :: Clone :: clone (& state . form . name)) }",
-        "pub fn set_form_name (& self , value : :: std :: string :: String) { self . __twinui_write (| state | state . form . name = value) ; }",
-        "state . form . role == \"editor\" } ,",
-        "state . form . role = :: std :: string :: String :: from (\"editor\")",
+        "pub fn form_title (& self) -> :: std :: string :: String { self . __twinui_read (| state | :: std :: clone :: Clone :: clone (& state . form . title)) }",
+        "pub fn set_form_title (& self , value : :: std :: string :: String) { self . __twinui_write (| state | state . form . title = value) ; }",
+        "state . form . tag == \"editor\" } ,",
+        "state . form . tag = :: std :: string :: String :: from (\"editor\")",
     ] {
         assert!(rust.contains(expected), "Rust lacks {expected}:\n{rust}");
     }
     let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
     let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
     assert!(kotlin.contains("import b.Row") && !kotlin.contains("import b.Form"), "{kotlin}");
-    for expected in ["store.model.setFormName(", "store.formNotify", "store.model.setFormRoleToEditor()"] {
+    for expected in ["store.model.setFormTitle(", "store.formPinned", "store.model.setFormTagToEditor()"] {
         assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
     }
 }
