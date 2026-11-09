@@ -96,9 +96,20 @@ cargo test
 ```
 
 `doctor` checks that the CLI and the app's twinui are the same commit, that there's one UniFFI, and
-that the tools are there. It also lists what the generated projects are pinned to. It ends with
-`all good`, or a FAIL line for each thing to fix. On a Mac without the Android tools, the
-cargo-ndk, java and Android SDK lines fail; iOS builds don't need them. `cargo test` runs
+that each platform's tools are there, under a heading per platform (`Android (twinui build
+android): ready`). It also lists what the generated projects are pinned to. It ends with
+`all good for Android and iOS`, or a FAIL line for each thing to fix and an exit code that isn't 0.
+
+It holds the machine to every platform that builds there: Android anywhere, iOS on a Mac (off a
+Mac, iOS is listed but not counted). A machine set up for one platform says so:
+
+```sh
+twinui doctor --platform ios       # a Mac with Xcode and no Android tools
+twinui doctor --platform android   # just Android's tools
+```
+
+With `--platform`, only that platform's tools (and the app's own checks) count; without it, a Mac
+missing the Android tools fails and names the command that checks iOS alone. `cargo test` runs
 `tests/model.rs`, which drives the screens' models the way the native screens do.
 
 ## 4. Run it on Android
@@ -391,7 +402,7 @@ export = "development"     # or ad-hoc, app-store, enterprise
 ```
 
 ```sh
-twinui doctor
+twinui doctor --platform ios
 twinui build ios --archive
 ```
 
@@ -405,7 +416,7 @@ makes its profile. Run it in a Terminal on the Mac: over SSH the keychain is loc
 ## When something's wrong
 
 - **`twinui doctor` first.** It names a CLI that doesn't match the app's twinui, a second UniFFI,
-  and a missing tool, target or SDK.
+  and a missing tool, target or SDK, per platform (`--platform ios` or `android` for one).
 - **Fetching twinui fails.** You need read access to the repository, and git must reach it from
   the command line (`git ls-remote https://github.com/JacobBanghart/twinui`).
 - **A compile error inside `view { }`** lists what's accepted. The reference has every element:

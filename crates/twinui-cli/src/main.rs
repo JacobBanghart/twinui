@@ -7,7 +7,8 @@
 //!   twinui run android|ios        …and install and start it on a device or emulator, or on an
 //!                                 iOS simulator (booted if need be), following its output
 //!   twinui profile android        record the Baseline Profile on a device, into the app's android/
-//!   twinui doctor                 this CLI vs the app's twinui, pinned versions, tools
+//!   twinui doctor                 this CLI vs the app's twinui, pinned versions, tools per
+//!                                 platform (`--platform android|ios`: just that one's)
 //!   twinui bench                  startup and scrolling, measured by the OS (bench/mod.rs)
 //!   twinui --version | --help
 //!
@@ -40,7 +41,7 @@ mod util;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release] [--perf]\n       twinui run ios [--app <dir>] [--device <udid|name>] [--release]\n       twinui build ios --archive [--app <dir>]\n       twinui profile android [--app <dir>] [--abis <a,b>] [--serial <serial>]\n       twinui new <dir> [--name \"My App\"] [--id com.example.myapp] [--rev <commit> | --tag <tag> | --path <twinui checkout>]\n       twinui doctor [--app <dir>]\n       twinui bench [--platform android|ios] [--app <dir>] [--compare <id>] [--flow <yaml>] [--iterations N] (twinui bench --help)\n       twinui --version | --help";
+const USAGE: &str = "usage: twinui <generate|build|run> <android|ios> [--app <dir>] [--abis <a,b>] [--serial <serial>] [--release] [--perf]\n       twinui run ios [--app <dir>] [--device <udid|name>] [--release]\n       twinui build ios --archive [--app <dir>]\n       twinui profile android [--app <dir>] [--abis <a,b>] [--serial <serial>]\n       twinui new <dir> [--name \"My App\"] [--id com.example.myapp] [--rev <commit> | --tag <tag> | --path <twinui checkout>]\n       twinui doctor [--platform android|ios] [--app <dir>]\n       twinui bench [--platform android|ios] [--app <dir>] [--compare <id>] [--flow <yaml>] [--iterations N] (twinui bench --help)\n       twinui --version | --help";
 
 fn main() -> ExitCode {
     match run() {
@@ -70,11 +71,14 @@ fn run() -> Result<(), String> {
     }
     // `doctor` takes no platform.
     let platform = if command == "doctor" { String::new() } else { args.next().ok_or_else(|| USAGE.to_string())? };
-    let Options { app, abis, serial, device, release, perf, archive } = options(args)?;
+    let Options { app, abis, serial, device, release, perf, archive, only } = options(args)?;
     allowed(&command, &platform, device.is_some(), archive, perf)?;
 
     if command == "doctor" {
-        return doctor::run(&app);
+        return doctor::run(&app, only);
+    }
+    if only.is_some() {
+        return Err(format!("--platform is for twinui doctor (the others take the platform after the command)\n{USAGE}"));
     }
     let project = project::Project::load(&app)?;
     project.check_versions()?;
@@ -104,6 +108,8 @@ struct Options {
     release: bool,
     perf: bool,
     archive: bool,
+    /// `--platform`: the one platform doctor checks.
+    only: Option<doctor::Platform>,
 }
 
 fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
@@ -115,6 +121,7 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
         release: false,
         perf: false,
         archive: false,
+        only: None,
     };
     while let Some(flag) = args.next() {
         if flag == "--release" {
@@ -135,6 +142,7 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
             "--abis" => options.abis = value.split(',').map(str::to_owned).collect(),
             "--serial" => options.serial = Some(value),
             "--device" => options.device = Some(value),
+            "--platform" => options.only = Some(doctor::Platform::parse(&value).ok_or_else(|| format!("--platform {value}: android or ios\n{USAGE}"))?),
             _ => return Err(format!("unknown option {flag}\n{USAGE}")),
         }
     }
@@ -198,5 +206,11 @@ mod tests {
         assert!(allowed("run", "ios", false, true, false).unwrap_err().starts_with("--archive is for twinui build ios"));
         assert!(allowed("build", "android", false, true, false).unwrap_err().starts_with("--archive is for twinui build ios"));
         assert!(allowed("build", "ios", false, true, true).unwrap_err().starts_with("--archive and --perf"));
+
+        // `--platform` is doctor's (bench parses its own).
+        assert_eq!(parse(&["--platform", "ios"]).unwrap().only, Some(crate::doctor::Platform::Ios));
+        assert_eq!(parse(&["--app", "x", "--platform", "android"]).unwrap().only, Some(crate::doctor::Platform::Android));
+        assert!(parse(&["--platform", "web"]).unwrap_err().starts_with("--platform web: android or ios"));
+        assert!(parse(&[]).unwrap().only.is_none());
     }
 }
