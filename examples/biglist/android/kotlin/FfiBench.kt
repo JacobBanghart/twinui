@@ -37,6 +37,24 @@ import uniffi.biglist.ffiTakeLabel
 /** The floor for a native call: `Java_dev_twinui_biglist_FfiJni_add` in src/ffi.rs, bound by JNI. */
 object FfiJni {
     @JvmStatic external fun add(a: Int, b: Int): Int
+    @JvmStatic external fun label(): String
+    @JvmStatic external fun takeLabel(label: String): Int
+    @JvmStatic external fun rowStrings(index: Int): Array<String>
+    @JvmStatic external fun drive(sink: JniSink, n: Int, rustThread: Boolean): Long
+
+    /** A Row made from JNI's strings, as a JNI binding's lift would. */
+    fun row(index: Int): uniffi.biglist.Row {
+        val f = rowStrings(index)
+        return uniffi.biglist.Row(f[0], f[1], f[2], f[3], f[4], f[5] == "1")
+    }
+}
+
+/** What Rust's JNI floor calls back (`ping` is found by name, so R8 must keep it). */
+@androidx.annotation.Keep
+class JniSink {
+    @Volatile var last = 0
+    @androidx.annotation.Keep
+    fun ping(n: Int) { last = n }
 }
 
 /** The same work as a plain Kotlin call (the JIT may inline it: a floor, not a fair rival). */
@@ -131,6 +149,9 @@ object FfiBenchRun {
         val counter = FfiCounter()
         val kotlin = probe("kotlin_add") { i -> FfiKotlin.add(i, 1).toLong() }
         val jni = probe("jni_add") { i -> FfiJni.add(i, 1).toLong() }
+        probe("jni_string_out") { FfiJni.label().length.toLong() }
+        probe("jni_string_in") { FfiJni.takeLabel(LABEL).toLong() }
+        probe("jni_row") { i -> FfiJni.row(i % 10_000).title.length.toLong() }
         val noop = probe("uniffi_noop") { ffiNoop(); 0L }
         val add = probe("uniffi_add") { i -> ffiAdd(i.toUInt(), 1u).toLong() }
         probe("uniffi_string_out") { ffiLabel().length.toLong() }
@@ -151,6 +172,9 @@ object FfiBenchRun {
         val cb = callbacks("callback_jvm_thread", 20_000) { n -> ffiDrive(s, n) }
         callbacks("callback_label_jvm_thread", 20_000) { n -> ffiDriveLabel(s, n) }
         val cbRust = callbacks("callback_rust_thread", 20_000) { n -> ffiDriveThread(s, n) }
+        val js = JniSink()
+        callbacks("jni_callback_jvm_thread", 20_000) { n -> FfiJni.drive(js, n.toInt(), false).toULong() }
+        callbacks("jni_callback_rust_thread", 20_000) { n -> FfiJni.drive(js, n.toInt(), true).toULong() }
         val first = ffiDriveNewThreads(s, 200u).toDouble()
         line("name=callback_new_rust_thread_first_call ns_med=${fmt(first)} threads=200")
         line("done blackhole=$sink")
