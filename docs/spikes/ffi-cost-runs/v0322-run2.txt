@@ -1,0 +1,24 @@
+name=kotlin_add ns_med=34 ns_min=31 bytes_per_call=32 gcs=10 calls=7864320
+name=jni_add ns_med=45 ns_min=43 bytes_per_call=33 gcs=21 calls=7864320
+name=uniffi_noop ns_med=13806 ns_min=11408 bytes_per_call=1600 gcs=2 calls=15360
+name=uniffi_add ns_med=12951 ns_min=10094 bytes_per_call=1536 gcs=3 calls=30720
+name=uniffi_string_out ns_med=31857 ns_min=25349 bytes_per_call=4128 gcs=2 calls=15360
+name=uniffi_string_in ns_med=40797 ns_min=31956 bytes_per_call=4512 gcs=4 calls=15360
+name=uniffi_row ns_med=32556 ns_min=26702 bytes_per_call=4416 gcs=5 calls=15360
+name=uniffi_method ns_med=22044 ns_min=17960 bytes_per_call=2848 gcs=3 calls=30720
+name=uniffi_rows n=1 ns_med=31365 ns_min=25865 bytes_per_call=4224 gcs=4 calls=15360
+name=rows_split n=1 total_ns=31365 rust_clone_lower_ns=650 crossing_and_lift_ns=30715 per_row_ns=31365
+name=uniffi_rows n=10 ns_med=44826 ns_min=40091 bytes_per_call=9216 gcs=6 calls=7680
+name=rows_split n=10 total_ns=44826 rust_clone_lower_ns=3620 crossing_and_lift_ns=41206 per_row_ns=4483
+name=uniffi_rows n=100 ns_med=191404 ns_min=184680 bytes_per_call=56064 gcs=14 calls=1920
+name=rows_split n=100 total_ns=191404 rust_clone_lower_ns=32980 crossing_and_lift_ns=158424 per_row_ns=1914
+name=uniffi_rows n=1000 ns_med=1660420 ns_min=1548691 bytes_per_call=530432 gcs=14 calls=240
+name=rows_split n=1000 total_ns=1660420 rust_clone_lower_ns=342030 crossing_and_lift_ns=1318390 per_row_ns=1660
+name=uniffi_rows n=10000 ns_med=19541210 ns_min=17573350 bytes_per_call=5410816 gcs=4 calls=15
+name=rows_split n=10000 total_ns=19541210 rust_clone_lower_ns=4546760 crossing_and_lift_ns=14994450 per_row_ns=1954
+name=chatty_vs_batched rows=1000 one_call_per_row_ns=32556270 one_call_ns=see uniffi_rows n=1000
+name=callback_jvm_thread ns_med=17543 ns_min=13891 calls=300000
+name=callback_label_jvm_thread ns_med=39321 ns_min=31972 calls=300000
+name=callback_rust_thread ns_med=47083 ns_min=39254 calls=300000
+name=callback_new_rust_thread_first_call ns_med=108570 threads=200
+done blackhole=4765278641300
