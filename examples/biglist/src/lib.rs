@@ -6,6 +6,7 @@
 uniffi::setup_scaffolding!();
 
 pub mod bench;
+pub mod ffi;
 
 twinui::screen! {
     /// A feed of rows, and a few buttons that change it.
@@ -121,6 +122,7 @@ twinui::screen! {
                 Toggle("Tick row 0 every second", bind: ticking)
                 Text(summary, style: headline, id: "summary")
                 Text(status, style: caption, id: "status")
+                Native("FfiBench")
             }
             Column(gap: 2, fill: true) {
                 Text(row.title, style: headline)
