@@ -161,3 +161,104 @@ pub extern "system" fn Java_dev_twinui_biglist_FfiJni_add(
 ) -> i32 {
     a.wrapping_add(b)
 }
+
+/// Hand-written JNI floors for calls that carry data: a String out, a String in, and a row's five
+/// Strings (an `Object[]` the Kotlin side makes a `Row` from). A JNI-based binding can't beat these.
+#[cfg(target_os = "android")]
+mod jni_floor {
+    use jni_sys::{jboolean, jclass, jint, jlong, jmethodID, jobject, jobjectArray, jsize, jstring, jvalue, JNIEnv, JavaVM};
+    use std::ffi::CString;
+    use std::sync::OnceLock;
+
+    fn label_c() -> &'static CString {
+        static LABEL_C: OnceLock<CString> = OnceLock::new();
+        LABEL_C.get_or_init(|| CString::new(super::LABEL).unwrap())
+    }
+
+    fn string_class(env: *mut JNIEnv) -> jclass {
+        static CLASS: OnceLock<usize> = OnceLock::new();
+        *CLASS.get_or_init(|| unsafe {
+            let local = ((**env).v1_1.FindClass)(env, c"java/lang/String".as_ptr());
+            ((**env).v1_1.NewGlobalRef)(env, local) as usize
+        }) as jclass
+    }
+
+    fn new_string(env: *mut JNIEnv, s: &str) -> jstring {
+        // Modified UTF-8 equals UTF-8 for these rows (no NULs, no characters outside the BMP).
+        let c = CString::new(s).unwrap();
+        unsafe { ((**env).v1_1.NewStringUTF)(env, c.as_ptr()) }
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_twinui_biglist_FfiJni_label(env: *mut JNIEnv, _class: jclass) -> jstring {
+        unsafe { ((**env).v1_1.NewStringUTF)(env, label_c().as_ptr()) }
+    }
+
+    /// Copies the String into Rust (as a UniFFI String argument does) and returns its length.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_twinui_biglist_FfiJni_takeLabel(env: *mut JNIEnv, _class: jclass, s: jstring) -> jint {
+        unsafe {
+            let chars = ((**env).v1_1.GetStringLength)(env, s);
+            let bytes = ((**env).v1_1.GetStringUTFLength)(env, s);
+            let mut buf = vec![0u8; bytes as usize + 1];
+            ((**env).v1_2.GetStringUTFRegion)(env, s, 0, chars, buf.as_mut_ptr().cast());
+            buf.truncate(bytes as usize);
+            String::from_utf8_unchecked(buf).len() as jint
+        }
+    }
+
+    /// Row `index`'s id, title, subtitle, author and stamp, and "1" when done.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_twinui_biglist_FfiJni_rowStrings(env: *mut JNIEnv, _class: jclass, index: jint) -> jobjectArray {
+        let row = super::ffi_row(index as u32);
+        let fields = [&row.id, &row.title, &row.subtitle, &row.author, &row.stamp];
+        unsafe {
+            let array = ((**env).v1_1.NewObjectArray)(env, 6 as jsize, string_class(env), std::ptr::null_mut());
+            for (i, field) in fields.iter().enumerate() {
+                let s = new_string(env, field);
+                ((**env).v1_1.SetObjectArrayElement)(env, array, i as jsize, s);
+                ((**env).v1_1.DeleteLocalRef)(env, s);
+            }
+            let done = new_string(env, if row.done { "1" } else { "0" });
+            ((**env).v1_1.SetObjectArrayElement)(env, array, 5, done);
+            ((**env).v1_1.DeleteLocalRef)(env, done);
+            array
+        }
+    }
+
+    /// Rust calling `sink.ping(int)` `n` times through JNI: on this (the JVM's) thread, or on a
+    /// Rust thread attached once (as a JNI binding would keep it). Returns the nanoseconds taken.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_twinui_biglist_FfiJni_drive(env: *mut JNIEnv, _class: jclass, sink: jobject, n: jint, rust_thread: jboolean) -> jlong {
+        unsafe {
+            let class = ((**env).v1_1.GetObjectClass)(env, sink);
+            let ping = ((**env).v1_1.GetMethodID)(env, class, c"ping".as_ptr(), c"(I)V".as_ptr());
+            let run = move |env: *mut JNIEnv, sink: jobject, ping: jmethodID| {
+                let start = std::time::Instant::now();
+                for i in 0..n {
+                    ((**env).v1_1.CallVoidMethodA)(env, sink, ping, &jvalue { i });
+                }
+                start.elapsed().as_nanos() as jlong
+            };
+            if !rust_thread {
+                return run(env, sink, ping);
+            }
+            let mut vm: *mut JavaVM = std::ptr::null_mut();
+            ((**env).v1_1.GetJavaVM)(env, &mut vm);
+            let global = ((**env).v1_1.NewGlobalRef)(env, sink);
+            let (vm_u, global_u, ping_u) = (vm as usize, global as usize, ping as usize);
+            let elapsed = std::thread::spawn(move || {
+                let vm = vm_u as *mut JavaVM;
+                let mut thread_env: *mut std::ffi::c_void = std::ptr::null_mut();
+                ((**vm).v1_1.AttachCurrentThread)(vm, &mut thread_env, std::ptr::null_mut());
+                let elapsed = run(thread_env.cast(), global_u as jobject, ping_u as jmethodID);
+                ((**vm).v1_1.DetachCurrentThread)(vm);
+                elapsed
+            })
+            .join()
+            .unwrap_or(0);
+            ((**env).v1_1.DeleteGlobalRef)(env, global);
+            elapsed
+        }
+    }
+}
