@@ -57,7 +57,7 @@ crate-type = ["lib", "cdylib", "staticlib"]
 [dependencies]
 twinui = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.2.0" }
 # On twinui's UniFFI minor version: one library, one set of bindings (twinui doctor fails on two).
-uniffi = "=0.32.2"
+uniffi = "=0.33.0"
 ```
 
 `twinui.toml`, beside it:

@@ -15,6 +15,12 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Breaking
 
+- **UniFFI 0.33.0** (was 0.32.2): an app's own `uniffi` dependency moves with twinui's (`uniffi =
+  "=0.33.0"`; `twinui doctor` fails on two). The generated Kotlin packages (`uniffi.<crate>`) and
+  Swift modules keep their names: 0.33 names a module after the library rather than the package,
+  and every twinui crate's are the same. An app crate whose `[lib] name` differs from its package
+  name gets its library's name in Kotlin's `uniffi.<name>` package and Swift's module; nothing
+  twinui generates depends on which. docs/upgrading.md, "UniFFI 0.33".
 - **Translations:** `t("ns:key")` in a view and `t!` in Rust are errors in a crate with no `[i18n]`
   in twinui.toml, which used to compile and show the key. Add `[i18n]` and a catalog (D13);
   `set_translator` no longer stands in for one. 323d578
@@ -380,8 +386,12 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 - Coil 3.6.3 (coil-compose, coil-network-core; no OkHttp) in an Android app with an
   Image(url:), and nowhere else. `twinui doctor` prints it.
 
+- UniFFI 0.33.0 (was 0.32.2). On Android its JNA bindings no longer build a JNA `Structure`
+  for each call's status, only for a call that fails (upstream #3011): an empty call went from
+  13.8 µs to 0.16 µs on the x86_64 emulator (docs/spikes/uniffi-jni.md).
+
 Unchanged: AGP 9.4.1, Gradle 9.8.0, Kotlin 2.4.20, Compose BOM 2026.09.00, compileSdk 37,
-targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, UniFFI 0.32.2, wgpu/naga 30.
+targetSdk 36, minSdk 26 by default, iOS 17.0, Swift 5 mode, wgpu/naga 30.
 
 ### Fixed
 

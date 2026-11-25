@@ -19,7 +19,7 @@ fn component_mistakes_point_at_their_lines() {
         std::fs::copy(cases.join("src").join(file), dir.join("src").join(file)).unwrap();
     }
     let manifest = format!(
-        "[package]\nname = \"component-errors\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\ntwinui = {{ path = \"{}\" }}\nuniffi = \"0.32.2\"\n\n[workspace]\n",
+        "[package]\nname = \"component-errors\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\ntwinui = {{ path = \"{}\" }}\nuniffi = \"0.33.0\"\n\n[workspace]\n",
         here.display()
     );
     std::fs::write(dir.join("Cargo.toml"), manifest).unwrap();
