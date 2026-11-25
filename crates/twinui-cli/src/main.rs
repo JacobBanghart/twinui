@@ -33,6 +33,7 @@ mod bench;
 mod doctor;
 mod ios;
 mod ios_ship;
+mod jni;
 mod new;
 mod pins;
 mod project;
