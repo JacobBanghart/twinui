@@ -1916,6 +1916,7 @@ dependencies = [
  "twinui-macros",
  "unic-langid",
  "uniffi",
+ "uniffi-bindgen-kotlin-jni-runtime",
  "wgpu",
 ]
 
@@ -2089,6 +2090,18 @@ dependencies = [
  "uniffi_bindgen",
  "uniffi_parse_rs",
  "uniffi_pipeline",
+]
+
+[[package]]
+name = "uniffi-bindgen-kotlin-jni-runtime"
+version = "0.33.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "397c676567fbbaed03cf12caaf4d542fe39edaba5367e46a2dfdfd6a121a77d5"
+dependencies = [
+ "anyhow",
+ "jni-sys 0.4.1",
+ "simd_cesu8",
+ "uniffi",
 ]
 
 [[package]]

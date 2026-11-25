@@ -1,7 +1,8 @@
 //! The Android app: a Gradle project generated under target/twinui/<app>/android, never
 //! edited by hand. Modules:
 //!
-//! - `:bindings`: UniFFI's Kotlin for every crate in the library (JNA).
+//! - `:bindings`: UniFFI's Kotlin for every crate in the library (JNA, or JNI with `[android]
+//!   bindings = "jni"`: crate::jni).
 //! - one per capability (`:twinui`, `:twinui-notifications`, …): its adapter sources and
 //!   manifest, copied from the crate's android/ directory. Android's manifest merger adds their
 //!   permissions, services and receivers to the app.
@@ -66,7 +67,7 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
 
     // The host library, which the bindings are generated from, and the device libraries.
     run(&project.dir, "cargo", &["build", "-p", package, "--lib"])?;
-    // JNI bindings: generated from the sources, with the crate their scaffolding is built in.
+    // JNI bindings: generated from the sources, with the scaffolding the app crate compiles.
     let kotlin_bindings = out.join("bindings/src/main/kotlin");
     let jni = match kind {
         crate::jni::Bindings::Jna => None,
@@ -81,26 +82,14 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
         ndk.extend(["-t", abi.as_str()]);
     }
     let jni_libs_arg = jni_libs.to_string_lossy().into_owned();
-    ndk.extend(["-o", &jni_libs_arg, "build"]);
-    let manifest_arg;
-    let library = match &jni {
-        None => {
-            ndk.extend(["-p", package]);
-            project.lib.clone()
-        }
-        Some((manifest, _)) => {
-            manifest_arg = manifest.to_string_lossy().into_owned();
-            ndk.extend(["--manifest-path", &manifest_arg]);
-            crate::jni::library(project)
-        }
-    };
-    ndk.extend(["--lib", "--release"]);
-    // The scaffolding crate is a workspace of its own: it builds into the app's target directory.
-    run_with(&project.dir, "cargo", &ndk, &[("CARGO_TARGET_DIR", project.target_dir.as_os_str())])?;
+    ndk.extend(["-o", &jni_libs_arg, "build", "-p", package, "--lib", "--release"]);
+    // With JNI bindings the app's root screen includes the scaffolding (twinui_dsl::JNI_SCAFFOLDING).
+    let scaffolding = jni.as_ref().map(|(path, _)| path.as_os_str()).unwrap_or_default();
+    run_with(&project.dir, "cargo", &ndk, &[(twinui_dsl::JNI_SCAFFOLDING, scaffolding)])?;
     // cargo-ndk copies every cdylib the build made, a dependency's too (an app's own Rust core's:
-    // megabytes per ABI; with JNI bindings, the app's own). The app's library links them in statically and every binding loads it, so only it
+    // megabytes per ABI). The app's library links them in statically and every binding loads it, so only it
     // (and the C++ runtime, if one came) ships.
-    let keep = [format!("lib{library}.so"), "libc++_shared.so".to_string()];
+    let keep = [format!("lib{}.so", project.lib), "libc++_shared.so".to_string()];
     for abi_dir in std::fs::read_dir(&jni_libs).map_err(|e| format!("{}: {e}", jni_libs.display()))?.flatten() {
         for lib in std::fs::read_dir(abi_dir.path()).into_iter().flatten().flatten() {
             let name = lib.file_name().to_string_lossy().into_owned();
@@ -323,10 +312,9 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
     // A dependency's bindings load the library its own uniffi.toml names (an app's own core's,
     // say "app_core"), which the app doesn't ship: its code is in the app's library. Point them
     // there, so there's one copy of the code and of its state.
-    // (JNI bindings load one library, the scaffolding crate's, whatever a crate's uniffi.toml says.)
+    // (JNI bindings load the app's library whatever a crate's uniffi.toml says: crate::jni.)
     let bindings_dir = dir.parent().map(|d| d.join("bindings/src/main/kotlin")).unwrap_or_default();
-    let library = if jni.is_some() { crate::jni::library(project) } else { project.lib.clone() };
-    let overrides: String = foreign_components(&bindings_dir, &library)
+    let overrides: String = foreign_components(&bindings_dir, &project.lib)
         .iter()
         .map(|component| {
             format!(
@@ -342,7 +330,7 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
          /** Loads the Rust library and installs each capability before anything else runs. */\n\
          class TwinApplication : Application() {{\n    override fun onCreate() {{\n        super.onCreate()\n{overrides}        TwinNative.load({lib})\n{installs}    }}\n}}\n",
         id = app.id,
-        lib = kotlin_str(&library),
+        lib = kotlin_str(&project.lib),
     ))?;
     // Every screen is a route; the host shows the top of the Rust navigation stack, and
     // TwinRoute a screen by its entry (a tab screen's tabs show theirs with it too).
