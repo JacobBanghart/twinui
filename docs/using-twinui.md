@@ -447,6 +447,7 @@ numbers; one that measures after the launch gives frame numbers.
 | Android | `startup_main_cpu_ms` | the main thread's time on a CPU over the iteration |
 | Android | `frame_duration_p50_ms`, `_p90_ms`, `_p99_ms` | the app's frames, start to end, as FrameTimeline saw them |
 | Android | `jank_pct` | the share of those frames FrameTimeline found late because of the app (App Deadline Missed) |
+| Android | `main_cpu_ms` | the main thread's time on a CPU over the measured steps (a journey that doesn't launch) |
 | iOS | `startup_launch_ms` | the launch to the app's first frame (`ApplicationFirstFramePresentation`) |
 | iOS | `startup_responsive_ms` | …to the app responding after it (`…Responsive`) |
 | iOS | `scroll_main_fps` | frames per second the app's main thread drew while scrolling (UIKit's update cycles) |

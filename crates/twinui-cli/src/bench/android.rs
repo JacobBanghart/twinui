@@ -205,6 +205,8 @@ impl Android {
                 return Err(format!("{}: no frames from {id} (pid {:?})", local.display(), it.pid));
             }
             measured.extend(perfetto::frame_metrics(&it.frames));
+            // The main thread's time on a CPU over the measured steps.
+            measured.extend(it.main_cpu_ms.map(|v| ("main_cpu_ms", v)));
         }
         Ok(measured)
     }
