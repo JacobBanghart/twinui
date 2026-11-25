@@ -15,7 +15,7 @@ fn view_expression_mistakes_read_as_pinned() {
     let dir = workspace.join("target/view-errors");
     std::fs::create_dir_all(dir.join("src")).unwrap();
     let manifest = format!(
-        "[package]\nname = \"view-errors\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"{}\"\n\n[dependencies]\ntwinui = {{ path = \"{}\" }}\nuniffi = \"0.32.2\"\n\n[workspace]\n",
+        "[package]\nname = \"view-errors\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"{}\"\n\n[dependencies]\ntwinui = {{ path = \"{}\" }}\nuniffi = \"0.33.0\"\n\n[workspace]\n",
         cases.join("src/lib.rs").display(),
         here.display()
     );

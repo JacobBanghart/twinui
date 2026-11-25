@@ -464,6 +464,7 @@ pub(crate) fn swift_bindings(project: &Project) -> Result<Vec<PathBuf>, String> 
         format: false,
         crate_filter: None,
         metadata_no_deps: false,
+        ..Default::default()
     })
     .map_err(|e| format!("uniffi bindings: {e:#}"))?;
 

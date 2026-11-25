@@ -569,7 +569,7 @@ pub fn family_problem(family: &[Resolved]) -> Option<String> {
 /// can't carry two sets of scaffolding, and its bindings come from one generator.
 pub fn uniffi_problem(versions: &[String]) -> Option<String> {
     (versions.len() > 1).then(|| {
-        format!("UniFFI {} in one app: put the app's uniffi on twinui's minor version (`uniffi = \"0.32\"` for twinui's 0.32.x)", versions.join(" and "))
+        format!("UniFFI {} in one app: put the app's uniffi on twinui's minor version (`uniffi = \"0.33\"` for twinui's 0.33.x)", versions.join(" and "))
     })
 }
 
@@ -812,8 +812,8 @@ mod tests {
 
     #[test]
     fn one_uniffi() {
-        assert_eq!(uniffi_problem(&["0.32.2".into()]), None);
-        assert!(uniffi_problem(&["0.31.0".into(), "0.32.2".into()]).unwrap().contains("0.31.0 and 0.32.2"));
+        assert_eq!(uniffi_problem(&["0.33.0".into()]), None);
+        assert!(uniffi_problem(&["0.32.2".into(), "0.33.0".into()]).unwrap().contains("0.32.2 and 0.33.0"));
     }
 
     #[test]
