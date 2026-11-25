@@ -46,15 +46,17 @@ impl Bindings {
     /// twinui.toml's `[android] bindings`, or `TWINUI_ANDROID_BINDINGS` (jna|jni), which wins:
     /// for trying an app, or every example, on the other one without editing it.
     pub fn of(sections: &std::collections::BTreeMap<String, toml::Table>) -> Result<Bindings, String> {
+        Self::from(sections, std::env::var("TWINUI_ANDROID_BINDINGS").ok().as_deref())
+    }
+
+    fn from(sections: &std::collections::BTreeMap<String, toml::Table>, env: Option<&str>) -> Result<Bindings, String> {
         let parse = |value: &str, from: &str| match value {
             "jna" => Ok(Bindings::Jna),
             "jni" => Ok(Bindings::Jni),
             other => Err(format!("{from}: bindings = \"{other}\" isn't one: \"jna\" (the default) or \"jni\"")),
         };
-        if let Ok(value) = std::env::var("TWINUI_ANDROID_BINDINGS") {
-            if !value.is_empty() {
-                return parse(&value, "TWINUI_ANDROID_BINDINGS");
-            }
+        if let Some(value) = env.filter(|v| !v.is_empty()) {
+            return parse(value, "TWINUI_ANDROID_BINDINGS");
         }
         let Some(android) = sections.get("android") else { return Ok(Bindings::Jna) };
         if let Some(key) = android.keys().find(|key| *key != "bindings") {
@@ -267,4 +269,76 @@ fn expand_items(items: Vec<syn::Item>, manifest_dir: Option<&Path>, public: bool
 
 fn utf8(path: &Path) -> Result<Utf8PathBuf, String> {
     Utf8Path::from_path(path).map(Utf8Path::to_path_buf).ok_or_else(|| format!("{}: not UTF-8", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sections(toml: &str) -> std::collections::BTreeMap<String, toml::Table> {
+        toml.parse::<toml::Table>().unwrap().into_iter().map(|(k, v)| (k, v.as_table().unwrap().clone())).collect()
+    }
+
+    /// JNA unless twinui.toml or the environment (which wins) says JNI; anything else is an error
+    /// that says what can be.
+    #[test]
+    fn which_bindings() {
+        assert_eq!(Bindings::from(&sections(""), None), Ok(Bindings::Jna));
+        assert_eq!(Bindings::from(&sections("[android]\nbindings = \"jni\"\n"), None), Ok(Bindings::Jni));
+        assert_eq!(Bindings::from(&sections("[android]\nbindings = \"jna\"\n"), None), Ok(Bindings::Jna));
+        assert_eq!(Bindings::from(&sections("[android]\nbindings = \"jni\"\n"), Some("jna")), Ok(Bindings::Jna));
+        assert_eq!(Bindings::from(&sections(""), Some("jni")), Ok(Bindings::Jni));
+        assert_eq!(Bindings::from(&sections(""), Some("")), Ok(Bindings::Jna));
+        assert!(Bindings::from(&sections("[android]\nbindings = \"ffi\"\n"), None).unwrap_err().contains("\"jna\" (the default) or \"jni\""));
+        assert!(Bindings::from(&sections("[android]\nbindings = 1\n"), None).unwrap_err().contains("isn't one"));
+        assert!(Bindings::from(&sections("[android]\nbinding = \"jni\"\n"), None).unwrap_err().contains("no `binding`"));
+        assert!(Bindings::from(&sections(""), Some("JNI")).unwrap_err().contains("TWINUI_ANDROID_BINDINGS"));
+    }
+
+    /// R8 keeps what Rust finds by name in each package, and the natives' names.
+    #[test]
+    fn r8_keeps_what_rust_finds_by_name() {
+        let rules = proguard_rules(&["uniffi.notes".into(), "uniffi.twinui".into()]);
+        for rule in [
+            "-keepclasseswithmembernames class * { native <methods>; }",
+            "-keep class uniffi.UniffiKt { *; }",
+            "-keep class uniffi.notes.uniffi.UniffiKt { *; }",
+            "-keepnames class uniffi.twinui.** { *; }",
+        ] {
+            assert!(rules.contains(rule), "{rule}\n{rules}");
+        }
+        assert!(!rules.contains("jna"), "{rules}");
+    }
+
+    /// The generator's copy of an app crate: each `screen!` expanded (here, one with an error:
+    /// what the macro gives the editor, and its compile_error!), and every module public, inline
+    /// ones too; the rest as it was.
+    #[test]
+    fn the_expanded_copy() {
+        let text = "mod contacts;\npub(crate) mod inner { mod deeper {} }\n#[uniffi::export]\npub fn start() {}\ntwinui::screen! { pub struct Home { n: u32 } }\n";
+        let out = expand_file(Path::new("lib.rs"), text, None, true).unwrap();
+        let file = syn::parse_file(&out).unwrap();
+        let mods: Vec<String> = file.items.iter().filter_map(|i| match i { syn::Item::Mod(m) => Some(quote::ToTokens::to_token_stream(&m.vis).to_string()), _ => None }).collect();
+        assert_eq!(mods, ["pub", "pub"], "{out}");
+        assert!(out.contains("pub mod deeper"), "{out}");
+        assert!(out.contains("pub fn start"), "{out}");
+        assert!(!out.contains("screen !"), "{out}");
+        let kept = expand_file(Path::new("lib.rs"), "mod contacts;\n", None, false).unwrap();
+        assert_eq!(kept.trim(), "mod contacts ;");
+    }
+
+    /// The scaffolding as the app compiles it: twinui's runtime path and class cache, the class
+    /// loader kept on load, the lints allowed; another generator's output is an error, not a
+    /// build that breaks later.
+    #[test]
+    fn the_scaffolding_the_app_compiles() {
+        let generated = "mod uniffi_bindgen_kotlin_jni_scaffolding {\n    use ::uniffi_bindgen_kotlin_jni_runtime as uniffi_jni;\n    static M: uniffi_jni::CachedStaticMethod = uniffi_jni::CachedStaticMethod::new(c\"a\", c\"b\", c\"c\");\n    unsafe extern \"system\" fn JNI_OnLoad(vm: *mut uniffi_jni::JavaVM, _reserved: *mut ()) -> uniffi_jni::jint {\n        UNIFFI_GLOBAL_JVM.store(vm, ::std::sync::atomic::Ordering::Relaxed);\n        uniffi_jni::JNI_VERSION_1_2\n    }\n}\n";
+        let out = scaffolding_for_app(generated).unwrap();
+        assert!(out.contains("use ::twinui::__private::jni_runtime as uniffi_jni;"), "{out}");
+        assert!(out.contains("static M: ::twinui::__private::jni::CachedStaticMethod = ::twinui::__private::jni::CachedStaticMethod::new("), "{out}");
+        assert!(out.contains("Relaxed);\n        ::twinui::__private::jni::on_load(vm);"), "{out}");
+        assert!(out.contains("#[allow(unsafe_op_in_unsafe_fn"), "{out}");
+        assert!(!out.contains("uniffi_jni::CachedStaticMethod"), "{out}");
+        assert!(scaffolding_for_app("mod other {}").unwrap_err().contains("0.33.0"));
+    }
 }
