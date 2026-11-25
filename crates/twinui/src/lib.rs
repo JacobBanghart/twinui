@@ -24,6 +24,9 @@ pub mod canvas;
 pub mod clipboard;
 mod date;
 pub mod dialog;
+#[cfg(target_os = "android")]
+#[doc(hidden)]
+pub mod jni;
 pub mod i18n;
 pub mod list;
 pub mod navigation;
@@ -35,9 +38,12 @@ pub mod view;
 #[doc(hidden)]
 pub mod __private {
     pub use std::sync::{Arc, Mutex, OnceLock, PoisonError};
-    /// The JNI bindings' runtime, for the scaffolding twinui-cli has the app crate compile.
+    /// The JNI bindings' runtime, for the scaffolding twinui-cli has the app crate compile, and
+    /// what twinui puts in place of two parts of it.
     #[cfg(target_os = "android")]
     pub use uniffi_bindgen_kotlin_jni_runtime as jni_runtime;
+    #[cfg(target_os = "android")]
+    pub use crate::jni;
     use std::cell::RefCell;
 
     pub use crate::panics::{Running, Site, first_panic, install as install_panic_hook, poisoned, running};
