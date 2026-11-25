@@ -826,7 +826,7 @@ mod tests {
         // An older twinui's icon, in a module generated again.
         write(&dir.join("src/main/res/drawable-nodpi/twin_icon_foreground.png"), "stale").unwrap();
         let options = Options { abis: vec!["x86_64".into()], release: false };
-        app_module(&project, &options, &[], &dir).unwrap();
+        app_module(&project, &options, &[], None, &dir).unwrap();
         move |file: &str| std::fs::read_to_string(dir.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"))
     }
 
