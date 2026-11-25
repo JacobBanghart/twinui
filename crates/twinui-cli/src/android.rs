@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use camino::Utf8PathBuf;
 
 use crate::project::Project;
-use crate::util::{kotlin_str, mirror, run, write, xml};
+use crate::util::{kotlin_str, mirror, run, run_with, write, xml};
 
 pub(crate) const AGP: &str = "9.4.1";
 pub(crate) const KOTLIN: &str = "2.4.20";
@@ -62,20 +62,45 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
     let out = project.out_dir("android");
     let package = project.package.as_str();
 
+    let kind = crate::jni::Bindings::of(&project.config.sections)?;
+
     // The host library, which the bindings are generated from, and the device libraries.
     run(&project.dir, "cargo", &["build", "-p", package, "--lib"])?;
+    // JNI bindings: generated from the sources, with the crate their scaffolding is built in.
+    let kotlin_bindings = out.join("bindings/src/main/kotlin");
+    let jni = match kind {
+        crate::jni::Bindings::Jna => None,
+        crate::jni::Bindings::Jni => {
+            crate::ios::swift_bindings(project)?;
+            Some(crate::jni::generate(project, &kotlin_bindings)?)
+        }
+    };
     let jni_libs = out.join("app/src/main/jniLibs");
     let mut ndk = vec!["ndk"];
     for abi in &options.abis {
         ndk.extend(["-t", abi.as_str()]);
     }
     let jni_libs_arg = jni_libs.to_string_lossy().into_owned();
-    ndk.extend(["-o", &jni_libs_arg, "build", "-p", package, "--lib", "--release"]);
-    run(&project.dir, "cargo", &ndk)?;
+    ndk.extend(["-o", &jni_libs_arg, "build"]);
+    let manifest_arg;
+    let library = match &jni {
+        None => {
+            ndk.extend(["-p", package]);
+            project.lib.clone()
+        }
+        Some((manifest, _)) => {
+            manifest_arg = manifest.to_string_lossy().into_owned();
+            ndk.extend(["--manifest-path", &manifest_arg]);
+            crate::jni::library(project)
+        }
+    };
+    ndk.extend(["--lib", "--release"]);
+    // The scaffolding crate is a workspace of its own: it builds into the app's target directory.
+    run_with(&project.dir, "cargo", &ndk, &[("CARGO_TARGET_DIR", project.target_dir.as_os_str())])?;
     // cargo-ndk copies every cdylib the build made, a dependency's too (an app's own Rust core's:
-    // megabytes per ABI). The app's library links them in statically and every binding loads it, so only it
+    // megabytes per ABI; with JNI bindings, the app's own). The app's library links them in statically and every binding loads it, so only it
     // (and the C++ runtime, if one came) ships.
-    let keep = [format!("lib{}.so", project.lib), "libc++_shared.so".to_string()];
+    let keep = [format!("lib{library}.so"), "libc++_shared.so".to_string()];
     for abi_dir in std::fs::read_dir(&jni_libs).map_err(|e| format!("{}: {e}", jni_libs.display()))?.flatten() {
         for lib in std::fs::read_dir(abi_dir.path()).into_iter().flatten().flatten() {
             let name = lib.file_name().to_string_lossy().into_owned();
@@ -85,10 +110,15 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
         }
     }
 
-    bindings(project, &out.join("bindings/src/main/kotlin"))?;
-    write(&out.join("bindings/build.gradle.kts"), library_module("dev.twinui.bindings", project.config.app.min_sdk, false, &[
-        format!("api(\"net.java.dev.jna:jna:{JNA}@aar\")"),
-    ]))?;
+    // JNA bindings come from the host library's metadata; JNI's need no library of their own.
+    let bindings_deps = match &jni {
+        None => {
+            bindings(project, &kotlin_bindings)?;
+            vec![format!("api(\"net.java.dev.jna:jna:{JNA}@aar\")")]
+        }
+        Some(_) => Vec::new(),
+    };
+    write(&out.join("bindings/build.gradle.kts"), library_module("dev.twinui.bindings", project.config.app.min_sdk, false, &bindings_deps))?;
     write(&out.join("bindings/src/main/AndroidManifest.xml"), "<manifest />\n")?;
 
     for capability in &project.capabilities {
@@ -125,7 +155,7 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
     // The app's own native views, in the app module beside the screens (outside their package
     // directory, which holds only what's generated).
     mirror(&project.dir.join("android/kotlin"), &out.join("app/src/main/kotlin/native"))?;
-    app_module(project, options, &pins, &out.join("app"))?;
+    app_module(project, options, &pins, jni.as_ref().map(|(_, packages)| packages.as_slice()), &out.join("app"))?;
     baseline_profile_module(project, &out.join("baselineprofile"))?;
     // The app's saved Baseline Profile and startup profile, where the plugin reads them (it
     // generates only when asked: `twinui profile android`).
@@ -251,7 +281,8 @@ fn foreign_components(bindings: &Path, lib: &str) -> Vec<String> {
     out
 }
 
-fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], dir: &Path) -> Result<(), String> {
+/// `jni`: the JNI bindings' Kotlin packages, with JNI bindings (None: JNA).
+fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], jni: Option<&[String]>, dir: &Path) -> Result<(), String> {
     let app = &project.config.app;
     let source = dir.join("src/main/kotlin").join(app.id.replace('.', "/"));
 
@@ -292,8 +323,10 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
     // A dependency's bindings load the library its own uniffi.toml names (an app's own core's,
     // say "app_core"), which the app doesn't ship: its code is in the app's library. Point them
     // there, so there's one copy of the code and of its state.
+    // (JNI bindings load one library, the scaffolding crate's, whatever a crate's uniffi.toml says.)
     let bindings_dir = dir.parent().map(|d| d.join("bindings/src/main/kotlin")).unwrap_or_default();
-    let overrides: String = foreign_components(&bindings_dir, &project.lib)
+    let library = if jni.is_some() { crate::jni::library(project) } else { project.lib.clone() };
+    let overrides: String = foreign_components(&bindings_dir, &library)
         .iter()
         .map(|component| {
             format!(
@@ -309,7 +342,7 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
          /** Loads the Rust library and installs each capability before anything else runs. */\n\
          class TwinApplication : Application() {{\n    override fun onCreate() {{\n        super.onCreate()\n{overrides}        TwinNative.load({lib})\n{installs}    }}\n}}\n",
         id = app.id,
-        lib = kotlin_str(&project.lib),
+        lib = kotlin_str(&library),
     ))?;
     // Every screen is a route; the host shows the top of the Rust navigation stack, and
     // TwinRoute a screen by its entry (a tab screen's tabs show theirs with it too).
@@ -470,7 +503,11 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
     // bindings shrink like any code: JNA registers every native method of a UniFFI component on
     // the main thread when the component is first used, so the ones nothing calls go (a production app: 1,525
     // registered at launch before, 489 after).
-    write(&dir.join("proguard-rules.pro"), PROGUARD_RULES)?;
+    // With JNI bindings, see crate::jni::proguard_rules.
+    match jni {
+        None => write(&dir.join("proguard-rules.pro"), PROGUARD_RULES)?,
+        Some(packages) => write(&dir.join("proguard-rules.pro"), crate::jni::proguard_rules(packages))?,
+    }
     write(&dir.join("src/main/AndroidManifest.xml"), format!(
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated by twinui. Do not edit. -->\n\
          <manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"{tools}>\n    <application\n        android:name=\".TwinApplication\"\n        \
