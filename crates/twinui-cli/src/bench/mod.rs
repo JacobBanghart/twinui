@@ -21,7 +21,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
-pub const USAGE: &str = "usage: twinui bench [--platform android|ios] [--app <dir> | --id [name=]<package-or-bundle>] [--compare [name=]<package-or-bundle>]\n                    [--flow <yaml> | --scroll] [--iterations N] [--device <serial-or-udid>] [--compilation none|baseline] [--no-build] [--keep-traces] [--out <dir>]\n       twinui bench stats [--baseline <app>] <results.jsonl>...";
+pub const USAGE: &str = "usage: twinui bench [--platform android|ios] [--app <dir> | --id [name=]<package-or-bundle>] [--compare [name=]<package-or-bundle>]…\n                    [--flow <yaml> | --scroll] [--iterations N] [--device <serial-or-udid>] [--compilation none|baseline] [--no-build] [--keep-traces] [--out <dir>]\n       twinui bench stats [--baseline <app>] <results.jsonl>...";
 
 /// One iteration's numbers: metric names and values.
 pub type Measured = Vec<(&'static str, f64)>;
@@ -55,7 +55,8 @@ struct Options {
     platform: String,
     app: Option<PathBuf>,
     id: Option<Target>,
-    compare: Option<Target>,
+    /// The apps compared with it (`--compare`, once or more), interleaved with it.
+    compare: Vec<Target>,
     flow: Option<PathBuf>,
     /// The scroll journey from twinui.toml's `[bench] scroll-through`.
     scroll: bool,
@@ -72,7 +73,7 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
         platform: "android".into(),
         app: None,
         id: None,
-        compare: None,
+        compare: Vec::new(),
         flow: None,
         scroll: false,
         iterations: 10,
@@ -94,7 +95,7 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
                     "--platform" => return Err(format!("--platform is android or ios, not {value}")),
                     "--app" => o.app = Some(value.into()),
                     "--id" => o.id = Some(Target::parse(&value)),
-                    "--compare" => o.compare = Some(Target::parse(&value)),
+                    "--compare" => o.compare.push(Target::parse(&value)),
                     "--flow" => o.flow = Some(value.into()),
                     "--iterations" => o.iterations = value.parse().ok().filter(|n| *n > 0).ok_or_else(|| format!("--iterations takes a number above 0, not {value}"))?,
                     "--device" => o.device = Some(value),
@@ -151,8 +152,8 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         (None, None) => unreachable!(),
     }];
     targets.extend(o.compare.clone());
-    if targets.len() == 2 && targets[0].name == targets[1].name {
-        return Err(format!("both apps are named {}: name them (--compare name=id)", targets[0].name));
+    if let Some(twice) = targets.iter().enumerate().find(|(i, t)| targets[..*i].iter().any(|u| u.name == t.name)) {
+        return Err(format!("two apps are named {}: name them (--compare name=id)", twice.1.name));
     }
 
     let journey_text = match (&o.flow, &project) {
@@ -416,7 +417,7 @@ mod tests {
         let o = parse(&["--platform", "ios", "--id", "notes=dev.twinui.notes", "--compare", "com.example.app", "--iterations", "20", "--no-build"]).unwrap();
         assert_eq!(o.platform, "ios");
         assert_eq!(o.id, Some(Target { name: "notes".into(), id: "dev.twinui.notes".into() }));
-        assert_eq!(o.compare, Some(Target { name: "app".into(), id: "com.example.app".into() }));
+        assert_eq!(o.compare, vec![Target { name: "app".into(), id: "com.example.app".into() }]);
         assert_eq!((o.iterations, o.build), (20, false));
         assert_eq!(parse(&[]).unwrap().compilation, Compilation::None);
         assert_eq!(parse(&["--compilation", "baseline"]).unwrap().compilation, Compilation::Baseline);
