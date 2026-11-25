@@ -9,11 +9,17 @@
 //! with every `screen!` expanded (target/twinui/<app>/jni/expanded/<crate>/) and points the
 //! generator there; the crates themselves are built as they are.
 //!
-//! The scaffolding (the `Java_…` functions the Kotlin calls) is Rust that has to be compiled into
-//! the library with every crate it calls into. It goes into a crate the CLI writes
-//! (target/twinui/<app>/jni/crate/), a cdylib named `<lib>_jni` that depends on the app crate,
-//! its own workspace with the app workspace's lock file, profiles and patches. That library is
-//! the one the APK ships and the bindings load (`System.loadLibrary`).
+//! The scaffolding (the `Java_…` functions the Kotlin calls) is Rust that reaches the app's items
+//! by their `crate::` paths, so the app crate compiles it: the CLI writes it to
+//! target/twinui/<app>/jni/scaffolding.rs and builds the app's Android library with
+//! `TWINUI_JNI_SCAFFOLDING` naming it, and the app's root `screen!` includes it
+//! (twinui_dsl::JNI_SCAFFOLDING). It names every UniFFI crate's types (`::twinui_links::…`), so
+//! the app depends on each directly, and the generator's runtime through `twinui`.
+//!
+//! The generator wants a public path to every item it exports. A screen in a private module
+//! (`mod contacts;`) has none from outside the crate, but the scaffolding is inside it: the
+//! expanded copy of the app crate makes its modules public for the generator, and the crate
+//! itself is built as it is.
 
 use std::path::{Path, PathBuf};
 
@@ -22,9 +28,6 @@ use uniffi_bindgen::{BindgenLoader, BindgenPaths, CargoMetadataOptions, GlobalCo
 
 use crate::project::Project;
 use crate::util::write;
-
-/// The bindings version the JNI generator, its runtime and the app's UniFFI share.
-pub const RUNTIME: &str = "0.33.0";
 
 /// The sources are parsed for this target (their `#[cfg]`s); one scaffolding and one set of
 /// bindings serve every Android ABI.
@@ -65,11 +68,6 @@ impl Bindings {
     }
 }
 
-/// The library the APK ships with JNI bindings, and the one they load.
-pub fn library(project: &Project) -> String {
-    format!("{}_jni", project.lib)
-}
-
 /// The R8 rules for JNI bindings. Kotlin reaches Rust through `external` functions, which keep
 /// their names (and so the `Java_…` symbols they bind to); Rust reaches Kotlin by name (FindClass,
 /// GetStaticMethodID): each package's `uniffi.UniffiKt` lift and callback functions, with the
@@ -83,8 +81,8 @@ pub fn proguard_rules(packages: &[String]) -> String {
     rules
 }
 
-/// Writes the JNI Kotlin bindings to `kotlin_out` and the scaffolding crate; returns the crate's
-/// manifest and the bindings' Kotlin packages (one per UniFFI crate).
+/// Writes the JNI Kotlin bindings to `kotlin_out` and the scaffolding the app crate compiles;
+/// returns the scaffolding's path and the bindings' Kotlin packages (one per UniFFI crate).
 pub fn generate(project: &Project, kotlin_out: &Path) -> Result<(PathBuf, Vec<String>), String> {
     let jni = project.out_dir("jni");
     let source = Utf8PathBuf::from(format!("src:{}", project.package));
@@ -95,33 +93,39 @@ pub fn generate(project: &Project, kotlin_out: &Path) -> Result<(PathBuf, Vec<St
         .manifest_path(project.dir.join("Cargo.toml"))
         .exec()
         .map_err(|e| format!("uniffi (jni): cargo metadata: {e}"))?;
+    let app_deps: Vec<String> = metadata
+        .packages
+        .iter()
+        .find(|p| p.name.as_str() == project.package)
+        .map(|p| p.dependencies.iter().map(|d| d.name.clone()).collect())
+        .unwrap_or_default();
     let expanded_root = jni.join("expanded");
     let _ = std::fs::remove_dir_all(&expanded_root);
     let mut crates = Vec::new();
-    // The scaffolding names every UniFFI crate's types (`::twinui_links::…`): it depends on each.
-    let mut deps = Vec::new();
+    let mut indirect = Vec::new();
     for package in metadata.packages.iter_mut() {
         let uses = |name: &str| package.dependencies.iter().any(|d| d.name == name);
         if !uses("uniffi") {
             continue;
         }
         let screens = uses("twinui") || uses("twinui-macros");
+        let app = package.name.as_str() == project.package;
+        if !app && !app_deps.iter().any(|d| d == package.name.as_str()) {
+            indirect.push(package.name.to_string());
+        }
         let Some(lib) = package.targets.iter_mut().find(|t| t.is_lib() || t.is_cdylib()) else { continue };
         crates.push(lib.name.replace('-', "_"));
-        if package.name.as_str() != project.package {
-            deps.push((package.name.to_string(), dependency(package.source.as_ref().map(|s| s.repr.as_str()), &package.manifest_path, &package.version)));
-        }
-        if screens {
-            if let Some(src_path) = expand_crate(&lib.src_path, &expanded_root.join(lib.name.replace('-', "_")))? {
+        if screens || app {
+            if let Some(src_path) = expand_crate(&lib.src_path, &expanded_root.join(lib.name.replace('-', "_")), app)? {
                 lib.src_path = src_path;
             }
         }
     }
 
-    // One library for every crate: whatever a crate's uniffi.toml says, its bindings load ours.
+    // One library for every crate, the app's: whatever a crate's uniffi.toml says.
     let mut config = String::from("# Generated by twinui. Do not edit.\n");
     for krate in &crates {
-        config += &format!("[crates.{krate}.bindings.kotlin]\ncdylib_name = \"{}\"\n", library(project));
+        config += &format!("[crates.{krate}.bindings.kotlin]\ncdylib_name = \"{}\"\n", project.lib);
     }
     let config_path = jni.join("uniffi.toml");
     write(&config_path, config)?;
@@ -132,20 +136,42 @@ pub fn generate(project: &Project, kotlin_out: &Path) -> Result<(PathBuf, Vec<St
     let loader = BindgenLoader::new(paths, global).with_target(Some(TARGET.into()));
     let metadata = loader.load_metadata(&source).map_err(|e| format!("uniffi (jni): {e:#}"))?;
     let root = loader.load_pipeline_initial_root(&source, metadata).map_err(|e| format!("uniffi (jni): {e:#}"))?;
+    // The scaffolding names each crate (`::twinui_links::…`) from inside the app's.
+    let named = |c: &String| crates.contains(&c.replace('-', "_"));
+    let indirect: Vec<&String> = indirect.iter().filter(|c| named(c)).collect();
+    if !indirect.is_empty() {
+        let list: Vec<&str> = indirect.iter().map(|c| c.as_str()).collect();
+        return Err(format!(
+            "[android] bindings = \"jni\": the app crate compiles the bindings' scaffolding, which names every UniFFI crate in the app; add {} to its [dependencies] (the same version or source it has now)",
+            list.join(", ")
+        ));
+    }
 
     let _ = std::fs::remove_dir_all(kotlin_out);
     uniffi_bindgen_kotlin_jni::bindings::generate(root.clone(), &utf8(kotlin_out)?, None)
         .map_err(|e| format!("uniffi (jni) bindings: {e:#}"))?;
-    let dir = jni.join("crate");
-    let wrapper = format!("{}-twinui-jni", project.package);
-    uniffi_bindgen_kotlin_jni::scaffolding::generate(root, wrapper.clone(), &utf8(&dir)?)
+    let generated = jni.join("generated");
+    uniffi_bindgen_kotlin_jni::scaffolding::generate(root, project.package.clone(), &utf8(&generated)?)
         .map_err(|e| format!("uniffi (jni) scaffolding: {e:#}"))?;
+    let raw = generated.join("uniffi_bindgen_kotlin_jni.uniffi.rs");
+    let text = std::fs::read_to_string(&raw).map_err(|e| format!("{}: {e}", raw.display()))?;
+    let scaffolding = jni.join("scaffolding.rs");
+    write(&scaffolding, scaffolding_for_app(&text))?;
 
-    let manifest = scaffolding_crate(project, &dir, &wrapper, deps)?;
     let mut packages = kotlin_packages(kotlin_out);
     packages.sort();
     packages.dedup();
-    Ok((manifest, packages))
+    Ok((scaffolding, packages))
+}
+
+/// The generated scaffolding as the app crate compiles it: its runtime through twinui (the app
+/// needn't depend on it), and lints an app may deny allowed (it's edition 2021 code).
+fn scaffolding_for_app(text: &str) -> String {
+    format!(
+        "// Generated by twinui from uniffi-bindgen-kotlin-jni's scaffolding. Do not edit.\n\
+         #[allow(unsafe_op_in_unsafe_fn, unused_unsafe, unused_qualifications, missing_docs, clippy::all)]\n{}",
+        text.replace("::uniffi_bindgen_kotlin_jni_runtime", "::twinui::__private::jni_runtime")
+    )
 }
 
 /// The Kotlin packages of the generated bindings, but the shared `uniffi` one and the `.uniffi`
@@ -161,109 +187,9 @@ fn kotlin_packages(dir: &Path) -> Vec<String> {
         .collect()
 }
 
-/// The crate the scaffolding is compiled in: the app's library and the `Java_…` functions.
-fn scaffolding_crate(project: &Project, dir: &Path, name: &str, uniffi_crates: Vec<(String, toml::Value)>) -> Result<PathBuf, String> {
-    let workspace = workspace_manifest(&project.dir)?;
-    let workspace_dir = workspace.parent().unwrap_or(Path::new("/")).to_path_buf();
-    let text = std::fs::read_to_string(&workspace).map_err(|e| format!("{}: {e}", workspace.display()))?;
-    let root: toml::Table = text.parse().map_err(|e| format!("{}: {e}", workspace.display()))?;
-
-    let mut manifest = toml::Table::new();
-    let mut package = toml::Table::new();
-    package.insert("name".into(), name.into());
-    package.insert("version".into(), "0.0.0".into());
-    // The generated scaffolding is 2021 code (bare unsafe calls in unsafe fns).
-    package.insert("edition".into(), "2021".into());
-    package.insert("publish".into(), false.into());
-    manifest.insert("package".into(), toml::Value::Table(package));
-    let mut lib = toml::Table::new();
-    lib.insert("name".into(), library(project).into());
-    lib.insert("path".into(), "lib.rs".into());
-    lib.insert("crate-type".into(), toml::Value::Array(vec!["cdylib".into()]));
-    manifest.insert("lib".into(), toml::Value::Table(lib));
-    let mut deps = toml::Table::new();
-    let mut app = toml::Table::new();
-    app.insert("path".into(), project.dir.to_string_lossy().into_owned().into());
-    deps.insert(project.package.clone(), toml::Value::Table(app));
-    deps.insert("uniffi-bindgen-kotlin-jni-runtime".into(), format!("={RUNTIME}").into());
-    deps.extend(uniffi_crates);
-    manifest.insert("dependencies".into(), toml::Value::Table(deps));
-    manifest.insert("workspace".into(), toml::Value::Table(toml::Table::new()));
-    // Built as the app's workspace builds its library: its profiles, and its patches (paths
-    // made absolute: they were relative to its root).
-    if let Some(profile) = root.get("profile") {
-        manifest.insert("profile".into(), profile.clone());
-    }
-    if let Some(toml::Value::Table(patch)) = root.get("patch") {
-        let mut patch = patch.clone();
-        for (_, source) in patch.iter_mut() {
-            for (_, dep) in source.as_table_mut().into_iter().flat_map(|t| t.iter_mut()) {
-                if let Some(path) = dep.get_mut("path") {
-                    if let Some(p) = path.as_str() {
-                        *path = workspace_dir.join(p).to_string_lossy().into_owned().into();
-                    }
-                }
-            }
-        }
-        manifest.insert("patch".into(), toml::Value::Table(patch));
-    }
-    let cargo_toml = dir.join("Cargo.toml");
-    write(&cargo_toml, format!("# Generated by twinui. Do not edit.\n{}", toml::to_string(&manifest).map_err(|e| e.to_string())?))?;
-    write(
-        &dir.join("lib.rs"),
-        format!(
-            "//! Generated by twinui. Do not edit. The app's library with the JNI scaffolding its Kotlin bindings call.\n\
-             #![allow(unsafe_op_in_unsafe_fn, clippy::all)]\n\npub use ::{app};\n\ninclude!(\"uniffi_bindgen_kotlin_jni.uniffi.rs\");\n",
-            app = project.lib
-        ),
-    )?;
-    // The app's resolution: the same versions as its own build (cargo adds what's new).
-    let lock = workspace_dir.join("Cargo.lock");
-    if let Ok(lock) = std::fs::read(&lock) {
-        write(&dir.join("Cargo.lock"), lock)?;
-    }
-    Ok(cargo_toml)
-}
-
-/// A dependency on a package as cargo resolved it for the app: the same path, git commit or
-/// registry version.
-fn dependency(source: Option<&str>, manifest_path: &Utf8Path, version: &impl std::fmt::Display) -> toml::Value {
-    let mut dep = toml::Table::new();
-    match source {
-        None => {
-            dep.insert("path".into(), manifest_path.parent().map(|p| p.to_string()).unwrap_or_default().into());
-        }
-        Some(git) if git.starts_with("git+") => {
-            // git+https://host/repo?rev=…#<commit>
-            let url = git.trim_start_matches("git+");
-            let (url, commit) = url.split_once('#').unwrap_or((url, ""));
-            let url = url.split('?').next().unwrap_or(url);
-            dep.insert("git".into(), url.into());
-            dep.insert("rev".into(), commit.into());
-        }
-        Some(_) => {
-            dep.insert("version".into(), format!("={version}").into());
-        }
-    }
-    toml::Value::Table(dep)
-}
-
-/// The workspace root manifest of the crate in `dir` (its own, if it's the root).
-fn workspace_manifest(dir: &Path) -> Result<PathBuf, String> {
-    let output = std::process::Command::new("cargo")
-        .args(["locate-project", "--workspace", "--message-format", "plain"])
-        .current_dir(dir)
-        .output()
-        .map_err(|e| format!("cargo locate-project: {e}"))?;
-    if !output.status.success() {
-        return Err(format!("cargo locate-project failed:\n{}", String::from_utf8_lossy(&output.stderr)));
-    }
-    Ok(PathBuf::from(String::from_utf8_lossy(&output.stdout).trim()))
-}
-
-/// A copy of the crate's sources with every `screen!` expanded, if it has one; returns the
-/// copy's root file.
-fn expand_crate(src_path: &Utf8Path, out: &Path) -> Result<Option<Utf8PathBuf>, String> {
+/// A copy of the crate's sources with every `screen!` expanded (and, for the app crate, every
+/// module public), if it has one or is the app's; returns the copy's root file.
+fn expand_crate(src_path: &Utf8Path, out: &Path, app: bool) -> Result<Option<Utf8PathBuf>, String> {
     let src_dir = src_path.parent().ok_or_else(|| format!("{src_path}: no directory"))?;
     let mut files = Vec::new();
     crate::util::rust_files(src_dir.as_std_path(), &mut files).map_err(|e| format!("{src_dir}: {e}"))?;
@@ -274,26 +200,26 @@ fn expand_crate(src_path: &Utf8Path, out: &Path) -> Result<Option<Utf8PathBuf>, 
         any |= text.contains("screen!");
         texts.push((file, text));
     }
-    if !any {
+    if !any && !app {
         return Ok(None);
     }
     let manifest_dir = src_dir.parent().map(|d| d.as_std_path().to_path_buf());
     for (file, text) in texts {
         let relative = file.strip_prefix(src_dir.as_std_path()).map_err(|e| e.to_string())?;
-        let text = if text.contains("screen!") { expand_file(&file, &text, manifest_dir.as_deref())? } else { text };
+        let text = if text.contains("screen!") || app { expand_file(&file, &text, manifest_dir.as_deref(), app)? } else { text };
         write(&out.join(relative), text)?;
     }
     let root = src_path.strip_prefix(src_dir).map_err(|e| e.to_string())?;
     Ok(Some(utf8(out)?.join(root)))
 }
 
-fn expand_file(path: &Path, text: &str, manifest_dir: Option<&Path>) -> Result<String, String> {
+fn expand_file(path: &Path, text: &str, manifest_dir: Option<&Path>, public: bool) -> Result<String, String> {
     let mut file = syn::parse_file(text).map_err(|e| format!("{}: {e}", path.display()))?;
-    file.items = expand_items(std::mem::take(&mut file.items), manifest_dir).map_err(|e| format!("{}: {e}", path.display()))?;
+    file.items = expand_items(std::mem::take(&mut file.items), manifest_dir, public).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(quote::ToTokens::to_token_stream(&file).to_string())
 }
 
-fn expand_items(items: Vec<syn::Item>, manifest_dir: Option<&Path>) -> syn::Result<Vec<syn::Item>> {
+fn expand_items(items: Vec<syn::Item>, manifest_dir: Option<&Path>, public: bool) -> syn::Result<Vec<syn::Item>> {
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         match item {
@@ -302,9 +228,13 @@ fn expand_items(items: Vec<syn::Item>, manifest_dir: Option<&Path>) -> syn::Resu
                 let file: syn::File = syn::parse2(expanded)?;
                 out.extend(file.items);
             }
-            syn::Item::Mod(mut module) if module.content.is_some() => {
-                let (brace, items) = module.content.take().unwrap();
-                module.content = Some((brace, expand_items(items, manifest_dir)?));
+            syn::Item::Mod(mut module) => {
+                if public && !matches!(module.vis, syn::Visibility::Public(_)) {
+                    module.vis = syn::parse_quote!(pub);
+                }
+                if let Some((brace, items)) = module.content.take() {
+                    module.content = Some((brace, expand_items(items, manifest_dir, public)?));
+                }
                 out.push(syn::Item::Mod(module));
             }
             other => out.push(other),

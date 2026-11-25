@@ -35,6 +35,9 @@ pub mod view;
 #[doc(hidden)]
 pub mod __private {
     pub use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+    /// The JNI bindings' runtime, for the scaffolding twinui-cli has the app crate compile.
+    #[cfg(target_os = "android")]
+    pub use uniffi_bindgen_kotlin_jni_runtime as jni_runtime;
     use std::cell::RefCell;
 
     pub use crate::panics::{Running, Site, first_panic, install as install_panic_hook, poisoned, running};
