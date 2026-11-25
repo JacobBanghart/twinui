@@ -17,7 +17,7 @@ pub const REPOSITORY: &str = "https://github.com/JacobBanghart/twinui";
 
 /// twinui's UniFFI, which the app's must be exactly (one library, one set of bindings). A test
 /// holds it to the workspace's.
-pub const UNIFFI: &str = "0.32.2";
+pub const UNIFFI: &str = "0.33.0";
 
 /// The template, as written into the app: (path, content). `__NAME__` and the rest are filled in.
 const TEMPLATE: &[(&str, &str)] = &[
@@ -426,7 +426,7 @@ mod tests {
             assert_eq!(manifest["lib"]["crate-type"].as_array().unwrap().len(), 3);
             assert!(manifest.contains_key("workspace"));
             let dependencies = manifest["dependencies"].as_table().unwrap().clone();
-            assert_eq!(dependencies["uniffi"].as_str(), Some("=0.32.2"));
+            assert_eq!(dependencies["uniffi"].as_str(), Some("=0.33.0"));
             (dependencies["twinui"].as_table().unwrap().clone(), file(&starter, "Cargo.toml"))
         };
         let (twinui, text) = dependencies(rev());
