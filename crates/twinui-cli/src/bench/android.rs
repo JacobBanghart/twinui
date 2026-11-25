@@ -88,11 +88,14 @@ impl Android {
             // profileinstaller, then compiled.
             script.push_str(&format!(
                 "; r=$(am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE {id}/androidx.profileinstaller.ProfileInstallReceiver | grep -o 'result=[0-9]*'); \
-                 case $r in result=1|result=10) ;; *) echo \"no Baseline Profile installed ($r): does the app use androidx.profileinstaller?\"; exit 3;; esac; \
-                 cmd package compile -f -m speed-profile {id} >/dev/null"
+                 case $r in result=1|result=10) cmd package compile -f -m speed-profile {id} >/dev/null;; *) echo \"no-profile $r\";; esac"
             ));
         }
-        self.shell(&script)?;
+        // An app without a Baseline Profile (or profileinstaller) is measured without one, beside
+        // the apps that have theirs: what a store install gives each.
+        if let Some(line) = self.shell(&script)?.lines().find(|l| l.starts_with("no-profile")) {
+            eprintln!("twinui: {id} installed no Baseline Profile ({}): measured without one", line.trim_start_matches("no-profile ").trim());
+        }
         let mut push = Command::new(&self.adb);
         push.args(["-s", &self.serial, "shell", &format!("cat > {CONFIG_ON_DEVICE}")]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = push.spawn().map_err(|e| format!("{}: {e}", self.adb))?;
