@@ -106,6 +106,15 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **JNI bindings on Android, opt-in:** `[android] bindings = "jni"` in twinui.toml (or
+  `TWINUI_ANDROID_BINDINGS=jni` for one command) generates UniFFI's experimental
+  `uniffi-bindgen-kotlin-jni` bindings instead of JNA's: no JNA in the APK, nothing registered at
+  launch, and calls and callbacks 30–150× cheaper (docs/spikes/uniffi-jni.md). JNA stays the
+  default. The generator parses sources, so an exported type a build script or a macro other than
+  `screen!` makes isn't seen, and the app crate depends on every UniFFI crate in it directly
+  (docs/reference/android-bindings.md).
+- **`twinui bench --compare` more than once:** three apps or more, every one interleaved with the
+  others, each compared with the first.
 - **`twinui new <dir>`**: a starter app that builds and runs on both platforms as it is. Home (a
   List) and Detail (opened with a `#[param] id`), a component, a theme with light and dark roles,
   a catalog with a plural, an icon, model tests, a Maestro flow, a README, and a mise.toml with

@@ -77,6 +77,9 @@ root = "Counter"             # the screen! the app opens on
 # icon-background = "#FFFFFF"  # behind assets/icon.png (1024 px, opaque) on Android, in the launcher and the splash
 # backup = true              # let Android and iCloud back the app's data up (off by default)
 # restore-navigation = true  # after the OS ends the app in the background, come back on its screens
+
+# [android]
+# bindings = "jni"           # UniFFI's JNI bindings instead of JNA's (experimental; docs/reference/android-bindings.md)
 ```
 
 `src/lib.rs`:
@@ -363,6 +366,15 @@ Each capability's Rust calls go through a `…Platform` trait; your tests instal
 (`twinui_links::install_links_platform(Arc::new(MyFake))`) and assert what the app asked the phone
 to do.
 
+## Android bindings: JNA or JNI
+
+Kotlin calls the app's Rust through UniFFI's bindings: JNA's by default, or with `[android]
+bindings = "jni"` UniFFI's newer JNI ones, which drop JNA from the APK and make each call and
+callback far cheaper. They're experimental upstream, and their generator reads the crates' sources:
+a UniFFI type a build script writes goes into `src/`, and the app crate depends on each UniFFI
+crate directly. docs/reference/android-bindings.md has the details, docs/spikes/uniffi-jni.md the
+numbers.
+
 ## Measuring startup and scrolling
 
 `twinui bench` measures how long the app takes to start and how smoothly it scrolls, the same way
@@ -375,7 +387,7 @@ XCTApplicationLaunchMetric reads, and UIKit's update cycle in the app, once per 
 
 ```sh
 twinui bench                                   # the app here: built (release), installed, 10 cold launches
-twinui bench --compare kmp=com.example.kmp     # …and an installed app, interleaved with it
+twinui bench --compare kmp=com.example.kmp     # …and an installed app, interleaved with it (--compare again for a third)
 twinui bench --flow bench/scroll.yaml --iterations 20
 twinui bench --scroll                          # through twinui.toml's [bench] scroll-through ids, then flings
 twinui bench --platform ios --device <simulator udid> --compare kmp=com.example.kmp
