@@ -392,7 +392,7 @@ twinui bench --flow bench/scroll.yaml --iterations 20
 twinui bench --scroll                          # through twinui.toml's [bench] scroll-through ids, then flings
 twinui bench --platform ios --device <simulator udid> --compare kmp=com.example.kmp
 twinui bench --id com.example.myapp --no-build # an installed app, by its package or bundle id
-twinui bench --compilation baseline            # Android: with the Baseline Profile compiled
+twinui bench --compilation baseline            # Android: with each app's Baseline Profile compiled (one without, without)
 twinui bench stats a.jsonl b.jsonl             # the table again, for results already written
 ```
 
