@@ -19,9 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import java.util.Locale
 import kotlin.concurrent.thread
+import uniffi.biglist.FfiAsker
 import uniffi.biglist.FfiCounter
 import uniffi.biglist.FfiSink
 import uniffi.biglist.ffiAdd
+import uniffi.biglist.ffiAnswer
 import uniffi.biglist.ffiDrive
 import uniffi.biglist.ffiDriveLabel
 import uniffi.biglist.ffiDriveNewThreads
@@ -31,6 +33,7 @@ import uniffi.biglist.ffiNoop
 import uniffi.biglist.ffiPrepare
 import uniffi.biglist.ffiRow
 import uniffi.biglist.ffiRows
+import uniffi.biglist.ffiRoundTrips
 import uniffi.biglist.ffiRowsRustNs
 import uniffi.biglist.ffiTakeLabel
 
@@ -74,6 +77,11 @@ fun FfiBench(modifier: Modifier = Modifier) {
 private const val LABEL = "a label of exactly 32 characters"
 private const val BATCHES = 15
 private const val BATCH_NS = 20_000_000L
+
+/** A capability adapter's shape: asked from Rust, it answers back into Rust at once. */
+private class Asker : FfiAsker {
+    override fun ask(id: UInt) = ffiAnswer(id)
+}
 
 private class Sink : FfiSink {
     @Volatile var last = 0u
@@ -175,6 +183,8 @@ object FfiBenchRun {
         val js = JniSink()
         callbacks("jni_callback_jvm_thread", 20_000) { n -> FfiJni.drive(js, n.toInt(), false).toULong() }
         callbacks("jni_callback_rust_thread", 20_000) { n -> FfiJni.drive(js, n.toInt(), true).toULong() }
+        val asker = Asker()
+        callbacks("capability_round_trip_rust_thread", 20_000) { n -> ffiRoundTrips(asker, n) }
         val first = ffiDriveNewThreads(s, 200u).toDouble()
         line("name=callback_new_rust_thread_first_call ns_med=${fmt(first)} threads=200")
         line("done blackhole=$sink")

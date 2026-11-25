@@ -207,6 +207,7 @@ dependencies = [
 name = "biglist"
 version = "0.1.0"
 dependencies = [
+ "jni-sys 0.4.1",
  "log",
  "twinui",
  "uniffi",

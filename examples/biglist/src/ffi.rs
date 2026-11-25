@@ -129,6 +129,38 @@ pub fn ffi_drive_thread(sink: Arc<dyn FfiSink>, n: u32) -> u64 {
     std::thread::spawn(move || ffi_drive(sink, n)).join().unwrap_or(0)
 }
 
+/// A capability's shape (twinui-links, twinui-http): Rust asks the platform through a foreign
+/// trait, and the platform answers by calling back into Rust (`ffi_answer`), as an adapter's
+/// `…Finished` call does.
+#[uniffi::export(with_foreign)]
+pub trait FfiAsker: Send + Sync {
+    fn ask(&self, id: u32);
+}
+
+static ANSWERED: AtomicU32 = AtomicU32::new(0);
+
+/// The platform's answer to `FfiAsker::ask`.
+#[uniffi::export]
+pub fn ffi_answer(id: u32) {
+    ANSWERED.store(id, Ordering::Release);
+}
+
+/// `n` round trips from a Rust thread of its own: ask, and the answer back in Rust; returns the
+/// nanoseconds they took on that thread.
+#[uniffi::export]
+pub fn ffi_round_trips(asker: Arc<dyn FfiAsker>, n: u32) -> u64 {
+    std::thread::spawn(move || {
+        let start = Instant::now();
+        for i in 1..=n {
+            asker.ask(i);
+            assert_eq!(ANSWERED.load(Ordering::Acquire), i, "the platform didn't answer");
+        }
+        start.elapsed().as_nanos() as u64
+    })
+    .join()
+    .unwrap_or(0)
+}
+
 /// `n` new Rust threads in turn, each calling `sink.ping` once; returns the median nanoseconds
 /// of that one call (a thread's first call into the JVM).
 #[uniffi::export]
