@@ -16,7 +16,7 @@ twinui = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.2.0" }
 # Each capability from the same tag:
 twinui-links = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.2.0" }
 # twinui's UniFFI, exactly (one library, one set of bindings): `twinui doctor` prints it.
-uniffi = "=0.32.2"
+uniffi = "=0.33.0"
 ```
 
 and installs the CLI of that tag:

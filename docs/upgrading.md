@@ -73,6 +73,21 @@ is nothing to write: put `action:` on what it held.
 If the app's own Rust core uses UniFFI (a core kept from a port often does), it must be on the same
 UniFFI minor version as twinui: one library, one set of bindings. `twinui doctor` fails on two.
 
+### UniFFI 0.33
+
+twinui is on UniFFI 0.33.0, and an app has one UniFFI: put the app crate's (and its own core's)
+on the same version, `uniffi = "=0.33.0"`. `twinui doctor` names both when they differ.
+
+- Nothing changes in what an app writes: `#[uniffi::export]`, records and objects are as they
+  were, and the generated Kotlin (`uniffi.<crate>`) and Swift keep their names.
+- A crate whose `[lib] name` isn't its package name with `-` as `_` now gets its *library's* name
+  for its Kotlin package and Swift module (0.33's default). Set `bindings.kotlin.package_name` in
+  its uniffi.toml to keep the old one, if native code of the app's own (`android/kotlin/`,
+  `ios/`) imports it.
+- An app core with its own bindings generator (a `uniffi-bindgen` binary of its own, as a
+  hand-written app beside it may have) follows UniFFI's CHANGELOG: `disable_java_cleaner` is
+  `java_8_compatible`, and the library-mode API is `BindgenLoader`.
+
 ## twinui, to new platform versions
 
 The pins are constants at the top of `crates/twinui-cli/src/android.rs` (AGP, Kotlin, Compose
