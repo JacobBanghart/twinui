@@ -29,6 +29,10 @@ wgpu = { workspace = true, optional = true, default-features = false, features =
 # Rust's `log` to logcat, for every app (started with the runtime).
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "0.15"
+# What the JNI bindings' scaffolding (`[android] bindings = "jni"`) is written against; the app
+# crate compiles that scaffolding and reaches this through `twinui::__private::jni_runtime`. The
+# same UniFFI release as `uniffi`.
+uniffi-bindgen-kotlin-jni-runtime = "=0.33.0"
 
 # How the twinui CLI builds this crate's native side into an app: the runtime every screen and
 # capability uses (android/, ios/).
