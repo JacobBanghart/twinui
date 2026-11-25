@@ -277,6 +277,9 @@ fun BigListScreen(modifier: Modifier = Modifier, store: BigListStore = BigListSt
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("status"),
                 )
+                FfiBench(
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
         itemsIndexed(store.rows, key = { _, row -> row.id }) { index, row ->
