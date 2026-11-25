@@ -99,13 +99,28 @@ pub fn generate(project: &Project, kotlin_out: &Path) -> Result<(PathBuf, Vec<St
         .find(|p| p.name.as_str() == project.package)
         .map(|p| p.dependencies.iter().map(|d| d.name.clone()).collect())
         .unwrap_or_default();
+    // The packages in the app: its dependencies' closure (not the rest of a workspace's).
+    let mut closure = std::collections::HashSet::new();
+    if let Some(resolve) = &metadata.resolve {
+        let nodes: std::collections::HashMap<_, _> = resolve.nodes.iter().map(|n| (&n.id, n)).collect();
+        let mut todo: Vec<_> = metadata.packages.iter().filter(|p| p.name.as_str() == project.package).map(|p| p.id.clone()).collect();
+        while let Some(id) = todo.pop() {
+            if closure.insert(id.clone()) {
+                if let Some(node) = nodes.get(&id) {
+                    let shipped = node.deps.iter().filter(|d| d.dep_kinds.iter().any(|k| k.kind == cargo_metadata::DependencyKind::Normal));
+                    todo.extend(shipped.map(|d| d.pkg.clone()));
+                }
+            }
+        }
+    }
     let expanded_root = jni.join("expanded");
     let _ = std::fs::remove_dir_all(&expanded_root);
     let mut crates = Vec::new();
     let mut indirect = Vec::new();
     for package in metadata.packages.iter_mut() {
         let uses = |name: &str| package.dependencies.iter().any(|d| d.name == name);
-        if !uses("uniffi") {
+        // (The JNI runtime depends on uniffi but exports nothing.)
+        if !uses("uniffi") || !closure.contains(&package.id) || package.name.as_str() == "uniffi-bindgen-kotlin-jni-runtime" {
             continue;
         }
         let screens = uses("twinui") || uses("twinui-macros");
@@ -137,8 +152,6 @@ pub fn generate(project: &Project, kotlin_out: &Path) -> Result<(PathBuf, Vec<St
     let metadata = loader.load_metadata(&source).map_err(|e| format!("uniffi (jni): {e:#}"))?;
     let root = loader.load_pipeline_initial_root(&source, metadata).map_err(|e| format!("uniffi (jni): {e:#}"))?;
     // The scaffolding names each crate (`::twinui_links::…`) from inside the app's.
-    let named = |c: &String| crates.contains(&c.replace('-', "_"));
-    let indirect: Vec<&String> = indirect.iter().filter(|c| named(c)).collect();
     if !indirect.is_empty() {
         let list: Vec<&str> = indirect.iter().map(|c| c.as_str()).collect();
         return Err(format!(
