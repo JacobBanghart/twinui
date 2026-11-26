@@ -95,8 +95,8 @@ store figure" is these plus Compose's snapshot writes and cold caches.
 
 ## What to do
 
-1. **Take the next UniFFI release** when it's out (the uniffi-jni-release-watch watcher emails on
-   the JNI bindgen; #3056 lands in the same release). It's the cheapest win: 60–90× on scalar
+1. **Take the next UniFFI release** when it's out (#3056 lands in the same
+   release as the JNI bindgen; it shipped in 0.33.0, uniffi-jni.md). It's the cheapest win: 60–90× on scalar
    calls and object methods, ~3× on String/record calls, ~100× less garbage per call. The only
    change twinui needed here was `..Default::default()` on `GenerateOptions` (two lines).
 2. **JNI bindings** (`uniffi-bindgen-kotlin-jni`) when they're released and its callback-interface
