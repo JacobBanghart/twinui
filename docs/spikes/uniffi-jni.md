@@ -19,9 +19,11 @@ app on 0.33 with JNA and with JNI.
   main-thread CPU** (−5.9 [−7.0, −5.2]). twinui-JNA was 24 ms behind KMP in that run.
 - **Memory:** 5 s after a cold launch, twinui-JNI's PSS is 25.0 MB, JNA's 29.0, KMP's 27.1 (10
   launches each; JNI −4.0 MB [−4.0, −3.9] against JNA, −2.1 [−2.1, −2.0] against KMP).
-- **Scrolling and adding a contact:** no difference the runs can tell between the three, but one:
-  Settings' fling misses one vsync in some iterations for every app, more often for twinui (below);
-  JNI against JNA there flips sign between runs.
+- **Journeys:** frames are level between the three (Settings' fling misses one vsync now and then
+  in every app, twinui-JNA's most often; JNI against JNA flips sign between runs). The main
+  thread's CPU isn't: adding a contact, twinui-JNI spends **127 ms less than JNA** [−153, −91] and
+  **161 ms less than KMP** [−180, −131]; scrolling Contacts, twinui (either binding) ~107 ms less
+  than KMP.
 
 - **Per call (FfiBench, devbox emulator):** JNI makes a call carrying a String or a record 30–100×
   cheaper than 0.33's JNA (a 32-char String in: 17.5 µs → 0.17 µs), callbacks ~100× (13.9 µs →
@@ -208,14 +210,51 @@ everyone; p90/p99 and jank are where a missed frame shows.
 | frame p99, ms | 10 | 21.9 | 20.4 | 19.8 | **-2.1 [-7.5, +2.7]** | -0.6 [-3.5, +4.5] | -1.5 [-6.9, +1.4] |
 | jank, % | 10 | 0.2 | 0.0 | 0.0 | **-0.2 [-0.4, +0.5]** | +0.0 [-0.9, +0.5] | -0.2 [-0.4, +0.7] |
 
-<!-- RUN3-JOURNEYS -->
+**Run 3, every app with its own Baseline Profile: Scroll Settings** (with the main thread's CPU
+over the measured steps, which `twinui bench` records for journeys since this lane)
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| frame p50, ms | 10 | 16.4 | 16.5 | 16.5 | **+0.1 [-0.1, +0.3]** | +0.0 [-0.1, +0.2] | +0.1 [-0.1, +0.3] |
+| frame p90, ms | 10 | 17.2 | 17.6 | 17.4 | **+0.2 [-0.3, +4.7]** | -0.3 [-4.3, +4.2] | +0.4 [-0.2, +4.5] |
+| frame p99, ms | 10 | 18.4 | 20.0 | 19.4 | **+0.9 [-2.3, +10.7]** | -0.6 [-11.3, +8.7] | +1.6 [-1.1, +11.5] |
+| jank, % | 10 | 0.0 | 0.0 | 0.0 | **+0.0 [+0.0, +4.2]** | +0.0 [-2.7, +2.8] | +0.0 [-0.0, +2.7] |
+| main-thread CPU, ms | 10 | 70.2 | 66.5 | 66.7 | **-3.5 [-11.5, +2.2]** | +0.2 [-7.5, +6.3] | -3.7 [-11.6, +3.6] |
+
+**Run 3: Scroll Contacts**
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| frame p50, ms | 10 | 16.4 | 16.4 | 16.4 | **+0.0 [-0.0, +0.0]** | +0.0 [-0.1, +0.0] | +0.0 [-0.0, +0.1] |
+| frame p90, ms | 10 | 17.3 | 17.3 | 17.4 | **+0.0 [-0.1, +0.7]** | +0.0 [-1.5, +0.7] | -0.0 [-0.2, +1.6] |
+| frame p99, ms | 10 | 20.9 | 20.2 | 20.3 | **-0.6 [-2.3, +1.1]** | +0.1 [-3.4, +1.3] | -0.6 [-1.6, +2.3] |
+| jank, % | 10 | 0.2 | 0.0 | 0.0 | **-0.2 [-0.4, +0.5]** | +0.0 [-0.5, +0.5] | -0.2 [-0.6, +0.3] |
+| main-thread CPU, ms | 10 | 582.3 | 473.3 | 475.0 | **-107.3 [-126.7, -84.9]** | +1.8 [-14.5, +28.8] | -109.0 [-135.8, -91.7] |
+
+**Run 3: add a contact** (the scroll to the Add button not measured)
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| frame p50, ms | 10 | 16.3 | 16.3 | 16.3 | **-0.0 [-0.2, +0.1]** | -0.0 [-0.2, +0.1] | -0.0 [-0.1, +0.1] |
+| frame p90, ms | 10 | 19.0 | 18.1 | 19.0 | **+0.1 [-1.2, +0.6]** | +0.9 [-0.4, +1.4] | -0.9 [-1.6, -0.2] |
+| frame p99, ms | 10 | 35.0 | 34.2 | 33.2 | **-1.8 [-4.5, +2.5]** | -1.0 [-5.5, +3.5] | -0.8 [-3.6, +3.7] |
+| jank, % | 10 | 4.6 | 3.6 | 3.5 | **-1.1 [-2.0, +0.7]** | -0.2 [-1.7, +1.8] | -0.9 [-2.0, +0.6] |
+| main-thread CPU, ms | 10 | 1252.9 | 1219.2 | 1092.1 | **-160.8 [-179.5, -131.3]** | -127.1 [-153.0, -91.1] | -33.7 [-53.0, -14.2] |
+
 
 - Settings' fling sometimes misses one vsync (a ~29 ms frame, 2.7% jank for that iteration), and
   that's what moves p90/p99 and the CIs. Iterations with a missed frame, run 1: KMP 4/20, JNA 9/20,
   JNI 12/20; run 2: KMP 4/10, JNA 8/10, JNI 4/10. twinui-JNA's Settings misses more often than
   KMP's in both runs, JNI's in one; JNA and JNI swap places between runs, so the bindings aren't
   what decides it (a fling doesn't cross into Rust).
-- Contacts and adding a contact: nothing between the three.
+- Contacts and adding a contact: no difference in frames between the three.
+- **The main thread's CPU is where the journeys differ** (run 3, 10 rounds): adding a contact (two
+  fields typed a character at a time, each keystroke an action into Rust, a `changed` callback and
+  re-reads) costs twinui-JNI **127 ms less than JNA** (−127.1 [−153.0, −91.1]) and **161 ms less
+  than KMP** (−160.8 [−179.5, −131.3]); JNA is 34 ms under KMP. Scrolling Contacts, twinui is ~107 ms
+  under KMP with either binding (why wasn't traced), and
+  Settings is level. Where an interaction crosses into Rust often, JNI's per-call savings show up
+  as main-thread time.
 
 ## Memory (Mac arm64 emulator, run 1)
 
