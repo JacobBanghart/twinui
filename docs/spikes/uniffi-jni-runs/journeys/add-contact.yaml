@@ -1,5 +1,6 @@
 # Contacts → add one contact (name, phone, save), measured from opening the form to the list
-# showing it again. Each iteration adds one, in every app alike.
+# showing it again. Each iteration adds one, in every app alike; the scroll to the Add button
+# (longer each time) isn't measured.
 appId: ${APP_ID}
 ---
 - launchApp
@@ -7,10 +8,11 @@ appId: ${APP_ID}
     id: home-contacts
 - assertVisible:
     id: contacts-item-0-name
-# bench: measure
 - scrollUntilVisible:
     element:
       id: contacts-add
+    timeout: 90000
+# bench: measure
 - tapOn:
     id: contacts-add
 - tapOn:

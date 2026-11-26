@@ -1,0 +1,38 @@
+# The first run's version (mac-none): the scroll to the Add button was measured too.
+# Contacts → add one contact (name, phone, save), measured from opening the form to the list
+# showing it again. Each iteration adds one, in every app alike.
+appId: ${APP_ID}
+---
+- launchApp
+- tapOn:
+    id: home-contacts
+- assertVisible:
+    id: contacts-item-0-name
+# bench: measure
+- scrollUntilVisible:
+    element:
+      id: contacts-add
+- tapOn:
+    id: contacts-add
+- tapOn:
+    id: contacts-form-name
+- inputText: Bench Contact
+- hideKeyboard
+- runFlow:
+    when:
+      visible: 'KEEP EDITING|Keep Editing|Keep editing'
+    commands:
+      - tapOn: 'KEEP EDITING|Keep Editing|Keep editing'
+- tapOn:
+    id: contacts-form-phone
+- inputText: '5551239999'
+- hideKeyboard
+- runFlow:
+    when:
+      visible: 'KEEP EDITING|Keep Editing|Keep editing'
+    commands:
+      - tapOn: 'KEEP EDITING|Keep Editing|Keep editing'
+- tapOn:
+    id: contacts-save
+- assertVisible:
+    id: contacts-item-0-name
