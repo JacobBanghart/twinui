@@ -9,7 +9,19 @@ app on 0.33 with JNA and with JNI.
 
 ## TL;DR
 
-<!-- STARTUP-TLDR -->
+- **Startup, the headline (Mac arm64 emulator, 60 interleaved cold launches per app per run):**
+  twinui with JNI reaches Home with its data **16–17 ms sooner than with JNA** in every run
+  (−17.0 [−19.0, −15.0] ms with no compiled code, −16.5 [−19.5, −13.0] with every app's Baseline
+  Profile), and spends **8–10 ms less main-thread CPU** before it. **Against KMP:** with no
+  compiled code, JNI is 32 ms sooner to Home with data (−32.0 [−36.0, −24.0]); with each app's
+  Baseline Profile compiled, as a store install gives, KMP's profile pays more and **KMP is 7.5 ms
+  sooner** (+7.5 [+2.0, +10.5]: 137.0 against 129.5 ms), while JNI still spends **5.9 ms less
+  main-thread CPU** (−5.9 [−7.0, −5.2]). twinui-JNA was 24 ms behind KMP in that run.
+- **Memory:** 5 s after a cold launch, twinui-JNI's PSS is 25.0 MB, JNA's 29.0, KMP's 27.1 (10
+  launches each; JNI −4.0 MB [−4.0, −3.9] against JNA, −2.1 [−2.1, −2.0] against KMP).
+- **Scrolling and adding a contact:** no difference the runs can tell between the three, but one:
+  Settings' fling misses one vsync in some iterations for every app, more often for twinui (below);
+  JNI against JNA there flips sign between runs.
 
 - **Per call (FfiBench, devbox emulator):** JNI makes a call carrying a String or a record 30–100×
   cheaper than 0.33's JNA (a 32-char String in: 17.5 µs → 0.17 µs), callbacks ~100× (13.9 µs →
@@ -49,7 +61,24 @@ app on 0.33 with JNA and with JNI.
   `FfiBench` (from spike-ffi-cost, plus a capability round trip), release, R8. Each probe is the
   median of 15 ~20 ms batches; the figure is the median of 3 fresh processes per binding, JNA and
   JNI interleaved. Raw runs: [uniffi-jni-runs/ffi/](uniffi-jni-runs/ffi/).
-- **Startup, journeys, memory:** <!-- MAC-SETUP -->
+- **Startup, journeys, memory:** the owner's Mac (M4 Pro, 48 GB), emulator nijii-pixel7 (pixel_7,
+  API 36 arm64-v8a, 4 GB, `-gpu host`), the three apps installed side by side, seeded alike
+  (bench/seed.yaml: onboarded, 14 contacts), measured with `twinui bench` (Perfetto; Maestro
+  journeys) with all three interleaved in every round (`--compare` twice, new in this lane). Journeys:
+  nijii's bench/startup.yaml, scroll-settings.yaml, scroll-contacts.yaml (twinui-app's
+  docs/comparisons/nijii/bench), and [add-contact.yaml](uniffi-jni-runs/journeys/add-contact.yaml)
+  (new: open the form, type a name and a phone, save). Three runs:
+  1. **no compiled code** (`--compilation none`, as an adb install runs): 60 launches, 20 rounds of
+     each journey, PSS;
+  2. **each app's shipped profile** (`--compilation baseline`): KMP's own Baseline Profile; twinui's
+     APKs carry only their libraries' (Compose, AndroidX), nijii's twinui app having none: 60
+     launches, 10 rounds of the scrolls (its add-contact failed: the scroll to the Add button was
+     in the measured part and outgrew Maestro's 20 s on KMP; moved out of it after);
+  3. **every app with its own Baseline Profile**: twinui's generated for each binding with
+     `twinui profile android` (12,688 lines JNA, 11,194 JNI; the generator's cold start of a fresh
+     install, so onboarding's first screen, not Home): 60 launches, 10 rounds of each journey.
+  Raw results: [uniffi-jni-runs/](uniffi-jni-runs/) (mac-none, mac-shipped-profiles,
+  mac-all-profiles), with each journey's per-iteration numbers.
 
 ## Per call (devbox emulator, ns per call)
 
@@ -87,7 +116,115 @@ What it means for twinui: a tap that changes one String crosses three times (the
 from a Rust thread (an HTTP response, a picked contact) was 50 µs and is now a third of a
 microsecond; the very first callback on a new Rust thread still costs ~70 µs (the JVM attaching it).
 
-<!-- MAC-RESULTS -->
+## Startup (Mac arm64 emulator; medians, ms; differences with bootstrap 95% CIs)
+
+TTFD is `Fully drawn`: twinui reports it when its first screen composes with its data (its first
+frame is Home with data, so TTID = TTFD); KMP when Home has read its profile, contacts and places
+(the measurement-only line above). KMP's first frame is a blank one, a frame before Home.
+
+**Run 1, no compiled code**
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| TTFD (Home with data), ms | 60 | 175.5 | 160.5 | 143.5 | **-32.0 [-36.0, -24.0]** | -17.0 [-19.0, -15.0] | -15.0 [-19.0, -7.0] |
+| TTID, ms | 60 | 95.0 | 160.5 | 143.5 | **+48.5 [+46.5, +50.0]** | -17.0 [-19.0, -15.0] | +65.5 [+64.0, +67.0] |
+| main-thread CPU, ms | 60 | 77.0 | 69.9 | 60.4 | **-16.6 [-18.3, -15.8]** | -9.5 [-10.6, -8.2] | -7.1 [-9.3, -6.1] |
+
+**Run 2, each app's shipped profile** (KMP its own; twinui only its libraries')
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| TTFD (Home with data), ms | 60 | 131.0 | 158.0 | 142.0 | **+11.0 [+6.5, +14.5]** | -16.0 [-20.5, -13.5] | +27.0 [+24.0, +30.0] |
+| TTID, ms | 60 | 99.0 | 158.0 | 142.0 | **+43.0 [+38.5, +46.0]** | -16.0 [-20.5, -13.5] | +59.0 [+57.0, +61.0] |
+| main-thread CPU, ms | 60 | 54.7 | 58.8 | 49.0 | **-5.8 [-7.0, -3.2]** | -9.8 [-11.3, -8.0] | +4.1 [+2.8, +6.3] |
+
+**Run 3, every app with its own Baseline Profile**
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| TTFD (Home with data), ms | 60 | 129.5 | 153.5 | 137.0 | **+7.5 [+2.0, +10.5]** | -16.5 [-19.5, -13.0] | +24.0 [+19.0, +26.5] |
+| TTID, ms | 60 | 98.0 | 153.5 | 137.0 | **+39.0 [+35.0, +41.5]** | -16.5 [-19.5, -13.0] | +55.5 [+52.0, +57.0] |
+| main-thread CPU, ms | 60 | 52.9 | 55.4 | 47.0 | **-5.9 [-7.0, -5.2]** | -8.4 [-9.5, -7.0] | +2.5 [+1.0, +3.2] |
+
+- JNI against JNA is the same in every run: −16 to −17 ms to Home, −8 to −10 ms of main-thread
+  CPU. It's what JNA did at launch: its own start and `Native.register` for every native of each
+  component the launch touches (twinui-app's docs/comparisons/nijii/startup.md traced ~10 ms of
+  JNA registration in `bindApplication` before lane start26's R8 cut it to 489 natives), plus its
+  callback tables; JNI binds natives lazily by symbol and registers nothing.
+- KMP gains 44–46 ms from its profile (175.5 → 129.5–131), twinui 5–7 ms from its generated one
+  (JNI 143.5 → 137.0): twinui's launch is mostly native code and the first composition, which a
+  profile doesn't speed up, and its profile covers onboarding's first screen rather than Home.
+- What's left between twinui-JNI and KMP with profiles (7.5 ms to Home) is twinui drawing Home with
+  its data in its first frame (TTID 137 against KMP's blank 98), whose RenderThread work
+  (startup.md: Skia's shaders, ~19 ms) KMP pays a frame later.
+
+## Journeys (Mac arm64 emulator; per-iteration medians)
+
+The emulator's frames are a vsync apart (16.6 ms) whatever an app does, so p50 is ~16.4 for
+everyone; p90/p99 and jank are where a missed frame shows.
+
+**Run 1, no compiled code: Scroll Settings**
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| frame p50, ms | 20 | 16.4 | 16.5 | 16.5 | **+0.1 [-0.0, +0.2]** | +0.0 [-0.1, +0.2] | +0.1 [-0.0, +0.2] |
+| frame p90, ms | 20 | 17.4 | 18.0 | 21.2 | **+3.9 [+0.1, +4.2]** | +3.2 [-2.9, +4.1] | +0.7 [-0.3, +4.0] |
+| frame p99, ms | 20 | 19.3 | 20.1 | 29.5 | **+10.1 [+0.1, +11.5]** | +9.4 [-4.0, +10.7] | +0.7 [-1.1, +10.1] |
+| jank, % | 20 | 0.0 | 0.0 | 2.7 | **+2.7 [+0.0, +2.8]** | +2.7 [-2.7, +2.8] | +0.0 [+0.0, +2.8] |
+
+**Run 1: Scroll Contacts**
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| frame p50, ms | 20 | 16.4 | 16.5 | 16.4 | **-0.0 [-0.1, +0.1]** | -0.0 [-0.1, +0.0] | +0.0 [-0.0, +0.1] |
+| frame p90, ms | 20 | 17.5 | 17.3 | 17.5 | **-0.0 [-0.5, +0.2]** | +0.2 [-0.4, +0.3] | -0.2 [-0.5, +0.4] |
+| frame p99, ms | 20 | 20.1 | 19.3 | 19.0 | **-1.1 [-2.0, +0.1]** | -0.3 [-1.0, +0.5] | -0.8 [-1.6, +0.3] |
+| jank, % | 20 | 0.0 | 0.0 | 0.0 | **+0.0 [+0.0, +0.0]** | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] |
+
+**Run 1: add a contact** (the first version: the scroll to the Add button measured too)
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| frame p50, ms | 20 | 16.4 | 16.4 | 16.4 | **-0.0 [-0.1, -0.0]** | -0.0 [-0.0, +0.0] | -0.0 [-0.0, +0.0] |
+| frame p90, ms | 20 | 18.4 | 18.1 | 18.0 | **-0.4 [-0.7, +0.1]** | -0.1 [-0.3, +0.1] | -0.3 [-0.7, +0.1] |
+| frame p99, ms | 20 | 33.0 | 32.4 | 31.9 | **-1.1 [-3.0, +0.1]** | -0.5 [-2.6, +2.1] | -0.6 [-2.8, +0.3] |
+| jank, % | 20 | 2.3 | 1.8 | 1.7 | **-0.6 [-1.4, +0.1]** | -0.0 [-0.7, +0.7] | -0.6 [-1.3, +0.0] |
+
+**Run 2, each app's shipped profile: Scroll Settings**
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| frame p50, ms | 10 | 16.4 | 16.6 | 16.5 | **+0.1 [-0.1, +0.4]** | -0.1 [-0.2, +0.2] | +0.2 [-0.0, +0.3] |
+| frame p90, ms | 10 | 17.5 | 21.8 | 17.5 | **-0.0 [-3.1, +4.4]** | -4.3 [-4.7, +0.2] | +4.2 [+0.6, +4.8] |
+| frame p99, ms | 10 | 19.8 | 30.0 | 20.0 | **+0.2 [-8.8, +11.1]** | -10.0 [-11.6, +1.4] | +10.2 [+0.7, +11.7] |
+| jank, % | 10 | 0.0 | 4.1 | 0.0 | **+0.0 [-2.7, +5.4]** | -4.1 [-5.6, +1.5] | +4.1 [+0.0, +5.6] |
+
+**Run 2: Scroll Contacts**
+
+| metric | n | KMP | twinui JNA | twinui JNI | **JNI − KMP** | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---:|---|---|---|
+| frame p50, ms | 10 | 16.4 | 16.4 | 16.4 | **+0.0 [-0.1, +0.1]** | -0.0 [-0.5, +0.1] | +0.0 [-0.1, +0.5] |
+| frame p90, ms | 10 | 17.6 | 17.4 | 17.4 | **-0.2 [-2.4, +2.0]** | +0.0 [-2.6, +2.4] | -0.2 [-2.4, +2.0] |
+| frame p99, ms | 10 | 21.9 | 20.4 | 19.8 | **-2.1 [-7.5, +2.7]** | -0.6 [-3.5, +4.5] | -1.5 [-6.9, +1.4] |
+| jank, % | 10 | 0.2 | 0.0 | 0.0 | **-0.2 [-0.4, +0.5]** | +0.0 [-0.9, +0.5] | -0.2 [-0.4, +0.7] |
+
+<!-- RUN3-JOURNEYS -->
+
+- Settings' fling sometimes misses one vsync (a ~29 ms frame, 2.7% jank for that iteration), and
+  that's what moves p90/p99 and the CIs. Iterations with a missed frame, run 1: KMP 4/20, JNA 9/20,
+  JNI 12/20; run 2: KMP 4/10, JNA 8/10, JNI 4/10. twinui-JNA's Settings misses more often than
+  KMP's in both runs, JNI's in one; JNA and JNI swap places between runs, so the bindings aren't
+  what decides it (a fling doesn't cross into Rust).
+- Contacts and adding a contact: nothing between the three.
+
+## Memory (Mac arm64 emulator, run 1)
+
+PSS (`dumpsys meminfo`, TOTAL PSS) 5 s after a cold launch to Home, 10 launches each, interleaved:
+
+| | KMP | twinui JNA | twinui JNI | JNI − KMP | JNI − JNA | JNA − KMP |
+|---|---:|---:|---:|---|---|---|
+| PSS, MB (median) | 27.1 | 29.0 | 25.0 | **−2.1 [−2.1, −2.0]** | −4.0 [−4.0, −3.9] | +1.9 [+1.8, +2.0] |
+
 
 ## APK size (arm64, release)
 
@@ -134,7 +271,29 @@ docs/reference/android-bindings.md has the shape. The parts that weren't obvious
 
 ## Verification
 
-<!-- VERIFY -->
+Devbox unless it says the Mac. twinui at 34a92b5 for the verify runs (the commits after it touch
+only FfiBench's Swift, docs and the bench's results); nijii's flows on 0a40ba1, its checks on
+34a92b5.
+
+| What | JNA (default) | JNI |
+|---|---|---|
+| `CARGO_INCREMENTAL=0 scripts/verify rust editor swift android` | pass | pass (`TWINUI_ANDROID_BINDINGS=jni` for the whole run: every example and `twinui new`'s app built with JNI) |
+| `scripts/verify ios` (Mac, Xcode 27.2; every example and `twinui new`'s app for the simulator) | pass (iOS doesn't depend on the Android bindings) | — |
+| nijii, 14 Maestro flows (`PORT=5580 twinui/scripts/flows`) | 14/14 | 14/14 |
+| nijii, `BUILD=1 twinui/scripts/check` (tests, doctor, goldens, Android build) | pass | pass |
+| nijii golden/ (28 files) | byte for byte | byte for byte |
+| nijii-core's own tests on 0.33 (`core/`, `cargo test --locked`) | pass | (the same crate) |
+| gallery `scripts/ui-diff base 3365425` (0.32.2/JNA → 0.33/JNI) | | 0 pixels differ, light, dark, large text |
+
+- The flows first failed in every flow, on both bindings, at onboarding's name step: the devbox's
+  nijii-pixel7 AVD had a test IME left as the default (2026-11-14), so the flows' hide-keyboard
+  back press left the screen. BackToSafety main fixed this in cc9a747 (prepare-android.sh selects
+  LatinIME); twinui-app's copy of the harness predates it. With that fix applied in the lane's
+  worktree (uncommitted, for the orchestrator), all pass.
+- Two bugs found on the way, fixed here: the runtime's class cache on Rust threads (above), and
+  FfiBench.swift, which the ffi-cost spike wrote but never built (Swift 6's main actor).
+- One found, not fixed: generating an app under a new id leaves the old id's package directory in
+  target/twinui/<app>/android/app/src/main/kotlin, and its stale screens break the Kotlin build.
 
 ## Upstream issue drafts (not filed)
 
@@ -173,4 +332,11 @@ aren't parsed (`include!(concat!(env!("OUT_DIR"), …))` in nijii-core, every `s
 
 ## Owed
 
-<!-- OWED -->
+- **A phone.** Every number here is an emulator's; JNI's per-call ratios should hold on a phone,
+  absolute times won't.
+- **The hand-written apps beside nijii's core** (twinui-app's android/ and ios/, if they still
+  build from core/) weren't rebuilt on 0.33; core's tests and its bindgen were.
+- **JNI's APK size:** dropping UniFFI's C-ABI scaffolding from the JNI build (~600 KB of the
+  library, a guess) needs the `macro-scaffolding` feature off for Android only; not tried.
+- **Startup's remaining gap to KMP** with profiles (7.5 ms) is twinui's first frame being Home with
+  its data; startup.md's question, not the bindings'.
