@@ -16,6 +16,11 @@ struct FfiBench: View {
     }
 }
 
+/// A capability adapter's shape: asked from Rust, it answers back into Rust at once.
+private final class FfiBenchAsker: FfiAsker, @unchecked Sendable {
+    func ask(id: UInt32) { ffiAnswer(id: id) }
+}
+
 private final class FfiBenchSink: FfiSink, @unchecked Sendable {
     var last: UInt32 = 0
     var length = 0
@@ -30,13 +35,17 @@ enum FfiBenchRun {
     private static let batches = 15
     private static let batchNs: UInt64 = 20_000_000
 
+    @MainActor
     static func start(_ done: @escaping @MainActor (String) -> Void) {
         if running { return }
         running = true
         done("FFI: running")
         Thread.detachNewThread {
             let report = run()
-            DispatchQueue.main.async { running = false; done(report) }
+            Task { @MainActor in
+                running = false
+                done(report)
+            }
         }
     }
 
@@ -92,6 +101,8 @@ enum FfiBenchRun {
         let cb = callbacks("callback_main_or_caller_thread", 20_000) { ffiDrive(sink: s, n: $0) }
         callbacks("callback_label_caller_thread", 20_000) { ffiDriveLabel(sink: s, n: $0) }
         let cbRust = callbacks("callback_rust_thread", 20_000) { ffiDriveThread(sink: s, n: $0) }
+        let asker = FfiBenchAsker()
+        callbacks("capability_round_trip_rust_thread", 20_000) { ffiRoundTrips(asker: asker, n: $0) }
         let first = Double(ffiDriveNewThreads(sink: s, n: 200))
         line("name=callback_new_rust_thread_first_call ns_med=\(fmt(first)) threads=200")
         line("done blackhole=\(sink)")
