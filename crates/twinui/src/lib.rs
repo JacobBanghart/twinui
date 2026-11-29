@@ -14,9 +14,18 @@ uniffi::setup_scaffolding!();
 mod android;
 #[cfg(feature = "canvas")]
 pub mod canvas;
+#[cfg(target_os = "android")]
+#[doc(hidden)]
+pub mod jni;
 pub mod navigation;
 
 #[doc(hidden)]
 pub mod __private {
     pub use std::sync::{Arc, Mutex, OnceLock, PoisonError, TryLockError};
+    /// The JNI bindings' runtime, for the scaffolding twinui-cli has the app crate compile, and
+    /// what twinui puts in place of two parts of it.
+    #[cfg(target_os = "android")]
+    pub use uniffi_bindgen_kotlin_jni_runtime as jni_runtime;
+    #[cfg(target_os = "android")]
+    pub use crate::jni;
 }

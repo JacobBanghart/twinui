@@ -59,10 +59,16 @@ pub fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
 
 /// Runs a command at low priority (builds share the machine), failing with its output.
 pub fn run(dir: &Path, program: &str, args: &[&str]) -> Result<(), String> {
+    run_with(dir, program, args, &[])
+}
+
+/// [run], with these environment variables set.
+pub fn run_with(dir: &Path, program: &str, args: &[&str], env: &[(&str, &std::ffi::OsStr)]) -> Result<(), String> {
     eprintln!("twinui: {program} {}", args.join(" "));
     let status = Command::new("nice")
         .args(["-n", "10", program])
         .args(args)
+        .envs(env.iter().copied())
         .current_dir(dir)
         .status()
         .map_err(|e| format!("{program}: {e}"))?;
