@@ -19,12 +19,18 @@ pub enum SpeechTone { Start, End }
 pub fn speak(text: &str, options: SpeakOptions, answer: impl FnOnce(SpeechEnd) + Send + 'static);
 pub fn stop();                       // what's speaking answers Stopped
 pub fn is_speaking() -> bool;
+pub fn quiet_for() -> Option<Duration>;  // None while speaking or a tone plays; else since the last ended
 pub fn warm_up();                    // start the engine early
 pub fn synthesize_to_file(text: &str, path: &str, language: Option<&str>, answer: impl FnOnce(SpeechEnd) + Send + 'static);
 pub fn headset_connected() -> bool;  // wired, USB, A2DP, SCO, LE Audio
 pub fn tone(tone: SpeechTone);
 pub fn split_sentences(text: &str) -> Vec<String>;
 ```
+
+`quiet_for` is for an app that listens while it talks (twinui-microphone's open microphone): drop
+what the microphone hears while it's `None` and for a moment after (a few hundred ms: the
+speaker's tail and the room's echo), so the app never answers its own voice. Tones count for
+their length (150 and 300 ms).
 
 Answers come on the UI thread, outside any action, never before the call returns. A new `speak`
 replaces what's playing, which answers `Stopped`. `stop` ends speech within the sentence playing.

@@ -24,6 +24,13 @@
 //! activity): the recorder runs and reads zeros. [`MicEvent::Silenced`] and [`Recording::silenced`]
 //! say so, as Android's `AudioRecordingConfiguration.isClientSilenced` does.
 //!
+//! **Open microphone.** To keep hearing while the app is in the background (a hands-free
+//! session), start the foreground service of type microphone with [`start_foreground`] from a
+//! moment the app may use the microphone (an activity on screen, an assistant session showing),
+//! and record with [`MicOptions::open_mic`]: the voice-call source with the echo canceller and
+//! noise suppressor, so the phone's own speech is mostly taken out. The notification's Stop
+//! answers [`ForegroundEvent::Stopped`] `{ by_user: true }`.
+//!
 //! **Lifecycle.** A recording lives in the process: backgrounding may silence it (above), and
 //! process death ends it with nothing delivered.
 
@@ -47,17 +54,53 @@ pub struct MicOptions {
     /// Record from a Bluetooth SCO or LE Audio headset when one is connected (Android's
     /// communication device, put back when the recording ends). Off: the phone's own mic.
     pub prefer_headset: bool,
+    /// Which tuning of the microphone to record from.
+    pub source: MicSource,
+    /// Android's `AcousticEchoCanceler` on the recording where the phone has one: what the phone
+    /// itself plays (its own speech) is taken out of what it hears. [`MicEvent::Effects`] says
+    /// whether it's on.
+    pub echo_cancel: bool,
+    /// Android's `NoiseSuppressor` where the phone has one.
+    pub noise_suppress: bool,
 }
 
 impl Default for MicOptions {
-    /// 16 kHz, 30 ms frames, a headset when there is one.
+    /// 16 kHz, 30 ms frames, a headset when there is one, the speech-recognition source, no
+    /// effects.
     fn default() -> Self {
-        MicOptions { sample_rate: SPEECH_RATE, frame_ms: 30, prefer_headset: true }
+        MicOptions {
+            sample_rate: SPEECH_RATE,
+            frame_ms: 30,
+            prefer_headset: true,
+            source: MicSource::Recognition,
+            echo_cancel: false,
+            noise_suppress: false,
+        }
     }
 }
 
 impl MicOptions {
-    /// Samples in one frame.
+    /// For listening all the time beside the app's own speech (an open microphone): the
+    /// voice-call source, which phones tune for talking while their speaker plays (their echo
+    /// canceller references it), with the echo canceller and noise suppressor on top.
+    pub fn open_mic() -> MicOptions {
+        MicOptions { source: MicSource::Communication, echo_cancel: true, noise_suppress: true, ..MicOptions::default() }
+    }
+}
+
+/// Which tuning of the microphone a recording uses.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MicSource {
+    /// Tuned for speech to text: no echo cancellation or automatic gain (Android
+    /// `VOICE_RECOGNITION`).
+    Recognition,
+    /// Tuned for a call: echo cancellation and noise suppression by the phone where it has them
+    /// (Android `VOICE_COMMUNICATION`). For hearing someone while the phone talks.
+    Communication,
+}
+
+impl MicOptions {
+    /// Samples in one frame (`impl` continued).
     pub fn frame_samples(&self) -> u32 {
         (self.sample_rate as u64 * self.frame_ms as u64 / 1000).max(1) as u32
     }
@@ -121,6 +164,9 @@ pub enum MicEvent {
     Frame(Vec<i16>),
     /// Whether the system silences this recorder (it reads zeros): see the crate's docs.
     Silenced(bool),
+    /// Which effects the phone put on the recording, once after `Started` when any were asked
+    /// for: each is false where the phone has none.
+    Effects { echo_cancel: bool, noise_suppress: bool },
     /// The recording is over: `None` when it was stopped, the error when it couldn't go on.
     Ended(Option<MicError>),
 }
@@ -134,9 +180,20 @@ pub trait MicrophonePlatform: Send + Sync {
     fn request_permission(&self);
     /// Starts recording on a thread of the adapter's: [`microphone_started`], then
     /// [`microphone_frame`] per frame until it answers false, then [`microphone_ended`].
-    fn start(&self, session: u64, sample_rate: u32, frame_samples: u32, prefer_headset: bool);
+    fn start(&self, session: u64, sample_rate: u32, frame_samples: u32, options: MicOptions);
     /// Asks the recording to end soon (it ends with [`microphone_ended`]).
     fn stop(&self, session: u64);
+    /// Starts (or updates) the foreground service of type microphone with its notification:
+    /// [`microphone_foreground`] answers how it went. False when it couldn't even be asked.
+    fn start_foreground(&self, notice: ForegroundNotice) -> bool;
+    /// Takes the service and its notification down (no answer).
+    fn stop_foreground(&self);
+    /// Whether the app may post notifications (Android 13+'s POST_NOTIFICATIONS): without it the
+    /// service still runs, but its notification, and so its Stop action, isn't shown.
+    fn notices_allowed(&self) -> bool;
+    /// The system's prompt for POST_NOTIFICATIONS; the answer comes back through
+    /// [`microphone_notices_answered`].
+    fn request_notices(&self);
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn MicrophonePlatform>>> = RwLock::new(None);
@@ -301,7 +358,7 @@ pub fn record(options: MicOptions) -> MicStream {
         }
         *session = Some(Session { id, events: events.clone(), stop });
     }
-    platform.start(id, options.sample_rate, options.frame_samples(), options.prefer_headset);
+    platform.start(id, options.sample_rate, options.frame_samples(), options.clone());
     stream
 }
 
@@ -331,6 +388,12 @@ pub fn microphone_frame(session: u64, pcm: Vec<u8>) -> bool {
 #[uniffi::export]
 pub fn microphone_silenced(session: u64, silenced: bool) {
     send(session, MicEvent::Silenced(silenced));
+}
+
+/// The native adapter, with the effects it could put on the recording.
+#[uniffi::export]
+pub fn microphone_effects(session: u64, echo_cancel: bool, noise_suppress: bool) {
+    send(session, MicEvent::Effects { echo_cancel, noise_suppress });
 }
 
 /// The native adapter, once the recorder has stopped and released the route: `error` when it
@@ -399,6 +462,9 @@ pub fn record_until(options: MicOptions, cancel: &AtomicBool, mut on_frame: impl
                     stream.stop();
                 }
             }
+            MicEvent::Effects { echo_cancel, noise_suppress } => {
+                log::info!("twinui-microphone: echo_cancel={echo_cancel} noise_suppress={noise_suppress}");
+            }
             MicEvent::Silenced(silenced) => recording.silenced = Some(recording.silenced.unwrap_or(false) || silenced),
             MicEvent::Ended(None) => break,
             MicEvent::Ended(Some(error)) if recording.samples.is_empty() => return Err(error),
@@ -409,6 +475,119 @@ pub fn record_until(options: MicOptions, cancel: &AtomicBool, mut on_frame: impl
         }
     }
     Ok(recording)
+}
+
+// ---- Foreground: keep recording while the app is in the background ----
+
+/// The foreground service's notification: what the person sees while the microphone stays on.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct ForegroundNotice {
+    /// "Listening for “Hey Ava”".
+    pub title: String,
+    /// A line under it, such as what the app is doing now.
+    pub text: String,
+    /// The Stop action's label: pressing it answers [`ForegroundEvent::Stopped`] with `by_user`.
+    pub stop_label: String,
+    /// The notification channel's name in the system's settings.
+    pub channel_name: String,
+}
+
+/// How the foreground service is doing.
+#[derive(uniffi::Enum, Clone, Debug, PartialEq, Eq)]
+pub enum ForegroundEvent {
+    /// The service is in the foreground: recordings keep hearing in the background.
+    Started,
+    /// Android refused it (started from the background without an exemption, say, or without
+    /// RECORD_AUDIO), with its words for the log.
+    Refused { message: String },
+    /// It's gone: `by_user` when the notification's Stop was pressed (stop the recording too);
+    /// otherwise the app stopped it, or the system did.
+    Stopped { by_user: bool },
+}
+
+type ForegroundHandler = Arc<dyn Fn(ForegroundEvent) + Send + Sync>;
+static FOREGROUND_HANDLER: RwLock<Option<ForegroundHandler>> = RwLock::new(None);
+static FOREGROUND: AtomicBool = AtomicBool::new(false);
+type NoticesAnswer = Box<dyn FnOnce(bool) + Send>;
+static NOTICES_ANSWER: Mutex<Option<NoticesAnswer>> = Mutex::new(None);
+
+/// Where [`ForegroundEvent`]s go (one handler; a new one replaces the last). They arrive on the
+/// UI thread.
+pub fn on_foreground(handler: impl Fn(ForegroundEvent) + Send + Sync + 'static) {
+    *FOREGROUND_HANDLER.write().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(handler));
+}
+
+/// Starts the foreground service of type microphone, showing `notice`, so recordings keep
+/// hearing while the app is in the background (Android 14+ requires it; before that it's what
+/// stops the system silencing the recorder). Calling it again while it runs updates the
+/// notification. Android allows starting it only from a moment the app may use the microphone:
+/// an activity on screen, an assistant session showing, or a notification's action. From the
+/// background it answers `Refused`. Answers [`ForegroundEvent::Started`] or `Refused` through
+/// [`on_foreground`]; false when there's no platform to ask.
+pub fn start_foreground(notice: ForegroundNotice) -> bool {
+    let Some(platform) = platform() else {
+        log::warn!("twinui-microphone: no platform installed; no foreground service");
+        return false;
+    };
+    platform.start_foreground(notice)
+}
+
+/// Takes the service and its notification down. Recordings carry on until the system silences
+/// them in the background.
+pub fn stop_foreground() {
+    if let Some(platform) = platform() {
+        platform.stop_foreground();
+    }
+    FOREGROUND.store(false, Ordering::SeqCst);
+}
+
+/// Whether the service is in the foreground now (between `Started` and `Stopped`).
+pub fn foreground_running() -> bool {
+    FOREGROUND.load(Ordering::SeqCst)
+}
+
+/// Whether the app may post notifications, so the service's notice and its Stop show. True
+/// before Android 13, false with no platform.
+pub fn notices_allowed() -> bool {
+    platform().is_some_and(|p| p.notices_allowed())
+}
+
+/// Asks for POST_NOTIFICATIONS when it isn't granted; `answer` as for [`request_permission`].
+pub fn request_notices(answer: impl FnOnce(bool) + Send + 'static) {
+    let Some(platform) = platform() else {
+        return twinui::task::on_main(move || answer(false));
+    };
+    if platform.notices_allowed() {
+        return twinui::task::on_main(move || answer(true));
+    }
+    {
+        let mut waiting = NOTICES_ANSWER.lock().unwrap_or_else(PoisonError::into_inner);
+        if waiting.is_some() {
+            return twinui::task::on_main(move || answer(false));
+        }
+        *waiting = Some(Box::new(answer));
+    }
+    platform.request_notices();
+}
+
+/// The native adapter, with the notification permission after its prompt.
+#[uniffi::export]
+pub fn microphone_notices_answered(allowed: bool) {
+    let answer = NOTICES_ANSWER.lock().unwrap_or_else(PoisonError::into_inner).take();
+    if let Some(answer) = answer {
+        twinui::task::on_main(move || answer(allowed));
+    }
+}
+
+/// The native adapter, as the foreground service starts, is refused or stops.
+#[uniffi::export]
+pub fn microphone_foreground(event: ForegroundEvent) {
+    FOREGROUND.store(event == ForegroundEvent::Started, Ordering::SeqCst);
+    log::info!("twinui-microphone: foreground {event:?}");
+    let handler = FOREGROUND_HANDLER.read().unwrap_or_else(PoisonError::into_inner).clone();
+    if let Some(handler) = handler {
+        twinui::task::on_main(move || handler(event));
+    }
 }
 
 /// Lets a test (an app's, or this crate's) see what a session's adapter was asked.
@@ -429,12 +608,23 @@ mod tests {
         permission: Mutex<MicPermission>,
         frames: usize,
         started: Mutex<Vec<(u32, u32, bool)>>,
+        options: Mutex<Vec<MicOptions>>,
         silenced_after: Option<usize>,
+        foreground: Mutex<Vec<String>>,
+        notices: Mutex<bool>,
     }
 
     impl Fake {
         fn new(frames: usize) -> Arc<Fake> {
-            Arc::new(Fake { permission: Mutex::new(MicPermission::Granted), frames, started: Mutex::new(Vec::new()), silenced_after: None })
+            Arc::new(Fake {
+                permission: Mutex::new(MicPermission::Granted),
+                frames,
+                started: Mutex::new(Vec::new()),
+                options: Mutex::new(Vec::new()),
+                silenced_after: None,
+                foreground: Mutex::new(Vec::new()),
+                notices: Mutex::new(false),
+            })
         }
     }
 
@@ -446,11 +636,18 @@ mod tests {
             *self.permission.lock().unwrap() = MicPermission::Granted;
             std::thread::spawn(|| microphone_permission_answered(MicPermission::Granted));
         }
-        fn start(&self, session: u64, rate: u32, frame: u32, headset: bool) {
-            self.started.lock().unwrap().push((rate, frame, headset));
+        fn start(&self, session: u64, rate: u32, frame: u32, options: MicOptions) {
+            self.started.lock().unwrap().push((rate, frame, options.prefer_headset));
+            let effects = options.echo_cancel || options.noise_suppress;
+            // This fake phone has an echo canceller but no noise suppressor.
+            let echo = options.echo_cancel;
+            self.options.lock().unwrap().push(options);
             let (frames, silenced_after) = (self.frames, self.silenced_after);
             std::thread::spawn(move || {
                 microphone_started(session, MicRoute::BluetoothSco);
+                if effects {
+                    microphone_effects(session, echo, false);
+                }
                 for i in 0..frames {
                     if Some(i) == silenced_after {
                         microphone_silenced(session, true);
@@ -464,6 +661,85 @@ mod tests {
             });
         }
         fn stop(&self, _session: u64) {}
+        fn start_foreground(&self, notice: ForegroundNotice) -> bool {
+            self.foreground.lock().unwrap().push(format!("start {}", notice.title));
+            std::thread::spawn(|| microphone_foreground(ForegroundEvent::Started));
+            true
+        }
+        fn stop_foreground(&self) {
+            self.foreground.lock().unwrap().push("stop".into());
+            std::thread::spawn(|| microphone_foreground(ForegroundEvent::Stopped { by_user: false }));
+        }
+        fn notices_allowed(&self) -> bool {
+            *self.notices.lock().unwrap()
+        }
+        fn request_notices(&self) {
+            *self.notices.lock().unwrap() = true;
+            std::thread::spawn(|| microphone_notices_answered(true));
+        }
+    }
+
+    fn settle_until(done: impl Fn() -> bool) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !done() && std::time::Instant::now() < deadline {
+            twinui::task::settle();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn open_mic_asks_for_the_call_source_and_effects() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let fake = Fake::new(3);
+        install_microphone_platform(fake.clone());
+        let mut stream = record(MicOptions::open_mic());
+        let mut events = Vec::new();
+        while let Some(event) = stream.recv() {
+            events.push(event);
+        }
+        assert_eq!(events[1], MicEvent::Effects { echo_cancel: true, noise_suppress: false });
+        let asked = fake.options.lock().unwrap()[0].clone();
+        assert_eq!((asked.source, asked.echo_cancel, asked.noise_suppress), (MicSource::Communication, true, true));
+        assert_eq!(MicOptions::default().source, MicSource::Recognition, "the default is unchanged");
+        // record_until reads past the effects event.
+        let recording = record_until(MicOptions::open_mic(), &AtomicBool::new(false), |_| false).unwrap();
+        assert_eq!(recording.samples.len(), 3 * 480);
+    }
+
+    #[test]
+    fn the_foreground_service_starts_reports_and_stops() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let fake = Fake::new(1);
+        install_microphone_platform(fake.clone());
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let events = seen.clone();
+        on_foreground(move |e| events.lock().unwrap().push(e));
+        let notice = ForegroundNotice { title: "Listening".into(), text: "".into(), stop_label: "Stop".into(), channel_name: "Listening".into() };
+        assert!(start_foreground(notice));
+        settle_until(|| !seen.lock().unwrap().is_empty());
+        assert_eq!(*seen.lock().unwrap(), [ForegroundEvent::Started]);
+        assert!(foreground_running());
+        // The notification's Stop: the adapter reports it, by the user.
+        microphone_foreground(ForegroundEvent::Stopped { by_user: true });
+        settle_until(|| seen.lock().unwrap().len() == 2);
+        assert_eq!(seen.lock().unwrap()[1], ForegroundEvent::Stopped { by_user: true });
+        assert!(!foreground_running());
+        stop_foreground();
+        assert_eq!(*fake.foreground.lock().unwrap(), ["start Listening", "stop"]);
+    }
+
+    #[test]
+    fn notices_are_asked_for_only_when_missing() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let fake = Fake::new(1);
+        install_microphone_platform(fake.clone());
+        assert!(!notices_allowed());
+        let got = Arc::new(Mutex::new(None));
+        let seen = got.clone();
+        request_notices(move |allowed| *seen.lock().unwrap() = Some(allowed));
+        settle_until(|| got.lock().unwrap().is_some());
+        assert_eq!(*got.lock().unwrap(), Some(true));
+        assert!(notices_allowed());
     }
 
     #[test]
@@ -581,6 +857,6 @@ mod tests {
     #[test]
     fn frame_sizes() {
         assert_eq!(MicOptions::default().frame_samples(), 480);
-        assert_eq!(MicOptions { sample_rate: 44_100, frame_ms: 20, prefer_headset: false }.frame_samples(), 882);
+        assert_eq!(MicOptions { sample_rate: 44_100, frame_ms: 20, ..MicOptions::default() }.frame_samples(), 882);
     }
 }

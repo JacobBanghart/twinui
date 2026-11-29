@@ -10,6 +10,8 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -17,12 +19,17 @@ import android.os.Process
 import android.util.Log
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.twinui.runtime.TwinResult
+import uniffi.twinui_microphone.ForegroundNotice
 import uniffi.twinui_microphone.MicError
+import uniffi.twinui_microphone.MicOptions
+import uniffi.twinui_microphone.MicSource
 import uniffi.twinui_microphone.MicPermission
 import uniffi.twinui_microphone.MicRoute
 import uniffi.twinui_microphone.MicrophonePlatform
 import uniffi.twinui_microphone.installMicrophonePlatform
+import uniffi.twinui_microphone.microphoneEffects
 import uniffi.twinui_microphone.microphoneEnded
+import uniffi.twinui_microphone.microphoneNoticesAnswered
 import uniffi.twinui_microphone.microphoneFrame
 import uniffi.twinui_microphone.microphonePermissionAnswered
 import uniffi.twinui_microphone.microphoneSilenced
@@ -38,11 +45,15 @@ object TwinMicrophone {
     private const val TAG = "twinui-microphone"
     private lateinit var application: Application
     private lateinit var permission: TwinResult<String, Boolean>
+    private lateinit var notices: TwinResult<String, Boolean>
 
     fun install(application: Application) {
         this.application = application
         permission = TwinResult(application, "twinui-microphone-permission", ActivityResultContracts.RequestPermission()) { _, _ ->
             microphonePermissionAnswered(Adapter.permission())
+        }
+        notices = TwinResult(application, "twinui-microphone-notices", ActivityResultContracts.RequestPermission()) { _, _ ->
+            microphoneNoticesAnswered(Adapter.noticesAllowed())
         }
         installMicrophonePlatform(Adapter)
     }
@@ -66,9 +77,22 @@ object TwinMicrophone {
             }
         }
 
-        override fun start(session: ULong, sampleRate: UInt, frameSamples: UInt, preferHeadset: Boolean) {
+        override fun start(session: ULong, sampleRate: UInt, frameSamples: UInt, options: MicOptions) {
             stopping[session] = false
-            Thread({ record(session, sampleRate.toInt(), frameSamples.toInt(), preferHeadset) }, "twinui-microphone").start()
+            Thread({ record(session, sampleRate.toInt(), frameSamples.toInt(), options) }, "twinui-microphone").start()
+        }
+
+        override fun startForeground(notice: ForegroundNotice): Boolean = MicrophoneService.start(application, notice)
+
+        override fun stopForeground() = MicrophoneService.stop(application)
+
+        override fun noticesAllowed(): Boolean = Build.VERSION.SDK_INT < 33 ||
+            application.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+        override fun requestNotices() {
+            main.post {
+                if (Build.VERSION.SDK_INT < 33 || !notices.launch(Manifest.permission.POST_NOTIFICATIONS)) microphoneNoticesAnswered(noticesAllowed())
+            }
         }
 
         override fun stop(session: ULong) {
@@ -76,12 +100,15 @@ object TwinMicrophone {
         }
 
         @SuppressLint("MissingPermission") // Rust checks it before asking to start.
-        private fun record(session: ULong, rate: Int, frameSamples: Int, preferHeadset: Boolean) {
+        private fun record(session: ULong, rate: Int, frameSamples: Int, options: MicOptions) {
+            val preferHeadset = options.preferHeadset
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val audio = application.getSystemService(AudioManager::class.java)
             var routed = false
             var error: MicError? = null
             var recorder: AudioRecord? = null
+            var echo: AcousticEchoCanceler? = null
+            var noise: NoiseSuppressor? = null
             try {
                 var route = MicRoute.BUILT_IN
                 if (preferHeadset && Build.VERSION.SDK_INT >= 31) {
@@ -98,8 +125,12 @@ object TwinMicrophone {
                     error = MicError.Unavailable
                     return
                 }
+                val source = when (options.source) {
+                    MicSource.COMMUNICATION -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
+                    MicSource.RECOGNITION -> MediaRecorder.AudioSource.VOICE_RECOGNITION
+                }
                 recorder = AudioRecord(
-                    MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO,
+                    source, rate, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, maxOf(minimum, frameSamples * 2 * 4, rate),
                 )
                 if (recorder.state != AudioRecord.STATE_INITIALIZED) {
@@ -112,6 +143,19 @@ object TwinMicrophone {
                     return
                 }
                 microphoneStarted(session, route)
+                if (options.echoCancel || options.noiseSuppress) {
+                    // Each is null (or throws) where the phone has none.
+                    if (options.echoCancel && AcousticEchoCanceler.isAvailable()) {
+                        echo = runCatching { AcousticEchoCanceler.create(recorder.audioSessionId)?.apply { enabled = true } }.getOrNull()
+                    }
+                    if (options.noiseSuppress && NoiseSuppressor.isAvailable()) {
+                        noise = runCatching { NoiseSuppressor.create(recorder.audioSessionId)?.apply { enabled = true } }.getOrNull()
+                    }
+                    val echoOn = echo?.enabled == true
+                    val noiseOn = noise?.enabled == true
+                    Log.i(TAG, "source=${options.source} echoCancel=$echoOn noiseSuppress=$noiseOn")
+                    microphoneEffects(session, echoOn, noiseOn)
+                }
                 val frame = ByteArray(frameSamples * 2)
                 var silenced: Boolean? = null
                 var frames = 0
@@ -143,6 +187,8 @@ object TwinMicrophone {
                 error = if (e is SecurityException) MicError.Denied else MicError.Failed(e.toString())
             } finally {
                 runCatching { recorder?.stop() }
+                echo?.release()
+                noise?.release()
                 recorder?.release()
                 if (routed && Build.VERSION.SDK_INT >= 31) audio.clearCommunicationDevice()
                 stopping.remove(session)

@@ -21,6 +21,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::time::{Duration, Instant};
 
 uniffi::setup_scaffolding!();
 
@@ -87,6 +88,15 @@ type Answer = Box<dyn FnOnce(SpeechEnd) + Send>;
 static WAITING: Mutex<Option<HashMap<u64, Answer>>> = Mutex::new(None);
 static SPEAKING: Mutex<Option<u64>> = Mutex::new(None);
 static NEXT: AtomicU64 = AtomicU64::new(1);
+/// When the app's last sound (speech or a tone) ended, or will: a tone sets it ahead.
+static AUDIBLE_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn audible_until(at: Instant) {
+    let mut until = AUDIBLE_UNTIL.lock().unwrap_or_else(PoisonError::into_inner);
+    if until.is_none_or(|u| u < at) {
+        *until = Some(at);
+    }
+}
 
 fn platform() -> Option<Arc<dyn SpeechPlatform>> {
     PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone()
@@ -131,6 +141,7 @@ pub fn stop() {
     }
     let speaking = SPEAKING.lock().unwrap_or_else(PoisonError::into_inner).take();
     if let Some(id) = speaking {
+        audible_until(Instant::now());
         speech_finished(id, SpeechEnd::Stopped);
     }
 }
@@ -138,6 +149,22 @@ pub fn stop() {
 /// Whether something is being spoken now.
 pub fn is_speaking() -> bool {
     SPEAKING.lock().unwrap_or_else(PoisonError::into_inner).is_some()
+}
+
+/// How long the app has been quiet: `None` while it speaks or a tone plays, else the time since
+/// the last of them ended (`Duration::MAX` if it never made a sound). For an app that listens
+/// while it talks (an open microphone): drop what's heard while this is `None`, and for a moment
+/// after (the speaker's tail and the room's echo), so it never answers its own voice.
+pub fn quiet_for() -> Option<Duration> {
+    if is_speaking() {
+        return None;
+    }
+    let now = Instant::now();
+    match *AUDIBLE_UNTIL.lock().unwrap_or_else(PoisonError::into_inner) {
+        Some(until) if until > now => None,
+        Some(until) => Some(now - until),
+        None => Some(Duration::MAX),
+    }
 }
 
 /// Starts the engine now (it takes a moment the first time), so the first [`speak`] is prompt.
@@ -168,6 +195,11 @@ pub fn headset_connected() -> bool {
 /// Plays a short tone, without waiting for it.
 pub fn tone(tone: SpeechTone) {
     if let Some(platform) = platform() {
+        let length = match tone {
+            SpeechTone::Start => 150,
+            SpeechTone::End => 300,
+        };
+        audible_until(Instant::now() + Duration::from_millis(length));
         platform.play_tone(tone);
     }
 }
@@ -180,6 +212,7 @@ pub fn speech_finished(id: u64, end: SpeechEnd) {
         let mut speaking = SPEAKING.lock().unwrap_or_else(PoisonError::into_inner);
         if *speaking == Some(id) {
             *speaking = None;
+            audible_until(Instant::now());
         }
     }
     let answer = WAITING.lock().unwrap_or_else(PoisonError::into_inner).as_mut().and_then(|w| w.remove(&id));
@@ -350,6 +383,25 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         assert_eq!(*got.lock().unwrap(), [SpeechEnd::Done]);
+    }
+
+    #[test]
+    fn quiet_is_none_while_speaking_and_counts_after() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let fake = Arc::new(Fake::default());
+        install_speech_platform(fake.clone());
+        speak("Send it?", SpeakOptions::default(), |_| {});
+        assert_eq!(quiet_for(), None, "speaking");
+        let id = fake.spoken.lock().unwrap().last().unwrap().0;
+        speech_finished(id, SpeechEnd::Done);
+        let quiet = quiet_for().expect("quiet once done");
+        assert!(quiet < Duration::from_secs(1));
+        std::thread::sleep(Duration::from_millis(20));
+        assert!(quiet_for().unwrap() >= Duration::from_millis(20));
+        tone(SpeechTone::End);
+        assert_eq!(quiet_for(), None, "a tone plays for 300 ms");
+        std::thread::sleep(Duration::from_millis(320));
+        assert!(quiet_for().is_some());
     }
 
     #[test]

@@ -3,4 +3,16 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- setCommunicationDevice, to record from a Bluetooth headset (normal: granted at install). -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- start_foreground: a foreground service of type microphone (Android 14+ needs the typed
+         permission), and its notification with the Stop action (Android 13+, asked by
+         request_notices). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <application>
+        <service
+            android:name="dev.twinui.microphone.MicrophoneService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+    </application>
 </manifest>

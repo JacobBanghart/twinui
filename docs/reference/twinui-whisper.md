@@ -13,7 +13,11 @@ impl SpeechToText {
     pub fn load(model: impl AsRef<Path>) -> Result<SpeechToText, SttError>;          // blocks: reads the file
     pub fn transcribe(&self, samples: &[f32], options: &TranscribeOptions) -> Result<String, SttError>; // blocks
 }
-pub struct TranscribeOptions { pub language: Option<String>, pub threads: u32, pub prompt: Option<String> } // Default: "en", auto (≤6), none
+pub struct TranscribeOptions { pub language: Option<String>, pub threads: u32, pub prompt: Option<String>,
+                              pub audio_ctx: u32, pub max_tokens: u32 } // Default: "en", auto (≤6), none, 0 (all), 0 (none)
+impl TranscribeOptions { pub fn sized(samples: usize) -> TranscribeOptions; } // window + token cap sized to the clip
+pub fn audio_ctx_for(samples: usize) -> u32;
+pub fn collapse_repeats(&str) -> String;               // a phrase repeated back to back, said once
 pub enum SttError { ModelMissing(PathBuf), Load(String), Transcribe(String), Wav(String) }
 pub fn read_wav(path) -> Result<Vec<f32>, SttError>;   // 16 kHz mono 16-bit PCM only
 pub fn parse_wav(&[u8]) -> Result<Vec<f32>, SttError>;
@@ -32,6 +36,21 @@ while transcribing).
 
 Measured: "Read me the last five messages." (2.2 s of audio) on the host, 1.7 s; on the x86_64
 emulator (no SIMD tuning, 4 vCPUs), 6.1 s.
+
+## Short clips
+
+whisper's encoder always looks at a 30 s window, so a 2 s clip costs as much as 30 s.
+`TranscribeOptions::sized(samples)` sizes the window to the clip plus 6 s (`audio_ctx`), caps
+the tokens (12 + 6 a second), and decodes one segment without the temperature fallback; the text
+then goes through `collapse_repeats`. Measured on the host, 4 cores, 18 TTS clips of 0.7 to 4.5 s
+(`cargo run --release -p twinui-whisper --example transcribe -- <model> <wav>...`):
+
+| | whole window | sized, 1 s margin | sized, 6 s margin |
+|---|---|---|---|
+| base.en q5_1 | 2.8–3.1 s, all right | 0.15–0.47 s, a third loop or garble | 0.46–0.89 s, all right |
+| tiny.en q5_1 | 1.25–1.6 s | 0.08–0.24 s, loops | 0.20–0.42 s, "Hey Ava" heard as "Hey Eva", "He either" |
+
+A smaller margin is faster, but whisper loops on a cut window ("Yes, yes, yes…") or drops words.
 
 ## Building
 
