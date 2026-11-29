@@ -264,13 +264,15 @@ mod tests {
         fn play_tone(&self, _tone: SpeechTone) {}
     }
 
-    fn answers() -> (Arc<Mutex<Vec<SpeechEnd>>>, impl Fn() -> Box<dyn FnOnce(SpeechEnd) + Send>) {
+    type Answer = Box<dyn FnOnce(SpeechEnd) + Send>;
+
+    fn answers() -> (Arc<Mutex<Vec<SpeechEnd>>>, impl Fn() -> Answer) {
         let got = Arc::new(Mutex::new(Vec::new()));
         let make = {
             let got = got.clone();
             move || {
                 let got = got.clone();
-                Box::new(move |end| got.lock().unwrap().push(end)) as Box<dyn FnOnce(SpeechEnd) + Send>
+                Box::new(move |end| got.lock().unwrap().push(end)) as Answer
             }
         };
         (got, make)

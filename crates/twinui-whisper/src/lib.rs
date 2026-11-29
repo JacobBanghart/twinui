@@ -92,8 +92,7 @@ impl SpeechToText {
         static HOOKS: std::sync::Once = std::sync::Once::new();
         // whisper.cpp's logging into `log` (the app's logger: logcat on Android) instead of stderr.
         HOOKS.call_once(whisper_rs::install_logging_hooks);
-        let mut params = whisper_rs::WhisperContextParameters::default();
-        params.use_gpu = false;
+        let params = whisper_rs::WhisperContextParameters { use_gpu: false, ..Default::default() };
         let context = whisper_rs::WhisperContext::new_with_params(model, params).map_err(|e| SttError::Load(e.to_string()))?;
         Ok(SpeechToText { context, state: Mutex::new(None) })
     }
@@ -202,7 +201,7 @@ pub fn parse_wav(bytes: &[u8]) -> Result<Vec<f32>, SttError> {
                 return Err(SttError::Wav(format!("format {kind}, {channels} channels, {rate} Hz, {bits} bits")));
             }
             let end = (body + size).min(bytes.len());
-            let samples: Vec<i16> = bytes[body..end].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+            let samples: Vec<i16> = bytes[body..end].as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b)).collect();
             return Ok(pcm16_to_f32(&samples));
         }
         at = body + size + (size & 1);

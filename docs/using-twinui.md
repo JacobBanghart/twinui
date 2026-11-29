@@ -355,11 +355,16 @@ twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = 
 |---|---|---|
 | `twinui-links` | open URLs, dial, texts (one or several people); each answers whether the phone took it | — |
 | `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open. For an alert that must be on time with the phone locked, keep the ongoing notification up until it's over: from Android 14 exact alarms start off. `exact_alarms()` says whether they're on, and `open_exact_alarm_settings()` takes the user to the system's page: say why first, ahead of the moment it matters, and read it again in `on_resume` | `[notifications] ongoing-reason` (Android shows it to reviewers for the foreground service) |
-| `twinui-contacts` | pick contacts from the phone's book | — |
+| `twinui-contacts` | pick contacts from the phone's book; `find` people by name with their numbers (asks with `request_permission`) | `[contacts] contacts-reason` (iOS's prompt for `find`) |
 | `twinui-photos` | a photo from the camera or the library (and the `Photo` element shows it) | `[photos] camera-reason`, `library-reason` (iOS's permission prompts) |
 | `twinui-haptics` | warning, error and alarm haptics | — |
 | `twinui-http` | HTTP through the platform's client (or ureq + rustls with `rust`) | `[[http.pins]]` |
 | `twinui-posthog` | PostHog analytics | — |
+| `twinui-microphone` | 16 kHz mono PCM frames into Rust, a Bluetooth headset preferred, a cancel flag, whether the system silences it (Android; docs/reference/twinui-microphone.md) | — |
+| `twinui-whisper` | speech to text in Rust, whisper.cpp from a ggml model file (docs/reference/twinui-whisper.md: CMake, libclang) | — |
+| `twinui-speech` | text to speech sentence by sentence, done or stopped; tones; headset connected (Android; docs/reference/twinui-speech.md) | — |
+| `twinui-installer` | install an APK, silently for updates of apps it installed and of itself (Android; docs/reference/twinui-installer.md) | — |
+| `twinui-sms` | send a text without the messages app, multipart, sent and delivered (Android; docs/reference/twinui-sms.md) | — |
 
 A setting a capability needs that `twinui.toml` doesn't have is a build error naming the key.
 Each capability's Rust calls go through a `…Platform` trait; your tests install a fake of it

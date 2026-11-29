@@ -218,10 +218,10 @@ pub struct MicStop {
 impl MicStop {
     /// The recorder stops within one frame; the stream then ends with `Ended(None)`.
     pub fn stop(&self) {
-        if !self.stop.swap(true, Ordering::SeqCst) {
-            if let Some(platform) = platform() {
-                platform.stop(self.id);
-            }
+        if !self.stop.swap(true, Ordering::SeqCst)
+            && let Some(platform) = platform()
+        {
+            platform.stop(self.id);
         }
     }
 }
@@ -323,7 +323,7 @@ pub fn microphone_started(session: u64, route: MicRoute) {
 /// recording: false once the recording was stopped (or nobody reads it any more).
 #[uniffi::export]
 pub fn microphone_frame(session: u64, pcm: Vec<u8>) -> bool {
-    let samples = pcm.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+    let samples = pcm.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b)).collect();
     send(session, MicEvent::Frame(samples))
 }
 
