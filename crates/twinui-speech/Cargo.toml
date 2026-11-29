@@ -1,0 +1,18 @@
+[package]
+name = "twinui-speech"
+description = "Text to speech from Rust: the platform's voice sentence by sentence, done or stopped, and start/end tones"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+# twinui::task::on_main: answers reach the app on the UI thread, outside any action.
+twinui.workspace = true
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "speech"
+android-namespace = "dev.twinui.speech"
+android-install = "dev.twinui.speech.TwinSpeech.install"
+# No iOS adapter yet: with none installed, speak answers Unavailable there.

@@ -1,0 +1,6 @@
+[package]
+name = "twinui-sms"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+[dependencies]
