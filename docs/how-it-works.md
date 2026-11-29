@@ -348,6 +348,9 @@ the key.
 | `twinui-posthog` | product analytics through PostHog's own Android and iOS SDKs: events, screen views and an identity; nothing is sent until `setup` runs with a project key |
 | `twinui-haptics` | `play(Haptic::Warning / Error / Alarm)`: iOS's notification feedback (and the long vibration for an alarm), Android's vibrator and reject haptic |
 | `twinui-http` | `send`/`get` with a callback answer: the platform's client (HttpURLConnection, URLSession) by default, or ureq + rustls (`rust` feature); certificate pins from twinui.toml, held by both clients (`HttpError::Pinning`); see docs/spikes/networking.md |
+| `twinui-accessibility` | Android only: an `AccessibilityService` limited to the apps twinui.toml declares; windows, a node tree copy (password text never copied; nodes covered only by the app's own window count as shown), actions, gestures (a drag with a hold), global actions, the accessibility button |
+| `twinui-assistant` | Android only: `VoiceInteractionService` + session: a bottom card, not full screen, touches passing to the app under it; the same card as an activity for the accessibility-button route |
+| `twinui-notification-listener` | Android only: a `NotificationListenerService`; posts and removals with MessagingStyle messages, Reply through RemoteInput, content intents kept in memory and sent with the app's background-start right |
 | `twinui-microphone` | `record`/`record_until`: AudioRecord (`VOICE_RECOGNITION`) frames streamed into Rust from the adapter's thread, a Bluetooth SCO/LE headset as the communication device, a cancel flag, `Silenced` (Android) |
 | `twinui-whisper` | `SpeechToText::load`/`transcribe`: whisper.cpp (whisper-rs) compiled into the app's library; no adapter; `android-cxx-shared` ships libc++_shared.so |
 | `twinui-speech` | `speak` one utterance per sentence, answered Done/Stopped; `stop`, `synthesize_to_file`, tones, `headset_connected` (Android TextToSpeech) |
@@ -395,7 +398,7 @@ IDs to tap (the example's ui-states/; the gallery's are inputs, rows, keyed and 
 | `crates/twinui-macros` | the `screen!` proc macro |
 | `crates/twinui` | runtime (Rust + `android/` + `ios/`) |
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
-| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics`, `crates/twinui-http`, `crates/twinui-microphone`, `crates/twinui-whisper`, `crates/twinui-speech`, `crates/twinui-installer`, `crates/twinui-sms` | capabilities |
+| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics`, `crates/twinui-http`, `crates/twinui-accessibility`, `crates/twinui-assistant`, `crates/twinui-notification-listener`, `crates/twinui-microphone`, `crates/twinui-whisper`, `crates/twinui-speech`, `crates/twinui-installer`, `crates/twinui-sms` | capabilities |
 | `examples/notes` | notes, a reminder and a call: a GPU canvas, notifications and links, with Maestro flows |
 | `examples/gallery` | every element, attribute and keyword once (tests/coverage.rs holds it to the checker): building it compiles every construct the emitters write; what `scripts/ui-diff` compares across commits |
 | `examples/biglist` | a benchmark: a List of 100 to 10,000 records as it changes (docs/spikes/lists.md) |

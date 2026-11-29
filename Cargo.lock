@@ -554,6 +554,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "driver"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "twinui",
+ "twinui-accessibility",
+ "twinui-assistant",
+ "twinui-notification-listener",
+ "uniffi",
+]
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2008,6 +2020,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "twinui-accessibility"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "twinui",
+ "uniffi",
+]
+
+[[package]]
+name = "twinui-assistant"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "twinui",
+ "uniffi",
+]
+
+[[package]]
 name = "twinui-cli"
 version = "0.1.0"
 dependencies = [
@@ -2099,6 +2129,15 @@ dependencies = [
 
 [[package]]
 name = "twinui-microphone"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "twinui",
+ "uniffi",
+]
+
+[[package]]
+name = "twinui-notification-listener"
 version = "0.1.0"
 dependencies = [
  "log",

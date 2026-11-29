@@ -187,6 +187,11 @@ pub struct CapabilityMeta {
     /// Manifest placeholder → key in the capability's twinui.toml section.
     #[serde(default)]
     pub android_placeholders: BTreeMap<String, String>,
+    /// App resource (`string/<name>` or `bool/<name>`) → key in the capability's twinui.toml
+    /// section, for XML a manifest placeholder can't reach (an accessibility service's
+    /// `res/xml`). The app's value overrides the capability module's resource of that name.
+    #[serde(default)]
+    pub android_resources: BTreeMap<String, String>,
     #[serde(default)]
     pub android_dependencies: Vec<String>,
     /// Maven repositories (URLs) its dependencies come from, besides Google's and Maven Central.
@@ -462,6 +467,16 @@ impl Project {
     pub fn setting(&self, capability: &Capability, key: &str, why: &str) -> Result<String, String> {
         let words = self.setting_words(capability, key, why)?;
         self.words(&words, None).map_err(|e| format!("twinui.toml [{}] {key}: {e}", capability.meta.name))
+    }
+
+    /// A `true`/`false` from a capability's section of twinui.toml, required.
+    pub fn setting_bool(&self, capability: &Capability, key: &str, why: &str) -> Result<bool, String> {
+        self.config
+            .sections
+            .get(&capability.meta.name)
+            .and_then(|section| section.get(key))
+            .and_then(|value| value.as_bool())
+            .ok_or_else(|| format!("{} needs `{key} = true` or `false` under [{}] in twinui.toml: {why}", capability.package, capability.meta.name))
     }
 
     /// A value from a capability's section of twinui.toml, required: words, or `{ t = "ns:key" }`.

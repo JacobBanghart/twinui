@@ -1,0 +1,26 @@
+# The screen-driver example: reads and drives another app through an accessibility service, is
+# the phone's assistant (a card over the screen), and reads other apps' notifications. Each test
+# is a link (driver://…) that adb opens; what happened goes to the screen and to logcat
+# ("twinui", lines starting "driver:"). docs/reference/twinui-accessibility.md has the recipe.
+
+[app]
+id = "dev.twinui.driver"
+name = "twinui Driver"
+version = "0.1.0"
+build = 1
+root = "Driver"
+# Run at launch, before any screen: who hears of the services' events.
+start = "start"
+links = ["driver"]
+
+[android]
+bindings = "jni"
+
+[accessibility]
+# The only app it may read: VMA's Fixture Chat, a stand-in chat app.
+packages = "com.jacobbanghart.vma.fixturechat"
+description = "twinui's screen-driver example: reads Fixture Chat's screen and types into it when a test asks."
+accessibility-tool = false
+
+[assistant]
+status = "Listening…"

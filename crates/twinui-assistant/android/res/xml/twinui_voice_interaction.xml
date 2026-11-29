@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- supportsAssist: the assist gesture (a long press of power or home, a corner swipe) and
+     KEYCODE_ASSIST start a session. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:recognitionService="dev.twinui.assistant.TwinUnusedRecognitionService"
+    android:sessionService="dev.twinui.assistant.TwinSessionService"
+    android:supportsAssist="true" />

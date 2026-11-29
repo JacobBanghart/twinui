@@ -1,0 +1,42 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- What makes the app a choice under Settings › Apps › Default apps › Digital assistant.
+             Only the system binds these (BIND_VOICE_INTERACTION). -->
+        <service
+            android:name="dev.twinui.assistant.TwinInteractionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/twinui_voice_interaction" />
+        </service>
+        <service
+            android:name="dev.twinui.assistant.TwinSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <!-- Android requires an assistant to name a recognizer. Nothing uses this one. -->
+        <service
+            android:name="dev.twinui.assistant.TwinUnusedRecognitionService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.speech"
+                android:resource="@xml/twinui_recognition_service" />
+        </service>
+        <!-- The same card as an activity, for when the app isn't the assistant (an
+             accessibility-button press): being on screen is what lets it use the microphone. -->
+        <activity
+            android:name="dev.twinui.assistant.TwinFallbackActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/TwinAssistant.Fallback" />
+    </application>
+</manifest>
