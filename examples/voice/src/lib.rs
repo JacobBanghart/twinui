@@ -1,7 +1,7 @@
 //! The voice example: what a voice assistant needs from the phone, from Rust, one button each,
-//! with what each answered. The emulator scripts push the files it reads into its external files
-//! directory ([`FILES`]): the speech model (`whisper.bin`), a recording of the fixture phrase
-//! (`phrase.wav`), and APKs to install.
+//! with what each answered. The emulator scripts put the files it reads into its files directory
+//! ([`files`], through `adb shell run-as` on the debug build): the speech model (`whisper.bin`), a
+//! recording of the fixture phrase (`phrase.wav`), and APKs to install.
 
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
@@ -13,8 +13,10 @@ use twinui_speech::{SpeakOptions, SpeechEnd, SpeechTone};
 
 uniffi::setup_scaffolding!();
 
-/// The app's external files directory, where adb can push without root.
-pub const FILES: &str = "/sdcard/Android/data/dev.twinui.voice/files";
+/// The app's files directory, where the scripts put what it reads.
+pub fn files() -> String {
+    twinui::platform::data_dir().display().to_string()
+}
 
 /// The emulator's own number on port 5556 (an emulator is +1 555 521 <port>).
 pub const OWN_NUMBER: &str = "+15555215556";
@@ -22,7 +24,6 @@ pub const OWN_NUMBER: &str = "+15555215556";
 /// What each button reports, for the screen and for logcat (the scripts read `voice:` lines).
 fn report(what: &str, text: String) {
     log::info!("voice: {what}: {text}");
-    eprintln!("voice: {what}: {text}");
 }
 
 /// How a speech ended, in words.
@@ -120,9 +121,9 @@ twinui::screen! {
                 || {
                     let run = || -> Result<String, twinui_whisper::SttError> {
                         let loading = Instant::now();
-                        let stt = twinui_whisper::SpeechToText::load(format!("{FILES}/whisper.bin"))?;
+                        let stt = twinui_whisper::SpeechToText::load(format!("{}/whisper.bin", files()))?;
                         let loaded = loading.elapsed().as_millis();
-                        let samples = twinui_whisper::read_wav(format!("{FILES}/phrase.wav"))?;
+                        let samples = twinui_whisper::read_wav(format!("{}/phrase.wav", files()))?;
                         let started = Instant::now();
                         let text = stt.transcribe(&samples, &Default::default())?;
                         Ok(format!("{text} ({} ms audio, load {loaded} ms, transcribe {} ms)", samples.len() / 16, started.elapsed().as_millis()))
@@ -159,7 +160,7 @@ twinui::screen! {
         /// The fixture phrase, spoken into a file (the scripts make phrase.wav from it).
         fn synthesize(&mut self) {
             self.speech = "Writing…".into();
-            let path = format!("{FILES}/tts-phrase.wav");
+            let path = format!("{}/tts-phrase.wav", files());
             twinui_speech::synthesize_to_file(PHRASE, &path, Some("en-US"), |end| {
                 report("synthesized", spoken(&end));
                 VoiceModel::shared().update(|s| s.speech = format!("File: {}", spoken(&end)));
@@ -189,7 +190,7 @@ twinui::screen! {
         fn install_apk(name: &str) {
             report("install", format!("{name}: can install {}", twinui_installer::can_install()));
             let name = name.to_owned();
-            twinui_installer::install(&format!("{FILES}/{name}"), move |status| {
+            twinui_installer::install(&format!("{}/{name}", files()), move |status| {
                 report("install", format!("{name}: {}", installing(&status)));
                 let text = format!("{name}: {}", installing(&status));
                 VoiceModel::shared().update(|s| s.install = text);
@@ -278,5 +279,5 @@ twinui::screen! {
     }
 }
 
-/// What phrase.wav says.
-pub const PHRASE: &str = "Reply to Ada that I am running ten minutes late.";
+/// What phrase.wav says (voice-message-assistant's own test request).
+pub const PHRASE: &str = "Read me the last five messages.";
