@@ -3,12 +3,14 @@
      (and count for change_count). Interactive windows, so a window under another app's (a chat
      under a voice card) is still listed. View ids, for A11yNode.view_id. Gestures. The package list
      and the description come from the app's twinui.toml [accessibility] (android-resources); the
-     adapter narrows the packages further at run time (set_readable) and adds the button's flag
-     when the app asks for it (on_button). -->
+     adapter narrows the packages further at run time (set_readable). The button's flag is always
+     on: Android decides from it what a press of the shortcut does, and for a service without it
+     a press turns the service off (seen on API 36, even with the flag set in this file and only
+     cleared at run time). -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled|typeWindowsChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds|flagRequestAccessibilityButton"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true"
     android:description="@string/twinui_accessibility_description"

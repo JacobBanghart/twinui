@@ -44,6 +44,13 @@ pub fn start() {
     twinui_accessibility::on_button(|| {
         report("a11y button pressed");
         report(format!("fallback shown={}", twinui_assistant::show_fallback()));
+        // The fallback card comes down by itself after a moment, from Rust.
+        std::thread::spawn(|| {
+            std::thread::sleep(Duration::from_secs(3));
+            twinui_assistant::set_status("Done");
+            std::thread::sleep(Duration::from_secs(1));
+            twinui_assistant::hide();
+        });
     });
     twinui_assistant::on_event(|event| {
         report(format!("assistant {event:?}"));
@@ -55,6 +62,9 @@ pub fn start() {
                     let result = send_on_screen(&text);
                     twinui_assistant::set_status(&format!("Sent: {}", result.is_ok()));
                     report(format!("under the card: {result:?}"));
+                    // Then take the card down from Rust.
+                    std::thread::sleep(Duration::from_millis(1500));
+                    twinui_assistant::hide();
                 });
             }
         }

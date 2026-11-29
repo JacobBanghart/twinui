@@ -1040,4 +1040,27 @@ mod tests {
         let bench = std::fs::read_to_string(dir.join("src/main/kotlin/dev/twinui/baselineprofile/Bench.kt")).unwrap();
         assert!(bench.contains(&format!("const val APP = {}", kotlin_str(&project.config.app.id))), "{bench}");
     }
+
+    /// A capability's `android-resources` come from twinui.toml into the app's values, escaped
+    /// for aapt; a missing or mistyped setting fails naming the key.
+    #[test]
+    fn capability_resources_come_from_twinui_toml() {
+        let values = generated("driver")("src/main/res/values/twin_capabilities.xml");
+        assert!(values.contains("<string name=\"twinui_accessibility_packages\">com.jacobbanghart.vma.fixturechat</string>"), "{values}");
+        assert!(values.contains("<bool name=\"twinui_accessibility_tool\">false</bool>"), "{values}");
+        assert!(values.contains("twinui\\&apos;s screen-driver example"), "an apostrophe escaped for aapt: {values}");
+        assert!(values.contains("<string name=\"twinui_assistant_status\">Listening…</string>"), "{values}");
+        // No capability with resources: an empty file, so a stale value can't linger.
+        assert!(generated("notes")("src/main/res/values/twin_capabilities.xml").contains("<resources>\n</resources>"));
+
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut project = Project::load(&root.join("examples/driver")).unwrap();
+        project.config.sections.get_mut("accessibility").unwrap().insert("accessibility-tool".into(), toml::Value::String("yes".into()));
+        let error = capability_resources(&project).unwrap_err();
+        assert!(error.contains("`accessibility-tool = true` or `false` under [accessibility]"), "{error}");
+        project.config.sections.get_mut("accessibility").unwrap().remove("description");
+        project.config.sections.get_mut("accessibility").unwrap().insert("accessibility-tool".into(), toml::Value::Boolean(true));
+        let error = capability_resources(&project).unwrap_err();
+        assert!(error.contains("`description = \"…\"`"), "{error}");
+    }
 }
