@@ -93,7 +93,7 @@ pub struct A11yWindow {
     /// Higher is nearer the user.
     pub layer: i32,
     /// The app whose views are in it, when Android says.
-    pub package: Option<String>,
+    pub package_name: Option<String>,
     pub title: Option<String>,
     pub bounds: A11yBounds,
     pub focused: bool,
@@ -148,7 +148,7 @@ pub struct A11yTree {
     /// last few trees' nodes; an older one's actions answer [`A11yError::Gone`].
     pub id: u64,
     pub window_id: i32,
-    pub package: String,
+    pub package_name: String,
     pub nodes: Vec<A11yNode>,
     /// This app's own windows at the time of the copy, for [`A11yNode::shown`].
     pub own_windows: Vec<A11yBounds>,
@@ -264,7 +264,7 @@ pub enum A11yError {
     /// The user hasn't turned the service on, or Android unbound it.
     NotEnabled,
     /// That window's app isn't readable (twinui.toml `packages`, [`set_readable`]).
-    NotReadable { package: String },
+    NotReadable { package_name: String },
     /// The window, the tree or the node is gone: read again.
     Gone,
     /// Android or the app refused: the action isn't offered, or the gesture was cancelled.
@@ -277,7 +277,7 @@ impl std::fmt::Display for A11yError {
         match self {
             A11yError::Unavailable => f.write_str("no accessibility service on this platform"),
             A11yError::NotEnabled => f.write_str("the accessibility service is off"),
-            A11yError::NotReadable { package } => write!(f, "{package} isn't readable"),
+            A11yError::NotReadable { package_name } => write!(f, "{package_name} isn't readable"),
             A11yError::Gone => f.write_str("the window or node is gone"),
             A11yError::Refused => f.write_str("refused"),
             A11yError::Failed { message } => write!(f, "failed: {message}"),
@@ -423,7 +423,7 @@ pub fn top_tree() -> Result<A11yTree, A11yError> {
     windows.sort_by(|a, b| b.layer.cmp(&a.layer));
     let window = top_app_window(&windows, true).ok_or(A11yError::Gone)?;
     if !window.readable {
-        return Err(A11yError::NotReadable { package: window.package.clone().unwrap_or_default() });
+        return Err(A11yError::NotReadable { package_name: window.package_name.clone().unwrap_or_default() });
     }
     tree(window.id)
 }

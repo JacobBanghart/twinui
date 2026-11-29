@@ -17,7 +17,7 @@ fn window(id: i32, layer: i32, kind: A11yWindowKind, package: &str, own: bool) -
         id,
         kind,
         layer,
-        package: Some(package.into()),
+        package_name: Some(package.into()),
         title: None,
         bounds: bounds(0, 0, 1080, 2400),
         focused: false,
@@ -58,7 +58,7 @@ fn chat() -> A11yTree {
     A11yTree {
         id: 9,
         window_id: 3,
-        package: "com.example.chat".into(),
+        package_name: "com.example.chat".into(),
         nodes: vec![root, list, row, row2, input, send, icon, password],
         own_windows: vec![bounds(0, 1900, 1080, 2400)],
         truncated: false,

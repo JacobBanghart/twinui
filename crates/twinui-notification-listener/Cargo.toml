@@ -1,0 +1,19 @@
+[package]
+name = "twinui-notification-listener"
+description = "Read other apps' notifications from Rust (Android): posts, removals, messages, Reply and open"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+# twinui::task::on_main: events reach the app on the UI thread.
+twinui.workspace = true
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "notification-listener"
+android-namespace = "dev.twinui.notificationlistener"
+android-install = "dev.twinui.notificationlistener.TwinNotificationListener.install"
+# Android only: iOS doesn't let an app read others' notifications. With no platform installed
+# every call answers Unavailable (or false, or nothing).

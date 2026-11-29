@@ -1931,6 +1931,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "twinui-assistant"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "twinui",
+ "uniffi",
+]
+
+[[package]]
 name = "twinui-cli"
 version = "0.1.0"
 dependencies = [
@@ -2009,6 +2018,15 @@ name = "twinui-macros"
 version = "0.1.0"
 dependencies = [
  "twinui-dsl",
+]
+
+[[package]]
+name = "twinui-notification-listener"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "twinui",
+ "uniffi",
 ]
 
 [[package]]
