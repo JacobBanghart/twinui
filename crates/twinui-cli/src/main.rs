@@ -16,6 +16,7 @@
 
 mod android;
 mod ios;
+mod jni;
 mod project;
 mod util;
 
