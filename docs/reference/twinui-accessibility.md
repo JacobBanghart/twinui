@@ -12,12 +12,30 @@ are the detail; this page is the overview.
 # Cargo.toml
 twinui-accessibility = { git = "https://github.com/JacobBanghart/twinui", rev = "…" }
 
-# twinui.toml (all three required)
+# twinui.toml (the first three required)
 [accessibility]
 packages = "com.example.chat,com.example.mail"   # the only apps it may read
 description = "What Settings shows under the switch: why the app reads the screen."
 accessibility-tool = false   # Android's isAccessibilityTool; true only for an app built for people with disabilities
+dynamic = false   # optional: true lets set_readable choose any apps at run time (below)
 ```
+
+**Which apps it reads.** Always the app's own windows. Besides those, by default, `packages`:
+`set_readable` only narrows that list (an app the user turns off), and a package it doesn't name
+is ignored with a warning. With `dynamic = true` the app keeps the list at run time instead, for
+an app whose user picks the apps it may read (VMA's Apps page):
+
+- `set_readable(list)` makes exactly `list` readable, whatever `packages` names (repeats and blanks
+  dropped); an empty list leaves only the app's own;
+- `packages` is the readable set until the first `set_readable`, so call it at start and whenever
+  the user's list changes (it lives in memory: the process starting again resets it);
+- the service's XML has no package filter (`android:packageNames` is `@null`); the adapter sets the
+  running service's filter to the readable set plus the app's own when it connects and on every
+  `set_readable`, so events come only from readable apps either way.
+
+Android's own switch in Settings › Accessibility is still the user's; `dynamic` only moves the
+choice of apps from the build into the app. Put a warning where the user adds apps: whatever is
+added can be read and driven.
 
 The crate's manifest adds `dev.twinui.accessibility.TwinAccessibilityService` (protected by
 `BIND_ACCESSIBILITY_SERVICE`) to the app; the app adds nothing. The service's XML asks for window
@@ -40,7 +58,7 @@ Setting `enabled_accessibility_services` replaces the list: include the services
 | | |
 |---|---|
 | `enabled()`, `open_settings()`, `on_connected(Fn(bool))` | the service's state |
-| `declared_packages()`, `readable_packages()`, `set_readable(Vec<String>)` | what may be read; `set_readable` narrows (never widens) twinui.toml's list |
+| `declared_packages()`, `readable_packages()`, `set_readable(Vec<String>)`, `dynamic()` | what may be read; `set_readable` narrows twinui.toml's list, or with `dynamic = true` replaces it |
 | `windows() -> Vec<A11yWindow>` | every window, topmost first, with its app, kind, layer, bounds, `own` and `readable` |
 | `top_app_window(&windows, skip_own)` | the top activity window, past the app's own (a voice card) |
 | `tree(window_id)`, `top_tree() -> Result<A11yTree, A11yError>` | a copy of a readable window's nodes (depth first, `parent` indices; 40 deep, 5,000 nodes at most) |

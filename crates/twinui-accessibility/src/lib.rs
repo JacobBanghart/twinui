@@ -7,6 +7,7 @@
 //! // twinui.toml
 //! // [accessibility]
 //! // packages = "com.example.chat,com.example.mail"   # the apps it may read, and nothing else
+//! // dynamic = false   # optional; true lets set_readable choose any apps at run time
 //! // description = "Reads the chat on screen aloud and types your replies."
 //! // accessibility-tool = false
 //!
@@ -24,9 +25,12 @@
 //! every read answers [`A11yError::NotEnabled`]. Sideloaded apps on Android 13+ must first be
 //! allowed "restricted settings" in the app's info page.
 //!
-//! **What it reads.** Only windows whose app is in `packages` (twinui.toml), narrowed at run time
-//! with [`set_readable`], and the app's own. A password field's text is never copied. The window
-//! list ([`windows`]) names every window's app, so the app can tell what's in front.
+//! **What it reads.** Only windows whose app is readable, and the app's own. By default that is
+//! `packages` (twinui.toml), narrowed at run time with [`set_readable`]. With `dynamic = true` the
+//! app chooses the set at run time instead: [`set_readable`] replaces it (any apps, say a list the
+//! user keeps in the app's settings), `packages` is only the set before the first call, and the
+//! service's XML has no package filter. A password field's text is never copied. The window list
+//! ([`windows`]) names every window's app, so the app can tell what's in front.
 //!
 //! **Lifecycle.** The service is bound by the system while it's on, so it starts the app's
 //! process and keeps it running; [`on_connected`] says when it comes and goes. Trees and their
@@ -268,7 +272,7 @@ pub enum A11yError {
     Unavailable,
     /// The user hasn't turned the service on, or Android unbound it.
     NotEnabled,
-    /// That window's app isn't readable (twinui.toml `packages`, [`set_readable`]).
+    /// That window's app isn't readable (twinui.toml `packages` and `dynamic`, [`set_readable`]).
     NotReadable { package_name: String },
     /// The window, the tree or the node is gone: read again.
     Gone,
@@ -309,8 +313,10 @@ pub trait AccessibilityPlatform: Send + Sync {
     fn open_settings(&self) -> bool;
     /// twinui.toml's `packages`.
     fn declared_packages(&self) -> Vec<String>;
-    /// The packages readable now (a subset of the declared); the adapter also listens to events
-    /// only from these and the app itself.
+    /// twinui.toml's `dynamic`: [`set_readable`] may go past the declared packages.
+    fn dynamic(&self) -> bool;
+    /// The packages readable now (the declared ones narrowed, or with `dynamic` any); the adapter
+    /// also listens to events only from these and the app itself.
     fn set_readable(&self, packages: Vec<String>);
     /// Topmost first; empty when not connected.
     fn windows(&self) -> Vec<A11yWindow>;
@@ -361,25 +367,36 @@ pub fn declared_packages() -> Vec<String> {
     platform().map(|p| p.declared_packages()).unwrap_or_default()
 }
 
-/// The apps that may be read now: the declared ones unless [`set_readable`] narrowed them.
+/// Whether twinui.toml says `dynamic = true`: [`set_readable`] then sets the readable apps
+/// outright, past the declared ones.
+pub fn dynamic() -> bool {
+    platform().is_some_and(|p| p.dynamic())
+}
+
+/// The apps that may be read now (besides the app's own): the declared ones until
+/// [`set_readable`]; then those it gave, narrowed to the declared ones unless `dynamic`.
 pub fn readable_packages() -> Vec<String> {
     let declared = declared_packages();
     match READABLE.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
-        Some(chosen) => narrow(&declared, chosen),
+        Some(chosen) => choose(&declared, chosen, dynamic()),
         None => declared,
     }
 }
 
 static READABLE: Mutex<Option<Vec<String>>> = Mutex::new(None);
 
-/// Narrows the readable apps to these (a user's choice in the app's settings). Packages that
-/// twinui.toml doesn't declare are ignored: the declaration is the ceiling. Kept in memory: set
-/// it again at start.
+/// Sets the readable apps (a user's choice in the app's settings). By default packages that
+/// twinui.toml doesn't declare are ignored: the declaration is the ceiling. With `dynamic = true`
+/// these are the readable apps, whatever twinui.toml declares. The app's own windows are always
+/// readable. Kept in memory: set it again at start.
 pub fn set_readable(packages: Vec<String>) {
     let declared = declared_packages();
-    let chosen = narrow(&declared, &packages);
-    for extra in packages.iter().filter(|p| !declared.contains(p)) {
-        log::warn!("twinui-accessibility: {extra} isn't in twinui.toml's packages; not readable");
+    let dynamic = dynamic();
+    let chosen = choose(&declared, &packages, dynamic);
+    if !dynamic {
+        for extra in packages.iter().filter(|p| !declared.contains(p)) {
+            log::warn!("twinui-accessibility: {extra} isn't in twinui.toml's packages (and not `dynamic`); not readable");
+        }
     }
     *READABLE.lock().unwrap_or_else(PoisonError::into_inner) = Some(packages);
     if let Some(p) = platform() {
@@ -387,8 +404,20 @@ pub fn set_readable(packages: Vec<String>) {
     }
 }
 
-fn narrow(declared: &[String], chosen: &[String]) -> Vec<String> {
-    declared.iter().filter(|p| chosen.contains(p)).cloned().collect()
+/// The readable set from a chosen list: the declared ones it names, or with `dynamic` the list
+/// itself (without repeats, in its order).
+fn choose(declared: &[String], chosen: &[String], dynamic: bool) -> Vec<String> {
+    if dynamic {
+        let mut out: Vec<String> = Vec::new();
+        for p in chosen.iter().filter(|p| !p.trim().is_empty()) {
+            if !out.contains(p) {
+                out.push(p.clone());
+            }
+        }
+        out
+    } else {
+        declared.iter().filter(|p| chosen.contains(p)).cloned().collect()
+    }
 }
 
 /// The windows on screen, topmost first. Empty when the service is off.

@@ -4,4 +4,7 @@
     <string name="twinui_accessibility_packages" translatable="false"></string>
     <string name="twinui_accessibility_description"></string>
     <bool name="twinui_accessibility_tool">false</bool>
+    <!-- The XML's package filter: `packages`, unless `dynamic = true` makes it @null (none). -->
+    <string name="twinui_accessibility_filter" translatable="false">@string/twinui_accessibility_packages</string>
+    <bool name="twinui_accessibility_dynamic">false</bool>
 </resources>
