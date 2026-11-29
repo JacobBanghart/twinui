@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The listener the user allows in Settings › Notifications › Device & app notifications.
+             Only the system binds it (BIND_NOTIFICATION_LISTENER_SERVICE). Its label is the app's. -->
+        <service
+            android:name="dev.twinui.notificationlistener.TwinListenerService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

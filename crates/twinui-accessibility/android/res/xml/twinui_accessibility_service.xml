@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Events: window, content and scroll changes, which keep the node cache honest after a scroll
+     (and count for change_count). Interactive windows, so a window under another app's (a chat
+     under a voice card) is still listed. View ids, for A11yNode.view_id. Gestures. The package list
+     and the description come from the app's twinui.toml [accessibility] (android-resources); the
+     adapter narrows the packages further at run time (set_readable) and adds the button's flag
+     when the app asks for it (on_button). -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled|typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/twinui_accessibility_description"
+    android:isAccessibilityTool="@bool/twinui_accessibility_tool"
+    android:notificationTimeout="100"
+    android:packageNames="@string/twinui_accessibility_packages" />
