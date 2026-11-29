@@ -1,0 +1,18 @@
+[package]
+name = "twinui-installer"
+description = "Install an APK from Rust (an app updating itself): PackageInstaller sessions, silent once the app is the installer of record"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+# twinui::task::on_main: statuses reach the app on the UI thread, outside any action.
+twinui.workspace = true
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "installer"
+android-namespace = "dev.twinui.installer"
+android-install = "dev.twinui.installer.TwinInstaller.install"
+# No iOS adapter: iOS can't install apps, and with none installed, install answers Unavailable.

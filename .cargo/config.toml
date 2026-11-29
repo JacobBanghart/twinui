@@ -1,0 +1,3 @@
+[env]
+# twinui-whisper: whisper-rs-sys's bundled bindings, so building needs no libclang for bindgen.
+WHISPER_DONT_GENERATE_BINDINGS = "1"

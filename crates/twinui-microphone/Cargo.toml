@@ -1,0 +1,20 @@
+[package]
+name = "twinui-microphone"
+description = "The microphone from Rust: 16 kHz mono PCM frames streamed in, a headset preferred, with a cancel flag"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+# twinui::task::on_main: the permission's answer reaches the app on the UI thread.
+twinui.workspace = true
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "microphone"
+android-namespace = "dev.twinui.microphone"
+android-install = "dev.twinui.microphone.TwinMicrophone.install"
+# ActivityResultRegistry, to ask for RECORD_AUDIO outside any composition.
+android-dependencies = ["androidx.activity:activity-ktx:1.13.0"]
+# No iOS adapter yet: with none installed, record answers Unavailable there.
