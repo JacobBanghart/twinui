@@ -67,7 +67,7 @@ The repository is private for now, so you need read access to install the CLI an
   light and dark colors, translations checked at compile time, a navigation stack in Rust with
   typed route parameters, tabs, deep links and navigation that survives the process, lifecycle
   hooks, background tasks, and `Native("Name", …)` for a view you write once per platform.
-- **Seven capabilities**, each a crate you add to Cargo.toml:
+- **Ten capabilities**, each a crate you add to Cargo.toml (three of them Android-only):
 
   | Crate | What |
   |---|---|
@@ -78,6 +78,9 @@ The repository is private for now, so you need read access to install the CLI an
   | `twinui-haptics` | warning, error and alarm haptics |
   | `twinui-http` | HTTP through the platform's client, with certificate pins |
   | `twinui-posthog` | PostHog analytics |
+  | `twinui-accessibility` | Android: an accessibility service that reads and drives other apps' screens |
+  | `twinui-assistant` | Android: be the digital assistant, a status card over the screen |
+  | `twinui-notification-listener` | Android: other apps' notifications, their Reply and open actions |
 
 - **Testing:** the screens' models are plain Rust that `cargo test` drives, and capabilities take
   fake platforms. Every element takes an `id:` that Maestro, Espresso and XCUITest find, and
