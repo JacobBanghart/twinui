@@ -146,6 +146,25 @@ struct Fake {
     performed: Mutex<Vec<(u64, u32, A11yAction)>>,
     gestures: Mutex<Vec<A11yGesture>>,
     cancel_gestures: Mutex<bool>,
+    /// What the next screenshots answer, in order (an image of window 3 when empty).
+    shots: Mutex<Vec<A11yShot>>,
+    /// When each screenshot reached the platform.
+    shot_times: Mutex<Vec<std::time::Instant>>,
+}
+
+fn shot(window_id: i32) -> A11yShot {
+    A11yShot::Image {
+        shot: A11yScreenshot {
+            window_id,
+            package_name: "com.example.chat".into(),
+            bytes: vec![0xff, 0xd8, 0xff],
+            format: A11yImageFormat::Jpeg { quality: 85 },
+            width: 720,
+            height: 1600,
+            bounds: bounds(0, 0, 1080, 2400),
+            from_display: false,
+        },
+    }
 }
 
 impl AccessibilityPlatform for Fake {
@@ -199,6 +218,18 @@ impl AccessibilityPlatform for Fake {
     }
     fn change_count(&self) -> u64 {
         4
+    }
+    fn screenshot(&self, id: u64, window_id: i32, max_long_edge: u32, _format: A11yImageFormat) {
+        self.shot_times.lock().unwrap().push(std::time::Instant::now());
+        let next = {
+            let mut shots = self.shots.lock().unwrap();
+            if shots.is_empty() { None } else { Some(shots.remove(0)) }
+        };
+        let answer = next.unwrap_or_else(|| if window_id == 3 && max_long_edge == 1600 { shot(3) } else { A11yShot::Error { error: A11yError::Gone } });
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(5));
+            accessibility_screenshot_finished(id, answer);
+        });
     }
 }
 
@@ -339,4 +370,93 @@ fn without_a_platform_it_answers_unavailable() {
     assert!(windows().is_empty());
     assert_eq!(device_state(), A11yDeviceState { screen_on: true, locked: false });
     *PLATFORM.write().unwrap() = saved;
+}
+
+#[test]
+fn a_screenshot_comes_back_from_the_adapter_and_is_paced() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let fake = install();
+    let wait = Duration::from_secs(2);
+    let jpeg = A11yImageFormat::Jpeg { quality: 85 };
+    assert_eq!(screenshot(3, 1600, jpeg, wait), Err(A11yError::NotEnabled), "off until turned on");
+    *fake.connected.lock().unwrap() = true;
+    let first = screenshot(3, 1600, jpeg, wait).unwrap();
+    assert_eq!((first.width, first.height, first.window_id), (720, 1600, 3));
+    assert_eq!(screenshot(4, 1600, jpeg, wait), Err(A11yError::Gone));
+    let times = fake.shot_times.lock().unwrap().clone();
+    assert_eq!(times.len(), 2, "the call while off never reached the platform");
+    assert!(times[1] - times[0] >= SCREENSHOT_INTERVAL, "Android's 333 ms between screenshots: {:?}", times[1] - times[0]);
+}
+
+#[test]
+fn too_soon_is_tried_once_more_and_secure_windows_are_refused() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let fake = install();
+    *fake.connected.lock().unwrap() = true;
+    let wait = Duration::from_secs(2);
+    let png = A11yImageFormat::Png;
+    *fake.shots.lock().unwrap() = vec![A11yShot::TooSoon, shot(3)];
+    assert_eq!(screenshot(3, 1600, png, wait).map(|s| s.window_id), Ok(3));
+    let times = fake.shot_times.lock().unwrap().clone();
+    assert!(times[1] - times[0] >= SCREENSHOT_INTERVAL, "the retry waits out the interval");
+    *fake.shots.lock().unwrap() = vec![A11yShot::TooSoon, A11yShot::TooSoon];
+    assert!(matches!(screenshot(3, 1600, png, wait), Err(A11yError::Failed { .. })), "only one retry");
+    *fake.shots.lock().unwrap() = vec![A11yShot::Error { error: A11yError::SecureWindow }];
+    assert_eq!(screenshot(3, 1600, png, wait), Err(A11yError::SecureWindow));
+    *fake.shots.lock().unwrap() = vec![A11yShot::Error { error: A11yError::NotReadable { package_name: "com.other.bank".into() } }];
+    assert_eq!(screenshot(3, 1600, png, wait), Err(A11yError::NotReadable { package_name: "com.other.bank".into() }));
+}
+
+#[test]
+fn a_screenshot_that_never_comes_back_times_out() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    struct Silent;
+    impl AccessibilityPlatform for Silent {
+        fn connected(&self) -> bool {
+            true
+        }
+        fn open_settings(&self) -> bool {
+            false
+        }
+        fn declared_packages(&self) -> Vec<String> {
+            Vec::new()
+        }
+        fn dynamic(&self) -> bool {
+            false
+        }
+        fn set_readable(&self, _: Vec<String>) {}
+        fn windows(&self) -> Vec<A11yWindow> {
+            Vec::new()
+        }
+        fn tree(&self, _: i32) -> A11yRead {
+            A11yRead::Error { error: A11yError::Gone }
+        }
+        fn refresh(&self, _: u64, _: u32) -> A11yRead {
+            A11yRead::Error { error: A11yError::Gone }
+        }
+        fn perform(&self, _: u64, _: u32, _: A11yAction) -> Option<A11yError> {
+            None
+        }
+        fn gesture(&self, _: u64, _: A11yGesture) {}
+        fn global_action(&self, _: A11yGlobalAction) -> bool {
+            false
+        }
+        fn device_state(&self) -> A11yDeviceState {
+            A11yDeviceState::default()
+        }
+        fn change_count(&self) -> u64 {
+            0
+        }
+        fn screenshot(&self, _: u64, _: i32, _: u32, _: A11yImageFormat) {}
+    }
+    install_accessibility_platform(Arc::new(Silent));
+    let result = screenshot(3, 1600, A11yImageFormat::Png, Duration::from_millis(50));
+    assert!(matches!(result, Err(A11yError::Failed { .. })), "{result:?}");
+    assert!(SHOTS.lock().unwrap().is_empty(), "the waiting answer is dropped");
+}
+
+#[test]
+fn a_tap_gesture_is_a_short_press() {
+    assert_eq!(tap_gesture(10.0, 20.0), A11yGesture::Tap { x: 10.0, y: 20.0, duration_ms: TAP_MILLIS });
+    const { assert!(TAP_MILLIS < 500, "not a long press") };
 }

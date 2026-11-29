@@ -21,6 +21,8 @@ bindings = "jni"
 packages = "com.jacobbanghart.vma.fixturechat"
 description = "twinui's screen-driver example: reads Fixture Chat's screen and types into it when a test asks."
 accessibility-tool = false
+# driver://screenshot: one readable window's pixels.
+screenshots = true
 
 [assistant]
 status = "Listening…"

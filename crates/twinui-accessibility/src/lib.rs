@@ -278,6 +278,9 @@ pub enum A11yError {
     Gone,
     /// Android or the app refused: the action isn't offered, or the gesture was cancelled.
     Refused,
+    /// The window is marked secure (FLAG_SECURE: a banking app, a password screen), so Android
+    /// won't let a screenshot capture it. Only preinstalled tools may.
+    SecureWindow,
     Failed { message: String },
 }
 
@@ -289,6 +292,7 @@ impl std::fmt::Display for A11yError {
             A11yError::NotReadable { package_name } => write!(f, "{package_name} isn't readable"),
             A11yError::Gone => f.write_str("the window or node is gone"),
             A11yError::Refused => f.write_str("refused"),
+            A11yError::SecureWindow => f.write_str("the window is secure, so it can't be captured"),
             A11yError::Failed { message } => write!(f, "failed: {message}"),
         }
     }
@@ -331,6 +335,10 @@ pub trait AccessibilityPlatform: Send + Sync {
     fn device_state(&self) -> A11yDeviceState;
     /// Counts the content, scroll and window changes reported from readable apps.
     fn change_count(&self) -> u64;
+    /// Starts a screenshot of one window, scaled so its longer side is at most `max_long_edge`
+    /// pixels and encoded as `format`; the result comes back through
+    /// [`accessibility_screenshot_finished`]. The adapter checks the window's app is readable.
+    fn screenshot(&self, id: u64, window_id: i32, max_long_edge: u32, format: A11yImageFormat);
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn AccessibilityPlatform>>> = RwLock::new(None);
@@ -511,6 +519,142 @@ pub fn scroll_drag(list: A11yBounds, toward_start: bool) -> A11yGesture {
     let (from_y, to_y) = if toward_start { (near, far) } else { (far, near) };
     A11yGesture::Drag { from_x: x, from_y, to_x: x, to_y, duration_ms: 450, hold_ms: 150 }
 }
+
+/// How [`screenshot`] encodes the image.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum A11yImageFormat {
+    /// `quality` 1–100; 80 to 90 keeps text sharp at a tenth of a PNG's size.
+    Jpeg { quality: u8 },
+    Png,
+}
+
+/// One window's pixels, as [`screenshot`] took them.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct A11yScreenshot {
+    pub window_id: i32,
+    pub package_name: String,
+    /// The encoded image (JPEG or PNG, as asked).
+    pub bytes: Vec<u8>,
+    pub format: A11yImageFormat,
+    /// The image's size in pixels: the window's, scaled down to fit the asked long edge.
+    pub width: u32,
+    pub height: u32,
+    /// Where the window is on screen, in screen pixels: the image covers exactly this.
+    pub bounds: A11yBounds,
+    /// True on Android 11 to 13, where only the whole display can be captured: the window's
+    /// part of it is cut out and every other window above it (the status bar, a notification,
+    /// another app's bubble, this app's own card) is painted black. False on 14+, where the
+    /// window alone is captured.
+    pub from_display: bool,
+}
+
+/// A screenshot's outcome, from the adapter.
+#[derive(uniffi::Enum, Clone, Debug, PartialEq)]
+pub enum A11yShot {
+    Image { shot: A11yScreenshot },
+    /// Android's minimum interval between screenshots hadn't passed (it answers
+    /// ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT): [`screenshot`] waits and tries once more.
+    TooSoon,
+    Error { error: A11yError },
+}
+
+/// Android refuses screenshots closer together than this (333 ms in AOSP's
+/// `ACCESSIBILITY_TAKE_SCREENSHOT_REQUEST_INTERVAL_TIMES_MS`, per window), plus a margin.
+pub const SCREENSHOT_INTERVAL: Duration = Duration::from_millis(350);
+
+/// When the last screenshot started, for [`SCREENSHOT_INTERVAL`]. One clock for every window:
+/// stricter than Android's per-window limit, and the display shots of Android 11 to 13 share it.
+static LAST_SHOT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+
+type ShotAnswer = Box<dyn FnOnce(A11yShot) + Send>;
+
+static SHOTS: Mutex<BTreeMap<u64, ShotAnswer>> = Mutex::new(BTreeMap::new());
+static NEXT_SHOT: Mutex<u64> = Mutex::new(1);
+
+/// Waits until [`SCREENSHOT_INTERVAL`] has passed since the last screenshot, and starts the clock.
+fn pace_screenshots() {
+    let mut last = LAST_SHOT.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(at) = *last {
+        let since = at.elapsed();
+        if since < SCREENSHOT_INTERVAL {
+            std::thread::sleep(SCREENSHOT_INTERVAL - since);
+        }
+    }
+    *last = Some(std::time::Instant::now());
+}
+
+fn start_screenshot(window_id: i32, max_long_edge: u32, format: A11yImageFormat, timeout: Duration) -> A11yShot {
+    let platform = match connected() {
+        Ok(p) => p,
+        Err(error) => return A11yShot::Error { error },
+    };
+    pace_screenshots();
+    let (send, receive) = mpsc::channel();
+    let id = {
+        let mut next = NEXT_SHOT.lock().unwrap_or_else(PoisonError::into_inner);
+        let id = *next;
+        *next += 1;
+        id
+    };
+    SHOTS.lock().unwrap_or_else(PoisonError::into_inner).insert(id, Box::new(move |shot| drop(send.send(shot))));
+    platform.screenshot(id, window_id, max_long_edge.max(1), format);
+    match receive.recv_timeout(timeout) {
+        Ok(shot) => shot,
+        Err(_) => {
+            SHOTS.lock().unwrap_or_else(PoisonError::into_inner).remove(&id);
+            A11yShot::Error { error: A11yError::Failed { message: "the screenshot didn't come back in time".into() } }
+        }
+    }
+}
+
+/// A screenshot of one window (Android 11+): an app's window the service may read, never
+/// another's. Scaled so its longer side is at most `max_long_edge` pixels, and encoded as
+/// `format`. Waits for it, up to `timeout`: call from a worker thread, never the UI thread.
+///
+/// - Android 14+ captures the window alone (`takeScreenshotOfWindow`); 11 to 13 capture the
+///   display (`takeScreenshot`) and keep only the window's own pixels ([`A11yScreenshot::from_display`]).
+/// - A secure window (FLAG_SECURE) answers [`A11yError::SecureWindow`]: report it as unavailable.
+///   On 11 to 13 Android paints it black instead, which is answered the same way.
+/// - An app that isn't readable ([`readable_packages`]) answers [`A11yError::NotReadable`].
+/// - Android allows one screenshot per 333 ms: this waits out [`SCREENSHOT_INTERVAL`] since the
+///   last one, and once more if Android still says it's too soon.
+/// - Below Android 11, and with no platform, it's [`A11yError::Unavailable`].
+///
+/// The app needs `screenshots = true` under `[accessibility]` in twinui.toml, which sets the
+/// service's `canTakeScreenshot`; without it Android refuses ([`A11yError::Refused`]).
+pub fn screenshot(window_id: i32, max_long_edge: u32, format: A11yImageFormat, timeout: Duration) -> Result<A11yScreenshot, A11yError> {
+    let mut retried = false;
+    loop {
+        match start_screenshot(window_id, max_long_edge, format, timeout) {
+            A11yShot::Image { shot } => return Ok(shot),
+            A11yShot::TooSoon if !retried => {
+                retried = true;
+                // The clock above was started; the next call waits a full interval from now.
+            }
+            A11yShot::TooSoon => {
+                return Err(A11yError::Failed { message: "screenshots are coming too fast".into() });
+            }
+            A11yShot::Error { error } => return Err(error),
+        }
+    }
+}
+
+/// The native adapter, when a screenshot is done (from whatever thread it's told on).
+#[uniffi::export]
+pub fn accessibility_screenshot_finished(id: u64, shot: A11yShot) {
+    let answer = SHOTS.lock().unwrap_or_else(PoisonError::into_inner).remove(&id);
+    if let Some(answer) = answer {
+        answer(shot);
+    }
+}
+
+/// A tap at a point, in screen pixels: a press of `TAP_MILLIS`.
+pub fn tap_gesture(x: f32, y: f32) -> A11yGesture {
+    A11yGesture::Tap { x, y, duration_ms: TAP_MILLIS }
+}
+
+/// How long [`tap_gesture`] holds: a tap, well under a long press.
+pub const TAP_MILLIS: u32 = 60;
 
 type GestureAnswer = Box<dyn FnOnce(Result<(), A11yError>) + Send>;
 

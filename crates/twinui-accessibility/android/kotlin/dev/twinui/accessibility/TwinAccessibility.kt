@@ -8,6 +8,10 @@ import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
@@ -17,8 +21,11 @@ import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.Display
 import android.view.accessibility.AccessibilityWindowInfo
 import dev.twinui.runtime.TwinRuntime
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import uniffi.twinui_accessibility.A11yAction
 import uniffi.twinui_accessibility.A11yBounds
@@ -26,8 +33,11 @@ import uniffi.twinui_accessibility.A11yDeviceState
 import uniffi.twinui_accessibility.A11yError
 import uniffi.twinui_accessibility.A11yGesture
 import uniffi.twinui_accessibility.A11yGlobalAction
+import uniffi.twinui_accessibility.A11yImageFormat
 import uniffi.twinui_accessibility.A11yNode
 import uniffi.twinui_accessibility.A11yRead
+import uniffi.twinui_accessibility.A11yScreenshot
+import uniffi.twinui_accessibility.A11yShot
 import uniffi.twinui_accessibility.A11yTree
 import uniffi.twinui_accessibility.A11yWindow
 import uniffi.twinui_accessibility.A11yWindowKind
@@ -35,6 +45,7 @@ import uniffi.twinui_accessibility.AccessibilityPlatform
 import uniffi.twinui_accessibility.accessibilityButtonPressed
 import uniffi.twinui_accessibility.accessibilityConnected
 import uniffi.twinui_accessibility.accessibilityGestureFinished
+import uniffi.twinui_accessibility.accessibilityScreenshotFinished
 import uniffi.twinui_accessibility.installAccessibilityPlatform
 
 private const val TAG = "twinui"
@@ -203,6 +214,16 @@ object TwinAccessibility {
         )
 
         override fun changeCount(): ULong = changes.get().toULong()
+
+        override fun screenshot(id: ULong, windowId: Int, maxLongEdge: UInt, format: A11yImageFormat) {
+            fun answer(shot: A11yShot) = accessibilityScreenshotFinished(id, shot)
+            val s = service ?: return answer(A11yShot.Error(A11yError.NotEnabled))
+            if (Build.VERSION.SDK_INT < 30) return answer(A11yShot.Error(A11yError.Unavailable))
+            runCatching { Screenshots.take(s, windowId, maxLongEdge.toInt(), format, ::answer) }.onFailure {
+                Log.w(TAG, "twinui-accessibility: screenshot: $it")
+                answer(A11yShot.Error(A11yError.Failed(it.toString())))
+            }
+        }
     }
 
     private fun error(error: A11yError) = A11yRead.Error(error)
@@ -305,6 +326,8 @@ object TwinAccessibility {
         )
     }
 
+    internal fun windowBounds(window: AccessibilityWindowInfo): A11yBounds = bounds(window)
+
     private const val KEPT_TREES = 4
     private const val MAX_DEPTH = 40
     private const val MAX_NODES = 5000
@@ -389,5 +412,125 @@ class TwinAccessibilityService : AccessibilityService() {
                 }
             }
         }
+    }
+}
+
+/**
+ * Screenshots of one readable window (Android 11+). On 14+ the window alone
+ * (takeScreenshotOfWindow); on 11 to 13 the display (takeScreenshot), cut to the window, with every
+ * window above it painted black, so no other app's pixels leave. Scaling and encoding run on
+ * their own thread, never the UI thread.
+ */
+@android.annotation.TargetApi(30)
+internal object Screenshots {
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "twinui-screenshot") }
+
+    fun take(service: TwinAccessibilityService, windowId: Int, maxLongEdge: Int, format: A11yImageFormat, answer: (A11yShot) -> Unit) {
+        val windows = service.windows
+        val window = windows.firstOrNull { it.id == windowId } ?: return answer(A11yShot.Error(A11yError.Gone))
+        val packageName = window.root?.packageName?.toString() ?: return answer(A11yShot.Error(A11yError.Gone))
+        // Never another app's pixels: only a window the service may read.
+        if (!TwinAccessibility.reads(packageName)) return answer(A11yShot.Error(A11yError.NotReadable(packageName)))
+        val bounds = TwinAccessibility.windowBounds(window)
+        val callback = object : AccessibilityService.TakeScreenshotCallback {
+            override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
+                answer(
+                    runCatching {
+                        val hardware = result.hardwareBuffer
+                        val wrapped = Bitmap.wrapHardwareBuffer(hardware, result.colorSpace)
+                            ?: return@runCatching A11yShot.Error(A11yError.Failed("the screenshot had no pixels"))
+                        val pixels = wrapped.copy(Bitmap.Config.ARGB_8888, true)
+                        wrapped.recycle()
+                        hardware.close()
+                        val fromDisplay = Build.VERSION.SDK_INT < 34
+                        val windowPixels = if (fromDisplay) cut(pixels, window, windows) else pixels
+                        // On 11 to 13 a secure window comes back black rather than refused.
+                        if (fromDisplay && allBlack(windowPixels)) return@runCatching A11yShot.Error(A11yError.SecureWindow)
+                        encode(windowPixels, windowId, packageName, bounds, maxLongEdge, format, fromDisplay)
+                    }.getOrElse {
+                        Log.w(TAG, "twinui-accessibility: screenshot: $it")
+                        A11yShot.Error(A11yError.Failed(it.toString()))
+                    },
+                )
+            }
+
+            override fun onFailure(errorCode: Int) = answer(failure(errorCode))
+        }
+        if (Build.VERSION.SDK_INT >= 34) {
+            service.takeScreenshotOfWindow(windowId, worker, callback)
+        } else {
+            service.takeScreenshot(Display.DEFAULT_DISPLAY, worker, callback)
+        }
+    }
+
+    private fun failure(code: Int): A11yShot = when (code) {
+        AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT -> A11yShot.TooSoon
+        AccessibilityService.ERROR_TAKE_SCREENSHOT_SECURE_WINDOW -> A11yShot.Error(A11yError.SecureWindow)
+        AccessibilityService.ERROR_TAKE_SCREENSHOT_INVALID_WINDOW -> A11yShot.Error(A11yError.Gone)
+        // No canTakeScreenshot (twinui.toml `screenshots = true` missing).
+        AccessibilityService.ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS -> A11yShot.Error(A11yError.Refused)
+        else -> A11yShot.Error(A11yError.Failed("screenshot error $code"))
+    }
+
+    /** The window's part of a display shot, with every window above it that overlaps it painted black. */
+    private fun cut(display: Bitmap, window: AccessibilityWindowInfo, windows: List<AccessibilityWindowInfo>): Bitmap {
+        val r = Rect().also(window::getBoundsInScreen)
+        r.intersect(0, 0, display.width, display.height)
+        val canvas = Canvas(display)
+        val black = Paint().apply { color = Color.BLACK }
+        for (above in windows) {
+            if (above.id == window.id || above.layer <= window.layer) continue
+            val a = Rect().also(above::getBoundsInScreen)
+            if (Rect.intersects(a, r)) canvas.drawRect(a, black)
+        }
+        val out = Bitmap.createBitmap(display, r.left, r.top, r.width().coerceAtLeast(1), r.height().coerceAtLeast(1))
+        if (out !== display) display.recycle()
+        return out
+    }
+
+    /** Every sampled pixel black: how a secure window shows in a display shot. */
+    private fun allBlack(bitmap: Bitmap): Boolean {
+        val stepX = (bitmap.width / 24).coerceAtLeast(1)
+        val stepY = (bitmap.height / 48).coerceAtLeast(1)
+        for (y in 0 until bitmap.height step stepY) for (x in 0 until bitmap.width step stepX) {
+            if (bitmap.getPixel(x, y) and 0xffffff != 0) return false
+        }
+        return true
+    }
+
+    private fun encode(
+        pixels: Bitmap,
+        windowId: Int,
+        packageName: String,
+        bounds: A11yBounds,
+        maxLongEdge: Int,
+        format: A11yImageFormat,
+        fromDisplay: Boolean,
+    ): A11yShot {
+        val long = maxOf(pixels.width, pixels.height)
+        val scaled = if (long > maxLongEdge) {
+            val k = maxLongEdge.toFloat() / long
+            Bitmap.createScaledBitmap(pixels, (pixels.width * k).toInt().coerceAtLeast(1), (pixels.height * k).toInt().coerceAtLeast(1), true)
+                .also { if (it !== pixels) pixels.recycle() }
+        } else {
+            pixels
+        }
+        val bytes = ByteArrayOutputStream()
+        when (format) {
+            is A11yImageFormat.Jpeg -> scaled.compress(Bitmap.CompressFormat.JPEG, format.quality.toInt().coerceIn(1, 100), bytes)
+            A11yImageFormat.Png -> scaled.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+        }
+        val shot = A11yScreenshot(
+            windowId = windowId,
+            packageName = packageName,
+            bytes = bytes.toByteArray(),
+            format = format,
+            width = scaled.width.toUInt(),
+            height = scaled.height.toUInt(),
+            bounds = bounds,
+            fromDisplay = fromDisplay,
+        )
+        scaled.recycle()
+        return A11yShot.Image(shot)
     }
 }

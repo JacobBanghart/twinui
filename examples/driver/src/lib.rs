@@ -153,6 +153,7 @@ fn link(url: &str) {
                 Ok(tree) => dump(&tree),
                 Err(e) => report(format!("dump: {e:?}")),
             },
+            "screenshot" => report(screenshot()),
             "back" => report(format!("back: {}", twinui_accessibility::global_action(twinui_accessibility::A11yGlobalAction::Back))),
             "state" => report(format!("state: {:?} enabled={}", twinui_accessibility::device_state(), twinui_accessibility::enabled())),
             "arm" => {
@@ -178,6 +179,38 @@ fn link(url: &str) {
             other => report(format!("unknown test {other}")),
         }
     });
+}
+
+/// A screenshot of the top app window that isn't the driver's own (the readable one, or the
+/// error that says why not), saved to the app's files as screenshot.jpg.
+fn screenshot() -> String {
+    use twinui_accessibility::{A11yImageFormat, SCREENSHOT_INTERVAL, screenshot, top_app_window};
+    let windows = twinui_accessibility::windows();
+    let Some(window) = top_app_window(&windows, true) else { return "screenshot: no app window".into() };
+    let package = window.package_name.clone().unwrap_or_default();
+    let started = std::time::Instant::now();
+    match screenshot(window.id, 1600, A11yImageFormat::Jpeg { quality: 85 }, Duration::from_secs(5)) {
+        Ok(shot) => {
+            let took = started.elapsed();
+            let path = twinui::platform::data_dir().join("screenshot.jpg");
+            let saved = std::fs::write(&path, &shot.bytes).is_ok();
+            // A second one straight away: the interval is waited out, not refused.
+            let again = std::time::Instant::now();
+            let second = screenshot(window.id, 1600, A11yImageFormat::Png, Duration::from_secs(5)).map(|s| s.bytes.len());
+            format!(
+                "screenshot: {package} {}x{} {} bytes in {} ms, bounds {:?}, from_display={}, saved={saved:?}; second {second:?} after {} ms (interval {} ms)",
+                shot.width,
+                shot.height,
+                shot.bytes.len(),
+                took.as_millis(),
+                shot.bounds,
+                shot.from_display,
+                again.elapsed().as_millis(),
+                SCREENSHOT_INTERVAL.as_millis()
+            )
+        }
+        Err(e) => format!("screenshot: {package} {e:?}"),
+    }
 }
 
 fn newest() -> Option<ListenerNotification> {
