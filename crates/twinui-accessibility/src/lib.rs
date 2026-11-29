@@ -112,6 +112,11 @@ pub struct A11yNode {
     pub index: u32,
     pub parent: Option<u32>,
     pub depth: u32,
+    /// Which platform node this is, the same in every read while the node lives: Android's
+    /// window id and source node id (the node's `hashCode`, which is built from them). Find a
+    /// node again in a newer tree by this; `index` is only its place in one copy. Rarely, two
+    /// nodes of one window share it (it's a hash).
+    pub source: u64,
     /// Never a password field's: that's always None.
     pub text: Option<String>,
     pub hint: Option<String>,

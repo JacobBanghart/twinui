@@ -275,6 +275,8 @@ object TwinAccessibility {
             index = index,
             parent = parent,
             depth = depth,
+            // equals() and hashCode() are the window id and source node id: stable across reads.
+            source = ((n.windowId.toLong() shl 32) or (n.hashCode().toLong() and 0xffffffffL)).toULong(),
             // A password field's text is never copied.
             text = if (n.isPassword) null else n.text?.toString(),
             hint = if (Build.VERSION.SDK_INT >= 26) n.hintText?.toString() else null,
