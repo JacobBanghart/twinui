@@ -176,6 +176,7 @@ fn bindings(project: &Project, out: &Path) -> Result<(), String> {
         format: false,
         crate_filter: None,
         metadata_no_deps: false,
+        ..Default::default()
     })
     .map_err(|e| format!("uniffi bindings: {e:#}"))?;
 
