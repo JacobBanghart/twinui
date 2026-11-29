@@ -210,11 +210,20 @@ pub fn parse_wav(bytes: &[u8]) -> Result<Vec<f32>, SttError> {
     Err(SttError::Wav("no data chunk".into()))
 }
 
-/// Words compared loosely: lowercase, without punctuation. For a test's "did it hear the phrase".
+/// Words compared loosely: lowercase, without punctuation, numbers up to twenty spelled out
+/// (whisper writes "5" as often as "five"). For a test's "did it hear the phrase".
 pub fn words(text: &str) -> Vec<String> {
+    const NUMBERS: [&str; 21] = [
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
+        "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
+    ];
     text.split(|c: char| c.is_whitespace() || c == '-')
         .map(|w| w.chars().filter(|c| c.is_alphanumeric() || *c == '\'').collect::<String>().to_lowercase())
         .filter(|w| !w.is_empty())
+        .map(|w| match w.parse::<usize>() {
+            Ok(n) if n < NUMBERS.len() => NUMBERS[n].to_owned(),
+            _ => w,
+        })
         .collect()
 }
 
@@ -264,6 +273,8 @@ mod tests {
     #[test]
     fn words_compare_loosely() {
         assert_eq!(words("Reply to Ada: I'm on my way!"), ["reply", "to", "ada", "i'm", "on", "my", "way"]);
+        assert_eq!(words("Read me the last 5 messages."), words("read me the last five messages"));
+        assert_eq!(words("in 30 minutes"), ["in", "30", "minutes"]);
     }
 
     #[test]

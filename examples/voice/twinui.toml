@@ -1,7 +1,7 @@
 # The voice example: the capabilities a voice assistant needs (microphone, speech to text, text to
 # speech, installing an update, texts, contact lookup), one button each, and what each answered.
-# flows/ and scripts/ drive them on an emulator; files the app reads (the speech model, WAVs,
-# APKs) are pushed to its external files directory, /sdcard/Android/data/dev.twinui.voice/files.
+# flows/ drive them on an emulator; flows/prepare puts the files the app reads (the speech model,
+# WAVs, APKs) into its files directory with `adb shell run-as` (debug builds).
 
 [app]
 id = "dev.twinui.voice"
