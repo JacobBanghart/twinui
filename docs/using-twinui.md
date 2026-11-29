@@ -360,6 +360,9 @@ twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = 
 | `twinui-haptics` | warning, error and alarm haptics | — |
 | `twinui-http` | HTTP through the platform's client (or ureq + rustls with `rust`) | `[[http.pins]]` |
 | `twinui-posthog` | PostHog analytics | — |
+| `twinui-accessibility` | Android only: an accessibility service the user turns on; other apps' windows and node trees, actions, gestures, Back, the accessibility button (docs/reference/twinui-accessibility.md) | `[accessibility] packages`, `description`, `accessibility-tool` |
+| `twinui-assistant` | Android only: the app as the digital assistant; the assist gesture shows a status card over the screen, and the same card as an activity (docs/reference/twinui-assistant.md) | `[assistant] status` |
+| `twinui-notification-listener` | Android only: other apps' notifications posted and removed, their messages, Reply and content intent (docs/reference/twinui-notification-listener.md) | — |
 
 A setting a capability needs that `twinui.toml` doesn't have is a build error naming the key.
 Each capability's Rust calls go through a `…Platform` trait; your tests install a fake of it
