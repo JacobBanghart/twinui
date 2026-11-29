@@ -1,0 +1,24 @@
+[package]
+name = "voice"
+description = "The voice example: the microphone, speech to text, text to speech, installing an APK, texts and contact lookup, from Rust"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "voice"
+# lib: tests and the host build the bindings come from; cdylib: Android; staticlib: iOS.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui.workspace = true
+# The capabilities this example drives; with JNI bindings the app depends on each directly.
+twinui-contacts = { path = "../../crates/twinui-contacts" }
+twinui-installer = { path = "../../crates/twinui-installer" }
+twinui-microphone = { path = "../../crates/twinui-microphone" }
+twinui-sms = { path = "../../crates/twinui-sms" }
+twinui-speech = { path = "../../crates/twinui-speech" }
+twinui-whisper = { path = "../../crates/twinui-whisper" }
+log = "0.4"
+uniffi.workspace = true

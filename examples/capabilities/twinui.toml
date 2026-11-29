@@ -14,3 +14,7 @@ start = "start"
 # iOS shows these when it asks for the camera and the library.
 camera-reason = "The camera takes the photo you picked this example to show."
 library-reason = "Your photo library is where you pick the photo this example shows."
+
+[contacts]
+# iOS shows this when it asks to read the address book (twinui_contacts::find).
+contacts-reason = "This example looks people up by name in your contacts when you ask it to."

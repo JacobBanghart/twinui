@@ -56,6 +56,20 @@ pub struct Options {
     pub release: bool,
 }
 
+/// The NDK cargo-ndk uses: ANDROID_NDK_ROOT or ANDROID_NDK_HOME, else the newest under
+/// $ANDROID_HOME/ndk.
+fn ndk_dir() -> Option<PathBuf> {
+    for var in ["ANDROID_NDK_ROOT", "ANDROID_NDK_HOME"] {
+        if let Some(dir) = std::env::var_os(var).map(PathBuf::from).filter(|d| d.is_dir()) {
+            return Some(dir);
+        }
+    }
+    let sdk = std::env::var_os("ANDROID_HOME").or_else(|| std::env::var_os("ANDROID_SDK_ROOT"))?;
+    let mut versions: Vec<PathBuf> = std::fs::read_dir(Path::new(&sdk).join("ndk")).ok()?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    versions.sort();
+    versions.pop()
+}
+
 /// Builds the Rust libraries and writes the Gradle project; returns its directory.
 pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String> {
     project.check_natives("android/kotlin", "fun", twinui_dsl::kotlin::native_stubs)?;
@@ -82,10 +96,25 @@ pub fn generate(project: &Project, options: &Options) -> Result<PathBuf, String>
         ndk.extend(["-t", abi.as_str()]);
     }
     let jni_libs_arg = jni_libs.to_string_lossy().into_owned();
+    // A capability with C++ inside (twinui-whisper) needs the NDK's C++ runtime in the APK, and
+    // its CMake build finds the NDK through ANDROID_NDK_ROOT (CMake's own Android support: cmake-rs
+    // names the system and processor, and CMake picks the ABI from the processor).
+    let cxx = project.capabilities.iter().any(|c| c.meta.android_cxx_shared);
+    let ndk_root = match cxx {
+        true => Some(ndk_dir().ok_or("a capability builds C++ with CMake, which needs the NDK: set ANDROID_HOME (or ANDROID_NDK_ROOT)")?),
+        false => None,
+    };
+    if cxx {
+        ndk.push("--link-libcxx-shared");
+    }
     ndk.extend(["-o", &jni_libs_arg, "build", "-p", package, "--lib", "--release"]);
     // With JNI bindings the app's root screen includes the scaffolding (twinui_dsl::JNI_SCAFFOLDING).
     let scaffolding = jni.as_ref().map(|(path, _)| path.as_os_str()).unwrap_or_default();
-    run_with(&project.dir, "cargo", &ndk, &[(twinui_dsl::JNI_SCAFFOLDING, scaffolding)])?;
+    let mut env = vec![(twinui_dsl::JNI_SCAFFOLDING, scaffolding)];
+    if let Some(root) = &ndk_root {
+        env.push(("ANDROID_NDK_ROOT", root.as_os_str()));
+    }
+    run_with(&project.dir, "cargo", &ndk, &env)?;
     // cargo-ndk copies every cdylib the build made, a dependency's too (an app's own Rust core's:
     // megabytes per ABI). The app's library links them in statically and every binding loads it, so only it
     // (and the C++ runtime, if one came) ships.

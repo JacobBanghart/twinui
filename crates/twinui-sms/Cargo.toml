@@ -1,6 +1,20 @@
 [package]
 name = "twinui-sms"
+description = "Send a text from Rust without the messages app: SmsManager, multipart, with sent and delivered status"
 edition.workspace = true
 version.workspace = true
 license.workspace = true
+
 [dependencies]
+log = "0.4"
+# twinui::task::on_main: updates reach the app on the UI thread, outside any action.
+twinui.workspace = true
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "sms"
+android-namespace = "dev.twinui.sms"
+android-install = "dev.twinui.sms.TwinSms.install"
+# ActivityResultRegistry, to ask for SEND_SMS outside any composition.
+android-dependencies = ["androidx.activity:activity-ktx:1.13.0"]
+# No iOS adapter: iOS doesn't let apps send texts; with none installed, send answers Unavailable.
