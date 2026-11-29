@@ -50,7 +50,7 @@ examples/notes/src/lib.rs ── screen! { struct, impl, view }
         │        every change
         │      • NotesCanvas0: a UniFFI object wrapping twinui::canvas::ShaderCanvas (wgpu)
         │
-        └─ twinui (the CLI) ── UniFFI's Kotlin (JNA) and Swift bindings for every crate, then
+        └─ twinui (the CLI) ── UniFFI's Kotlin (JNA, or JNI: docs/android-bindings.md) and Swift bindings for every crate, then
                the same checker, then:
                • NotesScreen.kt: a NotesStore (Compose snapshot state) + @Composable NotesScreen
                • NotesScreen.swift: an @Observable NotesStore + SwiftUI NotesScreen
@@ -144,6 +144,9 @@ twinui build android | generate android
 twinui build android --release               # R8-shrunk APK + AAB; signed with TWINUI_KEYSTORE…
 twinui generate ios                          # anywhere; twinui build ios needs a Mac
 ```
+
+Android's Kotlin bindings are UniFFI's JNA ones unless twinui.toml says `[android] bindings = "jni"`
+(or `TWINUI_ANDROID_BINDINGS=jni` for one command): docs/android-bindings.md.
 
 Everything native is generated under `target/twinui/<app>/`:
 

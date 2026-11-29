@@ -7,8 +7,5 @@ use proc_macro::TokenStream;
 #[proc_macro]
 pub fn screen(input: TokenStream) -> TokenStream {
     let manifest_dir = std::env::var_os("CARGO_MANIFEST_DIR").map(std::path::PathBuf::from);
-    match twinui_dsl::parse_screen(input.into(), manifest_dir.as_deref()) {
-        Ok(screen) => twinui_dsl::rust::emit(&screen).into(),
-        Err(error) => error.to_compile_error().into(),
-    }
+    twinui_dsl::expand_screen(input.into(), manifest_dir.as_deref()).into()
 }
