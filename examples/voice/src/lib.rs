@@ -18,8 +18,9 @@ pub fn files() -> String {
     twinui::platform::data_dir().display().to_string()
 }
 
-/// The emulator's own number on port 5556 (an emulator is +1 555 521 <port>).
-pub const OWN_NUMBER: &str = "+15555215556";
+/// The emulator's own number (current images' SIM; older ones were +1 555 521 <port>). Its modem
+/// delivers a text to it back to itself.
+pub const OWN_NUMBER: &str = "+15551234567";
 
 /// What each button reports, for the screen and for logcat (the scripts read `voice:` lines).
 fn report(what: &str, text: String) {
