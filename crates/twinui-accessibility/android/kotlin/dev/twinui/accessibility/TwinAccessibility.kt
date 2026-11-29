@@ -2,7 +2,6 @@ package dev.twinui.accessibility
 
 import android.accessibilityservice.AccessibilityButtonController
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
 import android.app.Application
 import android.app.KeyguardManager
@@ -50,7 +49,6 @@ object TwinAccessibility {
     /** Narrowed by the app (set_readable); null is every declared package. */
     @Volatile private var chosen: Set<String>? = null
 
-    @Volatile internal var buttonWanted = false
     internal val changes = AtomicLong()
 
     fun install(application: Application) {
@@ -200,11 +198,6 @@ object TwinAccessibility {
         )
 
         override fun changeCount(): ULong = changes.get().toULong()
-
-        override fun setButton(wanted: Boolean) {
-            buttonWanted = wanted
-            service?.applyInfo()
-        }
     }
 
     private fun error(error: A11yError) = A11yRead.Error(error)
@@ -323,15 +316,14 @@ class TwinAccessibilityService : AccessibilityService() {
         accessibilityConnected(true)
     }
 
-    /** The packages it listens to, and the button's flag. */
+    /**
+     * The packages it listens to. The button's flag stays as the XML has it: Android decides from
+     * the running service's flag what a press of the shortcut does, and without it a press turns
+     * the service off.
+     */
     internal fun applyInfo() {
         val info = serviceInfo ?: return
         info.packageNames = TwinAccessibility.listenedPackages()
-        info.flags = if (TwinAccessibility.buttonWanted) {
-            info.flags or AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON
-        } else {
-            info.flags and AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON.inv()
-        }
         serviceInfo = info
     }
 

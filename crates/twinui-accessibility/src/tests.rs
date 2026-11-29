@@ -143,7 +143,6 @@ struct Fake {
     connected: Mutex<bool>,
     readable: Mutex<Vec<String>>,
     performed: Mutex<Vec<(u64, u32, A11yAction)>>,
-    button: Mutex<Option<bool>>,
     gestures: Mutex<Vec<A11yGesture>>,
     cancel_gestures: Mutex<bool>,
 }
@@ -196,9 +195,6 @@ impl AccessibilityPlatform for Fake {
     }
     fn change_count(&self) -> u64 {
         4
-    }
-    fn set_button(&self, wanted: bool) {
-        *self.button.lock().unwrap() = Some(wanted);
     }
 }
 
@@ -288,7 +284,7 @@ fn gestures_answer_on_the_ui_thread_after_returning() {
 #[test]
 fn events_wait_for_a_handler_and_come_on_the_ui_thread() {
     let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
-    let fake = install();
+    let _fake = install();
     static SEEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
     // Bound at boot and pressed before the app said who hears of it.
     accessibility_connected(true);
@@ -297,7 +293,6 @@ fn events_wait_for_a_handler_and_come_on_the_ui_thread() {
     assert!(SEEN.lock().unwrap().is_empty());
     on_connected(|up| SEEN.lock().unwrap().push(format!("connected {up}")));
     on_button(|| SEEN.lock().unwrap().push("button".into()));
-    assert_eq!(*fake.button.lock().unwrap(), Some(true), "on_button shows the button");
     assert!(SEEN.lock().unwrap().is_empty(), "never before the handler is set");
     std::thread::spawn(|| {
         accessibility_button_pressed();

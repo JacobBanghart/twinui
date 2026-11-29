@@ -320,8 +320,6 @@ pub trait AccessibilityPlatform: Send + Sync {
     fn device_state(&self) -> A11yDeviceState;
     /// Counts the content, scroll and window changes reported from readable apps.
     fn change_count(&self) -> u64;
-    /// Shows (or hides) the accessibility button for this service.
-    fn set_button(&self, wanted: bool);
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn AccessibilityPlatform>>> = RwLock::new(None);
@@ -556,10 +554,12 @@ pub fn on_connected(handle: impl Fn(bool) + Send + Sync + 'static) {
     }
 }
 
-/// Shows the accessibility button (the navigation bar's, or the floating one) for this service
-/// and calls `handle` each time it's pressed, on the UI thread, outside any action. A press
-/// before there's a handler waits for one. The button shows while the service is on; Android
-/// lets the user move the shortcut to a gesture or a volume-key hold instead.
+/// Calls `handle` each time the accessibility button (the navigation bar's, or the floating one)
+/// is pressed for this service, on the UI thread, outside any action. A press before there's a
+/// handler waits for one. The service always asks for the button, because Android decides from
+/// that what a press of the shortcut does: without it, a press turns the service off. So the
+/// button shows while the service is on; the user can move the shortcut to a gesture or a
+/// volume-key hold in Settings.
 pub fn on_button(handle: impl Fn() + Send + Sync + 'static) {
     let handle: Arc<dyn Fn() + Send + Sync> = Arc::new(handle);
     let waiting = {
@@ -567,9 +567,6 @@ pub fn on_button(handle: impl Fn() + Send + Sync + 'static) {
         events.button = Some(handle.clone());
         std::mem::take(&mut events.waiting_button)
     };
-    if let Some(p) = platform() {
-        p.set_button(true);
-    }
     for _ in 0..waiting {
         let handle = handle.clone();
         twinui::task::on_main(move || handle());
