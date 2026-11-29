@@ -18,6 +18,7 @@ packages = "com.example.chat,com.example.mail"   # the only apps it may read
 description = "What Settings shows under the switch: why the app reads the screen."
 accessibility-tool = false   # Android's isAccessibilityTool; true only for an app built for people with disabilities
 dynamic = false   # optional: true lets set_readable choose any apps at run time (below)
+screenshots = false   # optional: true lets the service take screenshots of readable windows (below)
 ```
 
 **Which apps it reads.** Always the app's own windows. Besides those, by default, `packages`:
@@ -69,6 +70,35 @@ Setting `enabled_accessibility_services` replaces the list: include the services
 | `device_state() -> A11yDeviceState` | `screen_on`, `locked` (no service needed) |
 | `change_count()` | counts content, scroll and window events from readable apps: note it, act, wait for it to move |
 | `on_button(Fn())` | the accessibility button's presses |
+| `screenshot(window_id, max_long_edge, A11yImageFormat, timeout) -> Result<A11yScreenshot, _>` | one readable window's pixels, scaled and encoded (`Jpeg { quality }` or `Png`); needs `screenshots = true` (below) |
+| `tap_gesture(x, y)` | the `Tap` gesture of a plain tap at a point (`TAP_MILLIS`) |
+
+## Screenshots
+
+`screenshots = true` in `[accessibility]` sets the service's `canTakeScreenshot` (Android 11+).
+Enabling the service is all the consent Android asks for, so it's off unless the app needs pixels.
+`screenshot(window_id, …)` then answers one window's image, never the whole screen:
+
+- **One window, a readable app's.** The adapter checks the window's app the way `tree` does (a
+  readable app or the app's own) and answers `NotReadable` otherwise. On Android 14+ it captures
+  that window alone (`takeScreenshotOfWindow`): nothing above it (the notification shade, a
+  bubble, another app, this app's own card) is in the picture. On 11 to 13 only the display can be
+  captured, so the adapter cuts out the window's rectangle and paints every window above it black
+  (`from_display` is true). The image covers `bounds` exactly, scaled so the longer side is at most
+  `max_long_edge`.
+- **Secure windows.** A window with FLAG_SECURE (banking, passwords, DRM video) answers
+  `A11yError::SecureWindow`: report it as unavailable. Android lets only preinstalled tools capture
+  secure content. On 11 to 13 Android paints it black instead; an all-black cut answers
+  `SecureWindow` too.
+- **Rate limit.** Android refuses screenshots closer than 333 ms apart
+  (`ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT`, per window). `screenshot` waits out
+  `SCREENSHOT_INTERVAL` (350 ms) since the last one, whichever window it was, and if Android still
+  says it's too soon, waits once more and retries once.
+- **Threads.** It blocks until the image comes back (`timeout`), so call it from a worker thread.
+  Android hands over a `HardwareBuffer`; the adapter copies, scales and encodes it on a thread of
+  its own.
+- Without `screenshots = true` Android answers `ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS`,
+  which is `Refused`. Below Android 11, and with no platform, it's `Unavailable`.
 
 What each node carries: `source`, which names the platform node and stays the same in every read while it lives (Android's window id and source node id, as `hashCode` builds them), so a node can be found again in a newer tree; text (never a password field's), hint, description, view id, class,
 bounds, and `clickable`, `long_clickable`, `editable`, `password`, `scrollable`, `enabled`,
@@ -99,6 +129,9 @@ on, starting the app's process at boot; trees die with the process.
 `src/tests.rs` is the template for an app's). `examples/driver` drives VMA's Fixture Chat on the
 emulator: `adb shell am start -a android.intent.action.VIEW -d 'driver://a11y?delay=4000&text=…'`,
 then bring Fixture Chat to front; logcat's `driver:` lines say what it read, typed and pressed.
+`driver://screenshot` takes a screenshot of the top readable window, saves it in the app's files
+(`run-as dev.twinui.driver cat files/screenshot.jpg`) and logs its size; with Fixture Chat's
+secure screen in front it logs `SecureWindow`, and with an app that isn't readable, `NotReadable`.
 UI-automation tools (uiautomator, Maestro, agent-device's snapshot) suspend accessibility services
 while attached: use screenshots and the service's own tree.
 
