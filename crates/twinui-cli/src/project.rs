@@ -178,6 +178,10 @@ pub struct CapabilityMeta {
     pub android_namespace: Option<String>,
     #[serde(default)]
     pub android_compose: bool,
+    /// Its native code links the NDK's shared C++ runtime (whisper.cpp, built by CMake): the
+    /// app ships `libc++_shared.so` beside its library.
+    #[serde(default)]
+    pub android_cxx_shared: bool,
     /// Called with the Application at startup.
     pub android_install: Option<String>,
     /// Manifest placeholder → key in the capability's twinui.toml section.

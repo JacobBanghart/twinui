@@ -6,14 +6,25 @@
 //! One picker at a time: a `pick` while one is showing (a double tap) shows nothing and answers
 //! [`Pick::Cancelled`] at once; the picker that's up keeps its answer.
 //!
+//! [`find`] looks people up by name without any UI (for an assistant: "text Ada"), with their
+//! phone numbers. It reads the address book, so it needs the contacts permission, which
+//! [`request_permission`] asks for from the app's action; `find` never prompts.
+//!
 //! ```ignore
 //! twinui_contacts::pick(|pick| match pick {
 //!     Pick::Picked { name, phone } => …,
 //!     Pick::Denied => …,
 //!     Pick::Cancelled | Pick::Failed => {}
 //! });
+//! twinui_contacts::find("ada", |found| match found {
+//!     Ok(people) => …,                     // best match first
+//!     Err(ContactsError::Denied) => …,
+//!     Err(_) => {}
+//! });
 //! ```
 
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 uniffi::setup_scaffolding!();
@@ -30,16 +41,80 @@ pub enum Pick {
     Failed,
 }
 
+/// A person [`find`] found.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct ContactMatch {
+    /// Their name as the address book shows it.
+    pub name: String,
+    /// Their numbers, the primary one first, without repeats.
+    pub phones: Vec<ContactPhone>,
+}
+
+/// A phone number of a [`ContactMatch`].
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct ContactPhone {
+    /// As it's written in the address book.
+    pub number: String,
+    /// What kind: "mobile", "home", "work", "other", or the person's own label.
+    pub label: String,
+}
+
+/// Whether the app may read the address book.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContactsPermission {
+    Granted,
+    /// Asked and refused (or refused by policy).
+    Denied,
+    /// Not asked yet.
+    Undetermined,
+}
+
+/// Why [`find`] couldn't look.
+#[derive(uniffi::Enum, Clone, Debug, PartialEq, Eq)]
+pub enum ContactsError {
+    /// The app may not read the address book ([`permission`] isn't Granted).
+    Denied,
+    /// No platform installed (a host test).
+    Unavailable,
+    /// The platform failed, with its words for the log.
+    Failed { message: String },
+}
+
+impl std::fmt::Display for ContactsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ContactsError::Denied => f.write_str("the app may not read contacts"),
+            ContactsError::Unavailable => f.write_str("there's no address book"),
+            ContactsError::Failed { message } => write!(f, "reading contacts failed: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for ContactsError {}
+
 /// The native side: twinui-contacts' Kotlin and Swift implement it, and install it at startup.
 #[uniffi::export(with_foreign)]
 pub trait ContactsPlatform: Send + Sync {
     /// Shows the picker; the answer comes back through [`contacts_picked`].
     fn pick(&self);
+    /// The address book permission now; never prompts.
+    fn permission(&self) -> ContactsPermission;
+    /// The system's prompt; the answer comes back through [`contacts_permission_answered`].
+    fn request_permission(&self);
+    /// Looks up people whose name matches `name` (the platform's own matching: any word's
+    /// start), off the main thread; the answer comes back through [`contacts_found`] with `id`.
+    fn find(&self, id: u64, name: String);
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn ContactsPlatform>>> = RwLock::new(None);
 /// The answer of the picker that's showing.
 static ANSWER: Mutex<Option<Box<dyn FnOnce(Pick) + Send>>> = Mutex::new(None);
+type PermissionAnswer = Box<dyn FnOnce(ContactsPermission) + Send>;
+static PERMISSION_ANSWER: Mutex<Option<PermissionAnswer>> = Mutex::new(None);
+type Found = Box<dyn FnOnce(Result<Vec<ContactMatch>, ContactsError>) + Send>;
+/// What's waiting for a lookup, by id, with the name it asked for (to rank the answer).
+static FINDING: Mutex<Option<HashMap<u64, (String, Found)>>> = Mutex::new(None);
+static NEXT_FIND: AtomicU64 = AtomicU64::new(1);
 
 /// Called by the native adapter at startup, and by tests with a fake.
 #[uniffi::export]
@@ -77,6 +152,121 @@ pub fn contacts_picked(pick: Pick) {
     }
 }
 
+fn platform() -> Option<Arc<dyn ContactsPlatform>> {
+    PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone()
+}
+
+/// Whether the app may read the address book now. Never prompts. Undetermined with no platform.
+/// (Android's; iOS's picker needs none, so `pick` works whatever this says.)
+pub fn permission() -> ContactsPermission {
+    platform().map_or(ContactsPermission::Undetermined, |p| p.permission())
+}
+
+/// Asks to read the address book (the system's prompt) when it hasn't been answered; `answer`
+/// gets the permission after, on the UI thread and outside any action, never before this
+/// returns. Granted already, or the system won't prompt again: that, without a prompt. One
+/// prompt at a time.
+pub fn request_permission(answer: impl FnOnce(ContactsPermission) + Send + 'static) {
+    let Some(platform) = platform() else {
+        return twinui::task::on_main(move || answer(ContactsPermission::Denied));
+    };
+    let now = platform.permission();
+    if now == ContactsPermission::Granted {
+        return twinui::task::on_main(move || answer(now));
+    }
+    {
+        let mut waiting = PERMISSION_ANSWER.lock().unwrap_or_else(PoisonError::into_inner);
+        if waiting.is_some() {
+            return twinui::task::on_main(move || answer(now));
+        }
+        *waiting = Some(Box::new(answer));
+    }
+    platform.request_permission();
+}
+
+/// The native adapter, with the permission after the prompt.
+#[uniffi::export]
+pub fn contacts_permission_answered(permission: ContactsPermission) {
+    let answer = PERMISSION_ANSWER.lock().unwrap_or_else(PoisonError::into_inner).take();
+    if let Some(answer) = answer {
+        twinui::task::on_main(move || answer(permission));
+    }
+}
+
+/// The people whose name matches `name`, with their phone numbers, best match first (see
+/// [`rank`]); empty when there's none. `answer` runs on the UI thread and outside any action,
+/// never before this returns. Never prompts: without the permission it answers
+/// `Err(ContactsError::Denied)`.
+pub fn find(name: &str, answer: impl FnOnce(Result<Vec<ContactMatch>, ContactsError>) + Send + 'static) {
+    let Some(platform) = platform() else {
+        log::warn!("twinui-contacts: no platform installed");
+        return twinui::task::on_main(move || answer(Err(ContactsError::Unavailable)));
+    };
+    let name = name.trim().to_owned();
+    if name.is_empty() {
+        return twinui::task::on_main(move || answer(Ok(Vec::new())));
+    }
+    if platform.permission() != ContactsPermission::Granted {
+        return twinui::task::on_main(move || answer(Err(ContactsError::Denied)));
+    }
+    let id = NEXT_FIND.fetch_add(1, Ordering::SeqCst);
+    FINDING.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default().insert(id, (name.clone(), Box::new(answer)));
+    platform.find(id, name);
+}
+
+/// The native adapter, with what the lookup `id` found, or why it couldn't look.
+#[uniffi::export]
+pub fn contacts_found(id: u64, matches: Vec<ContactMatch>, error: Option<ContactsError>) {
+    let waiting = FINDING.lock().unwrap_or_else(PoisonError::into_inner).as_mut().and_then(|f| f.remove(&id));
+    if let Some((name, answer)) = waiting {
+        let result = match error {
+            Some(error) => Err(error),
+            None => Ok(rank(&name, matches)),
+        };
+        twinui::task::on_main(move || answer(result));
+    }
+}
+
+/// `matches` best first for `query`: the whole name, then the name's start, then a word's start,
+/// then anywhere in it, then the rest (the platform's own fuzzier matches); alphabetical within
+/// each, ignoring case. People without a number go last, and each person's numbers lose repeats
+/// (the same digits written twice).
+pub fn rank(query: &str, matches: Vec<ContactMatch>) -> Vec<ContactMatch> {
+    let query = fold(query);
+    let score = |name: &str| {
+        let name = fold(name);
+        if name == query {
+            0
+        } else if name.starts_with(&query) {
+            1
+        } else if name.split(' ').any(|word| word.starts_with(&query)) {
+            2
+        } else if name.contains(&query) {
+            3
+        } else {
+            4
+        }
+    };
+    let mut matches: Vec<ContactMatch> = matches
+        .into_iter()
+        .map(|mut m| {
+            let mut seen = std::collections::HashSet::new();
+            m.phones.retain(|p| {
+                let digits: String = p.number.chars().filter(char::is_ascii_digit).collect();
+                !digits.is_empty() && seen.insert(digits)
+            });
+            m
+        })
+        .collect();
+    matches.sort_by_cached_key(|m| (m.phones.is_empty(), score(&m.name), fold(&m.name)));
+    matches
+}
+
+/// Lowercase, words separated by one space.
+fn fold(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,6 +275,21 @@ mod tests {
     impl ContactsPlatform for Fake {
         fn pick(&self) {
             contacts_picked(Pick::Picked { name: "Ada Lovelace".into(), phone: "+15550100100".into() });
+        }
+        fn permission(&self) -> ContactsPermission {
+            ContactsPermission::Granted
+        }
+        fn request_permission(&self) {}
+        fn find(&self, id: u64, _name: String) {
+            let person = |name: &str, numbers: &[&str]| ContactMatch {
+                name: name.into(),
+                phones: numbers.iter().map(|n| ContactPhone { number: (*n).into(), label: "mobile".into() }).collect(),
+            };
+            // From another thread, after returning, as the adapter does.
+            std::thread::spawn(move || {
+                let found = vec![person("Adam Ant", &["555 0101"]), person("Grace Ada", &["555 0102"]), person("Ada", &[]), person("Ada Lovelace", &["+1 555 0100", "+15550100"])];
+                contacts_found(id, found, None);
+            });
         }
     }
 
@@ -111,6 +316,15 @@ mod tests {
     impl ContactsPlatform for Showing {
         fn pick(&self) {
             *self.0.lock().unwrap() += 1;
+        }
+        fn permission(&self) -> ContactsPermission {
+            ContactsPermission::Denied
+        }
+        fn request_permission(&self) {
+            contacts_permission_answered(ContactsPermission::Denied);
+        }
+        fn find(&self, _id: u64, _name: String) {
+            unreachable!("never without the permission")
         }
     }
 
@@ -154,5 +368,51 @@ mod tests {
         assert_eq!(*got.lock().unwrap(), None, "never before pick returns");
         twinui::task::settle();
         assert_eq!(*got.lock().unwrap(), Some(Pick::Failed));
+    }
+
+    fn wait_for<T: Clone>(got: &Mutex<Option<T>>) -> T {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        loop {
+            twinui::task::settle();
+            if let Some(value) = got.lock().unwrap().clone() {
+                return value;
+            }
+            assert!(std::time::Instant::now() < deadline, "no answer");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn find_ranks_people_and_their_numbers() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        install_contacts_platform(Arc::new(Fake));
+        let got = Arc::new(Mutex::new(None));
+        let seen = got.clone();
+        find(" ada ", move |found| *seen.lock().unwrap() = Some(found));
+        assert_eq!(*got.lock().unwrap(), None, "never before find returns");
+        let found = wait_for(&got).unwrap();
+        let names: Vec<&str> = found.iter().map(|m| m.name.as_str()).collect();
+        assert_eq!(names, ["Ada Lovelace", "Adam Ant", "Grace Ada", "Ada"], "starts, then a word's start, then no number");
+        assert_eq!(found[0].phones, [ContactPhone { number: "+1 555 0100".into(), label: "mobile".into() }], "the same digits once");
+    }
+
+    #[test]
+    fn find_without_the_permission_doesnt_look_or_prompt() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        install_contacts_platform(Arc::new(Showing::default()));
+        let got = Arc::new(Mutex::new(None));
+        let seen = got.clone();
+        find("ada", move |found| *seen.lock().unwrap() = Some(found));
+        assert_eq!(wait_for(&got), Err(ContactsError::Denied));
+        let asked = Arc::new(Mutex::new(None));
+        let seen = asked.clone();
+        request_permission(move |p| *seen.lock().unwrap() = Some(p));
+        assert_eq!(wait_for(&asked), ContactsPermission::Denied);
+
+        *PLATFORM.write().unwrap() = None;
+        let got = Arc::new(Mutex::new(None));
+        let seen = got.clone();
+        find("ada", move |found| *seen.lock().unwrap() = Some(found));
+        assert_eq!(wait_for(&got), Err(ContactsError::Unavailable));
     }
 }
