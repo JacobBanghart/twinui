@@ -1,0 +1,26 @@
+[package]
+name = "twinui-accessibility"
+description = "An Android accessibility service from Rust: other apps' windows and node trees, actions, gestures and Back"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+# twinui::task::on_main: answers and pushed events reach the app on the UI thread.
+twinui.workspace = true
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "accessibility"
+android-namespace = "dev.twinui.accessibility"
+android-install = "dev.twinui.accessibility.TwinAccessibility.install"
+# The service's XML (res/xml) names these; no manifest placeholder reaches it. `packages` is the
+# apps whose windows the service may read, comma-separated: the app declares them, the user turns
+# the service on in Settings, and nothing else is ever copied. `description` is what Settings shows
+# under the switch. `accessibility-tool` is Android's isAccessibilityTool: true only for an app
+# built for people with disabilities (Play checks the claim); false makes Android remind the user
+# now and then that the app can see the screen.
+android-resources = { "string/twinui_accessibility_packages" = "packages", "string/twinui_accessibility_description" = "description", "bool/twinui_accessibility_tool" = "accessibility-tool" }
+# Android only: iOS has no API that reads or drives another app's screen. With no platform
+# installed every call answers Unavailable (or false, or empty).

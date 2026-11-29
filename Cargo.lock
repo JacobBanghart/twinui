@@ -1922,6 +1922,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "twinui-accessibility"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "twinui",
+ "uniffi",
+]
+
+[[package]]
 name = "twinui-cli"
 version = "0.1.0"
 dependencies = [
