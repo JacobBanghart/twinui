@@ -109,6 +109,15 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **Three Android-only capabilities** for apps that drive the phone (each with a reference page in
+  docs/reference/ and examples/driver, which drives VMA's Fixture Chat on the emulator):
+  `twinui-accessibility` (an accessibility service: windows, node trees, actions, gestures, Back,
+  the accessibility button, screen and lock state), `twinui-assistant` (the digital assistant's
+  session as a bottom status card, and a fallback card activity) and
+  `twinui-notification-listener` (other apps' notifications, Reply, content intents).
+- **`android-resources`** in a capability's `[package.metadata.twinui]`: `string/<name>` or
+  `bool/<name>` resources from the app's twinui.toml, for XML a manifest placeholder can't reach
+  (an accessibility service's `res/xml`). Required, like `android-placeholders`.
 - **Voice capabilities** (Android adapters; iOS answers Unavailable until it has its own):
   `twinui-microphone` (PCM frames streamed into Rust, headset preferred, silenced flag),
   `twinui-whisper` (whisper.cpp speech to text from a ggml model, any platform), `twinui-speech`
@@ -118,6 +127,7 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   examples/voice (JNI bindings), with Maestro flows for each.
 - **`android-cxx-shared`** in a capability's metadata: the APK ships the NDK's `libc++_shared.so`,
   and CMake builds find the NDK (`ANDROID_NDK_ROOT`).
+
 - **JNI bindings on Android, opt-in:** `[android] bindings = "jni"` in twinui.toml (or
   `TWINUI_ANDROID_BINDINGS=jni` for one command) generates UniFFI's experimental
   `uniffi-bindgen-kotlin-jni` bindings instead of JNA's: no JNA in the APK, nothing registered at

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stand-ins: the app's twinui.toml [accessibility] values replace them (android-resources). -->
+<resources>
+    <string name="twinui_accessibility_packages" translatable="false"></string>
+    <string name="twinui_accessibility_description"></string>
+    <bool name="twinui_accessibility_tool">false</bool>
+</resources>
