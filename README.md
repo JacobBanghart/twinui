@@ -67,17 +67,22 @@ The repository is private for now, so you need read access to install the CLI an
   light and dark colors, translations checked at compile time, a navigation stack in Rust with
   typed route parameters, tabs, deep links and navigation that survives the process, lifecycle
   hooks, background tasks, and `Native("Name", …)` for a view you write once per platform.
-- **Seven capabilities**, each a crate you add to Cargo.toml:
+- **Capabilities**, each a crate you add to Cargo.toml:
 
   | Crate | What |
   |---|---|
   | `twinui-links` | open URLs, dial, compose texts |
   | `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open |
-  | `twinui-contacts` | pick contacts with the platform's picker |
+  | `twinui-contacts` | pick contacts with the platform's picker; look people up by name |
   | `twinui-photos` | a photo from the camera or the library |
   | `twinui-haptics` | warning, error and alarm haptics |
   | `twinui-http` | HTTP through the platform's client, with certificate pins |
   | `twinui-posthog` | PostHog analytics |
+  | `twinui-microphone` | 16 kHz PCM frames streamed into Rust, a Bluetooth headset preferred (Android) |
+  | `twinui-whisper` | speech to text in Rust: whisper.cpp from a ggml model |
+  | `twinui-speech` | text to speech sentence by sentence, done or stopped, tones (Android) |
+  | `twinui-installer` | install an APK; silent updates once the app installed it (Android) |
+  | `twinui-sms` | send a text without the messages app, sent and delivered (Android) |
 
 - **Testing:** the screens' models are plain Rust that `cargo test` drives, and capabilities take
   fake platforms. Every element takes an `id:` that Maestro, Espresso and XCUITest find, and

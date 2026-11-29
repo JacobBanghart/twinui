@@ -343,11 +343,16 @@ the key.
 |---|---|
 | `twinui` | `screen!`; the runtime: current activity and intents, theme, GPU canvas (`canvas` feature) |
 | `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks; each answers whether the phone took it |
-| `twinui-contacts` | pick a person from the address book with the platform's own picker; the answer comes back to a closure |
+| `twinui-contacts` | pick a person from the address book with the platform's own picker; `find` people by name with their numbers; answers come back to closures |
 | `twinui-photos` | a photo from the library or the camera, cropped square with the platform's own screens; a temporary JPEG's path comes back to a closure |
 | `twinui-posthog` | product analytics through PostHog's own Android and iOS SDKs: events, screen views and an identity; nothing is sent until `setup` runs with a project key |
 | `twinui-haptics` | `play(Haptic::Warning / Error / Alarm)`: iOS's notification feedback (and the long vibration for an alarm), Android's vibrator and reject haptic |
 | `twinui-http` | `send`/`get` with a callback answer: the platform's client (HttpURLConnection, URLSession) by default, or ureq + rustls (`rust` feature); certificate pins from twinui.toml, held by both clients (`HttpError::Pinning`); see docs/spikes/networking.md |
+| `twinui-microphone` | `record`/`record_until`: AudioRecord (`VOICE_RECOGNITION`) frames streamed into Rust from the adapter's thread, a Bluetooth SCO/LE headset as the communication device, a cancel flag, `Silenced` (Android) |
+| `twinui-whisper` | `SpeechToText::load`/`transcribe`: whisper.cpp (whisper-rs) compiled into the app's library; no adapter; `android-cxx-shared` ships libc++_shared.so |
+| `twinui-speech` | `speak` one utterance per sentence, answered Done/Stopped; `stop`, `synthesize_to_file`, tones, `headset_connected` (Android TextToSpeech) |
+| `twinui-installer` | `install(apk, updates)`: PackageInstaller sessions with `USER_ACTION_NOT_REQUIRED`; PendingUserAction starts Android's confirmation (Android) |
+| `twinui-sms` | `send(to, body, updates)`: SmsManager multipart with per-part sent/delivered PendingIntents, aggregated in Rust (Android) |
 | `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + an alarm, exact if the user allows it, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); a tapped alert pushed to `on_opened(|id| …)` on the UI thread, in front or from a cold start |
 
 Certificate pins are platform config in twinui.toml. The CLI writes them into Android's network
@@ -390,7 +395,7 @@ IDs to tap (the example's ui-states/; the gallery's are inputs, rows, keyed and 
 | `crates/twinui-macros` | the `screen!` proc macro |
 | `crates/twinui` | runtime (Rust + `android/` + `ios/`) |
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
-| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics`, `crates/twinui-http` | capabilities |
+| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics`, `crates/twinui-http`, `crates/twinui-microphone`, `crates/twinui-whisper`, `crates/twinui-speech`, `crates/twinui-installer`, `crates/twinui-sms` | capabilities |
 | `examples/notes` | notes, a reminder and a call: a GPU canvas, notifications and links, with Maestro flows |
 | `examples/gallery` | every element, attribute and keyword once (tests/coverage.rs holds it to the checker): building it compiles every construct the emitters write; what `scripts/ui-diff` compares across commits |
 | `examples/biglist` | a benchmark: a List of 100 to 10,000 records as it changes (docs/spikes/lists.md) |

@@ -15,6 +15,9 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Breaking
 
+- **twinui-contacts:** `ContactsPlatform` has three new methods (`permission`, `request_permission`,
+  `find`): an app's test fake implements them. The crate now needs `[contacts] contacts-reason`
+  in twinui.toml (iOS's prompt for reading the address book, `NSContactsUsageDescription`).
 - **UniFFI 0.33.0** (was 0.32.2): an app's own `uniffi` dependency moves with twinui's (`uniffi =
   "=0.33.0"`; `twinui doctor` fails on two). The generated Kotlin packages (`uniffi.<crate>`) and
   Swift modules keep their names: 0.33 names a module after the library rather than the package,
@@ -106,6 +109,15 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Added
 
+- **Voice capabilities** (Android adapters; iOS answers Unavailable until it has its own):
+  `twinui-microphone` (PCM frames streamed into Rust, headset preferred, silenced flag),
+  `twinui-whisper` (whisper.cpp speech to text from a ggml model, any platform), `twinui-speech`
+  (text to speech, done/stopped, tones), `twinui-installer` (PackageInstaller, silent updates),
+  `twinui-sms` (send without the messages app, sent/delivered); `twinui_contacts::find` by name with
+  `permission`/`request_permission`. Reference pages in docs/reference/twinui-*.md; the example is
+  examples/voice (JNI bindings), with Maestro flows for each.
+- **`android-cxx-shared`** in a capability's metadata: the APK ships the NDK's `libc++_shared.so`,
+  and CMake builds find the NDK (`ANDROID_NDK_ROOT`).
 - **JNI bindings on Android, opt-in:** `[android] bindings = "jni"` in twinui.toml (or
   `TWINUI_ANDROID_BINDINGS=jni` for one command) generates UniFFI's experimental
   `uniffi-bindgen-kotlin-jni` bindings instead of JNA's: no JNA in the APK, nothing registered at
