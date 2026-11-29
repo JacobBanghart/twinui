@@ -52,7 +52,7 @@ Setting `enabled_accessibility_services` replaces the list: include the services
 | `change_count()` | counts content, scroll and window events from readable apps: note it, act, wait for it to move |
 | `on_button(Fn())` | the accessibility button's presses |
 
-What each node carries: text (never a password field's), hint, description, view id, class,
+What each node carries: `source`, which names the platform node and stays the same in every read while it lives (Android's window id and source node id, as `hashCode` builds them), so a node can be found again in a newer tree; text (never a password field's), hint, description, view id, class,
 bounds, and `clickable`, `long_clickable`, `editable`, `password`, `scrollable`, `enabled`,
 `focused`, `selected`, `checked`, `showing_hint`, `visible` (Android's) and `shown`: visible, or
 covered only by this app's own windows. A voice card over the bottom of a chat covers the message

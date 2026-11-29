@@ -355,6 +355,7 @@ the key.
 | `twinui-whisper` | `SpeechToText::load`/`transcribe`: whisper.cpp (whisper-rs) compiled into the app's library; no adapter; `android-cxx-shared` ships libc++_shared.so |
 | `twinui-speech` | `speak` one utterance per sentence, answered Done/Stopped; `stop`, `synthesize_to_file`, tones, `headset_connected` (Android TextToSpeech) |
 | `twinui-installer` | `install(apk, updates)`: PackageInstaller sessions with `USER_ACTION_NOT_REQUIRED`; PendingUserAction starts Android's confirmation (Android) |
+| `twinui-apps` | `installed`/`label`/`launcher_apps` (PackageManager, a `<queries>` for launcher apps) and `launch`/`view` in a new task (Android) |
 | `twinui-sms` | `send(to, body, updates)`: SmsManager multipart with per-part sent/delivered PendingIntents, aggregated in Rust (Android) |
 | `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + an alarm, exact if the user allows it, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); a tapped alert pushed to `on_opened(|id| …)` on the UI thread, in front or from a cold start |
 
@@ -398,7 +399,7 @@ IDs to tap (the example's ui-states/; the gallery's are inputs, rows, keyed and 
 | `crates/twinui-macros` | the `screen!` proc macro |
 | `crates/twinui` | runtime (Rust + `android/` + `ios/`) |
 | `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
-| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics`, `crates/twinui-http`, `crates/twinui-accessibility`, `crates/twinui-assistant`, `crates/twinui-notification-listener`, `crates/twinui-microphone`, `crates/twinui-whisper`, `crates/twinui-speech`, `crates/twinui-installer`, `crates/twinui-sms` | capabilities |
+| `crates/twinui-links`, `crates/twinui-notifications`, `crates/twinui-contacts`, `crates/twinui-photos`, `crates/twinui-posthog`, `crates/twinui-haptics`, `crates/twinui-http`, `crates/twinui-accessibility`, `crates/twinui-assistant`, `crates/twinui-notification-listener`, `crates/twinui-microphone`, `crates/twinui-whisper`, `crates/twinui-speech`, `crates/twinui-installer`, `crates/twinui-apps`, `crates/twinui-sms` | capabilities |
 | `examples/notes` | notes, a reminder and a call: a GPU canvas, notifications and links, with Maestro flows |
 | `examples/gallery` | every element, attribute and keyword once (tests/coverage.rs holds it to the checker): building it compiles every construct the emitters write; what `scripts/ui-diff` compares across commits |
 | `examples/biglist` | a benchmark: a List of 100 to 10,000 records as it changes (docs/spikes/lists.md) |

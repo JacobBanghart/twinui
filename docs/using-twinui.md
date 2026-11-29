@@ -367,6 +367,7 @@ twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = 
 | `twinui-whisper` | speech to text in Rust, whisper.cpp from a ggml model file (docs/reference/twinui-whisper.md: CMake, libclang) | — |
 | `twinui-speech` | text to speech sentence by sentence, done or stopped; tones; headset connected (Android; docs/reference/twinui-speech.md) | — |
 | `twinui-installer` | install an APK, silently for updates of apps it installed and of itself (Android; docs/reference/twinui-installer.md) | — |
+| `twinui-apps` | which apps are installed and their names, the launcher's apps, starting one or a link in it (Android; docs/reference/twinui-apps.md) | — |
 | `twinui-sms` | send a text without the messages app, multipart, sent and delivered (Android; docs/reference/twinui-sms.md) | — |
 
 A setting a capability needs that `twinui.toml` doesn't have is a build error naming the key.

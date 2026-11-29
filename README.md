@@ -86,6 +86,7 @@ The repository is private for now, so you need read access to install the CLI an
   | `twinui-whisper` | speech to text in Rust: whisper.cpp from a ggml model |
   | `twinui-speech` | text to speech sentence by sentence, done or stopped, tones (Android) |
   | `twinui-installer` | install an APK; silent updates once the app installed it (Android) |
+  | `twinui-apps` | which apps are installed, their names, starting one or a link in it (Android) |
   | `twinui-sms` | send a text without the messages app, sent and delivered (Android) |
 
 - **Testing:** the screens' models are plain Rust that `cargo test` drives, and capabilities take
