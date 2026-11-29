@@ -1,0 +1,13 @@
+# Presses the open microphone's Stop in the notification shade (flows/background-mic opens it).
+# A silent notification shows collapsed: a drag down on it expands it first.
+appId: dev.twinui.voice
+---
+- runFlow:
+    when:
+      notVisible: Stop
+    commands:
+      - swipe:
+          from:
+            text: twinui Voice keeps the microphone on
+          direction: DOWN
+- tapOn: Stop

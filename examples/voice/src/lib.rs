@@ -3,11 +3,12 @@
 //! ([`files`], through `adb shell run-as` on the debug build): the speech model (`whisper.bin`), a
 //! recording of the fixture phrase (`phrase.wav`), and APKs to install.
 
+use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
 use twinui_installer::InstallStatus;
-use twinui_microphone::{MicOptions, MicPermission};
+use twinui_microphone::{ForegroundEvent, ForegroundNotice, MicEvent, MicOptions, MicPermission, MicStop};
 use twinui_sms::SmsUpdate;
 use twinui_speech::{SpeakOptions, SpeechEnd, SpeechTone};
 
@@ -64,6 +65,35 @@ fn in_background(work: impl FnOnce() -> String + Send + 'static, show: fn(&mut V
     });
 }
 
+/// The open-mic recording's stopper, while one runs.
+static LISTENING: Mutex<Option<MicStop>> = Mutex::new(None);
+
+/// Records with the open-mic options until stopped, logging once a second how many frames came
+/// in and whether they're silenced, so a script can see the recording carries on in the
+/// background.
+fn listen_in_background() {
+    let mut stream = twinui_microphone::record(MicOptions::open_mic());
+    *LISTENING.lock().unwrap() = Some(stream.stopper());
+    std::thread::spawn(move || {
+        let (mut frames, mut silenced, mut last) = (0u64, None, Instant::now());
+        while let Some(event) = stream.recv() {
+            match event {
+                MicEvent::Started { route } => report("listen", format!("started from {route:?}")),
+                MicEvent::Effects { echo_cancel, noise_suppress } => {
+                    report("listen", format!("echo_cancel={echo_cancel} noise_suppress={noise_suppress}"))
+                }
+                MicEvent::Frame(_) => frames += 1,
+                MicEvent::Silenced(s) => silenced = Some(s),
+                MicEvent::Ended(e) => report("listen", format!("ended {e:?} after {frames} frames")),
+            }
+            if last.elapsed().as_secs() >= 1 {
+                last = Instant::now();
+                report("listen", format!("frames={frames} silenced={silenced:?}"));
+            }
+        }
+    });
+}
+
 twinui::screen! {
     /// One row per capability: a button, and what it last answered.
     pub struct Voice {
@@ -113,6 +143,36 @@ twinui::screen! {
                 },
                 |s, text| s.mic = text,
             );
+        }
+
+        /// The open microphone: the foreground service (type microphone, a Stop action), then a
+        /// recording with the call source and echo cancellation that runs until Stop.
+        fn listen(&mut self) {
+            if twinui_microphone::permission() != MicPermission::Granted {
+                self.mic = "Allow the microphone first".into();
+                return;
+            }
+            twinui_microphone::on_foreground(|event| {
+                report("foreground", format!("{event:?}"));
+                if matches!(event, ForegroundEvent::Stopped { .. } | ForegroundEvent::Refused { .. })
+                    && let Some(stop) = LISTENING.lock().unwrap().take()
+                {
+                    stop.stop();
+                }
+                VoiceModel::shared().update(|s| s.mic = format!("Listening: {event:?}"));
+            });
+            twinui_microphone::request_notices(|allowed| {
+                report("notices", format!("{allowed}"));
+                let notice = ForegroundNotice {
+                    title: "Listening".into(),
+                    text: "twinui Voice keeps the microphone on".into(),
+                    stop_label: "Stop".into(),
+                    channel_name: "Listening".into(),
+                };
+                if twinui_microphone::start_foreground(notice) {
+                    listen_in_background();
+                }
+            });
         }
 
         /// The fixture phrase's recording through whisper.
@@ -247,6 +307,7 @@ twinui::screen! {
                     Button("Allow mic", action: allow_mic, style: plain, id: "voice-allow-mic")
                     Button("Record 2 s", action: record, id: "voice-record")
                 }
+                Button("Listen in the background", action: listen, style: plain, id: "voice-listen")
                 Text(mic, id: "voice-mic")
                 Button("Transcribe phrase.wav", action: transcribe, id: "voice-transcribe")
                 Text(transcript, id: "voice-transcript")

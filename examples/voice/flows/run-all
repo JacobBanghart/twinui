@@ -24,3 +24,4 @@ PATH="$(mise where android-sdk)/platform-tools:$PATH" "$root/examples/capabiliti
 for flow in speech microphone contacts sms installer; do
   mise exec maestro@cli-2.11.0 -- maestro --device "$device" test --no-ansi --test-output-dir "$out" "$here/$flow.yaml"
 done
+"$here/background-mic" "$device" "$out"

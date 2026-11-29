@@ -65,12 +65,62 @@ pub struct TranscribeOptions {
     /// Text that came before, or words to expect (names, a chat's jargon): whisper's initial
     /// prompt.
     pub prompt: Option<String>,
+    /// How much of whisper's 30 s window the encoder looks at, in its 20 ms steps (1500 is all
+    /// of it); 0 is all of it. Short clips are several times faster with a window sized to them:
+    /// [`TranscribeOptions::sized`]. Too small a window loses words, so keep a margin.
+    pub audio_ctx: u32,
+    /// At most this many text tokens (0: whisper's own limit). With a short window, a cap sized
+    /// to the clip stops whisper repeating itself.
+    pub max_tokens: u32,
 }
 
 impl Default for TranscribeOptions {
     fn default() -> Self {
-        TranscribeOptions { language: Some("en".into()), threads: 0, prompt: None }
+        TranscribeOptions { language: Some("en".into()), threads: 0, prompt: None, audio_ctx: 0, max_tokens: 0 }
     }
+}
+
+impl TranscribeOptions {
+    /// The defaults with the encoder's window sized to `samples` (16 kHz) plus a second's margin:
+    /// for clips of a few seconds, such as a wake word, this is most of the speed-up whisper.cpp
+    /// can give on a phone.
+    pub fn sized(samples: usize) -> TranscribeOptions {
+        let seconds = samples as u32 / SAMPLE_RATE;
+        TranscribeOptions { audio_ctx: audio_ctx_for(samples), max_tokens: 12 + seconds * 6, ..TranscribeOptions::default() }
+    }
+}
+
+/// The encoder window (in whisper's 20 ms steps) for `samples` at 16 kHz, with 6 s of margin;
+/// 0 (all of it) from about 24 s up. Measured (examples/transcribe, base.en and tiny.en on 18
+/// TTS clips of 0.7 to 4.5 s): a 1 s margin is ~10x faster than the whole window but loops on a
+/// third of the clips ("Yes, yes, yes…"); 3 s still loops on a few; 6 s is clean on base.en and
+/// still 4 to 5x faster than the whole window.
+pub fn audio_ctx_for(samples: usize) -> u32 {
+    let steps = (samples as u64 * 50).div_ceil(SAMPLE_RATE as u64) + 300;
+    if steps >= 1500 { 0 } else { steps as u32 }
+}
+
+/// `text` with a phrase whisper repeated back to back said once: "Stop listening. Stop
+/// listening." → "Stop listening." A short window can still loop now and then; nobody says the
+/// same three or more words twice in a row to an assistant.
+pub fn collapse_repeats(text: &str) -> String {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let key = |w: &str| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+    let keys: Vec<String> = words.iter().map(|w| key(w)).collect();
+    let n = words.len();
+    // The shortest phrase at the start that the rest repeats (the last copy may be cut off),
+    // seen often enough to be a loop: a word 4 times, two words 2.5 times, longer phrases twice.
+    for len in 1..=n / 2 {
+        let enough = match len {
+            1 => n >= 4,
+            2 => n >= 5,
+            _ => n >= len * 2,
+        };
+        if enough && (len..n).all(|i| keys[i] == keys[i % len]) {
+            return words[..len].join(" ");
+        }
+    }
+    text.to_owned()
 }
 
 /// A loaded model. Loading takes a moment (the file is read into memory, ~70 MB for base.en q5),
@@ -109,6 +159,17 @@ impl SpeechToText {
         params.set_print_special(false);
         params.set_no_context(true);
         params.set_single_segment(false);
+        if options.audio_ctx > 0 {
+            params.set_audio_ctx(options.audio_ctx as i32);
+            // A short window decodes one segment, greedily, without the temperature fallback's
+            // retries (which, on a cut window, loop on the same words for seconds).
+            params.set_single_segment(true);
+            params.set_no_timestamps(true);
+            params.set_temperature_inc(0.0);
+        }
+        if options.max_tokens > 0 {
+            params.set_max_tokens(options.max_tokens as i32);
+        }
         if let Some(prompt) = &options.prompt {
             params.set_initial_prompt(prompt);
         }
@@ -132,7 +193,8 @@ impl SpeechToText {
                 text += &segment.to_str_lossy().map_err(|e| SttError::Transcribe(e.to_string()))?;
             }
         }
-        Ok(clean(&text))
+        let text = clean(&text);
+        Ok(if options.audio_ctx > 0 { collapse_repeats(&text) } else { text })
     }
 }
 
@@ -259,6 +321,26 @@ mod tests {
         assert!(matches!(parse_wav(&wav(44_100, 1, &[0])), Err(SttError::Wav(_))));
         assert!(matches!(parse_wav(&wav(16_000, 2, &[0, 0])), Err(SttError::Wav(_))));
         assert!(matches!(parse_wav(b"nope"), Err(SttError::Wav(_))));
+    }
+
+    #[test]
+    fn repeats_collapse() {
+        assert_eq!(collapse_repeats("Stop listening. Stop listening. Stop listening. Stop"), "Stop listening.");
+        assert_eq!(collapse_repeats("Hey Ava, What's new? Hey Ava, What's new? Hey Ava"), "Hey Ava, What's new?");
+        assert_eq!(collapse_repeats("Yes, yes, yes, yes, yes, yes, yes"), "Yes,");
+        assert_eq!(collapse_repeats("Yes, send it."), "Yes, send it.");
+        assert_eq!(collapse_repeats("Yes yes"), "Yes yes", "two short words may be meant");
+        assert_eq!(collapse_repeats("tell him no no"), "tell him no no");
+        assert_eq!(collapse_repeats(""), "");
+    }
+
+    #[test]
+    fn short_clips_get_a_sized_window() {
+        assert_eq!(audio_ctx_for(16_000), 350);
+        assert_eq!(audio_ctx_for(32_000), 400);
+        assert_eq!(audio_ctx_for(16_000 * 25), 0, "long clips use all of it");
+        let options = TranscribeOptions::sized(16_000 * 2);
+        assert_eq!((options.audio_ctx, options.max_tokens), (400, 24));
     }
 
     #[test]
