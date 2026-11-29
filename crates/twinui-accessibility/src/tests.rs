@@ -141,6 +141,7 @@ fn bounds_intersect_only_with_area() {
 #[derive(Default)]
 struct Fake {
     connected: Mutex<bool>,
+    dynamic: Mutex<bool>,
     readable: Mutex<Vec<String>>,
     performed: Mutex<Vec<(u64, u32, A11yAction)>>,
     gestures: Mutex<Vec<A11yGesture>>,
@@ -156,6 +157,9 @@ impl AccessibilityPlatform for Fake {
     }
     fn declared_packages(&self) -> Vec<String> {
         vec!["com.example.chat".into(), "com.example.mail".into()]
+    }
+    fn dynamic(&self) -> bool {
+        *self.dynamic.lock().unwrap()
     }
     fn set_readable(&self, packages: Vec<String>) {
         *self.readable.lock().unwrap() = packages;
@@ -251,6 +255,27 @@ fn the_readable_apps_never_go_past_the_declared_ones() {
     set_readable(vec!["com.example.mail".into(), "com.other.bank".into()]);
     assert_eq!(*fake.readable.lock().unwrap(), ["com.example.mail"]);
     assert_eq!(readable_packages(), ["com.example.mail"]);
+    assert!(!dynamic());
+}
+
+#[test]
+fn dynamic_readable_apps_are_the_apps_chosen() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let fake = install();
+    *fake.dynamic.lock().unwrap() = true;
+    assert!(dynamic());
+    // Before the app chooses: the declared ones.
+    assert_eq!(readable_packages(), ["com.example.chat", "com.example.mail"]);
+    // Past the declared ones, without repeats or blanks.
+    set_readable(vec!["com.example.mail".into(), "com.android.settings".into(), "com.android.settings".into(), " ".into()]);
+    assert_eq!(*fake.readable.lock().unwrap(), ["com.example.mail", "com.android.settings"]);
+    assert_eq!(readable_packages(), ["com.example.mail", "com.android.settings"]);
+    // Removing one takes it away; none at all leaves only the app's own (the adapter's rule).
+    set_readable(vec!["com.example.chat".into()]);
+    assert_eq!(*fake.readable.lock().unwrap(), ["com.example.chat"]);
+    set_readable(Vec::new());
+    assert!(fake.readable.lock().unwrap().is_empty());
+    assert!(readable_packages().is_empty());
 }
 
 #[test]

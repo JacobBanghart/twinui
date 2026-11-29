@@ -22,5 +22,9 @@ android-install = "dev.twinui.accessibility.TwinAccessibility.install"
 # built for people with disabilities (Play checks the claim); false makes Android remind the user
 # now and then that the app can see the screen.
 android-resources = { "string/twinui_accessibility_packages" = "packages", "string/twinui_accessibility_description" = "description", "bool/twinui_accessibility_tool" = "accessibility-tool" }
+# `dynamic = true` (optional): the app sets the readable apps at run time (set_readable may go
+# past `packages`, which is then only the set before the first call), and the XML has no package
+# filter.
+android-resources-if = { dynamic = { "string/twinui_accessibility_filter" = "@null", "bool/twinui_accessibility_dynamic" = "true" } }
 # Android only: iOS has no API that reads or drives another app's screen. With no platform
 # installed every call answers Unavailable (or false, or empty).

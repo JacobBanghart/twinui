@@ -46,7 +46,7 @@ object TwinAccessibility {
     /** The bound service; null while the user has it off. */
     @Volatile internal var service: TwinAccessibilityService? = null
 
-    /** Narrowed by the app (set_readable); null is every declared package. */
+    /** Chosen by the app (set_readable: narrowed, or with `dynamic` any); null is every declared package. */
     @Volatile private var chosen: Set<String>? = null
 
     internal val changes = AtomicLong()
@@ -58,6 +58,9 @@ object TwinAccessibility {
 
     internal fun declared(): List<String> =
         app.getString(R.string.twinui_accessibility_packages).split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** twinui.toml's `dynamic`: the app's choice may go past the declared packages. */
+    internal fun dynamic(): Boolean = app.resources.getBoolean(R.bool.twinui_accessibility_dynamic)
 
     private fun readable(): Set<String> = chosen ?: declared().toSet()
 
@@ -104,6 +107,8 @@ object TwinAccessibility {
         }
 
         override fun declaredPackages(): List<String> = declared()
+
+        override fun dynamic(): Boolean = TwinAccessibility.dynamic()
 
         override fun setReadable(packages: List<String>) {
             chosen = packages.toSet()

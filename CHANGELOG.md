@@ -111,6 +111,11 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 - **twinui-apps** (Android): whether an app is installed, its label, the launcher's apps, and
   `launch`/`view` in a new task; docs/reference/twinui-apps.md.
+- **twinui-accessibility:** `[accessibility] dynamic = true` (optional): `set_readable` chooses the
+  readable apps at run time, past twinui.toml's `packages` (then only the set before the first
+  call), and the service's XML has no package filter. Default unchanged: `set_readable` only
+  narrows. `AccessibilityPlatform::dynamic()` is new (a test fake implements it). CLI: capability
+  metadata `android-resources-if` (an optional twinui.toml switch → raw resource values).
 - **twinui-accessibility:** `A11yNode::source`, the platform node's id (window id and source node
   id), the same across reads, so a node is found again in a newer tree.
 - **Three Android-only capabilities** for apps that drive the phone (each with a reference page in
