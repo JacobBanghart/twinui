@@ -75,9 +75,10 @@ fn a_picked_contact_shows() {
     let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
     let phone = phone();
     let model = CapabilitiesModel::shared();
-    assert_eq!(model.contact_answers(), "No contact yet");
     model.pick_contact();
     assert_eq!(*phone.contact_pickers.lock().unwrap(), 1);
+    // A pick starts from nothing, whatever an earlier test left: the model is the process's.
+    assert_eq!(model.contact_answers(), "No contact yet");
     // The adapter answers from wherever the picker told it.
     std::thread::spawn(|| twinui_contacts::contacts_picked(Pick::Picked { name: "Ada Lovelace".into(), phone: "+15550100100".into() }))
         .join()
