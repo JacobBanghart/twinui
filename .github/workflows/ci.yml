@@ -23,7 +23,17 @@
 # caches stay in its home between runs, and the checkout keeps target/ (clean: false), so no job
 # uses GitHub's caches: runners may share that home, and a restore or save there (mise-action's,
 # rust-cache's) would rewrite tools and crate sources under another job's build. A workspace's
-# leftovers can trip the next run. The runner's user is in the docker group (swift-check-linux),
+# leftovers can trip the next run.
+#
+# Build caches in a self-hosted S3 store, not GitHub's: cargo through sccache (bucket
+# cache-sccache) and Gradle's remote build cache (bucket cache-gradle, through the init script the
+# devbox installs in gh-runner's ~/.gradle/init.d: the dev machine's setup). They serve
+# a cold target/ (a new runner, a cleared workspace, an agent's isolate) what main already built.
+# Pushes to main write, with the read-write keys; everything else reads with read-only keys, so a
+# branch can't put its outputs in main's cache. If the store is down, Gradle carries on without it
+# and the sccache step leaves RUSTC_WRAPPER unset (cargo builds uncached, as before).
+#
+# The runner's user is in the docker group (swift-check-linux),
 # which is root on the machine in all but name: a job there is trusted code, so only this
 # repository's own branches should run on it.
 #
@@ -50,6 +60,21 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # The build caches (above). The endpoint is a repository variable; the keys are secrets.
+  S3_BUILD_CACHE_BUCKET: cache-gradle
+  S3_BUILD_CACHE_ENDPOINT: ${{ vars.S3_CACHE_ENDPOINT }}
+  S3_BUILD_CACHE_PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+  S3_BUILD_CACHE_ACCESS_KEY_ID: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.CACHE_GRADLE_RW_KEY_ID || secrets.CACHE_GRADLE_RO_KEY_ID }}
+  S3_BUILD_CACHE_SECRET_KEY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.CACHE_GRADLE_RW_SECRET || secrets.CACHE_GRADLE_RO_SECRET }}
+  SCCACHE_BUCKET: cache-sccache
+  SCCACHE_ENDPOINT: ${{ vars.S3_CACHE_ENDPOINT }}
+  SCCACHE_REGION: self-hosted
+  SCCACHE_S3_RW_MODE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}
+  SCCACHE_CLIENT_SIDE: 1
+  # Its own port: the runner shares the machine's network with other users' sccache servers (4226).
+  SCCACHE_SERVER_PORT: 4231
+  AWS_ACCESS_KEY_ID: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.CACHE_SCCACHE_RW_KEY_ID || secrets.CACHE_SCCACHE_RO_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.CACHE_SCCACHE_RW_SECRET || secrets.CACHE_SCCACHE_RO_SECRET }}
 
 jobs:
   rust:
@@ -62,12 +87,30 @@ jobs:
       - uses: jdx/mise-action@v2
         with: { cache: false }
         env: { MISE_DISABLE_TOOLS: "android-sdk,java,cargo:cargo-ndk" }
+      # A fresh sccache server with this job's keys (one left by an earlier job holds that job's),
+      # and RUSTC_WRAPPER only once it's up: sccache fails every compile when the store is down.
+      - name: Build cache (sccache)
+        run: |
+          sccache --stop-server > /dev/null 2>&1 || true
+          # The checkout and cargo's home out of the cache keys, so other paths hit the same entries.
+          basedirs="$GITHUB_WORKSPACE:${CARGO_HOME:-$HOME/.cargo}"
+          echo "SCCACHE_BASEDIRS=$basedirs" >> "$GITHUB_ENV"
+          if SCCACHE_BASEDIRS="$basedirs" sccache --start-server; then
+            echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          else
+            echo "::warning::sccache couldn't reach the build cache; building without it"
+          fi
       - run: scripts/verify rust editor swift
       - uses: taiki-e/install-action@v2
         with: { tool: cargo-semver-checks }
       # Advisory: a breaking change is allowed between releases; scripts/release enforces it.
       - run: scripts/semver-check
         continue-on-error: true
+      - name: Build cache statistics
+        if: always()
+        run: |
+          sccache --show-stats || true
+          sccache --stop-server > /dev/null 2>&1 || true
 
   android:
     needs: rust
@@ -86,8 +129,26 @@ jobs:
           sdk="$(mise where android-sdk)"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$sdk/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      # A fresh sccache server with this job's keys (one left by an earlier job holds that job's),
+      # and RUSTC_WRAPPER only once it's up: sccache fails every compile when the store is down.
+      - name: Build cache (sccache)
+        run: |
+          sccache --stop-server > /dev/null 2>&1 || true
+          # The checkout and cargo's home out of the cache keys, so other paths hit the same entries.
+          basedirs="$GITHUB_WORKSPACE:${CARGO_HOME:-$HOME/.cargo}"
+          echo "SCCACHE_BASEDIRS=$basedirs" >> "$GITHUB_ENV"
+          if SCCACHE_BASEDIRS="$basedirs" sccache --start-server; then
+            echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          else
+            echo "::warning::sccache couldn't reach the build cache; building without it"
+          fi
       - run: cargo run -q --locked -p twinui-cli -- doctor --app examples/gallery
       - run: scripts/verify android
+      - name: Build cache statistics
+        if: always()
+        run: |
+          sccache --show-stats || true
+          sccache --stop-server > /dev/null 2>&1 || true
 
   # Disabled: the iOS runner is to be a self-hosted Mac (decision M2), which there isn't yet, and
   # the decision is Android first, then iOS. Hosted macOS minutes cost 10x Linux's. To turn it on:

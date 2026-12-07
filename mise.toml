@@ -7,3 +7,5 @@ rust = { version = "1.99.0", components = "rust-analyzer,rust-src", targets = "a
 java = "temurin-17.0.20+101"
 android-sdk = "23.0"
 "cargo:cargo-ndk" = "4.1.2"
+# CI's cargo cache (.github/workflows/ci.yml sets RUSTC_WRAPPER there), in the self-hosted S3 store.
+sccache = "0.21.0"
