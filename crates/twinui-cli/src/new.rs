@@ -268,14 +268,12 @@ fn dependency(twinui: &Twinui) -> String {
             "# twinui from its repository, at one commit. Every twinui crate comes from the same one, and so\n\
              # does the twinui CLI (cargo install --locked --git {REPOSITORY} --rev {rev} twinui-cli):\n\
              # `twinui doctor` and every build check that. Moving to another twinui is changing the rev on\n\
-             # every twinui line and installing that commit's CLI. The repository is private for now, so\n\
-             # cargo needs read access to it (.cargo/config.toml)."
+             # every twinui line and installing that commit's CLI."
         ),
         Twinui::Tag(tag) => format!(
             "# twinui from its repository, at a release. Every twinui crate comes from the same one, and so\n\
              # does the twinui CLI (cargo install --locked --git {REPOSITORY} --tag {tag} twinui-cli):\n\
-             # `twinui doctor` and every build check that. Upgrading: twinui's docs/upgrading.md. The\n\
-             # repository is private for now, so cargo needs read access to it (.cargo/config.toml)."
+             # `twinui doctor` and every build check that. Upgrading: twinui's docs/upgrading.md."
         ),
         Twinui::Path(_) => "# twinui from a checkout, for working on twinui and this app together. The twinui CLI must be\n\
              # that checkout's (`cargo run -p twinui-cli -- …` there): `twinui doctor` and every build check\n\

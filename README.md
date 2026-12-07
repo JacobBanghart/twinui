@@ -51,8 +51,6 @@ twinui run android        # or, on a Mac: twinui run ios
 maestro test flows/
 ```
 
-The repository is private for now, so you need read access to install the CLI and build an app.
-
 ## What there is
 
 - **Both platforms, from one source.** Android 8+ (API 26) through Compose, and iOS 17+ through

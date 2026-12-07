@@ -1,4 +1,4 @@
-# twinui's repository is private: cargo fetches it with the git CLI, so git's own credentials (a
-# credential helper, `gh auth setup-git`, an SSH key) reach it. Harmless once it's public.
+# Cargo fetches twinui with the git CLI, so git's own settings (a proxy, an insteadOf, credentials)
+# apply to it as to any other clone.
 [net]
 git-fetch-with-cli = true

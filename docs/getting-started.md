@@ -13,10 +13,8 @@ which is locked over SSH; it needs a Terminal on the Mac (step 10).
 
 ## 1. Install the tools
 
-**Access.** twinui's repository is private for now. Ask its owner for read access to
-`JacobBanghart/twinui`, and make sure git can reach it over HTTPS: `gh auth login && gh auth
-setup-git`, or, with an SSH key, `git config --global url."git@github.com:".insteadOf
-"https://github.com/"`. Cargo fetches it with the git CLI, so git's credentials are what count.
+**Fetching.** Cargo fetches twinui from GitHub with the git CLI, so git's own settings (a proxy,
+an `insteadOf`) apply.
 
 **Rust and the twinui CLI.** Install Rust with [rustup](https://rustup.rs). Then install the CLI at
 the commit you're told to use. There are no release tags yet, so it's a commit for now:
@@ -417,8 +415,8 @@ makes its profile. Run it in a Terminal on the Mac: over SSH the keychain is loc
 
 - **`twinui doctor` first.** It names a CLI that doesn't match the app's twinui, a second UniFFI,
   and a missing tool, target or SDK, per platform (`--platform ios` or `android` for one).
-- **Fetching twinui fails.** You need read access to the repository, and git must reach it from
-  the command line (`git ls-remote https://github.com/JacobBanghart/twinui`).
+- **Fetching twinui fails.** git must reach it from the command line
+  (`git ls-remote https://github.com/JacobBanghart/twinui`).
 - **A compile error inside `view { }`** lists what's accepted. The reference has every element:
   [reference/elements.md](reference/elements.md).
 - **Something the elements can't do.** `Native("Name", …)` calls a Composable and a SwiftUI view
