@@ -60,6 +60,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # mise.ci.toml's tools too: sccache.
+  MISE_ENV: ci
   # The build caches (above). The endpoint is a repository variable; the keys are secrets.
   S3_BUILD_CACHE_BUCKET: cache-gradle
   S3_BUILD_CACHE_ENDPOINT: ${{ vars.S3_CACHE_ENDPOINT }}

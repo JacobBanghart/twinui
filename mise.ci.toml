@@ -1,0 +1,5 @@
+# CI only (.github/workflows/ci.yml sets MISE_ENV=ci): sccache, cargo's cache there (RUSTC_WRAPPER,
+# against the homelab S3 store). Not in mise.toml, whose tools are the ones `twinui new` gives an
+# app (crates/twinui-cli/src/new.rs, pins_match_the_workspace).
+[tools]
+sccache = "0.21.0"

@@ -27,6 +27,8 @@ fn view_expression_mistakes_read_as_pinned() {
         .current_dir(&dir)
         .env("CARGO_TARGET_DIR", dir.join("target"))
         .env_remove("RUSTFLAGS")
+        // rustc's own messages: a wrapper adds its own (sccache: "ignoring -C extra-filename").
+        .env_remove("RUSTC_WRAPPER")
         .output()
         .unwrap();
     assert!(!output.status.success(), "the mistakes compiled");
