@@ -4,10 +4,16 @@ import android.Manifest
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
-import androidx.core.app.ActivityCompat
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
+import dev.twinui.runtime.TwinResult
 import dev.twinui.runtime.TwinRuntime
+import dev.twinui.runtime.TwinStart
 import uniffi.twinui_notifications.Alert
 import uniffi.twinui_notifications.Channel
 import uniffi.twinui_notifications.Importance
@@ -15,12 +21,16 @@ import uniffi.twinui_notifications.NotificationsPlatform
 import uniffi.twinui_notifications.Ongoing
 import uniffi.twinui_notifications.installNotificationsPlatform
 import uniffi.twinui_notifications.notificationOpened
+import uniffi.twinui_notifications.notificationsPermissionAnswered
 
 /** twinui-notifications on Android. The generated application class installs it at startup. */
 object TwinNotifications {
-    private const val PERMISSION_REQUEST = 0x7417
+    private lateinit var permission: TwinResult<String, Boolean>
 
     fun install(application: Application) {
+        permission = TwinResult(application, "twinui-notifications-permission", ActivityResultContracts.RequestPermission()) { _, granted ->
+            notificationsPermissionAnswered(granted)
+        }
         installNotificationsPlatform(Adapter(application))
         TwinRuntime.onIntent { intent ->
             val id = intent.getIntExtra(Alerts.EXTRA_OPENED, -1)
@@ -37,11 +47,27 @@ object TwinNotifications {
     private class Adapter(private val app: Application) : NotificationsPlatform {
         override fun enabled(): Boolean = NotificationManagerCompat.from(app).areNotificationsEnabled()
 
+        override fun exactAlarms(): Boolean? = Alerts.canScheduleExact(app)
+
+        override fun openExactAlarmSettings(): Boolean {
+            if (Build.VERSION.SDK_INT < 31 || Alerts.canScheduleExact(app)) return false
+            val page = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", app.packageName, null))
+            val activity = TwinRuntime.activity ?: return false
+            return try {
+                activity.startActivity(page)
+                true
+            } catch (e: ActivityNotFoundException) {
+                false // A build of Android without that page.
+            }
+        }
+
         override fun requestPermission() {
             // Asked for since Android 13, from an activity.
-            if (Build.VERSION.SDK_INT < 33 || enabled()) return
-            val activity = TwinRuntime.activity ?: return
-            ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_REQUEST)
+            TwinStart.post {
+                if (Build.VERSION.SDK_INT < 33 || enabled() || !permission.launch(Manifest.permission.POST_NOTIFICATIONS)) {
+                    notificationsPermissionAnswered(enabled())
+                }
+            }
         }
 
         override fun createChannel(channel: Channel) {

@@ -1,0 +1,16 @@
+# The capabilities example: twinui-contacts, twinui-photos, twinui-haptics and twinui-posthog,
+# one button each, and what each answered. flows/ drives the real adapters on a phone.
+
+[app]
+id = "dev.twinui.capabilities"
+name = "twinui Capabilities"
+version = "0.1.0"
+build = 1
+root = "Capabilities"
+# Run at launch, before any screen: analytics set up without a key, so it stays off.
+start = "start"
+
+[photos]
+# iOS shows these when it asks for the camera and the library.
+camera-reason = "The camera takes the photo you picked this example to show."
+library-reason = "Your photo library is where you pick the photo this example shows."

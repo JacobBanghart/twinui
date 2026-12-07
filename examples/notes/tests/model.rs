@@ -122,10 +122,19 @@ mod capabilities {
         channels: Mutex<Vec<String>>,
         ongoing: Mutex<Option<Ongoing>>,
         opened: Mutex<Vec<String>>,
+        exact: Mutex<Option<bool>>,
+        exact_pages: Mutex<u32>,
     }
 
     impl NotificationsPlatform for Phone {
         fn enabled(&self) -> bool {
+            true
+        }
+        fn exact_alarms(&self) -> Option<bool> {
+            *self.exact.lock().unwrap()
+        }
+        fn open_exact_alarm_settings(&self) -> bool {
+            *self.exact_pages.lock().unwrap() += 1;
             true
         }
         fn request_permission(&self) {}
@@ -147,14 +156,42 @@ mod capabilities {
     }
 
     impl LinksPlatform for Phone {
-        fn open(&self, url: String) -> bool {
+        fn open_url(&self, id: u64, url: String) {
             self.opened.lock().unwrap().push(url);
-            true
+            twinui_links::links_open_finished(id, true);
         }
+        fn compose_text(&self, _: Vec<String>, _: String) {}
+    }
+
+    /// The installed platforms are the process's: one of these tests at a time.
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    /// The row shows while the phone holds exact alarms back, opens the system's page, and goes
+    /// when the app comes back to find them allowed, with no restart.
+    #[test]
+    fn exact_alarms_are_asked_for_and_noticed() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let phone = Arc::new(Phone::default());
+        twinui_notifications::install_notifications_platform(phone.clone());
+        let model = NotesModel::new();
+
+        model.check_alarms();
+        assert!(!model.alarms_off(), "nothing to allow where there's no such setting");
+
+        *phone.exact.lock().unwrap() = Some(false);
+        model.check_alarms();
+        assert!(model.alarms_off());
+        model.allow_alarms();
+        assert_eq!(*phone.exact_pages.lock().unwrap(), 1);
+
+        *phone.exact.lock().unwrap() = Some(true);
+        model.check_alarms();
+        assert!(!model.alarms_off());
     }
 
     #[test]
     fn reminder_focus_and_call() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let phone = Arc::new(Phone::default());
         twinui_notifications::install_notifications_platform(phone.clone());
         twinui_links::install_links_platform(phone.clone());
@@ -175,20 +212,38 @@ mod capabilities {
         let ongoing = phone.ongoing.lock().unwrap().clone().expect("an ongoing countdown");
         assert_eq!(ongoing.body, "1 note in orbit to work through");
         assert!(ongoing.ends_at_ms.unwrap() >= before + 60_000);
+        // The slider (a native view) sets the length through the field's setter.
+        model.set_focus_minutes(5.0);
+        model.focus();
+        let ongoing = phone.ongoing.lock().unwrap().clone().expect("an ongoing countdown");
+        assert!(ongoing.ends_at_ms.unwrap() >= before + 300_000);
+        assert_eq!(model.status_line(), "Focusing for 5 min");
         model.stop_focus();
         assert!(phone.ongoing.lock().unwrap().is_none());
 
         model.call();
         assert_eq!(*phone.opened.lock().unwrap(), ["tel:+15550100"]);
-        assert_eq!(model.status_line(), "Dialing support");
+        // The phone's answer, on the UI thread, to the one model the app shows.
+        twinui::task::settle();
+        assert_eq!(NotesModel::shared().status_line(), "Dialing support");
+    }
 
-        // The reminder tapped: the adapter reports it, and the next appear shows it, once.
-        twinui_notifications::notification_opened(1);
-        model.appeared();
-        assert_eq!(model.status_line(), "Opened from the reminder");
+    #[test]
+    fn a_tapped_reminder_is_pushed_to_the_screen() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        // The app's start (twinui.toml `start`) says who hears of taps; the adapter reports one.
+        notes::start();
+        let model = NotesModel::shared();
         model.call();
-        model.appeared();
-        assert_eq!(model.status_line(), "Dialing support", "a tap is taken once");
+        twinui_notifications::notification_opened(1);
+        // On the UI thread, after the adapter's call: settle() runs that queue here.
+        twinui::task::settle();
+        assert_eq!(model.status_line(), "Opened from the reminder");
+        // Another alert's tap isn't the reminder's.
+        model.call();
+        twinui_notifications::notification_opened(2);
+        twinui::task::settle();
+        assert_ne!(model.status_line(), "Opened from the reminder");
     }
 }
 
@@ -213,4 +268,44 @@ fn opening_a_note_and_deleting_it_from_its_screen() {
     assert_eq!(texts(&notes), ["First"]);
     assert_eq!(twinui::navigation::stack(), ["Notes"], "back on the list");
     assert!(!twinui::navigation::back(), "the root stays");
+}
+
+/// What `f` does on its own thread, or None if it hangs (a deadlock).
+fn within_seconds<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Option<std::thread::Result<T>> {
+    let (done, finished) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = done.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)));
+    });
+    finished.recv_timeout(std::time::Duration::from_secs(5)).ok()
+}
+
+/// `with_state` from one of the screen's own actions would wait for the lock that action holds:
+/// it panics as `update` does there (decision A4), with the words to fix it, rather than hang.
+#[test]
+fn reading_the_state_inside_its_own_action_panics() {
+    let model = NotesModel::new();
+    let inner = model.clone();
+    let result = within_seconds(move || model.update(|_| inner.with_state(|_| ()))).expect("a panic, not a deadlock");
+    let panic = result.expect_err("it can't read");
+    let message = panic.downcast_ref::<String>().cloned().or_else(|| panic.downcast_ref::<&str>().map(ToString::to_string)).unwrap_or_default();
+    assert!(message.contains("own actions"), "{message}");
+}
+
+/// The same for a getter, and for `update` or a read from inside `with_state`.
+#[test]
+fn a_read_inside_a_read_panics() {
+    let model = NotesModel::new();
+    let inner = model.clone();
+    let nested = within_seconds(move || model.with_state(|_| inner.with_state(|_| ())));
+    assert!(nested.expect("a panic, not a deadlock").is_err());
+
+    let model = NotesModel::new();
+    let inner = model.clone();
+    let getter = within_seconds(move || model.update(|_| drop(inner.notes())));
+    assert!(getter.expect("a panic, not a deadlock").is_err());
+
+    let model = NotesModel::new();
+    let inner = model.clone();
+    let update = within_seconds(move || model.with_state(|_| inner.update(|_| ())));
+    assert!(update.expect("a panic, not a deadlock").is_err());
 }

@@ -1,0 +1,51 @@
+[package]
+name = "twinui-http"
+description = "HTTP from Rust, through a Rust client (ureq + rustls) or the platform's (HttpURLConnection, URLSession)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[features]
+# The platform's client only, by default: the Rust client is opt-in (docs/spikes/networking.md's
+# recommendation, accepted in docs/decisions.md), as it adds ~1 MB of download per ABI.
+default = []
+# The Rust client: ureq with rustls (ring) and Mozilla's roots (webpki-roots), gzip. Without it,
+# every request goes to the platform's client. `cargo test -p twinui-http --features rust` for
+# its tests alone (the workspace's tests get it from examples/feed).
+rust = ["dep:ureq", "dep:rustls", "dep:webpki", "dep:webpki-roots", "dep:ring"]
+# The Rust client checks certificates with the phone's verifier (Android's TrustManager through
+# JNI, iOS's SecTrust) instead of Mozilla's roots: the system's and MDM-installed roots,
+# revocation and the network security config's trust anchors.
+platform-verifier = ["rust", "ureq/platform-verifier", "dep:rustls-platform-verifier", "dep:jni"]
+
+[dependencies]
+log = "0.4"
+uniffi.workspace = true
+ureq = { version = "3.5", optional = true }
+# The Rust client's TLS is a connector of ours (for the pins), on the same crates ureq brings.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"], optional = true }
+webpki = { package = "rustls-webpki", version = "0.103", default-features = false, features = ["std", "ring"], optional = true }
+webpki-roots = { version = "1", optional = true }
+# SHA-256 of a certificate's key, for the pins.
+ring = { version = "0.17", optional = true }
+rustls-platform-verifier = { version = "0.7", optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.22", default-features = false, optional = true }
+
+[package.metadata.twinui]
+name = "http"
+android-namespace = "dev.twinui.http"
+android-install = "dev.twinui.http.TwinHttp.install"
+ios-install = "TwinHttp.install"
+ios-frameworks = ["Foundation", "Security"]
+
+# rustls-platform-verifier's Kotlin half (its version is the rustls-platform-verifier-android
+# crate's), from its Maven archive. Only with the feature: its AAR's manifest gives the app a
+# network security config that allows cleartext to CAs' CRL hosts, which the verifier needs and
+# nothing else should have. android/network-security.xml carries the same hosts into the config
+# the CLI writes for pins, which replaces the AAR's.
+[package.metadata.twinui.android-features.platform-verifier]
+repositories = ["https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/"]
+dependencies = ["org.rustls:rustls-platform-verifier:0.2.0"]
+network-security = true

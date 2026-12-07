@@ -1,0 +1,30 @@
+name=kotlin_add ns_med=33 ns_min=28 bytes_per_call=32 gcs=11 calls=7864320
+name=jni_add ns_med=45 ns_min=40 bytes_per_call=32 gcs=14 calls=7864320
+name=jni_string_out ns_med=125 ns_min=119 bytes_per_call=65 gcs=21 calls=3932160
+name=jni_string_in ns_med=133 ns_min=126 bytes_per_call=17 gcs=11 calls=3932160
+name=jni_row ns_med=1727 ns_min=1618 bytes_per_call=360 gcs=11 calls=245760
+name=uniffi_noop ns_med=158 ns_min=152 bytes_per_call=17 gcs=12 calls=3932160
+name=uniffi_add ns_med=222 ns_min=213 bytes_per_call=33 gcs=10 calls=1966080
+name=uniffi_string_out ns_med=10833 ns_min=8225 bytes_per_call=944 gcs=3 calls=30720
+name=uniffi_string_in ns_med=14031 ns_min=10634 bytes_per_call=1360 gcs=5 calls=30720
+name=uniffi_row ns_med=9798 ns_min=8326 bytes_per_call=1472 gcs=8 calls=61440
+name=uniffi_method ns_med=425 ns_min=412 bytes_per_call=34 gcs=3 calls=491520
+name=uniffi_rows n=1 ns_med=9679 ns_min=8430 bytes_per_call=1496 gcs=6 calls=61440
+name=rows_split n=1 total_ns=9679 rust_clone_lower_ns=620 crossing_and_lift_ns=9059 per_row_ns=9679
+name=uniffi_rows n=10 ns_med=24143 ns_min=21483 bytes_per_call=6144 gcs=7 calls=15360
+name=rows_split n=10 total_ns=24143 rust_clone_lower_ns=3720 crossing_and_lift_ns=20423 per_row_ns=2414
+name=uniffi_rows n=100 ns_med=163395 ns_min=150999 bytes_per_call=53248 gcs=8 calls=1920
+name=rows_split n=100 total_ns=163395 rust_clone_lower_ns=33650 crossing_and_lift_ns=129745 per_row_ns=1634
+name=uniffi_rows n=1000 ns_med=1561831 ns_min=1453999 bytes_per_call=528384 gcs=10 calls=240
+name=rows_split n=1000 total_ns=1561831 rust_clone_lower_ns=345260 crossing_and_lift_ns=1216571 per_row_ns=1562
+name=uniffi_rows n=10000 ns_med=20803340 ns_min=17821750 bytes_per_call=5410816 gcs=4 calls=15
+name=rows_split n=10000 total_ns=20803340 rust_clone_lower_ns=4760780 crossing_and_lift_ns=16042560 per_row_ns=2080
+name=chatty_vs_batched rows=1000 one_call_per_row_ns=9798203 one_call_ns=see uniffi_rows n=1000
+name=callback_jvm_thread ns_med=13944 ns_min=11381 calls=300000
+name=callback_label_jvm_thread ns_med=21366 ns_min=19952 calls=300000
+name=callback_rust_thread ns_med=39904 ns_min=36346 calls=300000
+name=jni_callback_jvm_thread ns_med=107 ns_min=88 calls=300000
+name=jni_callback_rust_thread ns_med=87 ns_min=52 calls=300000
+name=capability_round_trip_rust_thread ns_med=42247 ns_min=36061 calls=300000
+name=callback_new_rust_thread_first_call ns_med=106180 threads=200
+done blackhole=5087724955831

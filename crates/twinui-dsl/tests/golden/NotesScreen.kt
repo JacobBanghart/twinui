@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
@@ -17,12 +16,50 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import dev.twinui.runtime.translated
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -62,6 +99,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -70,10 +108,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.twinui.runtime.TwinCanvas
 import dev.twinui.runtime.TwinFrameGate
+import dev.twinui.runtime.TwinIcon
+import dev.twinui.runtime.TwinMain
 import dev.twinui.runtime.TwinNative
+import dev.twinui.runtime.TwinPhoto
+import dev.twinui.runtime.TwinReorderable
+import dev.twinui.runtime.TwinScreenLifecycle
 import dev.twinui.runtime.TwinSurfaceTarget
 import dev.twinui.notes.core.NotesModel
 import dev.twinui.notes.core.NotesObserver
@@ -98,9 +140,14 @@ class NotesStore(val model: NotesModel) : NotesObserver {
 
     var draft: String by mutableStateOf(model.draft())
         private set
-    var notes: List<Note> by mutableStateOf(model.notes())
+    var notes: List<Note> by mutableStateOf(emptyList())
         private set
+    private var notesVersion: ULong = 0uL
     var paused: Boolean by mutableStateOf(model.paused())
+        private set
+    var focusMinutes: Double by mutableStateOf(model.focusMinutes())
+        private set
+    var alarmsOff: Boolean by mutableStateOf(model.alarmsOff())
         private set
     var hasNotes: Boolean by mutableStateOf(model.hasNotes())
         private set
@@ -110,21 +157,60 @@ class NotesStore(val model: NotesModel) : NotesObserver {
         private set
     var statusLine: String by mutableStateOf(model.statusLine())
         private set
+    var focusWords: String by mutableStateOf(model.focusWords())
+        private set
+
+    /** What changed off the main thread since the last refresh posted. */
+    private val pending = mutableSetOf<String>()
 
     init {
+        applyNotes()
         model.observe(this)
     }
 
+    /** Brings [notes] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyNotes() {
+        val patch = model.notesPatch(notesVersion)
+        if (patch.reset) {
+            this.notes = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.notes)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.notes = list
+        }
+        notesVersion = patch.version
+    }
+
     override fun changed(names: List<String>) {
+        if (TwinMain.isMain()) refresh(names) else TwinMain.post(pending, names, ::refresh)
+    }
+
+    private fun refresh(names: Collection<String>) {
         for (name in names) {
             when (name) {
-                "draft" -> draft = model.draft()
-                "notes" -> notes = model.notes()
-                "paused" -> paused = model.paused()
-                "has_notes" -> hasNotes = model.hasNotes()
-                "summary" -> summary = model.summary()
-                "latest" -> latest = model.latest()
-                "status_line" -> statusLine = model.statusLine()
+                "draft" -> this.draft = model.draft()
+                "notes" -> applyNotes()
+                "paused" -> this.paused = model.paused()
+                "focus_minutes" -> this.focusMinutes = model.focusMinutes()
+                "alarms_off" -> this.alarmsOff = model.alarmsOff()
+                "has_notes" -> this.hasNotes = model.hasNotes()
+                "summary" -> this.summary = model.summary()
+                "latest" -> this.latest = model.latest()
+                "status_line" -> this.statusLine = model.statusLine()
+                "focus_words" -> this.focusWords = model.focusWords()
             }
         }
         canvas0Gate.open()
@@ -136,20 +222,21 @@ class NotesStore(val model: NotesModel) : NotesObserver {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.shared) {
-    LifecycleResumeEffect(store) {
-        store.model.appeared()
-        onPauseOrDispose {}
-    }
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())) {
+    TwinScreenLifecycle(
+        route = "Notes",
+        onResume = { store.model.checkAlarms() },
+    )
+    LazyColumn(modifier = modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding())) {
         item {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -162,11 +249,10 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     Text(
                         text = "Notes",
                         style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -176,7 +262,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         placeholder = { Text("New note") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { store.model.add() }),
+                        keyboardActions = KeyboardActions(onDone = { store.model.add(); defaultKeyboardAction(ImeAction.Done) }),
                         modifier = Modifier.weight(1f).testTag("notes-draft"),
                     )
                     Button(
@@ -202,7 +288,32 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     Switch(checked = store.paused, onCheckedChange = null)
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Focus length",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = store.focusWords,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                dev.twinui.runtime.TwinSlider(
+                    label = "Focus length",
+                    value = store.focusMinutes,
+                    onChange = { store.model.setFocusMinutes(it) },
+                    min = 1.0,
+                    max = 30.0,
+                    step = 1.0,
+                    valueText = store.focusWords,
+                    modifier = Modifier.fillMaxWidth().testTag("notes-focus-length"),
+                )
+                Row(
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -214,7 +325,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     TextButton(
                         onClick = { store.model.focus() },
                     ) {
-                        Text("Focus 1 min")
+                        Text("Focus")
                     }
                     TextButton(
                         onClick = { store.model.stopFocus() },
@@ -228,14 +339,14 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                     }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = store.statusLine.uppercase(),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Tokens.textSecondary,
                         modifier = Modifier.weight(1f).testTag("notes-status"),
                     )
                     TextButton(
@@ -246,26 +357,46 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         Text("Clear")
                     }
                 }
+                if (store.alarmsOff) {
+                    Row(
+                        modifier = Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Reminders may come late with the phone locked",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Tokens.textSecondary,
+                            modifier = Modifier.weight(1f).testTag("notes-alarms-off"),
+                        )
+                        TextButton(
+                            onClick = { store.model.allowAlarms() },
+                            modifier = Modifier.testTag("notes-allow-alarms"),
+                        ) {
+                            Text("Allow")
+                        }
+                    }
+                }
                 if (store.hasNotes) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().testTag("notes-latest").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.card).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openLatest() }.padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("notes-latest").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { store.model.openLatest() }.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = "NEWEST NOTE",
-                                style = Tokens.label,
-                                color = Tokens.accent,
+                                style = Tokens.overline,
+                                color = Tokens.primary,
                                 modifier = Modifier.weight(1f),
                             )
-                            Icon(
+                            TwinIcon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = null,
-                                tint = Tokens.accent,
+                                tint = Tokens.primary,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -293,7 +424,7 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                 Text(
                     text = note.added,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Tokens.muted,
+                    color = Tokens.textSecondary,
                 )
                 TextButton(
                     onClick = { store.model.remove(index.toUInt()) },

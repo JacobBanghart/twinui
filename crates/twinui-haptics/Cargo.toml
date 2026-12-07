@@ -1,0 +1,18 @@
+[package]
+name = "twinui-haptics"
+description = "The phone's haptics from Rust: a warning tap, an error, an alarm buzz"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "haptics"
+android-namespace = "dev.twinui.haptics"
+android-install = "dev.twinui.haptics.TwinHaptics.install"
+ios-install = "TwinHaptics.install"
+# kSystemSoundID_Vibrate, the alarm's long buzz.
+ios-frameworks = ["AudioToolbox"]

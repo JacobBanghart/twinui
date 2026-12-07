@@ -1,0 +1,12 @@
+# Two threads update the model 2000 times each; the screen should end at 4000.
+appId: dev.twinui.feed
+---
+- launchApp:
+    stopApp: true
+- assertVisible:
+    id: feed-seconds
+- tapOn:
+    id: feed-race
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${OUT}-race

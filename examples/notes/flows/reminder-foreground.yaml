@@ -1,0 +1,46 @@
+# A tapped reminder, pushed to Notes while it's running (twinui_notifications::on_opened):
+# post the reminder, wait for it in the shade, tap it, and the status line says so.
+# Android: over Notes, in front. iOS: Maestro reads the app in front, not Notification Center over
+# it, so Notes goes to the background first (still running), and the tap brings it back.
+appId: dev.twinui.notes
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn: "Remind in 10 s"
+# iOS asks now; the simulator can't be told the answer beforehand (clearState resets it, and
+# neither `permissions:` nor `simctl privacy` covers notifications).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Allow"
+- assertVisible:
+    id: notes-status
+    text: "(?i)reminder in 10 seconds"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Home
+- swipe:
+    start: 50%, 1%
+    end: 50%, 80%
+- extendedWaitUntil:
+    visible: "Notes reminder"
+    timeout: 30000
+- takeScreenshot: ${OUT}-reminder-posted
+- tapOn: "Notes reminder"
+# iOS's Notification Center over the home screen is the lock screen's: the tap shows Open.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: notes-status
+      text: "(?i)opened from the reminder"
+    timeout: 10000
+- takeScreenshot: ${OUT}-reminder-foreground

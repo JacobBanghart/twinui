@@ -1,0 +1,28 @@
+# The OS ends the app in the background (killApp: Android's `am kill`, the process gone and its
+# task kept): it comes back on the tab and the screens it showed, each with its parameters, and
+# back goes where it went (twinui.toml restore-navigation).
+appId: dev.twinui.navigation
+---
+- launchApp:
+    clearState: true
+- tapOn: "People"
+- tapOn: "Alan Turing"
+- tapOn:
+    id: person-next
+- assertVisible:
+    id: person-name
+    text: "Katherine Johnson"
+- pressKey: Home
+- killApp
+- launchApp:
+    stopApp: false
+# A new process: the model is new, its id came back with the navigation.
+- assertVisible:
+    id: person-name
+    text: "Katherine Johnson"
+- assertVisible: "#4, entered 1, exited 0"
+- tapOn:
+    id: person-back
+- assertVisible: "#3, entered 2, exited 1"
+- tapOn: "Inbox"
+- assertVisible: "Entered 1 times"

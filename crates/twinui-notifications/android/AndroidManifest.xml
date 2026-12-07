@@ -1,9 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Alerts: a timer under a wake lock delivers on time; alarms are the inexact backstop
-         (no exact-alarm permission), re-armed after a restart. -->
+    <!-- Alerts: a timer under a wake lock, and an alarm that's exact if the user allows it,
+         re-armed after a restart. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- The ongoing countdown. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -21,6 +22,13 @@
         <receiver
             android:name="dev.twinui.notifications.AlarmReceiver"
             android:exported="false" />
+        <receiver
+            android:name="dev.twinui.notifications.ExactAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name="dev.twinui.notifications.BootReceiver"
             android:exported="false">

@@ -1,0 +1,57 @@
+# Tokens of every kind, so the generated Tokens.kt / Tokens.swift carry each one.
+
+[spacing]
+sm = 8
+md = 12
+lg = 16
+
+[radius]
+card = 16
+
+# Raw values (theme.toml names them; views name the roles).
+[palette]
+white = "#FFFFFF"
+black = "#000000"
+violet = { 50 = "#F3EEFC", 200 = "#D9CCF5", 300 = "#C4B5FD", 700 = "#4C3B73", 800 = "#4C2A85", 900 = "#2A2140" }
+ink = { 400 = "#A8A4BD", 600 = "#6B6880" }
+
+# Roles: a palette name, one at an alpha, or a hex; `on` names the content color on a fill.
+[colors]
+accent = { light = "violet.800", dark = "violet.300", on = "on_accent" }
+on_accent = "white"
+card = { light = "violet.50", dark = "violet.900" }
+card_border = { light = "violet.200", dark = "violet.700" }
+muted = { light = "ink.600", dark = "ink.400" }
+scrim = { light = "black@40%", dark = "black@60%" }
+# A core role: Material's primary and iOS's tint.
+primary = { light = "violet.800", dark = "violet.300" }
+# A core role: behind every screen (Android's Surface, iOS's behind each screen of the stacks).
+background = { light = "#FBF7EE", dark = "#15121D" }
+
+[text]
+label = { size = 12, line = 16, weight = "semibold", tracking = 0.8, max_scale = 1.5 }
+field = { size = 18, line = 22, font_padding = true }
+
+# What every element of a kind gets unless it says otherwise (Flow's gap: the emitted code is the
+# same shape set or not, so no unset path goes uncompiled).
+[defaults.Flow]
+gap = "sm"
+
+# Named looks: the attributes an element gets with `look: name`, unless it writes them.
+[look.note]
+style = "label"
+color = "muted"
+
+[look.tile]
+background = "card"
+border = "card_border"
+radius = "card"
+padding = "md"
+
+# A look naming the palette, for `look: [tile, warm]` (the later look's background wins).
+[look.warm]
+background = "violet.300@20%"
+
+# The wallpaper's colors under the theme's, on Android 12+.
+[platform]
+dynamic_color = true

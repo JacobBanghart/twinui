@@ -16,6 +16,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import dev.twinui.runtime.TwinStart
 import org.json.JSONObject
 import uniffi.twinui_notifications.Alert
 
@@ -49,10 +50,11 @@ internal data class StoredAlert(
  * Delivers alerts on time. Each pending alert is set up twice:
  *
  * - A timer in the process. For an alert due within [WAKE_WINDOW_MS] a partial wake lock keeps
- *   the CPU up until then, so it's on time while the process lives (and Android keeps a
- *   process with a foreground service, like the ongoing countdown, alive in Doze).
- * - An inexact alarm, the backstop for a process that's gone. No exact-alarm permission is
- *   needed; Android may deliver it some minutes late.
+ *   the CPU up until then, so it's on time while the process lives. In Doze, Android honours
+ *   that lock only for a process with a foreground service, like the ongoing countdown.
+ * - An alarm, the backstop for a process that's gone: exact where the app may set exact alarms
+ *   (SCHEDULE_EXACT_ALARM, which the user gives, and which starts off from Android 14). Otherwise
+ *   inexact, which Android may deliver some minutes late.
  *
  * Whichever comes first posts the alert and removes the other. Pending alerts are kept in
  * shared preferences, so a restart re-arms them (and posts what came due while off).
@@ -62,6 +64,7 @@ internal object Alerts {
     const val EXTRA_OPENED = "twinui.opened"
     private const val PREFS = "twinui.notifications.alerts"
     private const val NOTIFY_BASE = 0x7417_0000
+    private const val NOTIFY_LAST = NOTIFY_BASE + 0xFFFF
     private const val WAKE_WINDOW_MS = 30 * 60_000L
     private const val WAKE_SPARE_MS = 30_000L
 
@@ -76,18 +79,17 @@ internal object Alerts {
     }
 
     fun cancel(context: Context, id: Int) {
-        timers.removeCallbacksAndMessages(token(id))
-        alarm(context, id, create = false)?.let {
-            context.getSystemService(AlarmManager::class.java).cancel(it)
-            it.cancel()
-        }
-        prefs(context).edit().remove(id.toString()).apply()
+        unschedule(context, id)
         NotificationManagerCompat.from(context).cancel(NOTIFY_BASE + id)
         releaseWhenIdle(context)
     }
 
+    /** Every alert still to come, and those that went off (as iOS's does). */
     fun cancelAll(context: Context) {
-        pending(context).forEach { cancel(context, it.id) }
+        pending(context).forEach { unschedule(context, it.id) }
+        releaseWhenIdle(context)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.filter { it.id in NOTIFY_BASE..NOTIFY_LAST }.forEach { manager.cancel(it.id) }
     }
 
     /** Sets every pending alert's timer and alarm again; posts those already due. */
@@ -98,14 +100,18 @@ internal object Alerts {
     /** Posts the alert if it's still pending: the timer and the alarm both call this. */
     fun deliver(context: Context, id: Int) {
         val alert = prefs(context).getString(id.toString(), null)?.let(StoredAlert::parse) ?: return
+        unschedule(context, id)
+        post(context, alert)
+        releaseWhenIdle(context)
+    }
+
+    private fun unschedule(context: Context, id: Int) {
         timers.removeCallbacksAndMessages(token(id))
         alarm(context, id, create = false)?.let {
             context.getSystemService(AlarmManager::class.java).cancel(it)
             it.cancel()
         }
         prefs(context).edit().remove(id.toString()).apply()
-        post(context, alert)
-        releaseWhenIdle(context)
     }
 
     private fun arm(context: Context, alert: StoredAlert) {
@@ -115,10 +121,27 @@ internal object Alerts {
             return
         }
         val alarm = alarm(context, alert.id, create = true) ?: return
-        context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alert.atMs, alarm)
+        setAlarm(context, SystemClock.elapsedRealtime() + delayMs, alarm)
         timers.postAtTime({ deliver(context, alert.id) }, token(alert.id), SystemClock.uptimeMillis() + delayMs)
         if (delayMs <= WAKE_WINDOW_MS) holdWakeLock(context, delayMs)
     }
+
+    /** Exact if the app may; an elapsed-time alarm, which changing the phone's clock doesn't move. */
+    private fun setAlarm(context: Context, atElapsedMs: Long, alarm: PendingIntent) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        try {
+            if (canScheduleExact(context)) {
+                return alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsedMs, alarm)
+            }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Exact alarms were turned off just now", e)
+        }
+        alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsedMs, alarm)
+    }
+
+    /** Allowed outright before Android 12, by the user's setting since. */
+    fun canScheduleExact(context: Context): Boolean =
+        Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
     @SuppressLint("MissingPermission") // Without the permission Android drops it; caught below.
     private fun post(context: Context, alert: StoredAlert) {
@@ -134,7 +157,8 @@ internal object Alerts {
             .setContentText(alert.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(alert.body))
             .setPriority(if (alert.timeSensitive) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            // Do Not Disturb lets alarms through.
+            .setCategory(if (alert.timeSensitive) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(content)
             .build()
@@ -185,20 +209,46 @@ internal fun ensureChannel(context: Context, id: String, importance: Int = Notif
     }
 }
 
+/**
+ * A receiver's [work] after the app's start (twinui.toml `start-in-background`), which makes its
+ * channels: queued behind it rather than holding the main thread, with the broadcast kept open.
+ */
+private fun BroadcastReceiver.afterStart(work: () -> Unit) {
+    val broadcast = goAsync()
+    TwinStart.afterStart {
+        try {
+            work()
+        } finally {
+            broadcast.finish()
+        }
+    }
+}
+
 /** An alert's backstop alarm went off. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(Alerts.EXTRA_ID, -1)
-        if (id >= 0) Alerts.deliver(context, id)
+        if (id >= 0) afterStart { Alerts.deliver(context, id) }
     }
+}
+
+/**
+ * The user allowed exact alarms: alerts already set become exact now, not at the next launch.
+ * (Taking it back stops the process, and the next launch re-arms them inexact.)
+ */
+class ExactAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = afterStart { Alerts.rearm(context) }
 }
 
 /** After a restart (or an update): alerts and the ongoing notification come back. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // The application's onCreate has re-armed the alerts already; the ongoing service
-        // may start from here (Android 12+ allows it from BOOT_COMPLETED).
-        Alerts.rearm(context)
-        OngoingService.restore(context)
+        // may start from here (Android 12+ allows it from BOOT_COMPLETED). Android 15 and up send
+        // it to an app leaving the stopped state too, at its launch.
+        afterStart {
+            Alerts.rearm(context)
+            OngoingService.restore(context)
+        }
     }
 }

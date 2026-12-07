@@ -1,0 +1,36 @@
+# The async and networking spikes' app. Feed (the root): slow work from an action, on the UI
+# thread and off it, with twinui::task. Posts (from Feed's HTTP button): JSON from a public API
+# through twinui-http, with the platform's client or the Rust one.
+
+[app]
+id = "dev.twinui.feed"
+name = "twinui Feed"
+version = "0.1.0"
+build = 1
+root = "Feed"
+icon-background = "#1F3A55"
+
+# Certificate pins (docs/spikes/networking.md, "Certificate pinning"): the CLI writes them into
+# Android's network security config and iOS's Info.plist, and both clients enforce them.
+#
+# jsonplaceholder (Cloudflare, now with a Google Trust Services certificate): the roots its chain
+# may end at, so a renewal at another CA Cloudflare uses still loads. GTS Root R4 is today's
+# anchor; GTS Root R1 and ISRG Root X1 (Let's Encrypt) are the backups.
+[[http.pins]]
+domain = "jsonplaceholder.typicode.com"
+expires = 2027-06-01
+ca = [
+    "mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=",
+    "hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=",
+    "C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=",
+]
+
+# Wrong on purpose, to show the failure: two keys no certificate has (SHA-256 of two sentences).
+# Posts' address field: https://pinning-test.badssl.com/ fails with "certificate pinning".
+[[http.pins]]
+domain = "pinning-test.badssl.com"
+expires = 2027-06-01
+ca = [
+    "A6vO/4y6Y6wKGeErpdSN6BWxiTqFrQOkLHv9NfklLDM=",
+    "HVCDlMydl6PTGjP/TAjUIgmVqPODZBjPLiVkI4M85pc=",
+]

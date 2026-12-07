@@ -1,246 +1,130 @@
 # twinui
 
-Write a mobile screen once in Rust (its state, its actions and its layout) and ship it as
-**SwiftUI on iOS** and **Jetpack Compose on Android**, with **wgpu canvases** wherever the UI
-wants custom GPU drawing. The widgets are the platform's own, so text input, accessibility,
-scroll physics and the design language come from the OS instead of being re-implemented.
-
-A prototype: one example app, a small widget set, two capabilities. The app crate holds only
-Rust and a `twinui.toml`; the Android and iOS projects are generated.
+twinui lets you write a mobile app's screens once, in Rust, and ships them as **SwiftUI on iOS**
+and **Jetpack Compose on Android**. A screen's state, its actions and its layout live in one
+`screen!`. At build time, twinui checks the screen and generates ordinary Compose and SwiftUI
+source from it, and that source is what runs. The widgets are the platform's own, so text input,
+accessibility, scroll physics and the look come from the OS. Your app crate holds only Rust (plus a
+`twinui.toml` and optional theme and translation files), and the `twinui` CLI generates, builds and
+runs the Android and iOS projects. twinui is a prototype with one real app behind it: a production
+app ported whole from Kotlin Multiplatform.
 
 ```rust
 twinui::screen! {
-    pub struct Notes { draft: String, notes: Vec<String>, paused: bool }
+    pub struct Notes { draft: String, notes: Vec<String> }
 
     impl Notes {
-        fn add(&mut self) { … }
-        fn remove(&mut self, index: u32) { … }
-        fn summary(&self) -> String { … }
-        pub fn orbit_uniforms(&self) -> [f32; 4] { … }
+        fn add(&mut self) {
+            if !self.draft.trim().is_empty() { self.notes.push(std::mem::take(&mut self.draft)); }
+        }
+        fn remove(&mut self, index: u32) { self.notes.remove(index as usize); }
     }
 
-    view(on_appear: appeared) {
-        Column(spacing: 12, padding: 16) {
-            Row(spacing: 8) {
-                TextField(draft, placeholder: "New note", on_submit: add)
+    view {
+        Column(gap: 12, padding: 16) {
+            Row(gap: 8) {
+                TextField(draft, placeholder: "New note", on_submit: add, fill: true)
                 Button("Add", action: add)
             }
-            Canvas(shader: "shaders/orbits.wgsl", uniforms: orbit_uniforms, height: 200,
-                   label: "Orbit visualization", value: summary)
-            Toggle("Pause orbits", bind: paused)
             List(notes) |note, index| {
-                Text(note)
-                Button("✕", action: remove(index), style: plain, label: "Delete note")
+                Text(note, fill: true)
+                Button("Delete", action: remove(index), style: plain)
             }
         }
     }
 }
 ```
 
-## How it works
+A misspelled field, a wrong type, or an attribute one platform can't honour is a rustc error at
+the right span, and your editor shows it too.
 
-```
-examples/notes/src/lib.rs ── screen! { struct, impl, view }
-        │
-        ├─ cargo build ── twinui-macros (proc macro, compile time)
-        │      checks names, types, actions and the WGSL shader (naga), then expands to:
-        │      • the struct + impl as written
-        │      • NotesModel: a UniFFI object that owns the state behind a mutex, with getters,
-        │        setters for bound inputs, the actions, and an observer it notifies after
-        │        every change
-        │      • NotesCanvas0: a UniFFI object wrapping twinui::canvas::ShaderCanvas (wgpu)
-        │
-        └─ twinui (the CLI) ── UniFFI's Kotlin (JNA, or JNI: docs/android-bindings.md) and Swift bindings for every crate, then
-               the same checker, then:
-               • NotesScreen.kt: a NotesStore (Compose snapshot state) + @Composable NotesScreen
-               • NotesScreen.swift: an @Observable NotesStore + SwiftUI NotesScreen
-               • the app around them: entry points, manifest/entitlements, each capability's
-                 adapter, and the twinui runtime (TwinCanvas: a TextureView / CAMetalLayer view
-                 that hands its native surface to Rust and draws a frame per display refresh)
-```
+## Get started
 
-Rust owns the state. The native store mirrors it: an input calls the setter, Rust mutates and
-names the shown values that changed, and the store re-reads just those, all synchronously on
-the UI thread, so a TextField keeps its
-IME composition. Because the state lives in Rust and not in an Activity or a View, it
-survives Android's Activity recreation (rotation) unchanged.
-
-The parser and checker live in one crate (`twinui-dsl`), used by both the proc macro and
-the CLI, so the Rust, Swift and Kotlin always come from the same checked tree.
-
-### Compile-time checks
-
-Mistakes are rustc errors at the right span:
-
-```
-error: no field `drfat` on the screen's struct (available: draft)
-51 |                 TextField(drfat, placeholder: "New note", on_submit: add)
-   |                           ^^^^^
-error: shaders/orbits.wgsl: error: invalid field accessor `usr`
-error: Canvas needs `label: "…"`: it's what VoiceOver and TalkBack read
-```
-
-The checker also covers type mismatches, actions that don't take `&mut self`, indexed actions
-used outside a List, unknown elements and arguments, and generated-name collisions.
-
-### Elements
-
-| Element | Arguments | SwiftUI | Compose |
-|---|---|---|---|
-| `Column` | `spacing`, `padding` | `VStack` | `Column` |
-| `Scroll` | `spacing`, `padding` | `ScrollView` + `VStack` | `Column` + `verticalScroll` |
-| `Row` | `spacing`, `align: center` (children at natural width, centered) | `HStack` | `Row` |
-| `Stack` | `align: center\|top_start\|top_end\|bottom_start\|bottom_end`; children layered (a badge over a picture) | `ZStack` | `Box` |
-| `Text` | `"literal"` or a binding; `style: title\|headline\|body\|caption`, `weight`, `upper: true`, `lines`, `tracking`, `align: center` | `Text` | `Text` |
-| `Card` | `padding` (or `padding_x`/`padding_y`), `spacing`, `radius`, `border_width`, `size` (a fixed square, contents centred), `action` (tappable, read as one element) | `VStack` + rounded border | `Column` + border, `clickable` |
-| `for x in items { }` | a `Vec<String>` or `Vec` of records field; children per item (not lazy) | `ForEach` | `forEach` |
-| `Icon` | an SF Symbols name (30 mapped to Material), `size`, `color`, `label` or `decorative: true` | `Image(systemName:)` | `Icon` (material-icons-core) |
-| `if c { } else { }` | a bool field or `&self -> bool` method, `!` to negate | `if` | `if` |
-| `TextField` | String field; `placeholder`, `on_submit: action` | `TextField` | `OutlinedTextField` |
-| `Button` | `"title"`; `action: f` or `f(index)`; `style: prominent\|plain\|destructive`; `label` | `Button` | `Button` / `TextButton` |
-| `Toggle` | `"title"`; `bind: bool_field` | `Toggle` | toggleable `Row` + `Switch` |
-| `List` | `Vec<String>` field; `\|item, index\|`; `padding`; an optional `header(spacing) { … }` that scrolls with the rows; a row | `List` + `ForEach` | `LazyColumn` |
-| `Canvas` | `shader`, `uniforms`, `animate` (bool field/method: draw every frame only while true; otherwise once per change), `height`, `label` (required), `value` | `TwinCanvas` | `TwinCanvas` |
-| `Image` | `asset: "file.png"` (from the crate's `assets/`), `label` or `decorative: true`, `size`, `shape: square\|rounded\|circle` | `Image` (asset catalog) | `Image` + `painterResource` |
-| `Divider` | `color`; a hairline rule (down a Row) | `Divider` | `HorizontalDivider` / `VerticalDivider` |
-| `Spacer` | `size` (a fixed gap, number or spacing token); without it, takes the free space | `Spacer` / clear frame | `Spacer` |
-
-A screen can declare `component Name(param, …) { … }` pieces between its impl and its view; a
-use (`Name(param: value, …)`) is expanded inline with the arguments in place of the parameters.
-
-An app can have a `theme.toml` of design tokens (`[spacing]`, `[radius]`, `[colors]` with
-light and dark, `[text]` styles). Lengths take numbers or token names (`padding: lg`), Text takes
-`color:` and token `style:`, Card takes `background:`, `border:` and `shadow:`. Names are
-checked at compile time, and the CLI generates `Tokens` for Compose and SwiftUI.
-
-Any element takes `id: "…"`: a Compose testTag (a resource-id for uiautomator and Maestro) and
-an iOS accessibilityIdentifier.
-
-A binding is a field, a `&self` method, a List item, or a field of a List item's record
-(`note.text`). Text shows String, `Option<String>` (None as nothing), i32 and f64. Records are
-structs declared in the `screen!` after the state struct; their fields are String,
-`Option<String>`, bool, i32 or f64. In a Row, the first Text or TextField fills the space. Actions are
-`fn(&mut self)` or `fn(&mut self, index: u32)`.
-
-Canvas shaders get a prelude (`crates/twinui-dsl/src/prelude.wgsl`) with
-`twin.resolution`, `twin.time` and `twin.user` (the `uniforms` method's `[f32; 4]`, read every
-frame), and supply `fs_main`.
-
-## The app holds only Rust
-
-```
-examples/notes/
-  Cargo.toml     depends on twinui, twinui-links, twinui-notifications
-  twinui.toml    id, name, version, root screen, icon background, and settings capabilities ask for
-  assets/        icon.png: 1024 px, opaque
-  src/lib.rs     screen! { state, logic, view }
-  shaders/       the canvas shader
-  tests/         the model and its platform calls, against fake adapters
-```
+**[docs/getting-started.md](docs/getting-started.md)** goes from installing the tools to an app
+running on an Android emulator and an iOS simulator, then through a screen of your own, a
+capability, a UI test and release builds:
 
 ```sh
-twinui run android --app examples/notes      # build, install and start on a device/emulator
-twinui build android | generate android
-twinui build android --release               # R8-shrunk APK + AAB; signed with TWINUI_KEYSTORE…
-twinui generate ios                          # anywhere; twinui build ios needs a Mac
+twinui new places --id com.yourname.places && cd places
+twinui doctor
+twinui run android        # or, on a Mac: twinui run ios
+maestro test flows/
 ```
 
-Android's Kotlin bindings are UniFFI's JNA ones unless twinui.toml says `[android] bindings = "jni"`
-(or `TWINUI_ANDROID_BINDINGS=jni` for one command): docs/android-bindings.md.
+The repository is private for now, so you need read access to install the CLI and build an app.
 
-Everything native is generated under `target/twinui/<app>/`:
+## What there is
 
-- **Android**: a Gradle project. `:bindings` holds UniFFI's Kotlin. There's one module per
-  capability crate, with its adapter and manifest; Android's manifest merger combines their
-  permissions, services and receivers. `:app` holds the generated screens, `TwinApplication`
-  (loads the library and installs each capability) and `MainActivity`.
-- **iOS**: an XcodeGen project with the bindings, the screens, each capability's Swift, a
-  generated `App`, the entitlements the capabilities need, and one module map for the C modules.
+- **Both platforms, from one source.** Android 8+ (API 26) through Compose, and iOS 17+ through
+  SwiftUI. `twinui run` builds, installs and starts the app on an emulator, phone or simulator.
+  `twinui build android --release` makes a signed APK and AAB, and `twinui build ios --archive` a
+  signed .ipa.
+- **26 elements:** Column, Row, Box, Flow, Scroll, Card, Modal, Text, TextField, Button, Toggle,
+  Picker, Segmented, Slider, DatePicker, List, Canvas (wgpu shaders), Image, Photo, Icon, Progress,
+  Spacer, Divider, Native, Tabs and Tab. Every attribute is in
+  [docs/reference/elements.md](docs/reference/elements.md).
+- **The rest of an app:** components with children and slots, a theme of tokens and roles with
+  light and dark colors, translations checked at compile time, a navigation stack in Rust with
+  typed route parameters, tabs, deep links and navigation that survives the process, lifecycle
+  hooks, background tasks, and `Native("Name", …)` for a view you write once per platform.
+- **Seven capabilities**, each a crate you add to Cargo.toml:
 
-## Capabilities
+  | Crate | What |
+  |---|---|
+  | `twinui-links` | open URLs, dial, compose texts |
+  | `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open |
+  | `twinui-contacts` | pick contacts with the platform's picker |
+  | `twinui-photos` | a photo from the camera or the library |
+  | `twinui-haptics` | warning, error and alarm haptics |
+  | `twinui-http` | HTTP through the platform's client, with certificate pins |
+  | `twinui-posthog` | PostHog analytics |
 
-A capability is an ordinary crate with a Rust API, a Kotlin and a Swift adapter, and a
-`[package.metadata.twinui]` section. Depending on it is all an app does:
+- **Testing:** the screens' models are plain Rust that `cargo test` drives, and capabilities take
+  fake platforms. Every element takes an `id:` that Maestro, Espresso and XCUITest find, and
+  `twinui bench` measures startup and scrolling on both platforms.
 
-```rust
-twinui_notifications::schedule(Alert { id: 1, channel: "reminders".into(), title: …, body: …,
-                                      at_ms: now_ms() + 10_000, time_sensitive: true });
-twinui_links::dial("+1 555 0100");
-```
+Measured on a production app port, twinui vs the Kotlin Multiplatform original: about 4,400 lines
+of Rust where the hand-written Kotlin and Swift UIs were 11,285, on the same core, and an arm64
+build 0.33 MB larger. Its own Maestro flows pass unchanged on Android and on the iOS
+simulator.
 
-The adapter implements a UniFFI foreign trait (`NotificationsPlatform`, `LinksPlatform`) and
-installs it at startup; the Rust API calls through it. Tests install fakes and assert what the app
-asked the phone to do (`examples/notes/tests/model.rs`).
+## What's not there yet
 
-```toml
-[package.metadata.twinui]
-name = "notifications"                      # its section in the app's twinui.toml
-android-namespace = "dev.twinui.notifications"
-android-install = "dev.twinui.notifications.TwinNotifications.install"
-android-placeholders = { twinuiOngoingReason = "ongoing-reason" }   # manifest ← twinui.toml
-ios-install = "TwinNotifications.install"
-ios-frameworks = ["UserNotifications"]
-ios-entitlements = ["com.apple.developer.usernotifications.time-sensitive"]
-```
+- **More capabilities.** There's no share sheet, secure storage, biometrics, location, sign-in,
+  web view, background work, remote push, maps or in-app purchases yet. Each one has a spec ready
+  to build in [docs/contributing/capabilities/](docs/contributing/capabilities/), and they're
+  ordered in [docs/contributing/](docs/contributing/README.md).
+- **A real iPhone.** Everything on iOS has run on the simulator only. The .ipa that `--archive`
+  signs hasn't been installed on a phone, and `twinui run ios` targets simulators.
+- **iOS's edge swipe back** is unproven: XCTest's synthesized drags don't start it on the
+  simulator, so no flow covers it. Each screen's own back button works on both platforms.
+- **No hot reload and no previews:** a change means a rebuild. Phones only: no desktop or web.
+- **No releases yet.** Nothing is tagged or on crates.io: apps pin a commit (docs/versioning.md).
 
-Native sources live in the crate's `android/` (`AndroidManifest.xml`, `kotlin/`, `res/`) and
-`ios/` directories. A setting a capability needs that the app didn't give is a build error naming
-the key.
+## How it compares
 
-| Crate | What |
+- **Kotlin Multiplatform** shares the logic, but every screen is still written twice. twinui
+  generates both.
+- **Compose Multiplatform** draws its own components on iOS. A twinui screen is SwiftUI there.
+- **React Native** and **Expo UI** drive native views from a JS engine at run time. twinui has no
+  runtime of its own: the generated code is ordinary Compose and SwiftUI.
+- **Flutter** draws every control itself. twinui uses the OS's controls.
+
+The full comparison, WaterUI included, and how a screen becomes Compose and SwiftUI are in
+[docs/how-it-works.md](docs/how-it-works.md).
+
+## Documentation
+
+| | |
 |---|---|
-| `twinui` | `screen!`; the runtime: current activity and intents, theme, GPU canvas (`canvas` feature) |
-| `twinui-links` | `open`, `dial`, `sms`: the platform's own apps, with each platform's URL quirks |
-| `twinui-notifications` | channels; alerts at a time (Android: timer + wake lock + inexact alarm backstop, persisted and re-armed after restarts; iOS: notification center, time-sensitive); an ongoing countdown (Android foreground service; iOS: none yet); tap-to-open |
+| [docs/getting-started.md](docs/getting-started.md) | from nothing to an app on both platforms |
+| [docs/using-twinui.md](docs/using-twinui.md) | building an app: twinui.toml, navigation, capabilities, iOS signing, benchmarks |
+| [docs/reference/elements.md](docs/reference/elements.md) | every element, attribute and theme section (generated) |
+| [docs/how-it-works.md](docs/how-it-works.md) | the compiler, the generated projects, capabilities, the repository's layout |
+| [docs/opinions.md](docs/opinions.md) | the rules twinui enforces on purpose, and why |
+| [docs/decisions.md](docs/decisions.md) | the owner's design decisions |
+| [docs/versioning.md](docs/versioning.md), [docs/upgrading.md](docs/upgrading.md), [CHANGELOG.md](CHANGELOG.md) | what counts as breaking, moving an app to a new twinui, what changed |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | working on twinui: building, the checks, adding an element |
+| [docs/contributing/](docs/contributing/README.md) | adding a capability, and a spec for each missing one |
 
-## Visual diffs
-
-`scripts/ui-diff` captures screenshots, test-ID bounds and the TalkBack tree on the Android
-emulator in light, dark and large-text modes, and writes before | after | changed images and a
-report to `target/ui-diff/<name>/` (OUT= to put it in docs). It prints only the summary table.
-
-```sh
-scripts/ui-diff base main      # examples/nijii-home at main vs the working tree: a PR's visual diff
-scripts/ui-diff nijii home     # nijii's hand-written Compose app vs examples/nijii-home
-```
-
-The reference side is captured once per commit (cached in ~/.cache/twinui-ui-diff). The
-emulator is booted if none is running and stopped afterwards; if it goes away mid-run it's
-booted again and the run resumes. Options: `AVD=` (the device; twinui-small, twinui-tablet and
-twinui-fold are set up), `MODES=`, `DATASETS=` (examples/nijii-home/datasets: empty, typical,
-extreme, special, put into both apps by scripts/ui-diff-seed), `GPU=swiftshader_indirect` (the
-tablet and fold), `OUT=`. States beyond Home are test IDs to tap (examples/nijii-home/ui-states);
-known differences go in its `accepted` list and stay out of the summary's worst Δ.
-
-## Layout
-
-| Path | What |
-|---|---|
-| `crates/twinui-dsl` | parser, checker, Rust/Swift/Kotlin emitters; golden and error tests |
-| `crates/twinui-macros` | the `screen!` proc macro |
-| `crates/twinui` | runtime (Rust + `android/` + `ios/`) |
-| `crates/twinui-cli` | the `twinui` command: project discovery, bindings, Gradle and XcodeGen projects |
-| `crates/twinui-links`, `crates/twinui-notifications` | capabilities |
-| `examples/notes` | the example app |
-
-## Status (2026-10-31)
-
-Verified on an Android 16 (API 36) emulator, built and run only through `twinui run android`:
-- the screen, canvas, accessibility tree and rotation, as before
-- the notification permission prompt
-- a reminder delivered on time
-- the ongoing countdown as a foreground service, switching to its ended text
-- killing the process: the service is restarted and the pending reminder still arrives on time
-- a reboot: the countdown resumes, and a reminder due while the phone was off is posted
-- Stop
-- Call opening the dialer with the number
-
-The merged manifest has every permission, service and receiver from the capability crates, and
-the foreground-service reason comes from twinui.toml.
-
-Not yet:
-
-- **iOS is unbuilt**: generated and inspected, never compiled (the Mac was offline).
-- `twinui run ios`; iOS archives and signing (Android release builds, signing and icons are in).
-- Images are bundled assets only (no file paths or URLs yet); navigation has no route
-  parameters (the opening screen fills in the next).
+Apps on twinui live in their own repositories and pin twinui by commit.

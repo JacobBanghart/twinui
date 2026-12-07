@@ -1,42 +1,51 @@
 #!/usr/bin/env bash
-# Captures a twinui app the way nijii's maestro/capture.sh captures its own, so the two can be
-# compared: <out>/<mode>/<state>.png, .layout.json (test IDs in dp) and .xml.
+# Captures a twinui app on the emulator, so two captures can be compared (scripts/ui-diff-report):
+# <out>/<mode>/<state>.png, .layout.json (test IDs in dp) and .xml.
 #
-#   APP=<android id> scripts/ui-diff-capture <out-dir> [state ...]
+#   [EXAMPLE=examples/<name>] scripts/ui-diff-capture <out-dir> [state ...]
 #
-# A state is what the app shows after launch and the taps in $STATES/<state> (one test ID per
-# line, tapped in order; no file: just launch). APP defaults to dev.twinui.nijiihome and STATES
-# to examples/nijii-home/ui-states. SUFFIX is appended to the file names (ui-diff: @<dataset>).
+# A state is what the app shows after launch and the steps in $STATES/<state>, one a line: a
+# test ID to tap (`a|b`: whichever is there), `type <test id> <text>` (tap it, type, put the
+# keyboard away), `link <url>` (open the app with it: a test seam), or `reseed` (the state
+# changes the data: RESEED, a command, puts the dataset back before and after it). No file:
+# just launch. EXAMPLE defaults to examples/gallery; APP (the Android id) to its twinui.toml's and
+# STATES to its ui-states. SUFFIX is appended to the file names (ui-diff: @<dataset>).
 #
-# Modes as nijii's: light, dark (system night mode), large-text (font scale 1.3); MODES limits
-# them. Needs a booted emulator (ANDROID_SERIAL, default emulator-5580) with the app installed
-# (twinui run android --app examples/nijii-home), and NIJII (default ~/github/nijii-app) for
-# its prepare-android.sh and extract_layout.py.
+# Modes: light, dark (system night mode), large-text (font scale 1.3); MODES limits them. Needs
+# a booted emulator (ANDROID_SERIAL, default emulator-5580) with the app installed (twinui run
+# android --app examples/gallery).
 set -euo pipefail
 out="$1"; shift
 states=("${@:-home}")
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
 ADB="$ANDROID_HOME/platform-tools/adb"
-NIJII="${NIJII:-$HOME/github/nijii-app}"
-STATES="${STATES:-$(cd "$(dirname "$0")/.." && pwd)/examples/nijii-home/ui-states}"
+here="$(cd "$(dirname "$0")" && pwd)"
+example="$(cd "$(dirname "$0")/.." && pwd)/${EXAMPLE:-examples/gallery}"
+STATES="${STATES:-$example/ui-states}"
 
 find_id() { # the center of the node with this resource-id, if it's on screen
   timeout 90 "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
   timeout 90 "$ADB" shell cat /sdcard/ui.xml | python3 -Ic '
 import re, sys, xml.etree.ElementTree as ET
 for n in ET.fromstring(sys.stdin.read()).iter("node"):
-    if n.get("resource-id") == sys.argv[1]:
+    if n.get("resource-id") in sys.argv[1].split("|"):
         l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         print((l + r) // 2, (t + b) // 2)
         break
 ' "$1"
 }
+dismiss_anr() { # a busy box can leave "System UI isn't responding" over the app: wait it out
+  local at
+  at="$(find_id android:id/aerr_wait)"
+  [ -z "$at" ] || { timeout 90 "$ADB" shell input tap $at; sleep 2; }
+}
 tap_id() { # tap the node with this resource-id, scrolling down to it if it's below the fold
   local at tries=0
   until at="$(find_id "$1")"; [ -n "$at" ]; do
     tries=$((tries + 1))
-    [ "$tries" -le 6 ] || { echo "ui-diff-capture: no node with id $1" >&2; return 1; }
+    # Long lists (a dataset with 60 rows, say) take many scrolls.
+    [ "$tries" -le 30 ] || { echo "ui-diff-capture: no node with id $1" >&2; return 1; }
     # Up by a third of the screen, whatever its size.
     timeout 90 "$ADB" shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 35 / 100)) 300
     sleep 1
@@ -44,7 +53,7 @@ tap_id() { # tap the node with this resource-id, scrolling down to it if it's be
   timeout 90 "$ADB" shell input tap $at
   sleep 1
 }
-APP="${APP:-dev.twinui.nijiihome}"
+APP="${APP:-$(sed -n 's/^id = "\(.*\)"/\1/p' "$example/twinui.toml" | head -1)}"
 DPI="$(timeout 90 "$ADB" shell wm density | grep -oE '[0-9]+' | tail -1)"
 read -r W H < <(timeout 90 "$ADB" shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
 
@@ -54,6 +63,29 @@ set_mode() {
     dark) timeout 90 "$ADB" shell cmd uimode night yes; timeout 90 "$ADB" shell settings put system font_scale 1.0 ;;
     large-text) timeout 90 "$ADB" shell cmd uimode night no; timeout 90 "$ADB" shell settings put system font_scale 1.3 ;;
   esac >/dev/null
+}
+
+step() { # one line of a state file: "<test id>" taps it; "type <test id> <text>" types into it
+  case "$1" in
+    "") return 0 ;;
+    type)
+      tap_id "$2" || return 1
+      timeout 30 "$ADB" shell input text "$(printf '%s' "$3" | sed 's/ /%s/g')" || return 1
+      sleep 1
+      # The keyboard down again, only if it's up: back would
+      # otherwise leave the screen.
+      if timeout 30 "$ADB" shell dumpsys input_method | grep -q 'mInputShown=true'; then
+        timeout 30 "$ADB" shell input keyevent 4
+        sleep 1
+      fi
+      ;;
+    link)
+      timeout 90 "$ADB" shell am start -W -a android.intent.action.VIEW -d "'$2'" "$APP" >/dev/null || return 1
+      sleep 2
+      ;;
+    reseed) ;;
+    *) tap_id "$1" ;;
+  esac
 }
 
 capture_state() { # capture_state <mode> <state>: launch, tap to the state, save it
@@ -69,13 +101,22 @@ capture_state() { # capture_state <mode> <state>: launch, tap to the state, save
 }
 
 capture_files() {
-  local mode="$1" state="$2" shot="$3"
+  local mode="$1" state="$2" shot="$3" reseed=""
+  [ -f "$STATES/$state" ] && grep -qx reseed "$STATES/$state" && reseed=1
+  # A state that changes the data starts from the dataset (a try that failed half-way may have
+  # changed it already) and leaves it as it found it.
+  if [ -n "$reseed" ]; then
+    [ -n "${RESEED:-}" ] || { echo "ui-diff-capture: $state changes the data, and RESEED isn't set" >&2; return 1; }
+    $RESEED >/dev/null || return 1
+  fi
   # A fresh process per state, so each starts from the sample data.
   timeout 90 "$ADB" shell am force-stop "$APP" || return 1
   timeout 90 "$ADB" shell am start -W -n "$APP/.MainActivity" >/dev/null || return 1
   sleep 2
+  dismiss_anr
   if [ -f "$STATES/$state" ]; then
-    while read -r id; do [ -z "$id" ] || tap_id "$id" || return 1; done <"$STATES/$state"
+    # On fd 3: adb shell reads stdin, and would swallow the rest of the file.
+    while read -r verb id text <&3; do step "$verb" "$id" "$text" || return 1; done 3<"$STATES/$state"
     sleep 1
   fi
   # Through a file: on a device with several displays (a foldable), screencap writes a warning
@@ -85,13 +126,19 @@ capture_files() {
   python3 -Ic 'import sys; sys.exit(open(sys.argv[1], "rb").read(8) != b"\x89PNG\r\n\x1a\n")' "$shot.png" || return 1
   timeout 90 "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null || return 1
   timeout 90 "$ADB" pull /sdcard/ui.xml "$shot.xml" >/dev/null || return 1
-  python3 -I "$NIJII/maestro/extract_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json" || return 1
+  # The dialog, not the app: a capture of it mustn't reach the cache.
+  if grep -q 'android:id/aerr_' "$shot.xml"; then dismiss_anr; return 1; fi
+  python3 -I "$here/ui_layout.py" "$shot.xml" "$DPI" >"$shot.layout.json" || return 1
+  if [ -n "$reseed" ]; then
+    timeout 90 "$ADB" shell am force-stop "$APP" || return 1
+    $RESEED >/dev/null || return 1
+  fi
   echo "== $mode / $state${SUFFIX:-}"
 }
 
 for mode in ${MODES:-light dark large-text}; do
   set_mode "$mode"
-  "$NIJII/maestro/prepare-android.sh" >/dev/null
+  "$here/ui-prepare-android" >/dev/null
   mkdir -p "$out/$mode"
   for state in "${states[@]}"; do
     # A busy emulator occasionally drops a step (a dump, a launch): try a state twice.

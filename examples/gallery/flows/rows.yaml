@@ -1,0 +1,11 @@
+# What fills a Row takes what the rest leave, and the gallery's first row leaves it a line: the
+# text starts below the row's top, as the field beside it is the row's tallest. Squeezed, it
+# wrapped a letter to a line, as tall as the row (Maestro's `below` compares tops).
+appId: dev.twinui.gallery
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Fills the row"
+    below:
+      id: gallery-row

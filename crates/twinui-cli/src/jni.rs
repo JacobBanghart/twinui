@@ -107,11 +107,11 @@ pub fn generate(project: &Project, kotlin_out: &Path) -> Result<(PathBuf, Vec<St
         let nodes: std::collections::HashMap<_, _> = resolve.nodes.iter().map(|n| (&n.id, n)).collect();
         let mut todo: Vec<_> = metadata.packages.iter().filter(|p| p.name.as_str() == project.package).map(|p| p.id.clone()).collect();
         while let Some(id) = todo.pop() {
-            if closure.insert(id.clone())
-                && let Some(node) = nodes.get(&id)
-            {
-                let shipped = node.deps.iter().filter(|d| d.dep_kinds.iter().any(|k| k.kind == cargo_metadata::DependencyKind::Normal));
-                todo.extend(shipped.map(|d| d.pkg.clone()));
+            if closure.insert(id.clone()) {
+                if let Some(node) = nodes.get(&id) {
+                    let shipped = node.deps.iter().filter(|d| d.dep_kinds.iter().any(|k| k.kind == cargo_metadata::DependencyKind::Normal));
+                    todo.extend(shipped.map(|d| d.pkg.clone()));
+                }
             }
         }
     }
@@ -132,10 +132,10 @@ pub fn generate(project: &Project, kotlin_out: &Path) -> Result<(PathBuf, Vec<St
         }
         let Some(lib) = package.targets.iter_mut().find(|t| t.is_lib() || t.is_cdylib()) else { continue };
         crates.push(lib.name.replace('-', "_"));
-        if (screens || app)
-            && let Some(src_path) = expand_crate(&lib.src_path, &expanded_root.join(lib.name.replace('-', "_")), app)?
-        {
-            lib.src_path = src_path;
+        if screens || app {
+            if let Some(src_path) = expand_crate(&lib.src_path, &expanded_root.join(lib.name.replace('-', "_")), app)? {
+                lib.src_path = src_path;
+            }
         }
     }
 
